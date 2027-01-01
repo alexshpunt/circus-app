@@ -23,8 +23,8 @@ module.exports=`
   border:2px solid #fff;border-radius:50%;background:var(--fill);
   box-shadow:0 0 0 1px #0006,0 1px 3px var(--flat-shade,#0005);pointer-events:none;
 }
-.color-field:focus-visible {outline:2px solid var(--row-focus);outline-offset:2px}
-.color-hue:focus-visible::before {outline:2px solid var(--row-focus);outline-offset:2px}
+.color-field:focus-visible {outline:1px solid var(--row-focus);outline-offset:2px}
+.color-hue:focus-visible::before {outline:1px solid var(--row-focus);outline-offset:2px}
 .color-picker .color-value {
   flex:1;width:auto;min-width:0;height:32px;margin:0;padding:0 8px;border:0;border-radius:6px;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);

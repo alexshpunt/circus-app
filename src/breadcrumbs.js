@@ -18,7 +18,7 @@ exports.css = `
 .breadcrumbs>.is-bare>span {display:none}
 /* The tooltip of the button has the name, and an icon has one of its own. */
 .breadcrumbs>button>:is(svg,img,.harness,.ico) {pointer-events:none;display:block;flex:none;width:16px;height:16px}
-.breadcrumbs.breadcrumbs>button:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-2px}
+.breadcrumbs.breadcrumbs>button:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-2px}
 .breadcrumbs>span {flex:none;display:grid;place-items:center;min-width:16px;height:26px}
 .breadcrumbs>.is-copy {width:24px}
 .breadcrumbs>.is-copy svg {display:block;width:16px;height:16px}

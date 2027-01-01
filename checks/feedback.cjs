@@ -88,7 +88,7 @@ async function attachments(context) {
   if (process.env.SHOTS) await get('.draft-shell').screenshot({path:process.env.SHOTS+'/feedback-focus.png'});
   await page.keyboard.press('Tab');
   await page.keyboard.press('Shift+Tab');
-  await checkField(get('textarea'),'2px');
+  await checkField(get('textarea'),'1px');
   await get('textarea').click();
   await get('textarea').fill('Search closed');
   await checkField(get('textarea'),'1px');

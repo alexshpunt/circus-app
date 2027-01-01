@@ -49,7 +49,7 @@ a.embed-name:not(:hover) {text-decoration:none}
 @container (max-width:420px) {
   .embed-head .embed-comment-name {display:none}
 }
-.embed-body:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.embed-body:focus-visible {outline:1px solid var(--accent);outline-offset:-2px}
 .embed-text.md {padding:6px 12px}
 /* A code sample sits on the file, not on the chat paper. */
 [data-theme=paper]:is([data-palette=Mist],[data-palette=Sage]) .embed-text.md {--card-inner:color-mix(in srgb,var(--text) 5%,var(--chrome))}

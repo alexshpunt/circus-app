@@ -340,7 +340,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 
 ## Gaps and sizes
 
-- Leave 8px on each side of the text or placeholder in a field, and never less than 4px to the visible edge. In a field with buttons or attachments, draw the ring around the whole field, not the text inside. Use `--field-outline` for focus and the thin `--field-mark` for the last answer that takes comments. Only keyboard focus needs the stronger ring.
+- Leave 8px on each side of the text or placeholder in a field, and never less than 4px to the visible edge. In a field with buttons or attachments, draw the ring around the whole field, not the text inside. Use `--field-outline` for focus and the thin `--field-mark` for the last answer that takes comments. Only keyboard focus needs the stronger ring. A focus ring is 1px everywhere. The user decided this on 2027-01-01: a 2px ring around a card looked heavy.
 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.

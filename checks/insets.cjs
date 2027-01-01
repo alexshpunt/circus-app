@@ -79,7 +79,7 @@ function ending(row) {
       const gaps = await tree.locator('#list').evaluate(treeGaps);
       assert.deepEqual(gaps,Object.fromEntries(Object.keys(gaps).map(key => [key,[4]])),name);
     }
-    // The focus ring takes half of the gap, so it does not touch the next button.
+    // The focus ring takes a part of the gap, so it does not touch the next button.
     await row('Marketing').hover();
     for (const buttons of [row('Marketing').locator('.icon-button'),tree.locator('.sidebar-head .create .icon-button')]) {
       // The ring shows only when the last input was a key.
@@ -92,7 +92,7 @@ function ending(row) {
         const style = getComputedStyle(one,'::before'),room = parseFloat(getComputedStyle(next,'::before').left);
         const ring = one.getBoundingClientRect().right-parseFloat(style.right)+parseFloat(style.outlineWidth);
         return style.outlineStyle === 'solid' && Math.round((next.getBoundingClientRect().left+room-ring)*10)/10;
-      }),2,'The focus ring leaves 2px to the next button');
+      }),3,'The focus ring leaves 3px to the next button');
     }
     await tree.locator('.finder input[type=text]').fill('the');
     await tree.locator('#found mark').first().waitFor();

@@ -3,7 +3,7 @@ module.exports=`
 .sound-page{padding-top:64px}
 .sound-frame{position:relative;touch-action:none}
 .sound-frame canvas{display:block;width:100%;height:200px;border-radius:6px;box-shadow:0 0 0 1px var(--rule);background:var(--bg)}
-.sound-page:focus-visible .sound-frame canvas{box-shadow:0 0 0 2px var(--row-focus)}
+.sound-page:focus-visible .sound-frame canvas{box-shadow:0 0 0 1px var(--row-focus)}
 .sound-head{position:absolute;top:0;height:180px;width:2px;margin-left:-1px;background:var(--text);pointer-events:none}
 .sound-frame .picture-pin{top:26px}
 /* The line of a comment goes down from its number. A part has a band and two edges to drag. */

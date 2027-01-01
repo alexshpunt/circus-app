@@ -2,7 +2,7 @@
 /* The space around it is for drawings that start or end over the edge. */
 /* With the keyboard, the ring is around the picture, not around the whole stage. */
 .picture-page:focus-visible {outline:none}
-.picture-page:focus-visible .picture-frame>:is(img,canvas) {box-shadow:0 0 0 2px var(--row-focus)}
+.picture-page:focus-visible .picture-frame>:is(img,canvas) {box-shadow:0 0 0 1px var(--row-focus)}
 .picture-page {padding:28px 24px 16px;text-align:center;cursor:crosshair;user-select:none}
 .picture-frame {position:relative;display:inline-block;max-width:min(100%,calc((100% + 48px)/(1 + 2*var(--over,0))));vertical-align:top;touch-action:none}
 .picture-frame .grown {position:absolute;background:#fff;border-radius:6px;box-shadow:0 0 0 1px var(--rule)}

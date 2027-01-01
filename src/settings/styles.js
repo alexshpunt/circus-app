@@ -44,7 +44,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
   display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:var(--corner,6px);resize:none;field-sizing:content;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none;
 }
-#settings :is(input,button):focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}
+#settings :is(input,button):focus-visible {outline:1px solid var(--row-focus);outline-offset:-1px}
 #settings :is(textarea,input:where([type=text],[type=password],:not([type]))):focus-visible {outline:var(--field-outline);outline-offset:-1px}
 .settings-actions {display:flex;justify-content:flex-end;gap:8px}
 .settings-facts {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}

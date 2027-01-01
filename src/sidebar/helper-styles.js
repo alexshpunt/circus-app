@@ -11,7 +11,7 @@ module.exports = `
 .owns>.icon-button {margin-left:auto}
 .fold {flex:none;position:relative;width:22px;align-self:stretch;min-height:0;border-radius:6px;display:grid;place-items:center;cursor:pointer}
 .fold .chevron {margin:0}
-.fold:focus-visible,.crew button:focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
+.fold:focus-visible,.crew button:focus-visible {outline:1px solid var(--focus);outline-offset:-2px}
 /* The card of an owner follows the card of a project: its row has no card of its own. */
 .entry.owner>.row.topic {box-shadow:none}
 .entry.owner>.row.topic:not(.current) {background-color:transparent}

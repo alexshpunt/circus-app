@@ -80,5 +80,5 @@ module.exports = `
 .page-facts .page-note {color:var(--ink-secondary);}
 .page-runs {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;justify-items:start}
 .page-runs .card-empty {padding:4px 12px;color:var(--ink-secondary)}
-:is(.clown-routines,.routine-page) :is(button,input,textarea):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+:is(.clown-routines,.routine-page) :is(button,input,textarea):focus-visible {outline:1px solid var(--accent);outline-offset:-2px}
 `;

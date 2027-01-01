@@ -39,6 +39,6 @@ function watch(area, show) {
 const css = `
 #main .history-hit {display:block;width:100%;padding:0;border-radius:0;font:var(--font-body);text-align:left}
 #main .history-hit:hover {background:var(--hover)}
-#main .history-hit:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-2px}
+#main .history-hit:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-2px}
 `;
 module.exports = {html,watch,css};

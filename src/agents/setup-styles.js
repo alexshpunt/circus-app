@@ -12,7 +12,7 @@ module.exports = `
 .setup-who {display:flex;flex:1;align-items:center;gap:10px;min-width:0;height:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}
 button.setup-who {cursor:pointer}
 button.setup-who:hover b {color:var(--chosen-ink)}
-.setup-who:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px;border-radius:6px}
+.setup-who:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px;border-radius:6px}
 .setup-who>:is(svg,img) {flex:none;width:20px;height:20px}
 .setup-name {display:grid;flex:1;min-width:0}
 .setup-name b {display:flex;align-items:center;gap:6px;font-weight:600}
@@ -31,7 +31,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-command>.copy-block {position:absolute;top:4px;right:4px}
 .setup-log {--log:176px;position:relative;flex:none;height:0;overflow:hidden;visibility:hidden;border-radius:6px;background:var(--sunken-fill);color:var(--ink-secondary);overscroll-behavior:contain;transition:height .2s ease-out,margin-top .2s ease-out}
 .setup-log.open {height:var(--log);overflow:auto;visibility:visible;box-shadow:var(--sunken-edge)}
-.setup-log:focus-visible {outline:2px solid var(--row-focus);outline-offset:0}
+.setup-log:focus-visible {outline:1px solid var(--row-focus);outline-offset:0}
 .setup-log section {padding-bottom:8px}
 .setup-log h4 {position:sticky;top:0;z-index:1;margin:0;padding:6px 10px 3px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text);font:var(--font-body);font-weight:600}
 .setup-log pre {margin:0;padding:0 10px;border:0;background:none;box-shadow:none;font:var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}

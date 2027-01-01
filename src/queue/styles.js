@@ -12,7 +12,7 @@ module.exports = `
   flex:1;min-width:0;display:flex;align-items:center;gap:7px;min-height:32px;padding:0;border:0;border-radius:6px;
   background:none;color:var(--text);font:inherit;text-align:left;white-space:nowrap;cursor:pointer;
 }
-.queue-text:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
+.queue-text:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-1px}
 .queue-text>* {overflow:hidden;text-overflow:ellipsis}
 .queue-ask {color:var(--muted)}
 .queue-text>.queue-ask {flex:0 6 auto;min-width:min(38%,170px);max-width:max-content}
@@ -28,7 +28,7 @@ module.exports = `
 .queue-row.gone {justify-content:space-between;padding-right:5px;color:var(--muted)}
 .queue-undo {min-height:26px;padding:0 11px;border:0;border-radius:6px;background:var(--raised-fill);box-shadow:var(--raised-edge);color:var(--text);font:inherit;cursor:pointer}
 .queue-undo:hover {background:var(--raised-hover)}
-.queue-undo:focus-visible {outline:2px solid var(--focus,var(--accent))}
+.queue-undo:focus-visible {outline:1px solid var(--focus,var(--accent))}
 .queue-edit {flex:1;min-width:0;display:grid;gap:7px;padding:8px 5px 8px 0}
 .queue-edit small {flex:1 1 140px;color:var(--muted);}
 .queue-edit[inert] {opacity:.65}

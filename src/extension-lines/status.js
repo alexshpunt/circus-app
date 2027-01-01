@@ -11,7 +11,7 @@ const css = `
   overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer;
 }
 .extension-status button:is(:hover,:focus-visible,.open) {background:var(--hover);color:var(--text)}
-.extension-status button:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-2px}
+.extension-status button:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-2px}
 /* As wide with three dots as with a number of two digits, so that nothing moves when the count changes. */
 .extension-status .more {display:grid;place-items:center;min-width:34px}
 .extension-status .more svg {display:block;width:12px;height:12px}

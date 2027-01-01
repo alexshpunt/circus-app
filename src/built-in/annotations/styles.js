@@ -19,7 +19,7 @@ module.exports=require('./popup-styles')+`
 .quote-tag.sent{opacity:.79}
 :is(.reply,.bubble) .quote-tag:hover{background:var(--selected)}
 .quote-tag svg,.annotations button>.ico svg,.annotations button.remove-note .ico svg{width:16px;height:16px;display:block}
-.quote-tag:focus-visible,.annotations button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.quote-tag:focus-visible,.annotations button:focus-visible{outline:1px solid var(--accent);outline-offset:-2px}
 .annotations header,.annotations header button,.feedback-item{display:flex;align-items:center}
 .remove-note{color:var(--muted)}
 .annotations{margin:0 12px;border-bottom:1px solid var(--hairline);padding-block:5px;font:var(--font-body)}

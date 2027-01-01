@@ -9,7 +9,7 @@ module.exports=`
 .comment-tools>*,.comment-edit>:not(textarea){flex-shrink:0}
 .feedback-popup .comment-edit{display:flex;flex-direction:column;flex-shrink:1;min-height:0}
 .feedback-popup [hidden]{display:none}
-.feedback-popup button:focus-visible{outline:2px solid var(--row-focus);outline-offset:-2px}
+.feedback-popup button:focus-visible{outline:1px solid var(--row-focus);outline-offset:-2px}
 .feedback-popup svg{width:16px;height:16px;display:block}
 .feedback-popup .tools,.feedback-popup .group,.feedback-popup header,.edit-actions{display:flex;align-items:center}
 /* The plates are 2px smaller than their boxes on each side, so they stand 4px apart. */

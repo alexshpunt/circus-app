@@ -79,7 +79,7 @@ label.example-choice {cursor:pointer}
 .example.in-chat {padding:12px}
 label.example-choice:hover>.example {box-shadow:0 0 0 1px var(--muted)}
 .example-choice.chosen>.example {box-shadow:0 0 0 2px var(--chosen-ink)}
-.example-choice:has(:focus-visible)>.example {outline:2px solid var(--row-focus);outline-offset:3px}
+.example-choice:has(:focus-visible)>.example {outline:1px solid var(--row-focus);outline-offset:3px}
 .example-name {display:flex;align-items:center;gap:8px;min-width:0}
 .example-name input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
 #settings .example-name input:focus-visible {outline:none}

@@ -41,7 +41,7 @@
 :is(#chat,.answer-page) .md pre code{padding:0;background:transparent}
 #main summary{cursor:pointer;user-select:none;list-style:none}
 #main summary::-webkit-details-marker{display:none}
-#main summary:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#main summary:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
 .call{min-width:0;max-width:100%;border-radius:6.6px}
 .child-call{display:flex;align-items:center;gap:8px;min-height:27px;padding:0 3px;border-radius:6.6px;white-space:nowrap}
 .child-call time{color:var(--muted);font-variant-numeric:tabular-nums}

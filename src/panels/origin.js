@@ -46,4 +46,4 @@ const css=`
 #giveBack:disabled {opacity:.5;cursor:default}
 :is(#giveBack,#restoreChat)[hidden] {display:none}
 :is(#giveBack,#restoreChat):focus-visible {outline:none}
-:is(#giveBack,#restoreChat):focus-visible::before {outline:2px solid var(--focus,var(--accent))}`;
+:is(#giveBack,#restoreChat):focus-visible::before {outline:1px solid var(--focus,var(--accent))}`;

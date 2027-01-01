@@ -11,7 +11,7 @@
 .film-marks button::after {content:'';position:absolute;inset:6px 4px 2px;border-radius:2px;background:#2b6fd6}
 .film-marks button:hover::after {inset:4px 3px 2px}
 .film-marks .sent::after {background:#6f7682}
-.film-marks button:focus-visible {outline:2px solid var(--row-focus)}
+.film-marks button:focus-visible {outline:1px solid var(--row-focus)}
 .film-bar .review-bar {border:0;padding:0 0 4px;gap:0}
 .film-bar button {flex:none}
 .film-bar [data-run] {padding:0}

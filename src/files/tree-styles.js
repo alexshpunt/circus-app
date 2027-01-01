@@ -15,7 +15,7 @@ module.exports = `
 .tree-only svg {display:block;width:var(--icon-size);height:var(--icon-size)}
 .tree-only:hover {background:color-mix(in srgb,var(--text) 7%,transparent)}
 .tree-only[aria-pressed=true] {background:color-mix(in srgb,var(--panel-accent) 15%,transparent);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--panel-accent) 45%,transparent)}
-.tree-only:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.tree-only:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px}
 .tree-rows {min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .tree-beside .tree-rows {padding-bottom:8px}
 /* The tree and its button are at the right edge of the panel. */
@@ -27,7 +27,7 @@ module.exports = `
 /* The fill is what the page shows: all files or one. The bar is the file at its top while all are there. */
 .tree-row[aria-selected=true] {background:color-mix(in srgb,var(--panel-accent) 15%,transparent)}
 .tree-row[aria-current]:not([aria-selected=true])::before {content:'';position:absolute;inset:6px auto 6px 0;width:3px;border-radius:2px;background:var(--panel-accent)}
-.tree-row:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.tree-row:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px}
 .tree-row bdi {overflow:hidden;text-overflow:ellipsis}
 .tree-row>:is(.ico,.color-icon),.tree-row>.ico svg,.file-sign svg {display:block;flex:none;width:var(--icon-size);height:var(--icon-size)}
 .file-sign {flex:none}

@@ -56,7 +56,7 @@ module.exports = `
 .sheet-grid th:first-child {left:0}
 .sheet-grid thead th:first-child {z-index:3}
 .sheet-grid td {position:relative;cursor:cell}
-.sheet-grid td:focus-visible {outline:2px solid var(--panel-accent);outline-offset:-2px}
+.sheet-grid td:focus-visible {outline:1px solid var(--panel-accent);outline-offset:-2px}
 .sheet-grid .number-cell {text-align:right;font-variant-numeric:tabular-nums}
 .sheet-grid .title-cell {font-size:17px;font-weight:600;overflow:visible}
 .sheet-grid .head-cell {color:#fff;background:#1f4e79;font-weight:600}

@@ -4,7 +4,7 @@ exports.css = `
 .steps-done>summary {display:grid;grid-template-columns:16px minmax(0,1fr);align-items:center;border-radius:4px;color:var(--ink-secondary);list-style:none;cursor:pointer;user-select:none}
 .steps-done>summary::-webkit-details-marker {display:none}
 .steps-done>summary:hover {color:var(--text)}
-.steps-done>summary:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:1px}
+.steps-done>summary:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:1px}
 .steps-done>summary>:first-child,.steps-done>summary>:first-child .ico {display:grid;place-items:center;height:19px}
 .steps-done>summary>:last-child {height:19px}
 .steps-done>summary svg {display:block;width:14px;height:14px}
