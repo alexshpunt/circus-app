@@ -239,9 +239,16 @@ async function startApp(browser, settings, other) {
        * The messages and the answers in their order, without notices, reminders of `circus work` and changes of the system prompt.
        * An extension that starts later than the agent changes the prompt, and that can be at any time.
        */
-      texts:() => app.locator('#chat .bubble,#chat .reply').evaluateAll(parts => parts.map(part => [...part.querySelectorAll('.kept-notices,.hc')]
-        .filter(row => row.matches('.kept-notices') || row.querySelector('strong').innerText === 'Work')
-        .reduce((text,row) => text.replace(row.innerText,''),part.innerText).trim()).filter(Boolean))
+      texts:() => app.locator('#chat .bubble,#chat .reply').evaluateAll(parts => {
+        // The browser gives no innerText of a turn that is far from the view, see src/far-turns.js.
+        const all = document.head.appendChild(document.createElement('style'));
+        all.textContent = '#chat>.turn {content-visibility:visible !important}';
+        const texts = parts.map(part => [...part.querySelectorAll('.kept-notices,.hc')]
+          .filter(row => row.matches('.kept-notices') || row.querySelector('strong').innerText === 'Work')
+          .reduce((text,row) => text.replace(row.innerText,''),part.innerText).trim()).filter(Boolean);
+        all.remove();
+        return texts;
+      })
     },
     /** Kills the agent host as a crash does. Circus Core starts the next one. */
     killHost() {

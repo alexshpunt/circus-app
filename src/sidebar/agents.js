@@ -154,9 +154,10 @@ function patchRest(item) {
     if (row) patchAction(row,chat);
   }
 }
-// The mark in the last line of a chat that is on the screen. While its page opens again with another session, there is none.
+// The mark in the last line of a chat that is on the screen. While its page opens again with another session or the window closes,
+// there is none.
 const workMark = id => workspace.shown(id)
-  && shell.frame(id)?.contentDocument.querySelector('#chat .now:is(.s-working,.s-waiting) .harness');
+  && shell.frame(id)?.contentDocument?.querySelector('#chat .now:is(.s-working,.s-waiting) .harness');
 // The same agent moves alike in the tree, on its tab and in the chat. In a folded chat or project it moves the icon above it.
 function stage(id) {
   const icons = tree.querySelectorAll(`.row[data-id="${id}"]:is(.s-working,.s-needs,.s-waiting) .primary > :is(.harness,.project-icon),.dot[data-moves="${id}"]:is(.s-working,.s-needs,.s-waiting) > :is(.harness,.project-icon)`);
