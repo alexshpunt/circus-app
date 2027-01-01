@@ -5,9 +5,12 @@ function createKitView(){
   const view=document.createElement('iframe');
   view.id='kitView';
   view.title='UI kit';
+  // No state: only the prototype has the kit.
   const codes=[...document.scripts].map(script=>script.src?fetch(script.src).then(answer=>answer.text()):script.textContent);
   Promise.all(codes).then(parts=>{
+    // No state: only the prototype has the kit.
     const code=parts.join('\n'),start=code.indexOf('const require=');
+    // No state: only the prototype has the kit.
     const runtime=code.slice(start,code.indexOf('function startSession(',start));
     view.srcdoc=kitPage.replace('/*VENDOR*/',()=>runtime);
   });

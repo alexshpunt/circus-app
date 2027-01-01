@@ -181,6 +181,7 @@ function connectChat(){
   window.addEventListener('pagehide',host.agents.watchShells(chat.terminals.look));
   window.addEventListener('pagehide',chat.login.watch(host.agents.watchNews));
   window.addEventListener('pagehide',agentLimits.close);
+  window.addEventListener('pagehide',()=>chat.leave({}));
   return chat;
 }
 // The text of an extension never takes the place of what the user wrote or says.
@@ -509,6 +510,15 @@ function followRest(conversation){
   if(agentTurn.asleep()!==rests)agentTurn.sleep(rests);
 }
 function takeRest(){const known=rests;rests=undefined;return known}
+// Whether the page can go while the agent sleeps, because a new page shows the same. What the user wrote, chose or reads stays.
+function canUnload(){
+  if(!real||!agentTurn.asleep()||launch||connecting||speechMode||st.queue.length||real.isSendingFiles()||$('chat').follow===false)return false;
+  const {text,attached,refs,quoted,waits,fields,answer}=window.demo.draft();
+  return !(text||attached?.length||refs?.length||quoted||waits||fields?.hasFiles||answer)
+    &&!messageParts.snapshot([],[])?.some(mark=>!mark.sent)
+    &&!real.terminals.list().some(({isRunning})=>isRunning)
+    &&(!panels||panels.comesBack());
+}
 function showReal(){
   const {conversation}=real;
   // Another agent shows its own list.
@@ -652,6 +662,8 @@ function wakeReal(){
   showReal();
 }
 function saveReal(){
+  // It is only for the start of this page. After that the agent can wake.
+  delete cfg.asleep;
   const own=real.save();
   if(own)cfg.real={...cfg.real,...own};
   // The agent keeps the turns, so only the comments on files and pages are here. A sent one stays sent.

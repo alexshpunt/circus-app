@@ -260,7 +260,7 @@ function enableProjects(owner,initial){
   const restore=owner.restoreProjects;
   owner.savedChats=restore?.sessions||{};
   owner.current=owner.owner=owner;
-  const chats=()=>[...frames.keys()].filter(f=>f.owner===owner);
+  const chats=()=>[...frames.keys()].filter(f=>f.owner===owner),unloaded=new Set();
   function open(item){
     let frame=chats().find(f=>f.topic===item);
     if(!frame){
@@ -273,7 +273,8 @@ function enableProjects(owner,initial){
       // A clown keeps its agent, its folder and its name. An earlier version took them away before the first message.
       if(item.clown)Object.assign(session,{named:true,state:{...session.state,clown:item.clown}});
       else if(!item.harness&&session.state.from!=='user')session.state=owner.projects.startOf(item);
-      frame=createFrame(session,null,owner);
+      // Nobody wakes the agent only to read its chat.
+      frame=createFrame(unloaded.delete(item)&&!item.awake?{...session,asleep:true}:session,null,owner);
       frame.owner=owner;
       frame.topic=item;
     }
@@ -380,6 +381,21 @@ function enableProjects(owner,initial){
       item.stored=stored;
       if(draft)owner.savedChats[id]={session:{id,synthetic:true,history:item.history,...stored},draft};
     },
+    // Takes the page of a chat away and keeps what a new page needs. Returns whether the page could go.
+    unload(item){
+      const frame=chatFrame(item.id);
+      // The page of the first chat holds the sidebar.
+      if(frame===owner||frame===owner.current||!shell.ready(item.id)||!api(frame).canUnload())return false;
+      frame.contentWindow.save();
+      const session=frames.get(frame);
+      // An object of the page would keep the whole page in the memory.
+      owner.savedChats[session.id]=structuredClone({session:{...session,state:api(frame).snapshot()},draft:api(frame).draft()});
+      if(item.agent)item.agent=structuredClone(item.agent);
+      unloaded.add(item);
+      removeFrame(frame);
+      return true;
+    },
+    isUnloaded:item=>unloaded.has(item),
     // The chat leaves the window. Its agent and its terminals go on.
     drop(item){
       const frame=chatFrame(item.id);

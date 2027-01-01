@@ -308,6 +308,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
       selectTopic(current,true,current.parked);
       if (restore) list.scrollTop = restore.scroll;
       reconnectAll();
+      startUnloading();
     }
   };
 };

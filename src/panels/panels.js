@@ -7,6 +7,8 @@ function createPanels(){
   $('main').classList.add('noact');
   $('main').dataset.pane='';
   const workspace=$('main'),grip=$('divider');
+  // Those outside of `views` that a new page opens again as they were.
+  const OWN_TABS=new Set(['context','text','changes','tasks','memory','files']);
   const panelTabs=new Map();
   let docSerial=0;
   const currentPane=()=>workspace.dataset.pane;
@@ -445,6 +447,8 @@ function createPanels(){
   }
   return {
     held,tabs,holds,search,start:startAlone,focus:focusAlone,addToSearch,closed:{at:closed.at,reopen:reopenTab},
+    // Whether a new page shows the same tabs. A tab of an extension can hold more than it saves, such as a web page or a terminal.
+    comesBack:()=>[...panelTabs].every(([key,{comesBack}])=>key in views||OWN_TABS.has(comesBack?.by)),
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
     toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleUsage,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
