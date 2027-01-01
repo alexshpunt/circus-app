@@ -179,6 +179,7 @@ dialog:has(.feedback .fold-card:not([open])) {margin-top:var(--feedback-top,auto
 .feedback .fold-card>summary {padding:2px 6px 2px 12px}
 .feedback .card-body {white-space:pre-wrap;user-select:text}
 .feedback textarea {display:block;width:100%;padding:0;border:0;background:transparent;resize:none}
+.feedback .actions {min-height:0}
 .feedback label {flex-wrap:nowrap}
 .feedback input {flex:none;margin:0}
 .feedback .feedback-error {color:var(--error)}
