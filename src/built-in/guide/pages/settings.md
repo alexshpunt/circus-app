@@ -17,7 +17,7 @@ To attach files to an issue:
 
 1. Select the event fields and system details you want to share. None are selected at first. **Refresh preview** brings in later events. **Add pictures** accepts PNG, JPEG and WebP files. Check each picture for private text.
 2. **Generate report** saves the reviewed text, selected details and pictures as a ZIP in Downloads. If it exceeds 25 MB, remove items and generate it again.
-3. **Open on GitHub** passes only the text. Drag the ZIP from Feedback into the issue or use **Show in folder** and drag it from there. **GitHub uploads it on drop. Anyone with the link can read it before you post. Closing the draft does not undo the upload.**
+3. **Open on GitHub** passes only the text. Drag the ZIP from Feedback into the issue or use **Show in folder** and drag it from there. GitHub uploads it on drop. Anyone with the link can read it before you post. Closing the draft does not undo the upload.
 
 **Search settings…** over the sections finds a section, a heading, a field or words of a page. Ctrl+F goes there. The list keeps the sections that have the words, with up to five places below each. A press on a place opens its page, scrolls to it and marks it for a moment. Enter opens the first place, and Esc clears the field.
 

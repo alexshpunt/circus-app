@@ -66,7 +66,7 @@ internal static class FeedbackDiagnosticsCheck
         app.Event("JS_APP");
         app.Crash(webView: false);
         Check(!File.Exists(FileInLog("crash.dmp")) && !File.Exists(Path.Combine(root, "crash-version.txt")), "no crash evidence while off");
-        Check(before.SequenceEqual(Directory.GetFiles(app.Folder, "*.log").Select(File.ReadAllText)), "no writes while off");
+        Check(before.SequenceEqual(Directory.GetFiles(app.Folder, "*.log").Order().Select(File.ReadAllText)), "no writes while off");
         Check(Snapshot().GetProperty("events").GetArrayLength() == 0 && !Snapshot().GetProperty("system").EnumerateObject().Any(), "no data while off");
         var mode = Path.Combine(root, "feedback-mode.txt");
         File.WriteAllText(mode, "damaged");
