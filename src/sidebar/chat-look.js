@@ -4,11 +4,9 @@
 // The color is a project color name or '#rrggbb'.
 function chatIcon({appearance,harness,clown}) {
   const icon = knownIcon(appearance?.icon);
-  const source = libraryIcons.get(icon);
-  if (clown) return clownFaces.iconHtml(harness,source ?? icon,appearance?.color,actionIcon.library(icon,source));
+  if (clown) return clownFaces.iconHtml(harness,libraryIcons.get(icon) ?? icon,appearance?.color,libraryMark(icon));
   if (!icon) return harnessIcon(harness);
-  if (source) return actionIcon.library(icon,source,'harness');
-  return `<img class="harness" draggable="false" alt="" src="${esc(icon)}">`;
+  return libraryMark(icon,'harness') ?? `<img class="harness" draggable="false" alt="" src="${esc(icon)}">`;
 }
 // Lay the color over the card and the chat header, so every state keeps its own background.
 function chatTint(color) {
