@@ -55,10 +55,19 @@ const factsOf = note => note.doc.places?.facts?.(note);
 const quoteOf = note => ({artifact:note.doc.name,scope:note.pin ? [note.when,'Mark ' + note.number].filter(Boolean).join(' · ') : note.scope,quote:wordsOf(note),
   ...codeOf(note),...(note.doc.places?.isUnseen?.(note) && {anchor:placeOf(note),...factsOf(note)})});
 
+// A file can be open in an answer and in the side panel at the same time. Only the sending view needs the source.
+const inline = new WeakSet();
+
 /** The comment as the message keeps it. `disk`: its view finds its place before it has the file. `thing`: see extensions/plain-comments.js. */
-const markOf = note => ({artifact:note.doc.name,disk:(note.doc.host || note.doc).disk,thing:(note.doc.host || note.doc).thing,
-  picture:!!(note.pin || note.strokes) && !!note.doc.places?.picture,passage:note.passage,scope:note.scope,quote:note.quote,
-  ...codeOf(note),...factsOf(note),anchor:placeOf(note)});
+function markOf(note) {
+  const view = note.doc.host || note.doc;
+  const mark = {artifact:note.doc.name,disk:view.disk,thing:view.thing,
+    picture:!!(note.pin || note.strokes) && !!note.doc.places?.picture,passage:note.passage,scope:note.scope,quote:note.quote,
+    ...codeOf(note),...factsOf(note),anchor:placeOf(note)};
+  // Drawings copy the fields into an existing mark. They keep the same anchor.
+  if (view.page?.closest?.('#chat') && mark.anchor instanceof Object) inline.add(mark.anchor);
+  return mark;
+}
 
 /** The comment of a mark on the text or on an element of a page. Its range is missing if the text is another one now. */
 function noteInPage(doc,mark) {
@@ -86,4 +95,4 @@ function findPlace(doc,mark,{note = {},inPage = noteInPage} = {}) {
   return mark.anchor.target ? inPage(doc,mark) : null;
 }
 
-module.exports = {placeOf,quoteOf,markOf,noteInPage,findPlace};
+module.exports = {isInline:mark => inline.has(mark.anchor),placeOf,quoteOf,markOf,noteInPage,findPlace};

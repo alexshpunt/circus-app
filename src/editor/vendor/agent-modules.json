@@ -20,6 +20,12 @@
   "real/context": [
     "../../real/context.js"
   ],
+  "subagents/list": [
+    "../../subagents/list.js"
+  ],
+  "subagents/view": [
+    "../../subagents/view.js"
+  ],
   "real/subagents": [
     "../../real/subagents.js"
   ],

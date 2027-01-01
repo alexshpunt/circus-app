@@ -144,7 +144,7 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
 @keyframes opening-in{from{opacity:0}}
 @keyframes composer-out{to{opacity:0;visibility:hidden}}
 
-#main #jump{
+#main #jump,#main .reading-return .jump{
   box-shadow:var(--raised-edge);
   display:none;
   align-self:center;
@@ -157,7 +157,23 @@ body:not(.home,.editing) .dockwrap :is(#status,#queued){box-shadow:var(--compose
   border:1px solid var(--composer-border);
   background:var(--bubble);
 }
-#main #jump.show{display:inline-flex}
+#main :is(#jump.show,.reading-return.show .jump){display:inline-flex}
+.reading-layer {position:absolute;grid-area:2/1/3/2;inset:0;pointer-events:none}
+#main:not(.reading-wide) .reading-layer>*,.reading-return:not(.show) {display:none}
+#main:has(.reading-return.show) {--dock-space:calc(var(--draft-height,81px) + 56px)}
+.reading-return.show {display:flex;align-items:center;gap:4px;margin-bottom:10px}
+#main .reading-return .jump {margin:0}
+#main.reading-wide {--latest-head:42px}
+#main.reading-wide #chat {margin-right:var(--latest-width);mask-image:none;padding-bottom:48px;scroll-padding-bottom:48px}
+body:not(.home,.editing) #main.reading-wide .dockwrap {
+  left:calc(100% - var(--latest-width));
+  --room:calc(var(--latest-width) - 2*var(--chat-inset) - var(--beside-chat,0px));
+}
+#readingGrip {position:absolute;inset:0 var(--latest-width) 0 auto;width:1px;pointer-events:auto}
+.latest-head {position:absolute;inset:0 0 auto auto;width:var(--latest-width);height:var(--latest-head);display:flex;
+  align-items:center;justify-content:space-between;padding-inline:calc(var(--chat-inset) + var(--turn-inset)) 6px;font:var(--font-title);pointer-events:auto}
+#main.reading-wide #jump {position:absolute;bottom:0;left:calc((100% - var(--latest-width))/2);transform:translateX(-50%);pointer-events:auto}
+:is(.editing,.page-beside,.home) .reading-layer,#main:is(.expanded,.split.compact-pane) .reading-layer {visibility:hidden}
 
 #main .compose-stack .options{padding-inline:16px 8px}
 #main .call .pending:first-child{color:transparent}
