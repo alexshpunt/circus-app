@@ -53,7 +53,7 @@ async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
 const portrait = row => row.locator('.primary .harness').first().evaluate(mark =>
   mark.querySelector('image')?.getAttribute('href') ?? mark.getAttribute('src'));
 /** Another agent goes on below what stands in the chat, from the next message on. text: a message in the chat. */
-async function checkAgent(page, app, row, text) {
+async function checkAgent(page, app, row, text, isClown) {
   await row.locator('.primary').click();
   const chat = app.locator('#chat'),button = app.locator('#agent'),model = app.locator('#modelChip');
   await chat.getByText(text).first().waitFor();
@@ -65,6 +65,14 @@ async function checkAgent(page, app, row, text) {
   await app.locator('.pop.show').getByText('Codex',{exact:true}).click();
   await button.getByText('Codex',{exact:true}).waitFor();
   assert.notEqual(former,'Codex');
+  // The user thinks again, and nothing happened.
+  await button.press('Enter');
+  await app.locator('.pop.show').getByText(former,{exact:true}).click();
+  await button.getByText(former,{exact:true}).waitFor();
+  await button.press('Enter');
+  await app.locator('.pop.show').getByText('Codex',{exact:true}).click();
+  await button.getByText('Codex',{exact:true}).waitFor();
+  assert.equal(await chat.locator('.new-agent').count(),0);
   assert.equal(await portrait(row),icon,'the former agent has the chat until the next message');
   await chat.getByText(text).first().waitFor();
   await app.locator('#input').click();
@@ -73,7 +81,7 @@ async function checkAgent(page, app, row, text) {
   await chat.locator('.new-agent').getByText('Codex goes on from here').waitFor();
   assert.notEqual(await portrait(row),icon,'the row has the mark of the new agent');
   await chat.getByText(text).first().waitFor();
-  await shot(page,'new-agent');
+  await shot(page,isClown ? 'new-agent' : 'new-agent-of-chat');
 }
 /** A clown of a project stands in the panel with the name of the project, and stays when the project goes. */
 async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
@@ -213,7 +221,8 @@ async function check(page) {
   await page.keyboard.type('Pepe');
   await page.keyboard.press('Enter');
   await named('Pepe').waitFor();
-  await checkAgent(page,app,named('Pepe'),'Look after my notes');
+  await checkAgent(page,app,named('Pepe'),'Look after my notes',true);
+  await checkAgent(page,app,tree.locator('.row.topic').filter({hasText:'Product name'}),'Give me three names for a travel journal.');
 
   // The panel folds, and the last clown takes it away.
   // It has the frame of a project, and its cards end where those of a project end.
