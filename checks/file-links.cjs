@@ -66,15 +66,16 @@ const REPLY = 'See [the plan](docs/plan.md), `src/pay.js:12`, `npm test`, src/pa
     return {x:frame.x + x + width / 2,y:frame.y + y + height / 2};
   });
   await page.mouse.click(word.x,word.y,{button:'right'});
-  await menu.waitFor();
+  await menu.locator('.pop-row').filter({hasText:'Copy path'}).waitFor();
   await page.keyboard.press('Escape');
 
-  // A command is not a file, and a lost file says so.
+  // A command gets the text menu without a file lookup.
   const found = () => page.evaluate(() => asked.filter(({name}) => name === 'npm test').length);
   await code('npm test').click({button:'right'});
-  await page.waitForTimeout(150);
+  await app.locator('.chat-text-menu.show').waitFor();
+  assert.equal(await menu.count(),1);
+  await page.keyboard.press('Escape');
   assert.equal(await found(),0);
-  assert.equal(await menu.count(),0);
   await link('old').click();
   await toast('No file docs/old.md');
 
