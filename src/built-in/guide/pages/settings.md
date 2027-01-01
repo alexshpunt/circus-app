@@ -15,6 +15,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Instructions**: write the rules for every agent and helper in Circus, including those on other machines. The field starts empty. Press **Save** and start a new chat. Pi also gets the change on its next turn. To remove the rules, clear the field and save. This does not change any `AGENTS.md` file.
 - **Archive**: turn the archive on or off.
 - **Helpers** and **Projects**: how they look in the sidebar.
+- **Shortcuts**: change, disable or reset the keys of a command or the clicks for comments. See the page shortcuts.
 - **Questions**: which questions Circus asks.
 - **Extensions**: turn the parts of Circus on and off.
 - **History**: deleted chats.

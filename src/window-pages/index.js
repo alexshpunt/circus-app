@@ -1,7 +1,7 @@
 // Pages that take the place of all chats of the window: Settings, and those of extensions. One is open at a time, and
 // its rows are in the sidebar. The chat stays below as it was, and its agent works on. A page can also take only the place of
 // the chat and leave the side panel next to it, or keep the chat and bring only its rows.
-const PASSED = /^(Ctrl\+(Shift|Alt)\+|Ctrl\+[-+=0]$)/,PANEL_KEY = 'Ctrl+J';
+const PASSED = ['window','close','palette','sidebar','zoomIn','zoomOut','zoomReset'];
 
 /**
  * panel(): the side panel, or nothing without one. shown(isOpen): tells the window that a page opened, has other rows or
@@ -161,7 +161,7 @@ module.exports = function createWindowPages({backIcon,panel,shown,search,focusCh
     // The shortcuts of the chat wait. Those of the window go on. Returns whether the key ends here.
     takeKey(event, name) {
       if (!current || current.keepsChat) return false;
-      if (name !== 'Esc') return !PASSED.test(name) && !(current.isBeside && name === PANEL_KEY);
+      if (event.key !== 'Escape') return !PASSED.includes(name) && !(current.isBeside && name === 'panel');
       const isHandled = event.defaultPrevented;
       event.preventDefault();
       // From the panel the first press leads back to the page.

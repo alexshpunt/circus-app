@@ -1,8 +1,11 @@
-<!-- Describes: src/prototype.js, src/sidebar/chat-menu.js, src/panels/panels.js -->
+<!-- Describes: src/shortcuts.js, src/settings/shortcuts.js, src/prototype.js, src/sidebar/chat-menu.js, src/panels/panels.js -->
 # Keyboard shortcuts
 
-The keys for the usual actions.
+These are the default shortcuts.
 
+In **Settings → Shortcuts**, choose a command, press the new keys and press **Apply**. For a comment, hold the keys and click the field instead. A warning names a conflict before you save. **Disable** removes the shortcut. **Reset** restores the defaults for that command. The changes stay on this computer.
+
+- Shift+Click on a word in chat: write a comment. Ctrl+Click: record one.
 - Enter: send. Shift+Enter: new line. Alt+Enter: send after the work.
 - Esc: stop the agent.
 - Ctrl+Shift+P: all commands.
@@ -16,4 +19,4 @@ The keys for the usual actions.
 - Ctrl+W: close the tab. Ctrl+Shift+T: open the closed tab again.
 - Ctrl++, Ctrl+- and Ctrl+0: zoom.
 
-**Keyboard Shortcuts** in the commands shows the full list.
+**Keyboard Shortcuts** in the commands shows the current list. Keys for text editing and for programs in a terminal still belong to those controls.

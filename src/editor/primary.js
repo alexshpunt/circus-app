@@ -11,7 +11,7 @@ module.exports = function primaryAction(button, icon, startCall, begin) {
       button.innerHTML = icon(action);
     }
     button.title = action === 'wave' ? 'Voice conversation' :
-      action === 'stop' ? 'Stop (Esc)' : sendLabel;
+      action === 'stop' ? require('shortcuts').title('stop','Stop') : sendLabel;
     button.setAttribute('aria-label', button.title);
     button.disabled = !launching && unavailable || action === 'send' && !hasDraft;
   };

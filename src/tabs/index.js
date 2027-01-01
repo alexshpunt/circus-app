@@ -46,11 +46,11 @@ module.exports = function createTabs({area,root,page = window,selector,strip,idO
     event.preventDefault();
     const id = idOf(tab),{tabs} = rowOf(id),others = tabs.filter(other => other !== id),right = tabs.slice(tabs.indexOf(id) + 1);
     const items = [
-      {name:'Close',key:'Ctrl+W',off:!closable(id),run:() => shut(id)},
+      {name:'Close',key:require('shortcuts').key('closeTab'),off:!closable(id),run:() => shut(id)},
       {name:'Close Others',off:!others.length,run:() => closeAll(others,id)},
       {name:'Close to the Right',off:!right.length,run:() => closeAll(right,id)},
       {},
-      {name:'Reopen Closed Tab',key:'Ctrl+Shift+T',off:!canReopen(),run:reopen}
+      {name:'Reopen Closed Tab',key:require('shortcuts').key('reopenTab'),off:!canReopen(),run:reopen}
     ];
     if (items.some(({name,off}) => name && !off)) menu.open(items,element => atPointer(element,{x:event.clientX,y:event.clientY,page}));
   }

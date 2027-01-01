@@ -3,7 +3,8 @@ function classicActivity(){
   function toggle() {
     if(document.body.matches('.side-edit'))setDraftLayout('bottom');
     $("main").classList.toggle("noact"); const hidden = $("main").classList.contains("noact");
-    $("actToggle").innerHTML = ico(hidden ? "history" : "actHide"); $("actToggle").title = (hidden ? "Show" : "Hide") + " Activity (Ctrl+J)";
+    // No state: only the standalone preview without projects uses the Activity column.
+    $("actToggle").innerHTML = ico(hidden ? "history" : "actHide"); $("actToggle").title = require('shortcuts').title('panel',(hidden ? "Show" : "Hide") + " Activity");
     if(compaction)renderProgress(compaction.turn);else followColumns();
   }
   $("actToggle").onclick = toggle;

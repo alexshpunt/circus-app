@@ -1,3 +1,5 @@
+const bindings = require('shortcuts');
+const {action} = bindings;
 const cfg = host.config(window);
 require('circus').mount(document.querySelector('.circus-stage'));
 const restarting=require('clown-wait')('restarting');
@@ -55,7 +57,7 @@ const appSettings=require('settings/index')({
     require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/clowns')(()=>demo.projects),require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects),require('settings/themes')({themes:()=>window.demo.themes,Pop,esc})]:[]),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/clowns')(()=>demo.projects),require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')(()=>demo.projects),require('settings/helpers')(()=>demo.projects),require('settings/themes')({themes:()=>window.demo.themes,Pop,esc})]:[]),require('settings/shortcuts')(),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
@@ -366,7 +368,12 @@ function launchWith(user,saved,before){
   busy(true);failLaunch(before.error,before.isArchived);
 }
 
-$('input').onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();home?begin():submit(e.altKey)}else if(e.key==='Tab'&&e.shiftKey){e.preventDefault();pickLevel()}};
+$('input').onkeydown=e=>{
+  const id=bindings.command(e);
+  if(id==='send'||id==='follow'){e.preventDefault();home?begin():submit(id==='follow')}
+  else if(id==='newline'){e.preventDefault();draftEditor.insertText('\n')}
+  else if(id==='level'){e.preventDefault();pickLevel()}
+};
 function loadConversation(firstMessage){
   turns=structuredClone(examples);
   if(firstMessage?.trim()){
@@ -463,7 +470,8 @@ function recentMenu(){
   return [
     ...(recent.length ? recent : [item('No recent sessions',null,'',true)]),
     {sep:true},
-    item('More…',searchAllSessions,home?'':'Ctrl+R'),
+    // No state: the project window has no File submenu of recent sessions.
+    item('More…',searchAllSessions,home?'':bindings.key('recent')),
     item('Clear Recently Opened',()=>host.clear(),'',!recent.length)
   ];
 }
@@ -515,13 +523,28 @@ async function defaultName(){
 function sessionIdle(){
   return !home && !st.running && replayIndex < 0 && !disconnected && !connecting;
 }
-function actions(){const busy=!sessionIdle();return {
-  File:[item('New Window',()=>host.open(),'Ctrl+Shift+N'),item('Open Session…',searchSessions,'Ctrl+O'),{...item('Open Recent',searchSessions,'Ctrl+R'),submenu:recentMenu},item('Export Session…',exports.chat,'',home),item('Close Window',closeWindow,'Ctrl+Shift+W')],
-  Edit:[item('Copy',()=>copy(getSelection().toString()||$('input').value)),item('Paste',paste,'',!host.clip),item('Select All',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
-  View:[...(window.demo?.projects?[item('Toggle Sidebar',()=>window.demo.projects.toggle(),'Ctrl+Alt+B')]:[]),item('Command Palette…',palette,'Ctrl+Shift+P'),item(panels?'Toggle Side Panel':'Toggle Activity',toggleAct,'Ctrl+J',isHome()),...(panels?panels.actions():[]),...(tabKeys?.actions(item)??[]),item('Work Summaries…',()=>appSettings.open('summaries')),item('Settings…',()=>appSettings.open(),'Ctrl+,'),item('Zoom In',()=>zoom.change(10),'Ctrl++'),item('Zoom Out',()=>zoom.change(-10),'Ctrl+-'),item('Reset Zoom',()=>zoom.change(0),'Ctrl+0')],
-  Session:[item('Rename Session…',renameSession,'',home||!!launch),item('Compact Context',compact,'',busy),item('Change Model…',pickModel,'Ctrl+L'),item('Reasoning Level…',pickLevel,'Shift+Tab'),item('Fork Session…',fork,'',busy),item('Stop',stop,'Esc',!st.running&&!launch&&replayIndex<0),item('Restart Agent',restart,'',home||connecting),item('Jump to Latest',()=>$('jump').click(),'Ctrl+End',home),item('Copy Last Reply',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),'',!document.querySelector('.reply'))],
-  Help:[item('Keyboard Shortcuts',()=>{showText('Keyboard Shortcuts','Enter: send, or tell the agent after this step\nAlt+Enter: send after the work\nShift+Enter: new line\nEsc: cancel or stop\n'+Object.values(actions()).flat().filter(i=>i.key).map(i=>i.key+': '+i.name).join('\n'))}),item('About Circus',()=>{showText('About Circus',aboutText())})]
-}}
+function shortcutHelp(){
+  return bindings.commands.map(({id,name})=>(bindings.keys(id).join(' / ')||'Not set')+': '+name).join('\n');
+}
+function actions(){
+  const busy=!sessionIdle();
+  return {
+    File:[action('window',()=>host.open()),action('open',searchSessions),
+      {...action('recent',searchSessions),submenu:recentMenu},action('export',exports.chat,home),action('close',closeWindow)],
+    Edit:[action('copy',()=>copy(getSelection().toString()||$('input').value)),action('paste',paste,!host.clip),
+      action('all',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
+    View:[...(window.demo?.projects?[action('sidebar',()=>window.demo.projects.toggle())]:[]),action('palette',palette),
+      // No state: only the standalone preview without projects has Toggle Activity.
+      action('panel',toggleAct,isHome(),panels?undefined:'Toggle Activity'),...(panels?panels.actions():[]),
+      ...(tabKeys?.actions()??[]),action('summaries',()=>appSettings.open('summaries')),action('settings',()=>appSettings.open()),
+      action('zoomIn',()=>zoom.change(10)),action('zoomOut',()=>zoom.change(-10)),action('zoomReset',()=>zoom.change(0))],
+    Session:[action('rename',renameSession,home||!!launch),action('compact',compact,busy),action('model',pickModel),
+      action('level',pickLevel),action('fork',fork,busy),action('stop',stop,!st.running&&!launch&&replayIndex<0),
+      action('restart',restart,home||connecting),action('latest',()=>$('jump').click(),home),
+      action('copyLast',()=>copy([...document.querySelectorAll('.reply')].at(-1).innerText),!document.querySelector('.reply'))],
+    Help:[action('help',()=>showText('Keyboard Shortcuts',shortcutHelp())),action('about',()=>showText('About Circus',aboutText()))]
+  };
+}
 function palette(){const entries=actions();Pop.open({anchor:$('titlebar'),width:520,filter:true,placeholder:'Type a command',items:[...entries.Session,...entries.File,...entries.View,...entries.Edit,...entries.Help].filter(i=>!i.off&&i.run!==palette),onPick:i=>{windowPages.leave();i.run()}});Pop.el.classList.add('commands');Pop.el.querySelector('input').focus()}
 function mainMenuButton(){
   return $('menuBtn').offsetWidth?$('menuBtn'):$('menubar').firstElementChild;
@@ -554,26 +577,31 @@ function variant(compact){
 }
 /*TITLE_BAR_JS*/
 document.addEventListener('keydown',e=>{if(e.defaultPrevented||document.querySelector('dialog[open]'))return;
-  if(e.key==='F10'&&!e.shiftKey){
+  const id=bindings.command(e);
+  if(id==='menu'){
     e.preventDefault();
     if(!window.demo.projects)mainMenuButton().click();
     return;
   }
   if(Pop.isOpen()){
-    if(e.ctrlKey&&!e.shiftKey&&e.code==='KeyR'){
+    if(id==='recent'){
       e.preventDefault();
       if(Pop.desktop)searchSessions();
     }
     return;
   }
-  if(window.demo.projects && e.ctrlKey && e.altKey && !e.shiftKey && e.code==='KeyB'){
+  if(window.demo.projects && id==='sidebar'){
     e.preventDefault();
     if(!e.repeat)window.demo.projects.toggle();
     return;
   }
-  // The place of a letter counts, so a shortcut also works with a Russian layout.
-  const letter=e.ctrlKey&&/^[^\x00-\x7f]$/.test(e.key)&&/^Key([A-Z])$/.exec(e.code)?.[1];
-  const key=(e.ctrlKey?'Ctrl+':'')+(e.shiftKey?'Shift+':'')+(letter||(e.key==='Escape'?'Esc':e.key.length===1?e.key.toUpperCase():e.key));if(windowPages.takeKey(e,key))return;if(key==='Ctrl+End'&&e.target.closest('#input,#rich'))return;if(key==='Esc'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}if(key==='Esc'&&launch){cancel();return}const cmd=Object.values(actions()).flat().find(i=>i.key===key);if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}});
+  if(windowPages.takeKey(e,id))return;
+  if(e.key==='Escape'&&document.body.classList.contains('editing')){e.preventDefault();setDraftLayout("bottom");return}
+  if(!id||id==='latest'&&e.target.closest('#input,#rich')&&bindings.key(id)==='Ctrl+End')return;
+  if(id==='stop'&&launch){cancel();return}
+  const cmd=Object.values(actions()).flat().find(i=>i.id===id);
+  if(cmd){e.preventDefault();if(!cmd.off)cmd.run()}
+});
 document.addEventListener('keydown',e=>{
   if(!Pop.isOpen()||!Pop.el.classList.contains('desktop')||!['ArrowLeft','ArrowRight'].includes(e.key))return;
   const buttons=[...$('menubar').children],index=buttons.indexOf(Pop.anchor);
@@ -678,6 +706,15 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,chatPla
 });
 contents.follow(isOn=>{for(const id of ['chat','activity'])$(id).classList.toggle('no-comments',!isOn)});
 if(panels)largePicture=require('editor/large-picture')({preview:draftEditor.preview,contents,reviewPicture,composerIcon,toast});
+function shortcutTitles(){
+  for(const [button,id] of Object.entries({openSession:'open',modelChip:'model',levelChip:'level',jump:'latest',
+    actToggle:'panel',closePane:'panel',findChat:'find',findPanel:'findAll'})){
+    const el=$(button);
+    if(el)el.title=bindings.title(id,el.title.replace(/ \([^()]*\)$/,''));
+  }
+}
+shortcutTitles();
+bindings.watch(()=>{shortcutTitles();renderComposer()});
 icons();menus();variant(host.compact);
 if(!panels)toggleAct();
 require('links/index').start({pages:panels&&host.pages,Pop,composerIcon,textIcon,ico,copy});

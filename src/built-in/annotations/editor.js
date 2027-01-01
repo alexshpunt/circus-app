@@ -43,7 +43,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   function findTarget(){
     home=original?ownerOf(original):undefined;
   }
-  function openEditor(mark,origin){
+  function openEditor(mark,origin,mode){
     if(popup.holds())return;
     if(collection.pending()&&!mark.sent)collection.cancelPending();
     original=inChat().includes(mark)?mark:null;
@@ -53,6 +53,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     getSelection().removeAllRanges();
     open(!mark.sent);
     if(mark.sent)popup.showSent({title:'Sent to agent',text:[meaning(mark.reaction),mark.comment].filter(Boolean).join('  '),files:mark.attachments});
+    else if(mode)popup.start(mode);
     else popup.focus();
   }
   function closePanel({keepSelection=false}={}){
@@ -108,11 +109,16 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     current.reaction=current.reaction===id?'':id;
     if(large){popup.paintTools();check();popup.focus()}else commitEdit();
   }
+  let quick;
   document.addEventListener('pointerdown',e=>{
+    // Let the browser extend an existing selection and track drags. A lone caret is not a selection.
+    const selection=getSelection(),extend=e.shiftKey&&!selection.isCollapsed;
+    quick=!extend&&!popup.holds()&&places.quickComment(e);
+    if(quick&&e.shiftKey)selection.removeAllRanges();
     if(!current||popup.holds()||popup.box.contains(e.target)||e.target.closest('#imageViewer'))return;
     if((popup.isExpanded()||current.comment?.trim())&&!current.sent&&valid()&&
        (!original||original.reaction!==current.reaction||original.comment!==current.comment||original.attachments!==current.attachments))commitEdit();
-    else closePanel({keepSelection:e.button===2&&!popup.isExpanded()});
+    else closePanel({keepSelection:extend||e.button===2&&!popup.isExpanded()});
   },{capture:true,signal});
   window.addEventListener('keydown',e=>{
     if(e.isComposing||document.querySelector('#imageViewer[open]'))return;
@@ -140,11 +146,11 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   },{capture:true,signal});
 
   /** The comment on a whole step. */
-  function openStep(step){
-    const mark=places.whole(step);
+  function openStep(step){openPlace(places.whole(step))}
+  function openPlace(mark,mode){
     const old=drafts().find(m=>places.isSame(mark,m));
     if(old)places.moveTo(old,places.columnOf(mark));
-    openEditor(old||mark);
+    openEditor(old||mark,undefined,mode);
   }
   function showSelection(){
     const q=places.selected();
@@ -164,6 +170,15 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     },{signal});
     column.addEventListener('click',e=>{
       if(e.target.closest('a,button,summary')||!getSelection().isCollapsed)return;
+      const press=quick;
+      quick=null;
+      if(press&&e.detail===1){
+        const hit=places.quickComment(e);
+        if(hit?.mode===press.mode&&places.isSame(press.mark,hit.mark)){
+          e.preventDefault();
+          return openPlace(hit.mark,hit.mode);
+        }
+      }
       const m=inChat().find(m=>places.rootOf(m,column)?.contains(e.target)&&isAt(places.rangeOf(m,column),e));
       if(!m)return;
       // The comment opens where the user pressed.

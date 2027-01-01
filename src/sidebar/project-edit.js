@@ -8,7 +8,7 @@ function projectMenu(project) {
   return [
     {head:project.name,icon:projectIcon(look),color:colorValue(look.color)},
     ...newClownRow(project),
-    {name:'Rename',key:'F2',icon:actionIcon('rename'),run:() => renameProject(project)},
+    {name:'Rename',id:'renameRow',key:require('shortcuts').key('renameRow'),icon:actionIcon('rename'),run:() => renameProject(project)},
     {name:'Change Icon',icon:projectIcon(look),run:() => changeProjectIcon(project)},
     {name:'Change Color',icon:actionIcon('palette'),run:() => changeProjectColor(project)},
     {name:'Set Default Folder',value:project.path?.match(/[^\\/]+(?=[\\/]*$)/)?.[0] ?? 'Automatic',icon:actionIcon('folder'),run:() => changeFolder(project)},

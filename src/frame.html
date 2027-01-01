@@ -216,10 +216,10 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
 <div id="sessionBody">
 <div class="workspace" id="main">
   <div class="col" id="chat"></div>
-  <div class="divider" id="divider"><button class="iconbtn" id="actToggle" title="Hide Activity (Ctrl+J)"></button></div>
+  <div class="divider" id="divider"><button class="iconbtn" id="actToggle" title="Hide Activity"></button></div>
   <div class="col" id="activity"></div>
   <div class="dockwrap"><div class="hello"><div class="circus-stage"></div><h1 class="greet">Hi! What are we working on?</h1><p id="clownWords"></p></div><div id="status" hidden></div>
-    <button class="jump" id="jump" title="Jump to latest (Ctrl+End)">Jump to latest</button>
+    <button class="jump" id="jump" title="Jump to latest">Jump to latest</button>
     <div class="compose-stack"><div id="plans"></div><div id="extensionErrors"></div><div id="extensionViews"></div><div id="extensionLines"></div><div id="ask"></div><div class="draft-shell"><section id="shelf" hidden></section><div class="composer" id="composer">
       <input type="file" id="file" hidden multiple>
       <div id="rich"></div>
@@ -261,8 +261,8 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
             </span>
           </span>
         </section>
-        <span class="launcher place"><button class="chip" id="machine"></button><button class="chip" id="folder"></button><button class="chip" id="openSession" title="Continue an earlier session of this agent in this folder (Ctrl+O)"></button></span>
-        <span id="contextUsage" hidden></span><button class="chip" id="agent">Agent</button><button class="chip" id="modelChip" title="Model (Ctrl+L)" aria-label="Model"></button><button class="chip" id="levelChip" title="Reasoning (Shift+Tab)" aria-label="Reasoning"></button>
+        <span class="launcher place"><button class="chip" id="machine"></button><button class="chip" id="folder"></button><button class="chip" id="openSession" title="Continue an earlier session of this agent in this folder"></button></span>
+        <span id="contextUsage" hidden></span><button class="chip" id="agent">Agent</button><button class="chip" id="modelChip" title="Model" aria-label="Model"></button><button class="chip" id="levelChip" title="Reasoning" aria-label="Reasoning"></button>
     </div>
     </div>
   </div>
@@ -537,8 +537,9 @@ function renderComposer() {
     activeRun: st.running || replayIndex >= 0,
     launching: launch && launch.phase !== 'failed',
     unavailable: connecting || disconnected,
-    sendLabel: !st.running ? 'Send (Enter)' : compaction ? 'Queue after compaction (Enter)' :
-      !steers() ? 'Follow-up (Enter)' : canQueue() ? 'Steer (Enter) · after this turn (Alt+Enter)' : 'Steer (Enter)'
+    sendLabel: require('shortcuts').title('send',!st.running ? 'Send' : compaction ? 'Queue after compaction' :
+      !steers() ? 'Follow-up' : 'Steer') + (st.running && !compaction && steers() && canQueue() && require('shortcuts').key('follow')
+        ? ' · '+require('shortcuts').title('follow','after this turn') : '')
   });
   $("input").placeholder = compaction ? "Queue a follow-up…" : st.running ? (steers()?"Steer the agent…":"Queue a follow-up…") : "Write a message…";
   if (agentTurn.waiting()?.answers) $("input").placeholder = 'Or write your own answer…';

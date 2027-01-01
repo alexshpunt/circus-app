@@ -460,6 +460,8 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 **Instructions** starts empty. The user saves one text for all agents and helpers in Circus, so tools outside Circus do not get it. An explicit **Save** keeps an unfinished edit out of the next chat.
 
+**Shortcuts** lists each Circus command, even one without a key. The command keeps its ID when its label changes. Settings, the keyboard, the menus, the palette and Help use the same list, so an old key cannot run one command and advertise another. A new binding replaces all defaults for the command on this computer. Check for conflicts before saving and again on reset. Use the physical key for letters so a change of keyboard layout does not move a shortcut. Keep text editing, dialog navigation and the keys of programs in a terminal local to those controls.
+
 **All pages have one layout,** so the user learns once where a thing is. Before this rule, each page had buttons in places of its own.
 
 - A page is its title, one line that says what the page is for, and groups.
@@ -592,6 +594,8 @@ A routine is work that a clown does by a schedule. The clown writes and changes 
 The user can comment on everything that the side panel or [an answer](#files-and-pages-in-an-answer) shows, with the same comment window, the same list and the same drawing tools. The buttons for it stand at the right end of the bar that the view has. Only the Browser has a second bar for them. A tab with a row of names has them in this row, and **Select element** is only an icon there. A bar with nothing but these buttons, between two rows of tabs, looks lost and takes the height of two lines. What belongs to one thing of the row, such as Stop of a terminal, stands with that thing, in its last line. A comment belongs to the place that fits its content: words, a line, a cell, an element of a page, a moment of a film or a point on a 3D model.
 
 A comment goes to the agent with the next message. Enter in its window saves it for that. Ctrl+Enter sends only this comment at once, and the draft and the other comments stay. Where the window has **Ask agent**, Ctrl+Enter asks. The buttons say **Add annotation** and **Send now** over the chat and in each view, because **Save** next to **Send** did not say that the comment joins a list. Only for the answer to a question it is **Add to answer**. A comment names the file and the exact place. A drawing goes as a picture with numbers on it, and the text uses the same numbers.
+
+**One word needs one click.** In chat text, Shift+Click opens a comment with the caret in the field. Ctrl+Click starts its microphone, or opens the field if recording is unavailable. Use the word under the pointer, as in the menu of the right button. A drag, a link and Shift+Click to extend a selection keep their usual behavior. Do not use Alt+Shift: Windows can change the keyboard layout before the click.
 
 **A comment can be a recording.** The microphone stands next to **Comment**, in the menu over a selection and in the window. It is there when the message field has one, except in a conversation, where the user talks already and [the finger](#a-conversation-without-buttons) has its place.
 

@@ -49,4 +49,22 @@ const isAt = (range,event) => !!range && [...range.getClientRects()].some(rect =
 /** Runs after Shift and an arrow key changed the selection. */
 const isSelecting = event => event.shiftKey && event.key.startsWith('Arrow');
 
-module.exports = {offsetOf,rangeIn,selectedIn,isAt,isSelecting};
+const words = new Intl.Segmenter(undefined,{granularity:'word'});
+
+function wordAt(chat,event) {
+  const range = document.caretRangeFromPoint(event.clientX,event.clientY);
+  const node = range?.startContainer;
+  if (node?.nodeType !== Node.TEXT_NODE || !chat.contains(node)) return null;
+  // The caret can fall on either side of the letter, or at the end of a line in empty space.
+  const parts = words.segment(node.data),at = range.startOffset;
+  for (const offset of [at,at - 1]) {
+    const part = parts.containing(offset);
+    if (!part?.isWordLike) continue;
+    range.setStart(node,part.index);
+    range.setEnd(node,part.index + part.segment.length);
+    if (isAt(range,event)) return range;
+  }
+  return null;
+}
+
+module.exports = {wordAt,offsetOf,rangeIn,selectedIn,isAt,isSelecting};

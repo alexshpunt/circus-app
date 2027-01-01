@@ -110,6 +110,8 @@ module.exports = {place:'Side panel',states:[
     await search(stage,'order');
     await stage.press('.panel-search .view-row');
     await stage.see('.panel-find .count');
+    await stage.key('Shift+F3','.panel-find input');
+    await stage.key('Enter','.panel-find input');
   }},
   {name:'Search bar finds nothing',world:withFiles({},answerLinks(FILES)),async open(stage) {
     await openLink(stage,'src/pay.js');

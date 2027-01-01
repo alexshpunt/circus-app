@@ -274,14 +274,15 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
   // A press in the sidebar or in another chat.
   window.addEventListener('blur',() => showSettings(false));
   bar.addEventListener('keydown',event => {
-    const isF3 = event.key === 'F3';
+    const id = require('shortcuts').command(event);
     if (event.key === 'Escape') {
       if (settings.hidden) shut();
       else {
         showSettings(false);
         options.focus();
       }
-    } else if (isF3 || event.key === 'Enter' && event.target === query) step(event.shiftKey ? 1 : -1);
+    } else if (id === 'nextResult' || id === 'previousResult') step(id === 'previousResult' ? 1 : -1);
+    else if (event.key === 'Enter' && event.target === query) step(event.shiftKey ? 1 : -1);
     else return;
     event.preventDefault();
     event.stopPropagation();

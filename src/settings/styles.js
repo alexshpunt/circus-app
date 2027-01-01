@@ -112,6 +112,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-page label.settings-switch {min-height:48px}
 .settings-switch>.settings-what {flex:1}
 .settings-page .settings-more {flex:0 0 100%;display:grid;gap:8px;padding-block:4px}
+.settings-page .settings-more:has(>form>.settings-actions) {padding-bottom:0}
 .settings-page .settings-more:not(:has(>:not([hidden]))),.settings-page .settings-line:has(>.settings-more form:not([hidden]))>:nth-child(2) {display:none}
 /* A login or a question inside its row is a part of the card and not a card of its own. */
 .settings-page :is(.settings-block,.settings-more) .launch-error {margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}

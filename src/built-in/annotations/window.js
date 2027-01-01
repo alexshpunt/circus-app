@@ -206,6 +206,10 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       frame.reset();
       draw();
     },
+    start(mode) {
+      if (mode === 'record' && !canPoint() && voice.button() === 'off') record();
+      else expand(true);
+    },
     hide() {
       box.hidden = true;
       voice.leave();

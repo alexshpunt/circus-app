@@ -10,9 +10,12 @@ module.exports = function createBar({layer,viewOf,nameOf,place,leave,searchAll})
   bar.innerHTML = `<div class="find-field">${magnifier}<input type="text" spellcheck="false"><span class="count" role="status"></span>
     <button class="icon-button older" title="Previous (Shift+Enter)" aria-label="Previous">${arrow('up')}</button><button class="icon-button newer" title="Next (Enter)" aria-label="Next">${arrow('down')}</button>
     <button class="icon-button shut" title="Close (Esc)" aria-label="Close">${cross}</button></div>
-    <div class="find-note" hidden><span></span><button data-panel title="Search all tabs of this panel (Ctrl+Shift+F)">Search this panel</button></div>`;
+    <div class="find-note" hidden><span></span><button data-panel title="Search all tabs of this panel">Search this panel</button></div>`;
   layer.append(bar);
   const $ = selector => bar.querySelector(selector),query = $('input'),count = $('.count'),note = $('.find-note');
+  const hint = () => $('[data-panel]').title = require('shortcuts').title('findAll','Search all tabs of this panel');
+  hint();
+  require('shortcuts').watch(hint);
   let key,parts = [],counts = [],now = 0,run = 0,last = '',waits;
   const total = () => counts.reduce((sum, own) => sum+own,0);
 
@@ -102,8 +105,10 @@ module.exports = function createBar({layer,viewOf,nameOf,place,leave,searchAll})
   $('.shut').onclick = shut;
   $('[data-panel]').onclick = () => searchAll(query.value.trim());
   bar.addEventListener('keydown',event => {
+    const id = require('shortcuts').command(event);
     if (event.key === 'Escape') shut();
-    else if (event.key === 'F3' || event.key === 'Enter' && event.target === query) step(event.shiftKey ? -1 : 1);
+    else if (id === 'nextResult' || id === 'previousResult') step(id === 'previousResult' ? -1 : 1);
+    else if (event.key === 'Enter' && event.target === query) step(event.shiftKey ? -1 : 1);
     else return;
     event.preventDefault();
     event.stopPropagation();

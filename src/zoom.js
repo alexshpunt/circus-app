@@ -29,11 +29,19 @@ module.exports = function createZoom(menu) {
   panel.setAttribute('aria-label','Zoom');
   panel.innerHTML = `
     <output aria-live="polite"></output>
-    <button title="Zoom out (Ctrl+-)" aria-label="Zoom out"><svg viewBox="0 0 14 14"><path d="M3 7h8"/></svg></button>
-    <button title="Zoom in (Ctrl+=)" aria-label="Zoom in"><svg viewBox="0 0 14 14"><path d="M1.5 7h11M7 1.5v11"/></svg></button>
+    <button aria-label="Zoom out"><svg viewBox="0 0 14 14"><path d="M3 7h8"/></svg></button>
+    <button aria-label="Zoom in"><svg viewBox="0 0 14 14"><path d="M1.5 7h11M7 1.5v11"/></svg></button>
     <span></span><button>Reset</button>`;
   document.body.append(panel);
   const [out, zoomIn, reset] = panel.querySelectorAll('button');
+  function titles() {
+    const {title} = require('shortcuts');
+    out.title = title('zoomOut','Zoom out');
+    zoomIn.title = title('zoomIn','Zoom in');
+    reset.title = title('zoomReset','Reset zoom');
+  }
+  titles();
+  require('shortcuts').watch(titles);
   const output = panel.querySelector('output');
   const caption = document.getElementById('titlebar');
   let percent = 100;
@@ -69,10 +77,10 @@ module.exports = function createZoom(menu) {
   function keydown(event) {
     if (event.key === 'Escape' && !panel.hidden) hide();
     else {
-      if (!event.ctrlKey || event.altKey || event.metaKey) return;
-      if (event.key === '+' || event.key === '=') change(10);
-      else if (event.key === '-') change(-10);
-      else if (event.key === '0') change(0);
+      const id = require('shortcuts').command(event);
+      if (id === 'zoomIn') change(10);
+      else if (id === 'zoomOut') change(-10);
+      else if (id === 'zoomReset') change(0);
       else return;
     }
     event.preventDefault();

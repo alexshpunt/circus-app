@@ -377,9 +377,95 @@ async function checkParts(page, app, summarize) {
   await page.keyboard.press('Escape');
 }
 
+async function checkShortcuts({page,app}) {
+  await openFromRow({page,app});
+  await app.locator('#sections button',{hasText:'Shortcuts'}).click();
+  const row = id => app.locator('[data-shortcut="'+id+'"]');
+  const edit = id => row(id).locator('button').first().click();
+  const press = name => app.locator('[data-shortcut] form').getByRole('button',{name,exact:true}).click();
+  const conflict = app.locator('[data-shortcut] [role=alert]');
+  const ids = await app.locator('[data-shortcut]').evaluateAll(rows => rows.map(row => row.dataset.shortcut));
+  assert.deepEqual(ids,require('../src/shortcuts.js').commands.map(({id}) => id));
+  await edit('panel');
+  await page.keyboard.press('Control+f');
+  assert.match(await conflict.innerText(),/Find in This Chat/);
+  await page.keyboard.press('Alt+F4');
+  assert.match(await conflict.innerText(),/Windows/);
+  await page.keyboard.press('Control+Shift+j');
+  await press('Apply');
+  await edit('help');
+  await page.keyboard.press('F7');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Escape');
+  assert.match(await row('help').innerText(),/Not set/);
+  await edit('help');
+  await page.keyboard.press('F7');
+  await press('Apply');
+  await edit('comment');
+  await row('comment').locator('input').click({modifiers:['Control']});
+  assert.match(await conflict.innerText(),/Record a comment/);
+  await row('comment').locator('input').click({modifiers:['Control','Shift']});
+  await press('Apply');
+  await edit('record');
+  await press('Disable');
+  for (const [id,keys] of [['send','Control+Enter'],['newline','Control+Shift+Enter'],['find','Control+g']]) {
+    await edit(id);
+    await page.keyboard.press(keys);
+    await press('Apply');
+  }
+  await page.reload();
+  await app.locator('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await app.locator('#chat .response').first().waitFor();
+  assert.deepEqual(errors,[]);
+  await app.locator('#input').focus();
+  await page.keyboard.press('F7');
+  const help = app.locator('#toolZoomText');
+  await help.waitFor();
+  assert.match(await help.innerText(),/Ctrl\+Shift\+J: Toggle Side Panel/);
+  assert.match(await help.innerText(),/Ctrl\+Shift\+Click: Write a comment/);
+  assert.doesNotMatch(await help.innerText(),/Ctrl\+Click: Record/);
+  await page.keyboard.press('Escape');
+  const panel = app.locator('#actToggle');
+  await page.keyboard.press('Control+j');
+  assert.match(await panel.getAttribute('title'),/Open.*Ctrl\+Shift\+J/);
+  await app.locator('#input').dispatchEvent('keydown',{key:'О',code:'KeyJ',ctrlKey:true,shiftKey:true});
+  await app.locator('#actToggle[title^="Close"]').waitFor({state:'attached'});
+  await page.keyboard.press('Control+Shift+j');
+  assert.match(await panel.getAttribute('title'),/Open/);
+  await page.keyboard.press('Control+Shift+p');
+  const command = app.locator('.pop.show .pop-row',{hasText:'Toggle Side Panel'});
+  assert.match(await command.innerText(),/Ctrl\+Shift\+J/);
+  await page.keyboard.press('Escape');
+  const words = app.locator('#chat .response p').first();
+  await words.click({button:'right',position:{x:10,y:10}});
+  assert.match(await app.locator('.chat-text-menu.show').innerText(),/Ctrl\+G/);
+  await page.keyboard.press('Escape');
+  await words.evaluate(() => getSelection().removeAllRanges());
+  await words.click({modifiers:['Control','Shift'],position:{x:10,y:10}});
+  await app.locator('.feedback-popup textarea:focus').waitFor();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:680,height:800});
+  const input = app.locator('#input'),rich = app.locator('.ProseMirror');
+  await input.fill('First line');
+  assert.match(await app.locator('#send').getAttribute('title'),/Ctrl\+Enter/);
+  await input.press('Control+Shift+Enter');
+  await rich.pressSequentially('Second line');
+  await rich.press('Enter');
+  assert.match(await input.inputValue(),/First line[\s\S]*Second line/);
+  await rich.press('Control+Enter');
+  await app.locator('#chat .bubble',{hasText:'Second line'}).waitFor();
+  await page.keyboard.press('Control+,');
+  await app.locator('#settings .settings-body>nav button',{hasText:'Shortcuts'}).click();
+  await edit('panel');
+  await press('Reset');
+  assert.match(await row('panel').innerText(),/Ctrl\+J/);
+  await page.close();
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
   try {
+    await checkShortcuts(await openSample(browser));
     const wide = await openSample(browser);
     await checkExamples(wide);
     await checkFind(await openSample(browser));

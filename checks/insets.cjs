@@ -119,6 +119,13 @@ function ending(row) {
     await at('#modelChip').click();
     await look('models');
     await page.keyboard.press('Escape');
+    await page.keyboard.press('Control+,');
+    await at('#sections button').filter({hasText:'Shortcuts'}).click();
+    await at('[data-shortcut=record] button').first().click();
+    await look('shortcut');
+    assert.deepEqual(await at('[data-shortcut] .settings-actions').evaluate(ending),[8,0,'Apply'],'the shortcut form');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
     await openView(app,'History');
     await look('history');
     await at('#addPane').click();

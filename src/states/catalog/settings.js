@@ -198,6 +198,43 @@ module.exports = {place:'Settings',states:[
   page('Archive','is off',({press}) => press(['.settings-page label','Delete them at once'])),
   page('Projects','second line'),
   page('Projects','name only',({press}) => press(['.settings-page label','Name only'])),
+  page('Shortcuts','keys and clicks'),
+  page('Shortcuts','the new key on the panel button',async ({press,key,see,hover}) => {
+    await press('[data-shortcut=panel] button');
+    await key('Control+Shift+j');
+    await press('[data-shortcut] .mainbtn');
+    await see(['[data-shortcut=panel] button','Ctrl+Shift+J']);
+    // The shortcut belongs to the chat. It must not open the panel under Settings.
+    await key('Control+Shift+j','#settings');
+    await key('Escape','#settings');
+    await key('Control+Shift+j','#input');
+    await see('#closePane');
+    await key('Control+Shift+j','#input');
+    await key('Escape','#input');
+    await hover('#actToggle');
+    await see(['.tooltip','Open side panel (Ctrl+Shift+J)']);
+  }),
+  page('Shortcuts','a different click',async ({press,see}) => {
+    await press('[data-shortcut=comment] button');
+    await press('[data-shortcut=comment] input',{ctrlKey:true,shiftKey:true});
+    await see('[data-shortcut] .mainbtn:enabled');
+  }),
+  page('Shortcuts','Windows key and click',async ({press,see}) => {
+    await press('[data-shortcut=comment] button');
+    await press('[data-shortcut=comment] input',{metaKey:true});
+    await see(['[data-shortcut] [role=alert]','Windows']);
+  }),
+  ...[
+    ['a shortcut in use','panel','Control+f','Find in This Chat'],
+    ['a Windows shortcut','panel','Alt+F4','Windows'],
+    ['a text editing shortcut','panel','Control+c','Text editing'],
+    ['a letter without a modifier','panel','j','Use Ctrl'],
+    ['a key instead of a click','comment','Control+g','click the field']
+  ].map(([name,id,keys,reason]) => page('Shortcuts',name,async ({press,key,see}) => {
+    await press('[data-shortcut='+id+'] button');
+    await key(keys);
+    await see(['[data-shortcut] [role=alert]',reason]);
+  })),
   page('Themes','the current theme'),
   page('Themes','the palettes',({press}) => press('[data-theme-pick=palette]')),
   page('Themes','a dark preview',async ({press,see}) => {

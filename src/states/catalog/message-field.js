@@ -20,7 +20,10 @@ const COMMANDS = [command('skill:write-tests','skill','Use when you write tests.
 const withCommands = ({agents}) => ({agents:agents().map(agent => ({...agent,commands:COMMANDS}))});
 
 module.exports = {place:'Message field',states:[
-  {name:'Draft',open:({type}) => type('#input','Run the tests and tell me what failed.')},
+  {name:'Draft',async open({type,key}) {
+    await type('#input','Run the tests and tell me what failed.');
+    await key('Control+End','#input');
+  }},
   {name:'Draft with Markdown',open:({type}) => type('#input','# Plan\n\n- Read the **payment**\n- Test a retry\n\n```js\nawait pay(order);\n```')},
   {name:'Very long draft',open:({type}) => type('#input',Array(40).fill('Check each order of the last week.').join('\n'))},
   {name:'Agent works, the field steers it',open:atWork()},

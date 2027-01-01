@@ -9,7 +9,7 @@ function showPanel(visible) {
   const label = visible ? 'Hide sidebar' : 'Show sidebar';
   button.setAttribute('aria-label',label);
   button.setAttribute('aria-expanded',String(visible));
-  button.title = label+' (Ctrl+Alt+B)';
+  button.title = require('shortcuts').title('sidebar',label);
   showCalls();
   if (visible) measurePanel();
   workspace.place();
@@ -31,6 +31,10 @@ function togglePanel() {
 function attachPanel() {
   let narrow;
   workspace.body.prepend(mount);
+  require('shortcuts').watch(() => {
+    const button = workspace.toggle;
+    button.title = require('shortcuts').title('sidebar',button.getAttribute('aria-label'));
+  });
   new shell.page.ResizeObserver(() => {
     if (!shell.box.clientWidth) return;
     if (narrow !== overlayMode()) {
