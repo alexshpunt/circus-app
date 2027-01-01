@@ -121,18 +121,18 @@ async function drag(place, points, isHeld) {
   if (points.length === 1) send(first,'click',at(points[0]));
 }
 /** Selects a text of the page, as a drag with the mouse does. */
-async function select(place, words) {
+async function select(place, words, modifiers) {
   const element = await see(place),own = element.ownerDocument,walk = own.createTreeWalker(element,NodeFilter.SHOW_TEXT);
   while (walk.nextNode()) {
     const from = walk.currentNode.data.indexOf(words);
     if (from < 0) continue;
-    send(element,'pointerdown',{buttons:1});
+    send(element,'pointerdown',{buttons:1,...modifiers});
     const range = own.createRange();
     range.setStart(walk.currentNode,from);
     range.setEnd(walk.currentNode,from + words.length);
     own.getSelection().removeAllRanges();
     own.getSelection().addRange(range);
-    for (const type of ['pointerup','mouseup']) send(element,type);
+    for (const type of ['pointerup','mouseup']) send(element,type,modifiers);
     return;
   }
   throw new Error('No such words to select: ' + words);

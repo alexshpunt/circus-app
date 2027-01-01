@@ -50,6 +50,10 @@ module.exports = {place:'Chat',states:[
     await stage.press('#chat .reply strong',{shiftKey:true});
     await stage.see('.feedback-popup textarea:focus');
   }),
+  answer('Comment on selected text','The oven is ready.',{},async stage => {
+    await stage.select('#chat .reply p','The oven is ready.',{shiftKey:true});
+    await stage.see('.feedback-popup textarea:focus');
+  }),
   answer('Chat text menu','The **oven** is ready.',{},async stage => {
     await stage.pressRight('#chat .reply strong');
     await stage.see('.chat-text-menu.show');

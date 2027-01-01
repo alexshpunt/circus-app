@@ -4,8 +4,8 @@ function group(group,rows) {
   for (const [id,name,...defaults] of rows) commands.push({id,name,group,defaults});
 }
 group('Comments',[
-  ['comment','Write a comment on a word','Shift+Click'],
-  ['record','Record a comment on a word','Ctrl+Click']
+  ['comment','Write a comment on a word or selection','Shift+Click'],
+  ['record','Record a comment on a word or selection','Ctrl+Click']
 ]);
 group('Message',[
   ['send','Send or steer','Enter','Ctrl+Enter'],['follow','Send after the work','Alt+Enter'],['newline','New line','Shift+Enter']

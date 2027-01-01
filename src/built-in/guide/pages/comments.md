@@ -9,7 +9,7 @@ The user can comment on almost everything that Circus shows: an answer, a file, 
 2. Write the comment.
 3. Press Enter to send it with the next message, or **Send now** or Ctrl+Enter to send it at once.
 
-For one word in chat, hold Shift and click the word to start typing. Hold Ctrl and click to start a recording. Without a microphone, the text field opens instead. Change these shortcuts in **Settings → Shortcuts**. If text is already selected, Shift and a click extend the selection. Ctrl and a click on a web link open it in the browser.
+In chat, click a word or drag across the text you want to comment on. Hold Shift as you do this to start typing, or Ctrl to start a recording. Without a microphone, the text field opens instead. Change these shortcuts in **Settings → Shortcuts**. If text is already selected, Shift and a click extend the selection. Ctrl and a click on a web link open it in the browser.
 
 A comment sent from earlier in the chat keeps the text in view. The latest messages and the message field appear on the right. Drag the divider to change the width. Press the cross to keep reading, or scroll to the end on the left or press **Jump to latest** to return to one column at the end.
 

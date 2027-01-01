@@ -31,7 +31,7 @@
 <mxCell id="qc-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1C · Ctrl + click → Speak&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open the same comment and start the microphone. Release Ctrl and speak." vertex="1">
 <mxGeometry height="115" width="430" x="930" y="132" as="geometry" />
 </mxCell>
-<mxCell id="qc-1D" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1D · Keep selection and links&lt;/b&gt;&lt;br&gt;&lt;br&gt;Apply the shortcuts only to plain chat text. Drag to select. Shift + click extends an existing selection. Ctrl + click on a web link still opens the browser." vertex="1">
+<mxCell id="qc-1D" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1D · Keep selection and links&lt;/b&gt;&lt;br&gt;&lt;br&gt;Drag with Shift to type or Ctrl to speak about the selected text. Shift + click extends a selection. Ctrl + click opens a web link." vertex="1">
 <mxGeometry height="110" width="650" x="40" y="263" as="geometry" />
 </mxCell>
 <mxCell id="qc-1E" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=14;align=left;verticalAlign=middle;fontSize=16;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1E · Leave Alt + Shift to Windows&lt;/b&gt;&lt;br&gt;&lt;br&gt;Windows can switch the input language before the click. Do not use Alt + Shift by default. Listen for clicks in the chat only." vertex="1">
