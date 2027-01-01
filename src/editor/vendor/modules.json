@@ -65,6 +65,9 @@
   "chat-find": [
     "../../chat-find.js"
   ],
+  "chat-text-menu": [
+    "../../chat-text-menu.js"
+  ],
   "goto-icon": [
     "../../goto-icon.js"
   ],
@@ -340,12 +343,6 @@
   ],
   "message/from-agent": [
     "../../message/from-agent.js"
-  ],
-  "limits/meters": [
-    "../../limits/meters.js"
-  ],
-  "limits/used-up": [
-    "../../limits/used-up.js"
   ],
   "notice/words": [
     "../../notice/words.js"

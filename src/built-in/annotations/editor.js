@@ -55,10 +55,10 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     if(mark.sent)popup.showSent({title:'Sent to agent',text:[meaning(mark.reaction),mark.comment].filter(Boolean).join('  '),files:mark.attachments});
     else popup.focus();
   }
-  function closePanel(){
+  function closePanel({keepSelection=false}={}){
     popup.hide();
     current=null;original=null;anchor=null;home=undefined;
-    getSelection().removeAllRanges();
+    if(!keepSelection)getSelection().removeAllRanges();
     lights();
   }
   function valid(){return current.reaction||current.comment?.trim()||current.attachments?.length}
@@ -112,7 +112,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     if(!current||popup.holds()||popup.box.contains(e.target)||e.target.closest('#imageViewer'))return;
     if((popup.isExpanded()||current.comment?.trim())&&!current.sent&&valid()&&
        (!original||original.reaction!==current.reaction||original.comment!==current.comment||original.attachments!==current.attachments))commitEdit();
-    else closePanel();
+    else closePanel({keepSelection:e.button===2&&!popup.isExpanded()});
   },{capture:true,signal});
   window.addEventListener('keydown',e=>{
     if(e.isComposing||document.querySelector('#imageViewer[open]'))return;
@@ -120,6 +120,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
       e.stopImmediatePropagation();e.preventDefault();collection.cancelPending();return;
     }
     if(!current)return;
+    if(!popup.isExpanded()&&(e.key==='ContextMenu'||e.shiftKey&&e.key==='F10'))return closePanel({keepSelection:true});
     if(popup.key(e)){e.preventDefault();e.stopImmediatePropagation();return}
     if(e.key==='Escape'){
       e.preventDefault();e.stopImmediatePropagation();

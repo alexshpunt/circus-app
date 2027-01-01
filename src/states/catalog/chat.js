@@ -46,6 +46,10 @@ module.exports = {place:'Chat',states:[
   {name:'New chat',world:{selected:'new'}},
   {name:'First start, no chats yet',world:({newChat}) => ({selected:'new',list:[newChat()],talks:{}})},
   {name:'Conversation'},
+  answer('Chat text menu','The **oven** is ready.',{},async stage => {
+    await stage.pressRight('#chat .reply strong');
+    await stage.see('.chat-text-menu.show');
+  }),
   {name:'Many older messages',about:'The chat loads older messages when the user scrolls up.',world:{part:6,talks:{retry:Array.from({length:40},(_, turn) => [
     said(400 - turn * 5,true,'Question ' + (turn + 1)),said(398 - turn * 5,false,'Answer ' + (turn + 1) + '\n\nThe order ID stays the same.')]).flat()}}},
   {name:'Scrolled up, with the way back down',world:history,open:scrollUp},
