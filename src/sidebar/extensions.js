@@ -144,6 +144,7 @@ function connectExtensions(switches) {
     source:shell.agents,textWidth:workspace.textWidth,switches,extensions:() => [...builtIn,...packages().filter(({name}) => !builtIn.some(own => own.name === name))]}),
   // A page of the settings can be open.
   changed() {for (const frame of shell.frames()) frame.contentWindow.demo?.paintSettings?.()}});
+  settings.add(workspace.themes.settings);
   return require('extensions/window')({builtIn,packages,switches,settings,agents:shell.agents,
     locks:require('machine-locks')({own:navigator.locks,service:shell.locks}),addButton:addHeadButton,
     openPage:(name, id) => chat().demo.openPage(name,id),addList:createList,

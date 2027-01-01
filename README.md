@@ -232,7 +232,7 @@ When Circus needs a newer Circus Core, it runs `hc update` itself. Your terminal
 
 ## What is missing
 
-- The desktop app runs on Windows x64 only. There is no dark theme or Windows notification support.
+- The desktop app runs on Windows x64 only. It does not support Windows notifications.
 - **Files** has no built-in PDF or Office viewer. Creative Studio opens its own 3D projects, not arbitrary 3D files.
 - External programs on your computer can open local files only. Use **Files** for remote files.
 - There is no built-in Slack, Telegram or email integration. See [alternatives](./src/built-in/guide/pages/missing.md).

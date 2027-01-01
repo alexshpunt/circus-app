@@ -24,7 +24,7 @@ function selectTopic(item, pressed, onlyShow, staysFolded = pressed && projectLo
   if (item.parked && !onlyShow) operation('Restore');
   // A folded chat shows the icon of its helper, so it stays folded.
   if (!onlyShow) {
-    if (!staysFolded) for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
+    if (!staysFolded && !isInPanel(item)) for (const p of ancestors(item)) if (p.type !== 'topic') p.expanded = true;
     reopenAround(item);
   }
   // Helpers that are in the archive with their owner come back with it.

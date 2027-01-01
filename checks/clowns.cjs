@@ -50,7 +50,6 @@ async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
   await choose(named('Bob'),'Archive');
   await panel.waitFor({state:'hidden'});
 }
-/** A clown in a project stands in its list, moves to another project and goes with it. */
 /** Another agent goes on below what stands in the chat. */
 async function checkAgent(page, app, row) {
   await row.locator('.primary').click();
@@ -73,9 +72,10 @@ async function checkAgent(page, app, row) {
   await chat.getByText('Look after my notes').waitFor();
   await shot(page,'new-agent');
 }
+/** A clown in a project stands in the panel with the name of the project, moves to another project and goes with it. */
 async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
   const project = projectRow(tree,'Development'),other = projectRow(tree,'Product launch');
-  const nina = tree.locator('#list .row.topic').filter({has:page.locator('.name').getByText('Nina',{exact:true})});
+  const named = {has:page.locator('.name').getByText('Nina',{exact:true})},nina = panel.locator('.row.topic').filter(named);
   await choose(project,'New Clown');
   await dialog.getByRole('heading',{name:'New clown in Development'}).waitFor();
   assert.equal(await dialog.locator('.clown-away').count(),0);
@@ -84,18 +84,19 @@ async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
   await shot(page,'project-new');
   await dialog.getByRole('button',{name:'Create'}).click();
   await nina.waitFor();
-  const parentOf = () => nina.evaluate(row => row.closest('.project').querySelector('.row.group .name').textContent);
-  assert.equal(await parentOf(),'Development','it is in the list of the project');
-  assert.equal(await panel.locator('.name').getByText('Nina',{exact:true}).count(),0,'it is not above the projects');
+  const placeOf = () => nina.locator('.of').innerText();
+  assert.equal(await placeOf(),'Development','the panel names its project');
+  assert.equal(await tree.locator('#list .row.topic').filter(named).count(),0,'the project does not show it a second time');
   await shot(page,'project');
   await nina.click({button:'right'});
   await menu.getByRole('menuitem',{name:'Routines',exact:true}).waitFor();
   await page.keyboard.press('Escape');
 
-  await nina.dragTo(other);
-  assert.equal(await parentOf(),'Product launch');
-  await nina.dragTo(project);
-  assert.equal(await parentOf(),'Development');
+  // The middle of the card is its chevron, so a drag begins at the name.
+  await nina.locator('.name').dragTo(other);
+  assert.equal(await placeOf(),'Product launch');
+  await nina.locator('.name').dragTo(project);
+  assert.equal(await placeOf(),'Development');
 
   const confirm = tree.locator('.confirm');
   await choose(project,'Archive');

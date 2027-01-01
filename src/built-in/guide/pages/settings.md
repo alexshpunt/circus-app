@@ -1,15 +1,15 @@
-<!-- Describes: src/settings, src/mcp, src/built-in -->
+<!-- Describes: src/settings, src/themes, src/mcp, src/built-in -->
 # Settings
 
 Which page of the settings has what.
 
-**Settings** is the last row of the sidebar. Ctrl+, opens it too. A change applies at once unless the form has a **Save** button.
+**Settings** is the last row of the sidebar. Ctrl+, opens it too. A change applies at once unless the form has a **Save** or **Apply** button.
 
 **Search settings…** over the sections finds a section, a heading, a field or words of a page. Ctrl+F goes there. The list keeps the sections that have the words, with up to five places below each. A press on a place opens its page, scrolls to it and marks it for a moment. Enter opens the first place, and Esc clears the field.
 
 Inside a section, **Back** or Esc goes back one step. To go farther, press a name at the top. For example, from **All agents → Codex → Tools**, press **All agents** to go straight to the list. Leaving a form this way discards unsaved edits. At the top level, **Back** returns to the chats.
 
-The user can also ask an agent in any chat: “Turn the archive off” or “Make the text in the terminals larger.” The chat shows the change with **Undo**. An agent can change the archive, the helpers and projects in the sidebar, the moving figure of a clown, the questions, the width of the text, the limits, the work summaries, the records that come with each message, the terminals and the extensions. The user changes all others, such as private projects, passwords and keys.
+The user can also ask an agent in any chat: “Turn the archive off” or “Make the text in the terminals larger.” The chat shows the change with **Undo**. An agent can change the theme, the archive, the helpers and projects in the sidebar, the moving figure of a clown, the questions, the width of the text, the limits, the work summaries, the records that come with each message, the terminals and the extensions. The user changes all others, such as private projects, passwords and keys.
 
 - **All agents**: install agents, log in, and their options.
 - **Archive**: turn the archive on or off.
@@ -25,6 +25,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Tools**: scripts of the agents.
 - **MCP servers**: one list of servers for the scripts of all agents. See below.
 - **Voice messages** and **Spoken messages**: speech to text, and the voices of the agents.
+- **Themes**: the style, mode, palette and accent of all windows.
 - **Terminals**: the font and the colors.
 - **Passwords**: the passwords of the built-in browser.
 - **GIFs** and **Web search**: the services and their keys.
@@ -32,7 +33,17 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Export**: the folder for saved files.
 - **Updates**: the version and the last error.
 
-The window has no dark theme. A setting that is only for one chat is under the three dots in the head of that chat. A page is not there while its extension is off.
+A setting that is only for one chat is under the three dots in the head of that chat. A page is not there while its extension is off.
+
+## Themes
+
+In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
+
+To keep a combination, type a new name in **Save as** before you apply it. Choose it later under **Saved theme**. **Previous** previews the last choice. **Default** previews Circus, Light, Paper and the automatic accent. Press **Apply** to return to either one.
+
+**Export** saves the preview as a JSON file. **Import** previews a file. For example, `{"style":"Circus","radius":4,"mascots":"Minimal"}` changes only the corners and the two faces. A file needs a base `style`. It can also set `mode`, `palette`, `accent` (Auto or #rrggbb), `radius` (0 to 16 pixels), `mascots` (Circus or Minimal), `typography` (Classic or System), `spacing` (Regular or Compact), `success` and `error` (#rrggbb). Do not put CSS or scripts in a file.
+
+An agent can use `hc settings set theme.mode Dark` for one change. To match a reference, read `hc settings theme.preset`, edit the fields and apply the result, for example `hc settings set theme.preset '{"style":"Minimal","palette":"Mist","accent":"#2573bc"}'`. A saved name also works in place of the JSON.
 
 ## MCP servers
 
