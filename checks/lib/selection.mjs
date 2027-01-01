@@ -14,7 +14,7 @@ const MOST = 7;
 const WHOLE_PAGE = ['live','app-page'];
 const GENERATED = 'prototype.html';
 // It only registers files. These are in the change themselves, and a wrong entry stops the build.
-const REGISTERS = ['src/editor/vendor/modules.json','src/editor/vendor/agent-modules.json','src/editor/vendor/work-modules.json'];
+const REGISTERS = ['src/editor/vendor/modules.json','src/editor/vendor/agent-modules.json','src/editor/vendor/work-modules.json','src/editor/vendor/settings-modules.json'];
 const SOURCES = /^(src|kit|checks\/lib)\//;
 const PROGRAM = /\.[cm]?js$/;
 

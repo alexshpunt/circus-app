@@ -33,6 +33,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Archive**: turn the archive on or off.
 - **Helpers** and **Projects**: how they look in the sidebar.
 - **Shortcuts**: change, disable or reset the keys of a command or the clicks for comments. See the page shortcuts.
+- **Tips**: turn the tips off or on, all of them or one. See the page shortcuts.
 - **Questions**: which questions Circus asks. Turn offers to report a bug on or off here. **Feedback** stays available either way.
 - **Extensions**: turn the parts of Circus on and off.
 - **History**: deleted chats.

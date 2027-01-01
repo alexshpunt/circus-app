@@ -245,6 +245,21 @@ A menu under a button opens below it. If there is no room, it opens above. It ke
 
 A card for one thing has no heading and no label with the name of this thing. The user has just pressed **Change Icon**, so the word Icon above the icons says nothing new. The name stays for a screen reader. Labels are for a place with several choices, such as **New project** with its name, icon and color.
 
+### Tips
+
+A tip teaches a shorter way at the moment when the user took the long one. A list of all keys does not do this: nobody reads it at the moment when it helps.
+
+- **A tip stands where the action was:** in the window of the comment, or at the button that the user pressed. Without such a place it stands above the message field. A card in a corner is far from the eyes and covers other work.
+- **It looks like nothing else.** A plate with a violet tint, the lamp, the word **Tip** and keys drawn as caps. A plain row of text in a window looked like a part of this window. Amber and red stay for what waits or failed, because a tip needs no answer.
+- **It answers why.** The title is what the user gets, the next line is what to do, and the last one says what happens then and which steps the user saves. “Faster: hold Shift and click a word” does not say what gets faster.
+- **The third long way brings it,** because one press can be an accident. The pen on a page is different: the tip comes when the first page opens, because nobody finds it by a detour.
+- **At most one tip a day, and each one at most three times.** The assistants of old office programs came again and again, and the users learned to hate them. Who used the short way in the last 14 days does not get its tip.
+- **It takes no focus and blocks nothing.** A tip at a button leaves after 20 seconds or at a press elsewhere. It waits while a menu is open.
+- **The user can turn off one tip in the tip itself,** with **Undo**, and all of them in Settings → Tips.
+- **The counts stay on this computer.** Circus sends them nowhere.
+
+In code: [catalogue.js](../src/tips/catalogue.js) has the texts, and [watch.js](../src/tips/watch.js) the long ways.
+
 ## Choices
 
 One of several values is chosen in a menu and not in a row of buttons. Buttons that stand next to each other look like actions, grow into a wall with each new value and do not say which question they answer.
