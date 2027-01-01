@@ -192,7 +192,8 @@ input[type=text]:focus {outline:none}
 ${require('dialog-styles')}
 ${require('breadcrumbs').css}
 ${require('cards').css}
-dialog:has(.feedback .fold-card:not([open])) {margin-top:var(--feedback-top,auto)}
+dialog:has(.feedback textarea) {max-width:min(560px,calc(100vw - 32px))}
+@scope (.feedback) {${require('editor/attachment-styles')}}
 .feedback-head {display:flex;align-items:center;gap:var(--gap)}
 .feedback-head .breadcrumbs {max-width:40%}
 .feedback-head [value=back] {--plate-x:0px}
@@ -203,17 +204,17 @@ dialog:has(.feedback .fold-card:not([open])) {margin-top:var(--feedback-top,auto
 .feedback-options button:hover {background:var(--raised-hover)}
 .feedback-options small {margin-left:auto;color:var(--muted)}
 .feedback .fold-card>summary {padding:2px 6px 2px 12px}
-.feedback :is(.feedback-fields,.feedback-files,.feedback-on,.feedback-zip,.feedback-picture,.feedback-diagnostics .card-body):not([hidden]) {display:grid;gap:var(--step)}
-.feedback-fields label:has(textarea,input[type=text]) {display:grid;gap:var(--gap)}
-.feedback textarea {display:block;width:100%;padding:var(--step);border:0;border-radius:var(--radius);background:var(--sunken-fill);box-shadow:var(--sunken-edge);resize:vertical}
+.feedback :where(.feedback-files,.feedback-selection,.feedback-on,.feedback-zip,.feedback-diagnostics .card-body):not([hidden]) {display:grid;gap:var(--step)}
+.feedback .feedback-selection:empty,.feedback .feedback-files:not(:has(> :not([hidden]))) {display:none}
+.feedback :is(.draft-shell,textarea) {width:100%;padding:var(--step);border:0;border-radius:var(--radius);background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+.feedback textarea {display:block;resize:vertical}
+.feedback .answer-field textarea {padding:0;background:transparent;box-shadow:none}
+.feedback .answer-field.receiving {outline:2px solid var(--focus)}
+.feedback .remove-image.icon-button {position:absolute}
 .feedback-preview {white-space:pre-wrap;user-select:text;max-height:12em;overflow:auto}
-.feedback-preview textarea {padding:0;background:transparent;box-shadow:none;resize:none}
 .feedback-columns,.feedback .zip-file {display:flex;align-items:center;gap:var(--step);flex-wrap:wrap}
 .feedback .zip-file {cursor:grab;user-select:none}
 .feedback .zip-file svg {width:var(--glyph);height:var(--glyph)}
-.feedback-picture img {width:100%;height:auto}
-.feedback-picture+.feedback-picture {margin-top:var(--step)}
-.feedback .pictures:empty,.feedback-selection:empty {display:none}
 .feedback .actions {min-height:0}
 .feedback label {flex-wrap:nowrap}
 .feedback input {flex:none;margin:0}

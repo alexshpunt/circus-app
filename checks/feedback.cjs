@@ -5,9 +5,7 @@ const {appOf} = require('./lib/app.cjs');
 const {openNative} = require('./lib/native.cjs');
 
 const project = 'https://github.com/alexshpunt/circus-app/';
-const issue = report => project + 'issues/new?body=' + encodeURIComponent(report);
-const report = 'Version: Circus 1.2.3';
-const forms = {bug:issue(report),idea:project+'discussions/new?category=ideas',other:project+'discussions/new?category=general'};
+const forms = {bug:project+'issues/new',idea:project+'discussions/new?category=ideas',other:project+'discussions/new?category=general'};
 const requests = page => page.evaluate(() => messages.filter(message => message.type === 'outside'));
 const answer = (page,id,result) => page.evaluate(data => fromApp(data),{type:'outside',id,result});
 const errors = [];
@@ -34,23 +32,13 @@ async function manual(page) {
       assert.match(await dialog.innerText(),/public/);
       assert.doesNotMatch(await dialog.innerText(),/private/);
       assert.ok(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth));
-      if (kind === 'bug') {
-        assert.equal(await dialog.locator('.card-body').textContent(),report);
-        await press(dialog.getByTitle('Copy report'));
-        await dialog.getByText('Copied',{exact:true}).waitFor();
-        assert.equal(await page.evaluate(() => navigator.clipboard.readText()),report);
-      } else {
-        assert.equal(await dialog.locator('.card-body').count(),0);
-      }
+      assert.equal(await dialog.locator('textarea').count(),1);
+      assert.equal(await dialog.locator('input').count(),0);
       await press(button('back'));
       await press(button(kind));
       assert.equal((await requests(page)).length,before);
       const title = 'Title & #1',description = 'Line 1\nLine 2 + ?';
-      if (keys) {
-        await dialog.locator('[name=title]').fill(title);
-        await dialog.locator('[name=description]').fill(description);
-        if (kind === 'bug') await dialog.locator('[name=steps]').fill('Press /');
-      }
+      if (keys) await dialog.locator('textarea').fill(' \n\n'+title+'\n'+description);
       await press(button('open'));
       const sent = await requests(page);
       assert.equal(sent.length,before+1);
@@ -58,7 +46,7 @@ async function manual(page) {
       if (keys) {
         const expected = new URL(url),actual = new URL(request.url);
         expected.searchParams.set('title',title);
-        expected.searchParams.set('body',kind === 'bug' ? description+'\n\nSteps to reproduce:\nPress /\n\n'+report : description);
+        expected.searchParams.set('body',description);
         assert.equal(actual.pathname,expected.pathname);
         assert.equal(actual.origin,expected.origin);
         actual.searchParams.sort();
@@ -84,15 +72,22 @@ async function attachments(context) {
     system:{Windows:'11',Architecture:'X64',RAM:'8192 MB',WebView2:'130.0',Circus:'1.2.3',Computer:'private'}};
   await page.locator('#feedback').click();
   await get('[value=bug]').click();
-  await get('[name=description]').fill('Search closed');
-  await get('.feedback-diagnostics summary').press('Enter');
+  await get('textarea').fill('Search closed');
+  assert.ok(await get('[value=open]').isDisabled());
   await page.waitForFunction(() => messages.some(m => m.op === 'snapshot'));
   await reply('snapshot',source);
-  await get('[name=time]').waitFor();
-  assert.equal(await get('input:checked').count(),0);
+  await get('.feedback-selection summary').first().waitFor();
+  assert.equal(await get('.feedback-selection input:checked').count(),10);
+  await get('.feedback-selection summary').first().press('Enter');
+  await get('.feedback-selection summary').last().click();
   assert.doesNotMatch(await form.innerText(),/private/);
-  for (const name of ['time','component','code','Windows','RAM','Architecture','WebView2','Circus']) await get('[name='+name+']').check();
+  const all = get('.feedback-selection summary input');
+  await all.first().press('Space');
+  assert.equal(await get('[name=time]').isChecked(),false);
+  await all.first().check();
   await get('[name=RAM]').uncheck();
+  assert.ok(await all.last().evaluate(input => input.indeterminate));
+  await get('.feedback-diagnostics summary').press('Enter');
   const events = await get('.feedback-selection .feedback-preview').innerText();
   assert.equal(events,'10:11 Chat JS_CHAT');
   source.events.push({time:'10:12',component:'App',code:'JS_APP'});
@@ -110,25 +105,40 @@ async function attachments(context) {
   await state({enabled:true,recording:true,dumps:true});
   await reply('configure');
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
-  const picture = {name:'private.png',mimeType:'image/png',buffer:Buffer.concat([png,Buffer.from('private')])};
-  await get('input[type=file]').setInputFiles([picture,picture]);
-  await get('.pictures img').nth(1).waitFor();
-  const preview = await get('.pictures img').first().getAttribute('src');
-  picture.buffer.fill(0);
+  const picture = Buffer.concat([png,Buffer.from('private')]);
+  await get('textarea').focus();
+  await page.evaluate(async data => {
+    const blob = new Blob([Uint8Array.from(data)],{type:'image/png'});
+    await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);
+  },[...png]);
+  await page.keyboard.press('Control+v');
+  await get('.thumbnail img').waitFor();
+  await get('textarea').evaluate((input,data) => {
+    const dataTransfer = new DataTransfer();
+    dataTransfer.items.add(new File([Uint8Array.from(data)],'private.png',{type:'image/png'}));
+    input.dispatchEvent(new DragEvent('drop',{bubbles:true,dataTransfer}));
+  },[...picture]);
+  await get('.thumbnail img').nth(1).waitFor();
+  const preview = await get('.thumbnail img').last().getAttribute('src');
+  await get('.open-image').last().press('Enter');
+  await page.locator('#imageViewer[open]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:360,height:760});
+  assert.ok(await form.evaluate(el => el.scrollWidth <= el.clientWidth));
   assert.ok(!Buffer.from(preview.split(',')[1],'base64').includes('private'));
   const save = async () => {
-    await get('[value=generate]').click();
+    await get('[value=open]').click();
     const saved = await last('save');
     assert.equal(saved.events,events);
     assert.equal(saved.system,'Windows: 11\nArchitecture: X64\nCircus: 1.2.3\nWebView2: 130.0');
-    assert.equal(saved.report,'Search closed\n\n'+report);
-    assert.equal(saved.report,await get('.feedback-fields .feedback-preview').textContent());
+    assert.equal(saved.report,'Search closed');
+    assert.equal((await requests(page)).length,0);
     return saved;
   };
   assert.deepEqual((await save()).pictures,[preview,preview]);
   await reply('save',{bytes:28000000,name:null});
   await get('.feedback-files [role=alert]').filter({hasText:'25 MB'}).waitFor();
-  await get('.pictures button').first().click();
+  await get('.remove-image').first().click();
   const data = await save();
   assert.deepEqual(data.pictures,[preview]);
   await reply('save',null,'private error');
@@ -138,9 +148,8 @@ async function attachments(context) {
   await reply('save',{name:zip.name,bytes:zip.bytes});
   await get('.zip-file').waitFor();
   assert.match(await form.innerText(),/Anyone with the link/);
-  await get('[value=open]').click();
   const request = (await requests(page)).at(-1);
-  assert.equal(request.url,issue(data.report));
+  assert.equal(request.url,forms.bug+'?title=Search%20closed');
   await answer(page,request.id,true);
   await get('.show').press('Enter');
   await reply('show');
@@ -159,21 +168,37 @@ async function attachments(context) {
   await reply('snapshot',source);
   await get('.refresh:enabled').waitFor();
   assert.ok(!await get('.zip-file').isVisible(), 'A changed selection must hide the old ZIP.');
-  await get('[value=generate]').click();
+  await all.last().click();
+  await all.last().uncheck();
+  await get('[value=open]').click();
+  assert.equal((await last('save')).system,'');
   assert.equal((await last('save')).events,events+'\n10:12 App JS_APP');
   await reply('save',{name:zip.name,bytes:zip.bytes});
   await get('.zip-file').waitFor();
+  await answer(page,(await requests(page)).at(-1).id,true);
   await state({enabled:false,recording:false,dumps:false});
   await get('.zip-file').waitFor({state:'hidden'});
-  assert.equal(await get('.feedback-fields .feedback-preview').textContent(),'Search closed');
-  await get('[value=generate]').click();
+  assert.equal(await get('textarea').inputValue(),'Search closed');
+  await get('[value=open]').click();
   const plain = await last('save');
   assert.deepEqual([plain.report,plain.system,plain.events,plain.pictures],['Search closed','','',[preview]]);
-  await get('[name=description]').fill('New description');
+  await get('textarea').fill('New description');
   await reply('save',{name:'old.zip',bytes:200});
-  await get('[value=generate]:enabled').waitFor();
+  await get('[value=open]:enabled').waitFor();
   assert.ok(!await get('.zip-file').isVisible());
+  assert.equal((await requests(page)).length,2);
+  await get('.remove-image').press('Enter');
+  await get('[value=open]').press('Enter');
+  assert.equal((await last('save')).id,plain.id);
+  const text = (await requests(page)).at(-1);
+  assert.equal(text.url,forms.bug+'?title=New%20description');
+  await answer(page,text.id,true);
+  await state({enabled:true,recording:false,dumps:false});
+  await reply('snapshot',source);
+  await get('[value=open]').click();
   await page.keyboard.press('Escape');
+  await reply('save',{name:'cancelled.zip',bytes:200});
+  assert.equal((await requests(page)).length,3);
   await page.close();
 }
 
@@ -227,15 +252,14 @@ async function incidents(page) {
   assert.equal(await dialog.count(),0);
   const fail = () => page.evaluate(() => dispatchEvent(new ErrorEvent('error',{error:new Error('private stack')})));
   await fail();
-  const heading = report+'\nComponent: App window\nError code: JS_ERROR';
-  assert.equal(await dialog.locator('.card-body').textContent(),heading);
+  assert.match(await dialog.innerText(),/An internal error occurred/);
   await page.keyboard.press('Enter');
   await dialog.waitFor({state:'hidden'});
   assert.deepEqual(await requests(page),[]);
   await fail();
   await open.click();
   const [first] = await requests(page);
-  assert.equal(first.url,issue(heading));
+  assert.equal(first.url,forms.bug);
   await page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   await appOf(page).locator('#input').evaluate(input => {
@@ -244,16 +268,13 @@ async function incidents(page) {
   });
   await answer(page,first.id,false);
   assert.ok(!await dialog.locator('.feedback-error').isVisible());
-  const chat = report+'\nComponent: Chat\nError code: JS_ERROR';
-  assert.equal(await dialog.locator('.card-body').textContent(),chat);
+  await dialog.locator('textarea').fill('Chat closed');
   await open.click();
   const second = (await requests(page)).at(-1);
-  assert.equal(second.url,issue(chat));
+  assert.equal(second.url,forms.bug+'?title=Chat%20closed');
   await answer(page,second.id,false);
   await dialog.locator('.feedback-error').waitFor();
-  await dialog.getByTitle('Copy report').click();
-  await dialog.getByText('Copied',{exact:true}).waitFor();
-  assert.equal(await page.evaluate(() => navigator.clipboard.readText()),chat);
+  assert.equal(await dialog.locator('textarea').inputValue(),'Chat closed');
   await dialog.getByText('Try again',{exact:true}).click();
   const sent = await requests(page);
   assert.equal(sent.length,3);
@@ -287,7 +308,7 @@ async function restart(context) {
   await off.close();
   const next = await start(context,{crash:'1.2.2'},360);
   await next.locator('.feedback').waitFor();
-  assert.equal(await next.locator('.feedback .card-body').textContent(),'Version: Circus 1.2.2\nComponent: App window\nError code: WINDOW_EXIT');
+  assert.match(await next.locator('.feedback').innerText(),/Circus closed unexpectedly/);
   await next.keyboard.press('Escape');
   await next.locator('.feedback').waitFor({state:'hidden'});
   assert.deepEqual(await requests(next),[]);

@@ -1,9 +1,8 @@
 // The page never reads a log file. It asks for one snapshot and keeps the selected columns as displayed text.
-function feedbackDiagnostics(form,changed) {
+function feedbackDiagnostics(form,incident,changed,paint) {
   const service = shell.feedback;
   const card = require('cards').createCard({name:'Local diagnostics',toggled:open => {
     if (!open) return;
-    if (!snapshot && service.state.enabled) refresh();
     reveal(card.element);
   }});
   card.element.classList.add('feedback-diagnostics');
@@ -22,12 +21,13 @@ function feedbackDiagnostics(form,changed) {
         <button type="button" class="refresh" title="Replace the preview with the latest events and system details">Refresh preview</button>
       </div>
     </div>
-    <p class="feedback-error" role="alert" hidden></p>
-    <div class="feedback-selection"></div>`;
+    <p class="feedback-error" role="alert" hidden></p>`;
   const get = selector => card.body.querySelector(selector);
   const off = get('[name=off]'),dumps = get('[name=dumps]'),record = get('.record'),update = get('.refresh');
-  const fields = get('.feedback-selection'),error = get('[role=alert]');
-  let snapshot,revision = 0,enabled = service.state.enabled;
+  const fields = form.querySelector('.feedback-selection'),error = get('[role=alert]');
+  const warning = form.querySelector('.feedback-snapshot');
+  let revision = 0,enabled = service.state.enabled;
+  const groups = new Map(),excluded = new Set();
   const alert = message => {
     error.hidden = !message;
     error.textContent = message;
@@ -46,15 +46,18 @@ function feedbackDiagnostics(form,changed) {
     if (enabled === service.state.enabled) return;
     enabled = service.state.enabled;
     revision++;
-    snapshot = null;
+    groups.clear();
+    excluded.clear();
+    warning.hidden = true;
     fields.replaceChildren();
     update.disabled = false;
     changed();
-    if (enabled && card.element.open) refresh();
+    if (enabled) refresh();
   };
   async function request(control,op,data) {
     alert('');
     control.disabled = true;
+    paint();
     try {await service.ask(op,data)}
     catch {
       alert(op === 'configure' ? 'Could not save this choice. Check it again after restarting Circus.'
@@ -62,6 +65,7 @@ function feedbackDiagnostics(form,changed) {
     } finally {
       control.disabled = false;
       render();
+      paint();
     }
   }
   off.onchange = () => request(off,'configure',{enabled:!off.checked});
@@ -73,53 +77,101 @@ function feedbackDiagnostics(form,changed) {
     refresh();
   };
 
-  const columns = {time:'Time',component:'Component',code:'Error code'};
-  const system = ['Windows','Architecture','RAM','Circus','WebView2'];
-  const selected = () => [...fields.querySelectorAll('input:checked')].map(input => input.name);
+  function group(key,name,entries,format) {
+    if (!entries.length) {
+      groups.delete(key);
+      return;
+    }
+    const previous = groups.get(key);
+    const all = Object.assign(document.createElement('input'),{type:'checkbox'});
+    all.setAttribute('aria-label','Include '+name);
+    const box = require('cards').createCard({name,lead:all,open:previous?.element.open,
+      toggled:open => {if (open) reveal(box.element)}});
+    const rows = document.createElement('div');
+    rows.className = 'feedback-columns';
+    const options = entries.map(([field,label]) => {
+      const row = document.createElement('label');
+      const checked = !excluded.has(field);
+      const input = Object.assign(document.createElement('input'),{type:'checkbox',name:field,checked});
+      row.append(input,label);
+      rows.append(row);
+      return input;
+    });
+    box.body.append(rows);
+    const output = document.createElement('div');
+    if (key === 'events') {
+      output.className = 'feedback-preview';
+      output.tabIndex = 0;
+      box.body.append(output);
+    }
+    const value = () => format(options.filter(input => input.checked).map(input => input.name));
+    function preview() {
+      const count = options.filter(input => input.checked).length;
+      all.checked = count === options.length;
+      all.indeterminate = count > 0 && !all.checked;
+      box.note(count+' / '+options.length);
+      if (key !== 'events') return;
+      output.textContent = value();
+      output.hidden = !output.textContent;
+      output.scrollTop = output.scrollHeight;
+    }
+    box.element.onchange = event => {
+      if (event.target === all) for (const input of options) input.checked = all.checked;
+      for (const input of options) {
+        if (input.checked) excluded.delete(input.name);
+        else excluded.add(input.name);
+      }
+      preview();
+      changed();
+    };
+    groups.set(key,{element:box.element,value});
+    fields.append(box.element);
+    preview();
+  }
+  function selection() {
+    const read = key => groups.get(key)?.value() ?? '';
+    return {report:read('report'),events:read('events'),system:read('system')};
+  }
+  function show({events,system}) {
+    fields.replaceChildren();
+    function details(key,name,values,keys) {
+      const line = field => field+': '+values[field];
+      group(key,name,keys.filter(field => values[field]).map(field => [field,line(field)]),
+        selected => selected.map(line).join('\n'));
+    }
+    if (incident) {
+      const version = incident.version ?? chat().demo.version();
+      const number = /^\d{1,9}(?:\.\d{1,9}){1,3}$/.test(version) ? version : 'unknown';
+      const error = {Version:require('edition').name+' '+number,Component:incident.component,'Error code':incident.code};
+      details('report','Error',error,Object.keys(error));
+    }
+    if (events.length) {
+      group('events','Log',[['time','Time'],['component','Component'],['code','Error code']],
+        keys => keys.length ? events.map(row => keys.map(key => row[key]).join(' ')).join('\n') : '');
+    } else groups.delete('events');
+    details('system','System',system,['Windows','Architecture','RAM','Circus','WebView2']);
+  }
   async function refresh() {
-    if (update.disabled || !service.state.enabled) return;
     const generation = ++revision;
     update.disabled = true;
+    warning.hidden = true;
+    paint();
     try {
       const result = await service.ask('snapshot');
       if (generation !== revision || !form.isConnected) return;
       const before = selection();
-      snapshot = result;
-      const keep = selected();
-      const choice = (key,label) => `<label><input type="checkbox" name="${key}"${keep.includes(key) ? ' checked' : ''}>${esc(label)}</label>`;
-      fields.innerHTML = `
-        <p>Choose what goes into the ZIP. Nothing here goes into the GitHub text.</p>
-        ${snapshot.events.length ? '<div class="feedback-columns">' + Object.entries(columns).map(([key,label]) => choice(key,label)).join('') + '</div>' : '<p>No recorded events.</p>'}
-        <div class="feedback-preview" tabindex="0" hidden></div>
-        ${system.filter(key => snapshot.system[key]).map(key => choice(key,key + ': ' + snapshot.system[key])).join('')}`;
-      const after = preview();
-      if (before.events !== after.events || before.system !== after.system) changed();
+      show(result);
+      if (JSON.stringify(before) !== JSON.stringify(selection())) changed();
     } catch {
-      if (generation === revision) alert('Could not read diagnostics. Refresh the preview to try again.');
+      if (generation === revision) warning.hidden = false;
     } finally {
-      if (generation === revision) update.disabled = false;
+      if (generation === revision) {
+        update.disabled = false;
+        paint();
+      }
     }
   }
-  function selection() {
-    if (!snapshot || !service.state.enabled) return {events:'',system:''};
-    const keys = selected(),log = Object.keys(columns).filter(key => keys.includes(key));
-    return {
-      events:log.length ? snapshot.events.map(row => log.map(key => row[key]).join(' ')).join('\n') : '',
-      system:system.filter(key => keys.includes(key)).map(key => key + ': ' + snapshot.system[key]).join('\n')
-    };
-  }
-  function preview() {
-    const output = get('.feedback-preview');
-    const current = selection();
-    output.textContent = current.events;
-    output.hidden = !output.textContent;
-    output.scrollTop = output.scrollHeight;
-    return current;
-  }
-  fields.onchange = () => {
-    preview();
-    changed();
-  };
   render();
-  return {selection};
+  if (enabled) refresh();
+  return {selection,busy:() => update.disabled || off.disabled};
 }

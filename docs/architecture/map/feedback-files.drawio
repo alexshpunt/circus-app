@@ -25,13 +25,13 @@
 <mxCell id="ff-1A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1A · Today&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open a bug report from the sidebar or after an error. After a crash, Circus offers a report once at the next start.&lt;br&gt;The crash note contains only the app version." vertex="1">
 <mxGeometry height="154" width="400" x="40" y="127" as="geometry" />
 </mxCell>
-<mxCell id="ff-1B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1B · Write one message&lt;/b&gt;&lt;br&gt;&lt;br&gt;Type in a large chat box. Paste a picture with Ctrl+V to see its thumbnail. The first nonempty line is the title, e.g. “Search closes when I type”. GitHub assigns a number when you post." vertex="1">
+<mxCell id="ff-1B" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1B · Write one message&lt;/b&gt;&lt;br&gt;&lt;br&gt;Type in a large chat box. Paste a picture with Ctrl+V to see its thumbnail. The first nonempty line is the title, e.g. “Search closes when I type”. GitHub assigns a number when you post." vertex="1">
 <mxGeometry height="154" width="400" x="500" y="127" as="geometry" />
 </mxCell>
 <mxCell id="ff-1A-1B" parent="1" source="ff-1A" target="ff-1B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="ff-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1C · Check the contents of the ZIP&lt;/b&gt;&lt;br&gt;&lt;br&gt;All available details start checked. Expand System to see the values and clear RAM, or clear the whole group. Expand Log to review the recorded events and omit any column." vertex="1">
+<mxCell id="ff-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1C · Check the contents of the ZIP&lt;/b&gt;&lt;br&gt;&lt;br&gt;All available details start checked. Expand System to see the values and clear RAM, or clear the whole group. Expand Log to review the recorded events and omit any column." vertex="1">
 <mxGeometry height="154" width="400" x="960" y="127" as="geometry" />
 </mxCell>
 <mxCell id="ff-1B-1C" parent="1" source="ff-1B" target="ff-1C" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
@@ -70,10 +70,10 @@
 <mxCell id="ff-section4" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="4 · Attach one ZIP to a public issue. Circus does not upload files." vertex="1">
 <mxGeometry height="34" width="1320" x="40" y="721" as="geometry" />
 </mxCell>
-<mxCell id="ff-4A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4A · Open on GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;One click saves the selected details and pictures in a local ZIP and opens a text draft. With no extras, skip the ZIP. Above 25 MB, remove items and try again." vertex="1">
+<mxCell id="ff-4A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4A · Open on GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;One click saves the selected details and pictures in a local ZIP and opens a text draft. With no extras, skip the ZIP. Above 25 MB, remove items and try again." vertex="1">
 <mxGeometry height="154" width="400" x="40" y="763" as="geometry" />
 </mxCell>
-<mxCell id="ff-4B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4B · Attach the ZIP yourself&lt;/b&gt;&lt;br&gt;&lt;br&gt;Feedback stays open. Drag report.zip into the GitHub draft from Circus or use Show in folder and drag it from there. Skip this step to share only the text." vertex="1">
+<mxCell id="ff-4B" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;4B · Attach the ZIP yourself&lt;/b&gt;&lt;br&gt;&lt;br&gt;Feedback stays open. Drag report.zip into the GitHub draft from Circus or use Show in folder and drag it from there. Skip this step to share only the text." vertex="1">
 <mxGeometry height="154" width="400" x="500" y="763" as="geometry" />
 </mxCell>
 <mxCell id="ff-4A-4B" parent="1" source="ff-4A" target="ff-4B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">

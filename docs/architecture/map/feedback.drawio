@@ -37,10 +37,10 @@
 <mxCell id="fb-section2" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="2 · Check what leaves the computer" vertex="1">
 <mxGeometry height="34" width="1310" x="40" y="300" as="geometry" />
 </mxCell>
-<mxCell id="fb-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2A · Review in Circus&lt;/b&gt;&lt;br&gt;&lt;br&gt;Show the exact data for GitHub.&lt;br&gt;For a bug: app version, component and error code. No chat text, file paths, logs or stack traces.&lt;br&gt;For an idea: no diagnostics." vertex="1">
+<mxCell id="fb-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2A · Review in Circus&lt;/b&gt;&lt;br&gt;&lt;br&gt;Write one message. The first nonempty line is the title. Only the rest becomes the body.&lt;br&gt;For a bug, review the checked details and pictures for the local ZIP." vertex="1">
 <mxGeometry height="168" width="400" x="40" y="350" as="geometry" />
 </mxCell>
-<mxCell id="fb-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2B · Choose what to do&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open on GitHub sends the visible fields to GitHub and opens a form in the browser.&lt;br&gt;Copy report and Close work locally.&lt;br&gt;“Don’t show again” stops error prompts." vertex="1">
+<mxCell id="fb-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2B · Choose what to do&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open on GitHub saves a ZIP if needed and opens a text draft. You attach the ZIP yourself.&lt;br&gt;“Don’t ask again” stops error prompts." vertex="1">
 <mxGeometry height="168" width="400" x="510" y="350" as="geometry" />
 </mxCell>
 <mxCell id="fb-2C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2C · Publish on GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;Sign in if necessary. Add a description and check the title and details.&lt;br&gt;Only the author can submit this draft.&lt;br&gt;The post is public." vertex="1">
