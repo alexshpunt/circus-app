@@ -34,7 +34,7 @@ function files(name,after,fail,width) {
     const status = {enabled:true,recording:false,dumps:false};
     return {start:{feedback:status,outside:true},services:{outside:() => true,feedback({op,enabled,recording,dumps}) {
       if (op === fail) throw new Error('Unavailable');
-      if (op === 'snapshot') return {events:[{time:'2026-10-12T10:00:00Z',component:'Chat',code:'JS_CHAT'}],
+      if (op === 'snapshot') return {events:fail === 'empty' ? [] : [{time:'2026-10-12T10:00:00Z',component:'Chat',code:'JS_CHAT'}],
         system:{Windows:'10.0.26100',Architecture:'X64',RAM:'8192 MB',Circus:'1.2.3',WebView2:'130.0.1.2'}};
       if (op === 'save') return fail === 'large' ? {bytes:28000000,name:null} : {bytes:12100,name:'report.zip'};
       if (op === 'configure' || op === 'record') {
@@ -80,6 +80,10 @@ module.exports = {place:'Feedback',states:[
     await stage.press('.feedback .refresh');
     await stage.see('.feedback-selection .feedback-preview');
   }),
+  files('No recorded events',async stage => {
+    await stage.press('.feedback-diagnostics summary');
+    await stage.see(['.feedback-selection p','No recorded events.']);
+  },'empty'),
   files('Recording',async stage => {
     await diagnostics(stage);
     await stage.press('.feedback [name=dumps]');
@@ -98,6 +102,7 @@ module.exports = {place:'Feedback',states:[
     await stage.see('.feedback-diagnostics [role=alert]');
   },op)),
   files('ZIP ready',async stage => {
+    await stage.type('.feedback [name=title]','Search closes');
     await picture(stage);
     await generated(stage);
     await stage.press('.feedback [value=open]');
@@ -123,7 +128,7 @@ module.exports = {place:'Feedback',states:[
   feedback('Browser did not open','bug',browserFailure),
   feedback('Discussions did not open','idea',browserFailure),
   {name:'After a crash',width:360,world:{start:{crash:'1.2.2'}},open:({see}) => see(['.feedback','WINDOW_EXIT'])},
-  {name:'Internal error',async open({page,see}) {
+  {name:'Internal error',world:{start:{feedback:{enabled:true}},services:{feedback:() => true}},async open({page,see}) {
     page.fromApp({type:'update',version:'1.2.3',commit:'aaaaaaaaaaaa'});
     page.dispatchEvent(new page.ErrorEvent('error',{error:new page.Error()}));
     await see(['.feedback','JS_ERROR']);

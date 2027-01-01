@@ -8,6 +8,7 @@ async function feedbackPicture(file) {
     canvas.height = bitmap.height;
     canvas.getContext('2d').drawImage(bitmap,0,0);
     const png = canvas.toDataURL('image/png');
+    // No state: a canvas that exceeds the browser limit returns no pixels. It has the same alert as a bad file.
     if (!png.startsWith('data:image/png;base64,')) throw new Error('No picture');
     return png;
   } finally {bitmap.close()}
@@ -105,6 +106,7 @@ function feedbackFiles(form,selection) {
     if (event.button !== 0 || !event.isPrimary) return;
     file.setPointerCapture(event.pointerId);
     file.onpointermove = move => {
+      // No state: pointer capture needs a real pointer. checks/feedback.cjs drags the ZIP in Chromium.
       if (move.pointerId !== event.pointerId || !(move.buttons & 1) || saved.hidden) return;
       if (Math.hypot(move.clientX-event.clientX,move.clientY-event.clientY) < threshold) return;
       file.releasePointerCapture(event.pointerId);
