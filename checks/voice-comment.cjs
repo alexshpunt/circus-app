@@ -171,6 +171,11 @@ function useVoice() {
   prompt = await prompted(3);
   assert.deepEqual(prompt.map(({type}) => type),['text']);
   assert.match(prompt[0].text,/Yearly[^]*\n\nLook at the errors first$/);
+  // Files leaves one column. The comment keeps the selected words on screen until the reader goes to the recording.
+  await deaf.waitFor();
+  await shot('before-jump');
+  await at('#jump').click();
+  await at('.reading-return').waitFor();
   await deaf.locator('.bubble audio').waitFor();
   await deaf.locator('.transcript em').getByText(WORDS).waitFor();
   await shot('deaf');

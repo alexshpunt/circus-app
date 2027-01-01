@@ -109,10 +109,13 @@ function atSteerBoundary(turn){
 const demoQueue=require('queue/demo')({queue:()=>st.queue,clock,changed:()=>renderComposer(),left:entries=>messageParts.returned(entries),
   run:{isWorking:()=>st.running,stop:()=>finish(turns.at(-1),true),next:deliverQueued}});
 function deliverQueued(){
-  const {value,mode,marks}=st.queue.shift();
-  send(value,undefined,mode,marks);
+  const entry=st.queue.shift();
+  send(entry.value,undefined,entry,entry.marks);
 }
-function send(text,existing,receipt,marks,plan){
+function send(text,existing,queued,marks,plan){
+  const receipt=queued?.mode;
+  // The reader can close the second view before the comment leaves the queue.
+  const revealComment=marks&&!queued?.keepPlace&&!reading.active();
   replayIndex=-1;st.paused=false;
   const starts=agentTurn.wake(turns.at(existing?-2:-1));
   const time=()=>clock.date().toTimeString().slice(0,8);
@@ -124,11 +127,11 @@ function send(text,existing,receipt,marks,plan){
   if(ask){
     ask=false;status('');
     turn.waits={text:'Which part should I review?',answers:['Chat','Activity']};render();
-    if(marks&&!reading.active())messageParts.shown();
+    if(revealComment)messageParts.shown();
     return;
   }
   turn.working=true;turn.starting=starts;render();
-  if(marks&&!reading.active())messageParts.shown();
+  if(revealComment)messageParts.shown();
   if(!starts)return reply(turn,text,marks,plan);
   later(900,()=>{delete turn.starting;reply(turn,text,marks,plan)});
 }
@@ -169,7 +172,7 @@ function submit(alt,batch){
   if(!st.running)return send(value,undefined,undefined,batch?.marks);
   const mode=compaction||alt||!steers()?'follow-up':'steer';
   const next=st.queue.findIndex(item=>item.mode==='follow-up');
-  st.queue.splice(mode==='steer'&&next!==-1?next:st.queue.length,0,{id:crypto.randomUUID(),mode,value,marks:batch?.marks});
+  st.queue.splice(mode==='steer'&&next!==-1?next:st.queue.length,0,{id:crypto.randomUUID(),mode,value,marks:batch?.marks,keepPlace:reading.active()});
   renderComposer();
   if(compaction)followColumns();else followLatest($('chat'));
 }
