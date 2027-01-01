@@ -80,6 +80,11 @@ module.exports = async function checkContrast({app,pick,button}) {
         const root = app.locator('html[data-style='+style+'][data-palette='+palette+'][data-theme='+(mode === 'Light' ? 'paper' : 'ink')+']');
         const ratios = await root.evaluate(measure);
         const minimal = style === 'Minimal';
+        const paper = await app.locator('#themeName').evaluate(el => {
+          const page = getComputedStyle(el.closest('.window-page'));
+          return page.backgroundAttachment === 'fixed' && page.backgroundImage.startsWith('linear-gradient');
+        });
+        assert.equal(paper,!minimal,theme+' Settings paper');
         const selected = app.locator('#sections .current .primary');
         assert.equal(await selected.locator('svg.color-icon > g:visible').evaluate(g =>
           g.getAttribute('stroke')),minimal ? 'currentColor' : 'none',theme);

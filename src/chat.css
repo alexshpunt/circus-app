@@ -1,16 +1,12 @@
 @font-face{font-family:RunnerMono;src:local("Fira Code Retina Nerd Font Complete Mono Windows Compatible"),local("FiraCodeNerdFontComplete-Retina"),local("FiraCode NFM Retina");font-display:swap}
 #main {--part:6.6px}
 /* The paper of every panel, fixed to the window, see "Panels" in docs/design.md. */
-:root {
-  /* The white of the paper. A pure or a cold white looks blue next to the cream around it. */
-  --chat-gradient-top: var(--bg);
-  --chat-gradient-bottom: var(--sidebar-paper);
-  --chat-gradient-start: 14%;
-}
 /* The color of the chat is on #main, so the fill is made there and on each page, and not on the root. */
-:where(:root:not([data-theme=ink],[data-style=Minimal])) :where(#main,.window-page) {
-  --paper-fill: linear-gradient(to bottom,
-    var(--chat-gradient-top) var(--chat-gradient-start), var(--chat-gradient-bottom) 100%) fixed;
+:where(:root:not([data-style=Minimal])) :where(#main,.window-page) {
+  /* The warm white of a colored chat belongs only to Light. Dark tints its own paper. */
+  --dark-paper: color-mix(in srgb,var(--bg) 94%,var(--well));
+  --paper-top: light-dark(var(--chat-gradient-top,var(--bg)),color-mix(in srgb,var(--chat-accent,var(--dark-paper)) 2%,var(--dark-paper)));
+  --paper-fill: linear-gradient(to bottom,var(--paper-top) 14%,var(--sidebar-paper) 100%) fixed;
 }
 #main {background:var(--paper-fill,var(--bg))}
 
