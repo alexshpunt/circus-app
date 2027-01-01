@@ -29,10 +29,10 @@ exports.createCard = function createCard({name,lead,actions = [],isCarrier = fal
   }};
 };
 
-// Mix only the color axes. A half-transparent layer moves the face toward the limit.
+// Mix only the color axes. A half-transparent layer moves the face half of the way to the surface.
 exports.nested = `
-  --card-source:color-mix(in oklab,var(--card-parent) 76%,var(--local-tint,var(--card-parent)));
-  --surface:oklab(from var(--card-source) var(--card-limit) a b);
+  --card-source:color-mix(in oklab,var(--card-parent) var(--parent-share),var(--local-tint,var(--card-parent)));
+  --surface:oklab(from var(--card-source) min(var(--card-limit),l + var(--card-step)) a b);
   --card-face:color-mix(in srgb,var(--surface) 50%,var(--card-parent));
   background-color:color-mix(in srgb,var(--surface) 50%,transparent);
 `;

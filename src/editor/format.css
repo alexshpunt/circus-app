@@ -61,7 +61,7 @@
   height:33px;
   border-radius:7px;
   /* One lightness for every color: black does not turn into a hole, and the white icon stays clear on yellow. */
-  --fill:oklch(from var(--chat-accent,var(--chosen-ink)) var(--send-lightness) calc(c * var(--send-lightness) / max(l,var(--send-lightness))) h);
+  --fill:oklch(from var(--chat-accent,var(--main-tone)) var(--send-lightness) calc(c * var(--send-lightness) / max(l,var(--send-lightness))) h);
   background:var(--fill);
   /* The raised edge of other buttons, for a dark fill. */
   --ring:0 0 0 1px color-mix(in srgb,var(--fill) 88%,black);

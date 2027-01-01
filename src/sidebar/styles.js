@@ -59,6 +59,8 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 :host-context([data-theme=ink]) #tree .s-failed:not(.current) .word {
   color:color-mix(in srgb,var(--fault-ink) 80%,white);
 }
+/* Gruvbox has its own cream for names and its own text color for chats. */
+:host-context([data-theme=ink][data-palette=Paper]) #tree {--ink:var(--text);--fg:#ebdbb2}
 /* On Sage the second violet card is too light even for white type. */
 :host-context([data-theme=ink][data-palette=Sage]) #tree {--card-limit:.39}
 :host-context([data-theme=ink]:not([data-style=Minimal])) #tree .row.s-needs:not(.current)>.light {
@@ -132,11 +134,11 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
     box-shadow:var(--raised-edge);
   }
 }
-:where(.project) {--surface:color-mix(in srgb,var(--local-tint,var(--sheet)) 14%,var(--sheet))}
+:where(.project) {--surface:oklab(from color-mix(in srgb,var(--local-tint,var(--sheet)) var(--tint-share),var(--sheet)) min(l,var(--card-top)) a b)}
 .project>.children {--card-parent:var(--card-face)}
 .project :where(.project,.row.topic,.row.history,.row.section,.empty) {
   ${require('cards').nested}
-  --hover:color-mix(in srgb,var(--card-face) 60%,var(--side-hover));
+  --hover:color-mix(in srgb,var(--card-face) 60%,var(--card-hover));
 }
 .project .row.topic:not(.current,.beside) {--chat-layer:none}
 .primary {flex:1;align-self:stretch;gap:calc(var(--indent) - var(--glyph));padding:0 var(--step);text-align:left;overflow:hidden;user-select:none}

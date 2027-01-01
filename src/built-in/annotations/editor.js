@@ -36,7 +36,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   }
   function open(large){
     // The popup lies outside the chat, but its main button has the color of the chat.
-    popup.box.style.setProperty('--chat-accent',getComputedStyle(chat).getPropertyValue('--chat-accent')||'var(--chosen-ink)');
+    popup.box.style.setProperty('--chat-accent',getComputedStyle(chat).getPropertyValue('--chat-accent')||'var(--main-tone)');
     popup.show(large);
     lights();
   }

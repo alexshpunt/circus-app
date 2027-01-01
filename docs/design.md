@@ -656,7 +656,18 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses the dark Gruvbox palette. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+
+### Paper Dark
+
+Paper Dark has the structure of Paper Light in the colors of Gruvbox Dark Medium. The shades of a dark palette are close to each other and a shadow does not show on them, so four rules keep the parts apart:
+
+- **The sidebar is the ground.** It is `#1d2021`, and the page is the lighter `#282828`. A light sidebar leaves no room for the cards on it.
+- **Each card is one step lighter than its parent,** along the shades of Gruvbox. One common limit for all levels made the third and the fourth level look the same.
+- **A color replaces the color below it more than in the light.** Violet and the warm brown of the paper, or olive in violet, cancel each other to a dirty gray. So a card takes a larger share of its own color, and its lightness comes only from its level.
+- **The pattern of the sidebar is almost invisible.** The cards let it through, and strong lines look like dirt there.
+
+The main button has the blue of Gruvbox, because a button made from the cream of the text is a muddy green. The text is a little lighter than the cream of Gruvbox, to keep the contrast of Paper Light.
 
 The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
 

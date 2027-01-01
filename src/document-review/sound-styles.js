@@ -22,7 +22,7 @@ module.exports=`
 .sound-bar{margin-top:8px}
 /* The middle of the thumb is under the same time of the wave. So the slider is wider than its rail by a thumb. */
 .sound-bar .film-track::before{content:'';position:absolute;inset:11px 0;border-radius:3px;box-shadow:var(--sunken-edge);
-  background:linear-gradient(90deg,color-mix(in srgb,var(--chat-accent,var(--chosen-ink)) 70%,transparent) var(--done),transparent 0),var(--sunken-fill)}
+  background:linear-gradient(90deg,color-mix(in srgb,var(--chat-accent,var(--main-tone)) 70%,transparent) var(--done),transparent 0),var(--sunken-fill)}
 .sound-bar .film-track .slider{width:calc(100% + 16px);margin-inline:-8px}
 .sound-bar .film-track .slider::-webkit-slider-runnable-track{background:none;box-shadow:none}
 .sound-now{margin-left:10px}

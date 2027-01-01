@@ -38,7 +38,7 @@ async function checkViewer(page) {
   const before = await button.evaluate(() => performance.timeOrigin);
   await page.evaluate(() => paint(document.documentElement,{style:'Circus',mode:'Dark',palette:'Paper',accent:'Auto'}));
   await viewer.locator('html[data-style=Circus][data-theme=ink]:not([data-accent])').waitFor();
-  assert.deepEqual(await colors(),['#1d2021','#d8a657']);
+  assert.deepEqual(await colors(),['#282828','#d8a657']);
   assert.ok(await button.evaluate(el => getComputedStyle(el).getPropertyValue('--panel-accent').trim()));
   await page.evaluate(() => paint(document.documentElement,{style:'Circus',mode:'Light',palette:'Paper',accent:'Auto'}));
   await viewer.locator('html[data-theme=paper]').waitFor();

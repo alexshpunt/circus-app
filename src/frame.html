@@ -27,7 +27,7 @@
 .minibtn:hover { background: var(--raised-hover); }
 .minibtn:is(:active,[aria-pressed=true]) { background: var(--sunken-fill); box-shadow: var(--sunken-edge); }
 /* The main button with a label. It is darker than the icon button of the composer, because small letters need more contrast. */
-.mainbtn { --fill: oklch(from var(--chat-accent, var(--chosen-ink)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
+.mainbtn { --fill: oklch(from var(--chat-accent, var(--main-tone)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
   height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
   background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: light-dark(var(--bg),white); }
