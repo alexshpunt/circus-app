@@ -250,7 +250,7 @@ A menu of the right button opens at the pointer. It does not open at the row or 
 
 ## Relief
 
-The relief of an element shows what it does.
+In Circus, the relief of an element shows what it does. Minimal uses outlines and changes of fill instead. It keeps the same focus rings, hover and selection states. A thin outline separates a menu from the surface below it.
 
 | Element | Look |
 | --- | --- |
@@ -329,8 +329,8 @@ A chat, a project and a mark on a picture take any color from one [picker](../sr
 
 ## Two sets of icons
 
-- **The interface has color icons**, such as menus, panels and the sidebar. They come from Fluent System Icons and match the marks of the agents.
-- **Chats and projects take their icons from one library.** They are the same gradients of Fluent System Icons as in the interface. The flat pictures of Fluent Emoji are not a part of it, because they are another style. Projects had thin icons in one color, and next to the color icons they looked like a part of another app. The color of a chat or a project is the color of its card and never changes the icon.
+- **Interface icons follow the style.** Menus, panels and the sidebar use color drawings from Fluent System Icons in Circus and monochrome [line drawings](../src/minimal-icons.js) in Minimal. Both drawings share a name and a 16 px box. The palette changes the ink, not the drawing.
+- **Chats and projects take their icons from one library.** They keep the gradients of Fluent System Icons in both styles. The flat pictures of Fluent Emoji are not a part of it, because they are another style. Projects had thin icons in one color, and next to the color icons they looked like a part of another app. The color of a chat or a project is the color of its card and never changes the icon.
 - **The search over the library is in English and Russian**, as the one of the emoji. Each icon has [words](../src/sidebar/icon-words.js) of its own next to its name. The field has the focus when the panel opens. Enter takes the first icon, and the card stays open, because the row or the header already shows the choice.
 - **The panel of all icons shows parts of one picture**, not an image for each icon. For the browser, an image of an SVG is a document of its own, which takes 1 ms. A place with a few icons that repeat, such as the sidebar, has images.
 - **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
@@ -608,7 +608,9 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, hit areas, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses the dark Gruvbox palette. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, hit areas, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+
+The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
 
 The theme preview and the sidebar header use the same tent. The Circus tent has curved sides. The Minimal tent has straight sides. Both use a lighter shade of the edition color on dark backgrounds so the tent stays visible.
 

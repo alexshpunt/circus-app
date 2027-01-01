@@ -149,7 +149,7 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .graph-zoom:not([hidden]) {display:flex;gap:4px;margin-left:auto}
 .graph-line {display:grid;grid-template-columns:minmax(0,1fr);position:absolute;top:0;left:0;width:216px}
 .graph-line.is-held {z-index:3}
-.graph-line.is-held>.graph-task {box-shadow:0 0 0 1.5px var(--accent),0 10px 24px rgb(0 0 0/.18)}
+.graph-line.is-held>.graph-task {box-shadow:0 0 0 1.5px var(--accent),0 10px 24px var(--flat-shade,rgb(0 0 0/.18))}
 .graph-line:has(>.graph-milestone) {width:240px}
 .graph-task.graph-milestone {min-height:96px;background:color-mix(in srgb,var(--grain) 50%,var(--panel,var(--bg)))}
 .graph-milestone .graph-title {font-weight:600}
@@ -161,14 +161,14 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .graph-line>.chat-button {align-self:start;justify-self:end;margin:5px 5px 0 0;z-index:3;--plate-x:0px;--plate-y:0px}
 .graph-line>.goto-button {align-self:start;justify-self:end;margin:5px 5px 0 0;z-index:3}
 .graph-line:has(>.chat-button)>.goto-button {margin-right:35px}
-.graph-line>.task-peek {grid-area:2/1;z-index:2;margin-top:-8px;padding:4px 10px 10px;border-radius:0 0 8px 8px;background:var(--panel,var(--bg));box-shadow:var(--quiet-edge),0 1px 2px #0002}
+.graph-line>.task-peek {grid-area:2/1;z-index:2;margin-top:-8px;padding:4px 10px 10px;border-radius:0 0 8px 8px;background:var(--panel,var(--bg));box-shadow:var(--quiet-edge),0 1px 2px var(--flat-shade,#0002)}
 .graph-line:has(>.task-peek)>.graph-task {border-radius:8px 8px 0 0}
 .graph-line>.chat-button .harness {display:block;width:16px;height:16px}
 .graph-top {padding-right:26px}
 .graph-line:has(>.chat-button) .graph-top {padding-right:56px}
 .graph-line:has(>[aria-current=true])>.graph-task {background:var(--chosen);color:var(--chosen-ink)}
 .graph-end {white-space:nowrap}
-.graph-task {position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;box-sizing:border-box;width:100%;min-height:72px;padding:8px 10px;border:0;border-radius:8px;background:var(--panel,var(--bg));box-shadow:var(--quiet-edge),0 1px 2px #0002;color:var(--text);font:var(--font-body);text-align:left;cursor:pointer}
+.graph-task {position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;box-sizing:border-box;width:100%;min-height:72px;padding:8px 10px;border:0;border-radius:8px;background:var(--panel,var(--bg));box-shadow:var(--quiet-edge),0 1px 2px var(--flat-shade,#0002);color:var(--text);font:var(--font-body);text-align:left;cursor:pointer}
 .graph-task:hover,.graph-task.lit {box-shadow:0 0 0 1.5px var(--accent)}
 .graph-task:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:1px}
 .graph-top {display:flex;align-items:center;gap:6px;min-width:0;min-height:20px;color:var(--ink-secondary);white-space:nowrap}

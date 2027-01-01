@@ -5,7 +5,7 @@ module.exports = function createZoom(menu) {
     #zoomPanel {
       position:fixed; top:4px; right:154px; z-index:60;
       width:182px; height:44px; border:1px solid var(--composer-border); border-radius:20px;
-      background:var(--card); box-shadow:0 7px 16px #00000019;
+      background:var(--card); box-shadow:var(--flat-effect,0 7px 16px #00000019);
       color:var(--text); font:var(--font-body); user-select:none;
     }
     #zoomPanel:not([hidden]) {display:flex; align-items:center}

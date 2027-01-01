@@ -1,7 +1,7 @@
 /* The review bar of the prototype, the window in front of Circus and the notifications of Windows. */
 footer,#settings{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 10px}#play{min-width:72px}#play.paused,#apply{background:#ffcf77;color:#241d12;border-color:transparent}strong{color:#ffcf77}#phase{font-variant-numeric:tabular-nums;min-width:125px;color:#ddd}#settings{border-top:1px solid #444;padding:10px;gap:10px;background:#303135}#settings[hidden]{display:none}label{display:flex;gap:5px;align-items:center}input[type=text]{cursor:text;width:185px;max-width:100%}input[type=checkbox]{margin:0;accent-color:#ffcf77}#windows{margin-left:auto;max-width:145px}#scene{max-width:164px}#settings p{color:#d2d3d5;margin:0}#settings{max-height:36vh;overflow:auto}footer{max-height:30vh;overflow:auto}footer[hidden]{display:none}#tools{max-width:108px}
 #agents:not([hidden]){display:flex;gap:6px;flex-wrap:wrap}
-#other{position:absolute;z-index:5;inset:7% 14% 12%;border-radius:8px;background:#f4f5f7;color:#444;box-shadow:0 16px 50px #000a;overflow:hidden}
+#other{position:absolute;z-index:5;inset:7% 14% 12%;border-radius:8px;background:#f4f5f7;color:#444;box-shadow:var(--flat-effect,0 16px 50px #000a);overflow:hidden}
 #other header{display:flex;align-items:center;justify-content:space-between;height:42px;padding:0 8px 0 16px;background:#dfe2e7;font-size:14px}
 #other button{background:#fff;color:#444;border-color:#c4c8ce}
 #toasts{position:absolute;z-index:6;right:24px;bottom:24px;width:340px;max-width:calc(100% - 48px);display:grid;gap:8px}

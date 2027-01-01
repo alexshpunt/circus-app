@@ -37,7 +37,7 @@ module.exports = `
 .steady :is(.light,.harness,.project-icon) {animation:none!important}
 .confirm {
   position:absolute;z-index:4;width:max-content;max-width:min(320px,calc(100% - 16px));padding:14px;border-radius:10px;
-  background:var(--base);box-shadow:0 0 0 1px var(--shade),0 8px 28px var(--shade);color:var(--fg);outline:none;
+  background:var(--base);box-shadow:0 0 0 1px var(--shade),0 8px 28px var(--flat-shade,var(--shade));color:var(--fg);outline:none;
 }
 .confirm p {margin-bottom:6px;color:inherit;overflow-wrap:anywhere}
 .confirm label {margin-bottom:6px}

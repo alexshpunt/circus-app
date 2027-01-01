@@ -6,7 +6,7 @@ nav.on-page :is(.find-options,.find-note,.find-settings) {display:none!important
 .finder[data-text=yes] kbd,.finder:not([data-text=yes]) .clear,.find-field:has(input:focus) kbd {display:none}
 .find-settings:not([hidden]) {top:calc(100% - 4px);left:var(--edge-gap);right:var(--edge-gap)}
 #found {flex:auto;overflow:auto;scrollbar-gutter:stable both-edges;padding:var(--edge-gap) calc(var(--edge-gap) - 4px);--indent:22px;
-  background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px}
+  background:var(--flat-effect,repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%)) 0 0 / 6px 6px}
 #found .row {border-radius:var(--radius)}
 #found .row.topic:hover {background-color:var(--hover)}
 #found .row .word {margin-left:auto;flex:none;color:var(--muted)}

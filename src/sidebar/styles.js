@@ -76,7 +76,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .clown-task textarea {box-sizing:border-box;width:100%;padding:8px;border:0;border-radius:var(--radius);resize:none;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit}
 #list,#sections,#shelf,#clowns,#foot {
   /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
-  background:repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%) 0 0 / 6px 6px;
+  background:var(--flat-effect,repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%)) 0 0 / 6px 6px;
 }
 #list,#sections {
   /* The cards keep the gap of the header buttons to every edge, so they end in one line. At the sides the scrollbar

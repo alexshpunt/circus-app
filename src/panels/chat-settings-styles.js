@@ -16,7 +16,7 @@ module.exports=`${require('look-choices')}${require('icon-picker').css}${require
   zoom:calc(1 / var(--caption-scale,1));
   position:absolute;z-index:50;top:calc(100% + 4px);left:8px;
   width:min(352px,calc(100% - 16px));max-height:calc(100vh - 96px);overflow:auto;padding:12px;border-radius:11px;
-  background:linear-gradient(var(--rim),transparent 48px) var(--composer);
+  background:var(--flat-effect,linear-gradient(var(--rim),transparent 48px)) var(--composer);
   box-shadow:var(--composer-shadow),var(--shadow);
   font:var(--font-body);color:var(--text);
 }

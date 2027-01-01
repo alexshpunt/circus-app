@@ -21,7 +21,7 @@ module.exports=`
 .color-thumb {
   position:absolute;left:var(--x);top:var(--y);width:16px;height:16px;margin:-8px;
   border:2px solid #fff;border-radius:50%;background:var(--fill);
-  box-shadow:0 0 0 1px #0006,0 1px 3px #0005;pointer-events:none;
+  box-shadow:0 0 0 1px #0006,0 1px 3px var(--flat-shade,#0005);pointer-events:none;
 }
 .color-field:focus-visible {outline:2px solid var(--row-focus);outline-offset:2px}
 .color-hue:focus-visible::before {outline:2px solid var(--row-focus);outline-offset:2px}

@@ -122,6 +122,9 @@
   "fit-picture": [
     "../../fit-picture.js"
   ],
+  "minimal-icons": [
+    "../../minimal-icons.js"
+  ],
   "action-icons": [
     "../../action-icons.js"
   ],

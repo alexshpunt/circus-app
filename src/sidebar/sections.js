@@ -21,10 +21,11 @@ function pagePlaces(id, hits) {
   return `<div class="hits">${hits.slice(0,SHOWN_PLACES).map(place).join('')}${more > 0 ? `<span class="rest">${more} more on this page</span>` : ''}</div>`;
 }
 function pageRow({id,name,about,icon,agent,chat:owner,state:mark,word,title = '',chosen,buttons,hits}) {
+  const drawing = pageRows?.interfaceIcons && !owner && !agent && actionIcon.library(icon,libraryIcons.get(icon),'harness');
   const classes = ['row section',about && 'two-lines',chosen && 'current',mark && 's-'+mark+' steady'].filter(Boolean).join(' ');
   const lines = about ? `<span class="lines">${text('name',name)}<small>${esc(about)}</small></span>` : text('name',name);
   return `<div class="entry"><div class="${classes}">${mark ? light : ''}<button class="primary" data-section="${esc(id)}" title="${esc(title)}"
-    ${chosen ? 'aria-current="true"' : ''}>${chatIcon(get(owner) ?? {appearance:{icon},harness:agent})}${lines}${word ? text('word',word) : ''}</button>${pageButtons(buttons)}</div>${pagePlaces(id,hits)}</div>`;
+    ${chosen ? 'aria-current="true"' : ''}>${drawing || chatIcon(get(owner) ?? {appearance:{icon},harness:agent})}${lines}${word ? text('word',word) : ''}</button>${pageButtons(buttons)}</div>${pagePlaces(id,hits)}</div>`;
 }
 // A row with rows of its own is a folder: a group inside the group. closed: the user opens it first.
 const met = new Set(),keyOf = ({id,name}) => id ?? name;
@@ -35,8 +36,9 @@ function pageGroup(group) {
   if (closed && !met.has(key)) folded.add(key);
   met.add(key);
   const shown = projectAppearance({appearance:look}),open = !folded.has(key) || !!(pageHasField() && query.value.trim());
+  const drawing = pageRows?.interfaceIcons && actionIcon.library(shown.icon,libraryIcons.get(shown.icon),'project-icon');
   return `<div class="entry project" ${projectStyle(shown)}>
-    <div class="row group"><button class="primary" data-group="${esc(key)}" aria-expanded="${open}">${projectIcon(shown)}${text('name',name)}${chevron()}${note ? text('word',note) : ''}</button>${pageButtons(buttons)}</div>
+    <div class="row group"><button class="primary" data-group="${esc(key)}" aria-expanded="${open}">${drawing || projectIcon(shown)}${text('name',name)}${chevron()}${note ? text('word',note) : ''}</button>${pageButtons(buttons)}</div>
     <div class="children" ${open ? '' : 'hidden'}>${rows.map(row => row.rows ? pageGroup(row) : pageRow(row)).join('')}</div></div>`;
 }
 /** rows: of the open page, see window-pages/index.js, or false after it closed. */

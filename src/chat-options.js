@@ -100,7 +100,7 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
 };
 module.exports.css = `
 .chat-options {position:fixed;z-index:40;box-sizing:border-box;width:336px;max-width:calc(100vw - 12px);max-height:calc(100vh - 12px);overflow:auto;padding:12px;border-radius:11px;
-  background:linear-gradient(var(--rim),transparent 48px) var(--composer);box-shadow:var(--composer-shadow),var(--shadow);font:var(--font-body);outline:none}
+  background:var(--flat-effect,linear-gradient(var(--rim),transparent 48px)) var(--composer);box-shadow:var(--composer-shadow),var(--shadow);font:var(--font-body);outline:none}
 .chat-options>:not([hidden])~div {margin-top:12px;padding-top:12px;border-top:1px solid var(--divider)}
 .chat-options h2 {margin:0 0 10px;font:var(--font-body);font-weight:600}
 .chat-options h2 span {font-weight:400;color:var(--muted)}
