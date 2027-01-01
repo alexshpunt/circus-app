@@ -99,6 +99,21 @@ async function check(profile) {
   await verify('Circus','paper','Paper');
   await button('cancel').click();
   assert.equal(await preview.getAttribute('data-style'),'Circus');
+  await pick('style','Minimal');
+  await button('apply').click();
+  await page.keyboard.press('Escape');
+  await app.locator('#chatOptions').click();
+  const options = app.locator('.chat-options');
+  await options.waitFor();
+  await shot('Minimal-Paper-options');
+  assert.notEqual(await options.evaluate(el => getComputedStyle(el).boxShadow),'none');
+  assert.ok(await options.evaluate(el =>
+    CSS.supports('box-shadow',getComputedStyle(el).getPropertyValue('--quiet-edge')+',0 1px 2px #0002')));
+  const relief = () => app.locator('html').evaluate(el =>
+    ['--composer-shadow','--lift','--dent','--ambient'].map(key => getComputedStyle(el).getPropertyValue(key)));
+  const flat = await relief();
+  await page.keyboard.press('Escape');
+  await open();
   await pick('palette','Mist');
   await app.locator('.theme-accent input[value=Teal]').click();
   for (const style of ['Circus','Minimal']) for (const mode of ['Light','Dark']) {
@@ -108,6 +123,7 @@ async function check(profile) {
     await button('apply').click();
     await verify(style,mode === 'Dark' ? 'ink' : 'paper','Mist');
     assert.equal(await shell.evaluate(el => el.style.getPropertyValue('--accent')),'#188275');
+    if (style === 'Minimal') assert.deepEqual(await relief(),flat);
     await picker('palette').click();
     await shot(style+'-'+mode);
     await page.keyboard.press('Escape');

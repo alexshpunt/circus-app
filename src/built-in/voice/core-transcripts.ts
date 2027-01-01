@@ -1,4 +1,4 @@
-// `hc voice`: who turns a recording into text. The settings page of Circus uses the same commands as people and
+// `circus voice`: who turns a recording into text. The settings page of Circus uses the same commands as people and
 // agents. The choice is in ~/.circus/voice.json. The keys are not in it, so an agent can read and change the file.
 import { basename, resolve } from "node:path";
 
@@ -69,7 +69,7 @@ async function use({ source }: { source: string }) {
   const { models, services } = await state();
   if (source !== NOBODY && ![...models, ...services].find(({ id }) => id === source)?.isReady) {
     const command = service(source) ? `connect ${source}` : `download ${source}`;
-    throw refusal("not_ready", `${source} is not set up`, `run \`hc voice ${command}\` first`);
+    throw refusal("not_ready", `${source} is not set up`, `run \`circus voice ${command}\` first`);
   }
   await change((settings) => ({ ...settings, used: source }));
   return show();
@@ -125,12 +125,12 @@ export default function addTranscripts(core: Core) {
     let settings = await read();
     const used = source ?? settings.used;
     known(used);
-    if (used === NOBODY) throw refusal("not_ready", "nobody makes the text of voice messages", "see `hc voice show`");
+    if (used === NOBODY) throw refusal("not_ready", "nobody makes the text of voice messages", "see `circus voice show`");
     if (model) settings = withModel(settings, used, model);
     const wav = await readWav(resolve(folder, file));
     const there = service(used);
     // Without its key the service would get the recording for nothing.
-    if (there && !isReady(there, settings)) throw refusal("not_ready", `${used} is not set up`, `run \`hc voice connect ${used}\` first`);
+    if (there && !isReady(there, settings)) throw refusal("not_ready", `${used} is not set up`, `run \`circus voice connect ${used}\` first`);
     const text = there
       ? await transcribeThere(there, settings, await findKey(used, settings[used] ?? {}), wav, basename(file))
       : await transcribeHere(used, resolve(folder, file), wav.seconds);

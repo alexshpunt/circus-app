@@ -3,12 +3,12 @@
 const createKeyForm = require('./key-form');
 const createCredit = require('./credit');
 
-/** run(...words): runs `hc search-services` with these words. */
+/** run(...words): runs `circus search-services` with these words. */
 module.exports = function createPage({kit,run}) {
   const {menu,pickValue,esc} = kit,box = document.createElement('div');
   box.className = 'web-search';
   box.innerHTML = `<h2>Web search</h2>
-    <p>Your agents search the web and pictures with <code>hc websearch</code>. A search service answers them, with your own key.</p>
+    <p>Your agents search the web and pictures with <code>circus websearch</code>. A search service answers them, with your own key.</p>
     <div class="search-services">
       <div class="settings-card"><div class="settings-row"><span id="searchWith">Search with</span><div><button class="minibtn settings-pick" aria-labelledby="searchWith" title="The service that searches"></button></div></div></div>
       <p class="settings-foot" data-note></p><p class="settings-error" role="alert"></p>

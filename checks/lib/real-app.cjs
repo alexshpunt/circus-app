@@ -18,10 +18,11 @@ async function createHome(model, own, {core,variables} = {}) {
   const {hc:program,pi} = await getTools(core);
   const home = mkdtempSync('/tmp/circus-real-'),bin = path.join(home,'bin'),settings = path.join(home,'.pi/agent'),folder = path.join(home,'shop');
   for (const each of [bin,settings,folder,path.join(home,'run')]) mkdirSync(each,{recursive:true,mode:0o700});
-  const hc = path.join(bin,'hc');
+  const hc = path.join(bin,'herdr-core');
   // An update replaces the program, and the one of the cache must stay.
   if (core) copyFileSync(program,hc);
   else symlinkSync(program,hc);
+  symlinkSync('herdr-core',path.join(bin,'circus'));
   symlinkSync(pi,path.join(bin,'pi'));
   // The watcher and the core find the programs as on the computer of a user: through the login shell.
   writeFileSync(path.join(home,'.profile'),`PATH='${bin}:${path.dirname(process.execPath)}':"$PATH"\n`);
@@ -147,7 +148,7 @@ async function openApp(browser, {home,env,storage,beside,window = 55}) {
   };
 }
 
-/** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. other: {core, variables}, another version of Circus Core and more variables of the user. Returns {page, app, model, home, folder, hc, hcIn, reload, chat, openApp, killHost, close}. */
+/** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. other: {core, variables}, another version of Circus Core and more variables of the user. Returns {page, app, model, home, folder, circus, hcIn, reload, chat, openApp, killHost, close}. */
 async function startApp(browser, settings, other) {
   const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings,other),others = [];
   let first;
@@ -165,7 +166,7 @@ async function startApp(browser, settings, other) {
     throw error;
   }
   const {page,app,reload} = first;
-  // The window brings the commands of its extensions, such as hc voice, to Circus Core a moment after its start. All of them
+  // The window brings the commands of its extensions, such as circus voice, to Circus Core a moment after its start. All of them
   // come at once. A scenario with another core does not wait, because that core can be too old for them.
   for (const end = Date.now() + 30_000; !other?.core;) {
     try {

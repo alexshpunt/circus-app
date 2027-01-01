@@ -1,5 +1,5 @@
 // The goal of the chat: the card of a proposal in the answers, and the line above the message field. The agent proposes it
-// with `hc goal`, see core.ts, and only the user confirms or clears it here.
+// with `circus goal`, see core.ts, and only the user confirms or clears it here.
 const state = require('./state');
 
 module.exports = function showGoal(circus) {

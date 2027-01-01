@@ -11,11 +11,11 @@
     "window": "./window.js",
     "core": "./core.ts",
     "instructions": [
-      "When the user asks for a change of Circus itself, such as its archive, the look of the sidebar, the width of the text or the font of the terminals, run `hc settings`: it lists the settings with their values, and `hc settings set <name> <value>` changes one at once.",
+      "When the user asks for a change of Circus itself, such as its archive, the look of the sidebar, the width of the text or the font of the terminals, run `circus settings`: it lists the settings with their values, and `circus settings set <name> <value>` changes one at once.",
       "",
       "- Change a setting only when the user asks for it, and only this one. Never change one on your own to make your work easier.",
       "- The chat shows the change with an Undo button. Say in a few words what is different now.",
-      "- For all other settings, read `hc guide settings` and tell the user where to click."
+      "- For all other settings, read `circus guide settings` and tell the user where to click."
     ]
   },
   "files": [

@@ -79,14 +79,14 @@ Circus enables all [13 built-in extensions](./src/built-in/index.json) by defaul
 | Delegation | [Clown routines](./src/built-in/clown-routines) | Schedule recurring work for a clown and read the results. The computer must be on. |
 | Setup | [Settings by agents](./src/built-in/settings) | Ask an agent to change supported settings, such as the terminal font size. Press **Undo** in the chat to reverse the change. |
 | Setup | [Web search](./src/built-in/web-search) | Choose search services and enter keys. The search commands themselves live in Core. |
-| Setup | [Guide for agents](./src/built-in/guide) | Teach agents what they can show in a reply and give them the user guide through `hc guide`. |
+| Setup | [Guide for agents](./src/built-in/guide) | Teach agents what they can show in a reply and give them the user guide through `circus guide`. |
 
 ### What you can build
 
 - **In a chat:** render a new kind of answer block, put controls below messages, add a side tab or a file viewer, and use the same comments and UI kit as the built-in tools.
 - **Across chats:** add a page to the sidebar, share state between chats, or add a settings page. A window script can start a local server. Chat scripts can share a SQLite database across windows.
 - **Between extensions:** one extension can store a result with `chat.addEntry`. Another can listen for `entries` and read it with `chat.entries`. Extensions also work together through the UI. For example, [Creative Studio](https://github.com/alexshpunt/creative-studio) supplies a viewer in **Files** and **Annotations** lets you mark what you see there.
-- **For agents:** add instructions with `circus.instructions`. To add a command that works even with the window closed, write a [TypeScript extension for Core](https://github.com/alexshpunt/circus-core/blob/develop/docs/extensions.md) in `~/.circus/extensions/<name>/core.ts`. Even `hc agents start` comes from a Core extension. Extensions that add only Core commands have no switch in the window.
+- **For agents:** add instructions with `circus.instructions`. To add a command that works even with the window closed, write a [TypeScript extension for Core](https://github.com/alexshpunt/circus-core/blob/develop/docs/extensions.md) in `~/.circus/extensions/<name>/core.ts`. Even `circus agents start` comes from a Core extension. Extensions that add only Core commands have no switch in the window.
 
 ## Write an extension
 
@@ -168,7 +168,7 @@ Circus needs 64-bit Windows on an Intel or AMD processor. It needs no administra
 
 If your projects and agents are in WSL, build Circus there. It then starts the agents in WSL.
 
-1. Install [Circus Core](https://github.com/alexshpunt/circus-core) in WSL. Its command `hc` must be on the `PATH` of your login shell.
+1. Install [Circus Core](https://github.com/alexshpunt/circus-core) in WSL. Its program `herdr-core` must be on the `PATH` of your login shell.
 
    ```sh
    curl -fsSL https://github.com/alexshpunt/circus-core/releases/latest/download/fork-install.sh | sh
@@ -214,7 +214,7 @@ Circus keeps [its own history](https://github.com/alexshpunt/circus-core/blob/de
 
 ### Agents on another machine
 
-The start screen lists this computer and the machines of `hc machine ls`. Choose one, then a folder on it. The other machine needs Circus Core too. If its version is too old, run `hc machine update <name>`.
+The start screen lists this computer and the machines of `circus machine ls`. Choose one, then a folder on it. The other machine needs Circus Core too. If its version is too old, run `circus machine update <name>`.
 
 ### Updates
 
@@ -226,7 +226,7 @@ Circus looks for a new release at its start and then each hour. A release comes 
 
 If the new version does not start, the previous one comes back. Circus is in `%LOCALAPPDATA%\Programs\Circus`.
 
-When Circus needs a newer Circus Core, it runs `hc update` itself. Your terminals survive this.
+When Circus needs a newer Circus Core, it runs `circus update` itself. Your terminals survive this.
 
 **A Circus that you built** has no releases. It looks for a new version of `main` every minute, and Circus Dev sees each new commit of its checkout. The button is the same, but a new interface loads without a restart. This Circus is in `%LOCALAPPDATA%\CircusStable` and Circus Dev in `%LOCALAPPDATA%\Circus`. Next to each folder is one with the packages, such as `CircusStable.feed`. The log of the last build is `~/.cache/circus/publish-CircusStable.log` or `publish-Circus.log`.
 

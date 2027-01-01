@@ -15,7 +15,7 @@ const FILE = /"attachment:[\w-]+"/;
  * builtIn: [{name, title, source}], see bundle.mjs. list: the extensions of the machine, see real/extensions.mjs.
  * isOn: whether the user left one on. places: {name: the element that gets the views}.
  * chat: {isDemo, entries(type), entriesOf(type) with their id and time, addEntry(type, data), send(name, type, data), write(text), tell(from, text), readPicture(file)}.
- * command(words): runs a command of hc.
+ * command(words): runs a command of circus.
  * kit: the elements of Circus for extensions. repaint: draws all answers again. follow: keeps the end of the chat in sight after its height changed.
  * toMessage: puts a text into the message field. changed: the user typed in a view.
  */

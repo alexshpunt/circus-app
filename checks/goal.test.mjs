@@ -1,4 +1,4 @@
-// What the entries of a goal say, and when `hc goal` and the check after a stop act.
+// What the entries of a goal say, and when `circus goal` and the check after a stop act.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import addGoal from '../src/built-in/goal/core.ts';
@@ -61,7 +61,7 @@ test('a stop brings one check, and only the user makes another one possible',asy
   one.confirm();
   const check = await one.rest();
   assert.equal(check.from,'Goal');
-  assert.match(check.text,/hc goal finish/);
+  assert.match(check.text,/circus goal finish/);
   assert.equal(await one.rest(),undefined);
   await one.run('on-track');
   await assert.rejects(one.run('on-track'),/no goal check waits/);

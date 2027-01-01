@@ -1,4 +1,4 @@
-// `hc clown move`: a clown makes a movement of its own in its chat. The command writes an entry into the history of the chat, and
+// `circus clown move`: a clown makes a movement of its own in its chat. The command writes an entry into the history of the chat, and
 // each window that shows the chat moves the figure, see index.js.
 type Chat = { agent: string; session: string };
 type Core = {

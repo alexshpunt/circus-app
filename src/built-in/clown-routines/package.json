@@ -10,7 +10,7 @@
     "window": "./window.js",
     "core": "./core.ts",
     "instructions": [
-      "If you are a clown, your user sees you as a small figure in your chat, and it shows what you do by itself. `hc clown move <bow|juggle|glad>` makes one movement of your own: use it seldom, such as for a greeting, thanks or a joke."
+      "If you are a clown, your user sees you as a small figure in your chat, and it shows what you do by itself. `circus clown move <bow|juggle|glad>` makes one movement of your own: use it seldom, such as for a greeting, thanks or a joke."
     ]
   },
   "files": [

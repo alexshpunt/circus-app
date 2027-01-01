@@ -223,7 +223,7 @@ test('a message during work waits until the agent takes it',() => {
 
 // Circus Core sends what other agents say as a request of its own, and the journal of an open chat has that request too.
 const fromCore = (id, value) => ({id,method:'session/prompt',params:{prompt:[text(value)],_meta:{'app.circus/delivery':'steer','app.circus/fromCore':true}}});
-const NOTE = '<hc>t7 finished its turn. Its answer:\nAll pass.\nSee: hc read t7</hc>';
+const NOTE = '<hc>t7 finished its turn. Its answer:\nAll pass.\nSee: circus read t7</hc>';
 
 test('a message of another agent that arrives during work is a step of this work',() => {
   const {conversation,page,agent,update,prompt} = chat();
@@ -313,7 +313,7 @@ test('a message of another agent that the agent refuses does not go into the mes
   assert.deepEqual([conversation.returned,conversation.turns.length],[[],1]);
 });
 
-test('a message that a person sends with hc is a message of the user',() => {
+test('a message that a person sends with circus is a message of the user',() => {
   const {conversation,page,update} = chat();
   page(fromCore('circus-terminal/1','Go on'));
   update('user_message',{messageId:'u1',content:[text('Go on')]});
@@ -380,7 +380,7 @@ test('a message from the terminal shows, also when the host opens the sleeping c
   update('state_update',{state:'running'});
   update('user_message',{messageId:'u1',content:[text('Remember pear')]});
   update('state_update',{state:'idle',stopReason:'end_turn'});
-  // `hc sleep`.
+  // `circus sleep`.
   exit();
   assert.deepEqual([conversation.exited,conversation.turns[0].fault],[true,undefined]);
 

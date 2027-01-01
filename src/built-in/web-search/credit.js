@@ -4,7 +4,7 @@ const FRESH_MS = 10_000;
 module.exports = function createCredit({esc}, {changed}) {
   let told,asked = 0,until = 0;
   return {
-    /** read(): resolves with the JSON of `hc search-services credit`. isNew: a key can be another one now. */
+    /** read(): resolves with the JSON of `circus search-services credit`. isNew: a key can be another one now. */
     async load(read, {isNew = false} = {}) {
       if (!isNew && Date.now() < until) return;
       until = Date.now() + FRESH_MS;

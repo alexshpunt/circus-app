@@ -1,4 +1,4 @@
-// `hc questions`: an agent lists what it asked in its chat, and closes what nobody has to answer any more. A closed question is
+// `circus questions`: an agent lists what it asked in its chat, and closes what nobody has to answer any more. A closed question is
 // an entry in the history of the chat, so all windows close it, also one that opens later. See asked.js for the entry.
 import asked from "./asked.js";
 import texts from "./text.js";
@@ -79,7 +79,7 @@ export default function addQuestions(core: Core) {
       for (const id of wanted) {
         const over = ended.get(id);
         if (over && !over.dismissal) throw refusal("invalid_params", `the user answered ${id} already: ${inLine(over.answer)}`, "leave it out. Nothing was dismissed");
-        if (!over && !questions.has(id)) throw refusal("not_found", `your chat has no open question ${id}`, "see hc questions ls. Nothing was dismissed");
+        if (!over && !questions.has(id)) throw refusal("not_found", `your chat has no open question ${id}`, "see circus questions ls. Nothing was dismissed");
       }
       const dismissed = wanted.flatMap((id) => questions.get(id) ?? []);
       for (const { mark } of dismissed) {

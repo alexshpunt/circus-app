@@ -11,22 +11,22 @@ const output = JSON.stringify({hits:[hit('pi/s1/a/b',new Date(2026,0,5,10,2)),hi
 const search = (command, rest = {output,exit:0}) => readHistorySearch({kind:'run',command,...rest},AT);
 
 test('a search tells its words, its limits and what it found',() => {
-  const {kind,words,path,scope,hits} = search('cd /work && hc history search "port 5432" busy --failed --project shop --since=3d --limit 5 2>&1 | head -40');
+  const {kind,words,path,scope,hits} = search('cd /work && circus history search "port 5432" busy --failed --project shop --since=3d --limit 5 2>&1 | head -40');
   assert.deepEqual([kind,words[0],path,scope],['other','Searched history','port 5432 busy · failed steps · shop · since 3d','6 steps in 4 chats']);
   assert.deepEqual(hits.map(({id,chat,when}) => [id,chat,when]),[['pi/s1/a/b','Payments','10:02'],['pi/s1/c','Payments','Dec 12']]);
 });
 test('messages are results and no steps',() => {
   const mixed = JSON.stringify({hits:[hit('pi/s1/a',new Date(AT),{from:'user',title:null})],count:1,chats:1});
-  assert.equal(search('hc history search port',{output:mixed,exit:0}).scope,'1 result in 1 chat');
+  assert.equal(search('circus history search port',{output:mixed,exit:0}).scope,'1 result in 1 chat');
 });
 test('other commands stay commands',() => {
-  for (const command of ['hc history show pi/s1/a','hc history search port; rm -r build','hc history search port && npm test','echo hc history search port','hc history search $(cat words)\nls'])
+  for (const command of ['circus history show pi/s1/a','circus history search port; rm -r build','circus history search port && npm test','echo circus history search port','circus history search $(cat words)\nls'])
     assert.equal(search(command),undefined,command);
 });
 test('a failed, empty or cut search tells it',() => {
-  assert.equal(search('hc history search port',{output:'hc: no chat has this name',exit:1}).error,'hc: no chat has this name');
-  assert.equal(search('hc history search port',{output:'{"hits":[],"count":0,"chats":0}',exit:0}).scope,'nothing found');
-  const cut = search('hc history search port | head -c 40',{output:output.slice(0,40),exit:0});
+  assert.equal(search('circus history search port',{output:'circus: no chat has this name',exit:1}).error,'circus: no chat has this name');
+  assert.equal(search('circus history search port',{output:'{"hits":[],"count":0,"chats":0}',exit:0}).scope,'nothing found');
+  const cut = search('circus history search port | head -c 40',{output:output.slice(0,40),exit:0});
   assert.deepEqual([cut.kind,cut.hits,cut.output],['other',undefined,output.slice(0,40)]);
 });
 

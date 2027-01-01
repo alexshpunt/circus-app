@@ -1,6 +1,6 @@
 // Speech in both directions. Voice messages: the microphone in the message field, and the page of the settings with the
 // one who turns the recordings into text. Circus itself records, because the recording goes the way of each other message.
-// Spoken messages: what the agents say with `hc voice say`, and the page with their voice. Both can differ in one chat. The half in window.js speaks.
+// Spoken messages: what the agents say with `circus voice say`, and the page with their voice. Both can differ in one chat. The half in window.js speaks.
 const createPage = require('./page');
 const createSpokenPage = require('./spoken-page');
 const addSpokenMessages = require('./messages');

@@ -1,4 +1,4 @@
-// `hc gifs`: a search at KLIPY and a download. The user has a key of their own, and Circus Core keeps it apart from all
+// `circus gifs`: a search at KLIPY and a download. The user has a key of their own, and Circus Core keeps it apart from all
 // settings. The popup and the page in Settings of the window use the same commands, see gifs.js.
 import { mkdir, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
@@ -83,7 +83,7 @@ export default function addGifs(core: Core) {
     async run({ id }) {
       // The ID of a search ends with a mark of this search, and here KLIPY gives the GIF without it.
       const [gif] = (await ask(await keyOf(), "items", { slugs: id })).gifs;
-      if (!gif) throw refusal("not_found", `KLIPY has no GIF ${id}`, 'see hc gifs search "<words>"');
+      if (!gif) throw refusal("not_found", `KLIPY has no GIF ${id}`, 'see circus gifs search "<words>"');
       const answer = await fetch(gif.url, { signal: AbortSignal.timeout(PATIENCE_MS) }).catch(() => undefined);
       if (!answer?.ok) throw refusal("no_network", "This GIF did not load.");
       // The answer shows it from there, also after a year.

@@ -106,7 +106,9 @@ async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
   await tree.locator('#notice').getByRole('button',{name:'Undo'}).click();
   await nina.waitFor();
   await choose(project,'Delete');
+  await confirm.getByText('Its clown Nina, which stands in Clowns, is deleted too.',{exact:false}).waitFor();
   await confirm.getByText('The routines of its clowns go too.',{exact:false}).waitFor();
+  await shot(page,'project-delete');
   await confirm.getByRole('button',{name:'Delete',exact:true}).click();
   await nina.waitFor({state:'detached'});
 }

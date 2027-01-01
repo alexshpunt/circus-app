@@ -454,7 +454,7 @@ async function checkApp(page) {
   await page.evaluate(() => {window.takeFails = ''});
   await find('#retryLaunch').click();
   await page.waitForFunction(() => window.prompts.length === 1);
-  assert.match((await page.evaluate(() => window.prompts))[0],/^Work on the task TASK-1: Water the roses\n\n.*hc tasks take TASK-1/);
+  assert.match((await page.evaluate(() => window.prompts))[0],/^Work on the task TASK-1: Water the roses\n\n.*circus tasks take TASK-1/);
   await tree.locator('.row.topic.current',{hasText:'TASK-1: Water the roses'}).waitFor();
   await tree.locator('.row.topic',{hasText:'Plants'}).locator('.primary').click();
 

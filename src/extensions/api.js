@@ -92,7 +92,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       }};
     },
     /**
-     * Runs a command that the core half of the extension added to hc, on this computer: the words after hc. Resolves
+     * Runs a command that the core half of the extension added to circus, on this computer: the words after circus. Resolves
      * with its JSON, and fails with its message. Needs no agent, but a real chat.
      */
     command:host.command,

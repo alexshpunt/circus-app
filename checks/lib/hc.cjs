@@ -1,4 +1,4 @@
-// Runs the half of an extension for hc in the check itself, with a stand-in of Circus Core. So the page of a check gets
+// Runs the half of an extension for circus in the check itself, with a stand-in of Circus Core. So the page of a check gets
 // the answers of the real commands.
 
 /** The arguments of the command by its usage, such as "gifs search [words...]". given: the words after its name. */
@@ -35,7 +35,7 @@ module.exports = function createHc(start, {host,chat = null} = {}) {
   });
   return {keys,async run(argv) {
     const words = argv.join(' '),command = commands.find(({name}) => words === name || words.startsWith(name + ' '));
-    if (!command) return {error:`Unknown command: hc ${words}`};
+    if (!command) return {error:`Unknown command: circus ${words}`};
     try {
       const given = argv.slice(command.name.split(' ').length);
       return (await command.run(readArgs(command.usage,command.options,given),{folder:'/',caller:'check'})).json;

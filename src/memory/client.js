@@ -1,5 +1,5 @@
 // The memory of one machine, as Circus Core keeps it. All chats of the window on this machine read the same client. The agents
-// write with `hc memory`. The user only deletes a record and takes a change back.
+// write with `circus memory`. The user only deletes a record and takes a change back.
 const GATHER_MS = 100,LIMIT = 1000;
 
 /**

@@ -109,7 +109,7 @@
 <mxCell id="c-4d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;" value="&lt;b&gt;4D · No extensions, only a fast build&lt;/b&gt;&lt;br&gt;+ nothing new to maintain&lt;br&gt;- each change is Rust and a new release&lt;br&gt;- users cannot add their own" vertex="1">
 <mxGeometry height="150" width="350" x="1210" y="930" as="geometry" />
 </mxCell>
-<mxCell id="c-h5" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5. Helpers are split. Example: Claude Code runs  hc agents start --profile reviewer &quot;Check the login&quot;" vertex="1">
+<mxCell id="c-h5" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="5. Helpers are split. Example: Claude Code runs  circus agents start --profile reviewer &quot;Check the login&quot;" vertex="1">
 <mxGeometry height="36" width="1500" x="40" y="1120" as="geometry" />
 </mxCell>
 <mxCell id="c-5a" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;5A · Extension Helpers&lt;/b&gt;&lt;br&gt;knows the command and the profile:&lt;br&gt;reviewer = Codex, effort high,&lt;br&gt;&quot;Read only. End with a list of bugs.&quot;" vertex="1">
@@ -133,7 +133,7 @@
 <mxCell id="c-e52" edge="1" parent="1" source="c-5c" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="c-5d">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="c-5e" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;5E · Moves out: what people want to change&lt;/b&gt;&lt;br&gt;profiles, the words that a helper gets with its task, defaults,&lt;br&gt;names of chats, lines about finished work, new commands of hc" vertex="1">
+<mxCell id="c-5e" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="&lt;b&gt;5E · Moves out: what people want to change&lt;/b&gt;&lt;br&gt;profiles, the words that a helper gets with its task, defaults,&lt;br&gt;names of chats, lines about finished work, new commands of circus" vertex="1">
 <mxGeometry height="120" width="730" x="40" y="1330" as="geometry" />
 </mxCell>
 <mxCell id="c-5f" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;5F · Stays in Rust: what must survive a crash&lt;/b&gt;&lt;br&gt;terminals, history, who works for whom, delivery of messages,&lt;br&gt;the wake of an owner, the end of helpers with their owner" vertex="1">
@@ -148,7 +148,7 @@
 <mxCell id="c-6b" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;6B · The agent host reads it&lt;/b&gt;&lt;br&gt;today its list of four agents&lt;br&gt;is written in Rust" vertex="1">
 <mxGeometry height="130" width="340" x="430" y="1530" as="geometry" />
 </mxCell>
-<mxCell id="c-6c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;6C · Gemini is in the menu of a new chat&lt;/b&gt;&lt;br&gt;and in  hc agents start --agent gemini" vertex="1">
+<mxCell id="c-6c" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;6C · Gemini is in the menu of a new chat&lt;/b&gt;&lt;br&gt;and in  circus agents start --agent gemini" vertex="1">
 <mxGeometry height="130" width="340" x="820" y="1530" as="geometry" />
 </mxCell>
 <mxCell id="c-6d" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#FFF2CC;strokeColor=#D6B656;fontColor=#222222;" value="&lt;b&gt;6D · Your agent does not speak ACP?&lt;/b&gt;&lt;br&gt;write a small program that translates it.&lt;br&gt;Claude Code and Codex work this way today, with adapters on Node" vertex="1">

@@ -15,7 +15,7 @@ test('a quote that ends in the middle of a message still tells who wrote it',() 
 });
 
 test('a chat that is named after its first message has no tag in its name',() => {
-  assert.equal(read.readTitle('<hc from="t7 Reviewer" reach="hc send t7 when done or stuck">Paint the shop'),'Paint the shop');
+  assert.equal(read.readTitle('<hc from="t7 Reviewer" reach="circus send t7 when done or stuck">Paint the shop'),'Paint the shop');
   assert.equal(read.readTitle('[2026-12-28T10:00:00Z] <hc from="t7">Paint</hc>'),'Paint');
   // The host cuts a long title anywhere.
   assert.equal(read.readTitle('<hc from="t7">Paint the shop</h'),'Paint the shop');
@@ -26,7 +26,7 @@ test('a chat that is named after its first message has no tag in its name',() =>
 test('the tags of the core become a sender, what happened and the text',() => {
   assert.deepEqual(read('<hc from="t7 Reviewer of pay">Look at **pay.js**\nand the test</hc>'),
     [{address:'t7',name:'Reviewer of pay',text:'Look at **pay.js**\nand the test'}]);
-  assert.deepEqual(read('<hc>t7 finished its turn. Its answer:\nAll tests pass.\n\nSee: hc read t7</hc>'),
+  assert.deepEqual(read('<hc>t7 finished its turn. Its answer:\nAll tests pass.\n\nSee: circus read t7</hc>'),
     [{address:'t7',name:'',word:'finished',text:'All tests pass.'}]);
   assert.deepEqual(read('[2026-01-01 10:00] <hc>box/t7 hit an error: no credit.</hc>'),
     [{address:'box/t7',name:'',word:'failed',bad:true,text:'no credit'}]);

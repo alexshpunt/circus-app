@@ -1,5 +1,5 @@
 // Finds what an agent will say in a shell command that it still writes, so that the voice can begin before the end of it.
-const SAY = ['hc','voice','say'],isSay = words => SAY.every((word,index) => words[index] === word);
+const SAY = ['circus','voice','say'],isSay = words => SAY.every((word,index) => words[index] === word);
 // These take no time and prove nothing. After any other command the words can be wrong until it has ended.
 const QUICK = new Set(['cd','export','true',':']);
 const END_OF_COMMAND = /[;&|\n]/;
@@ -13,7 +13,7 @@ const LEAST = 10; // A voice sounds bad with fewer letters.
 
 /**
  * command: what is there of it. isWhole: nothing more comes. Returns [{sentences, isWhole, isNext}], one for each
- * `hc voice say` with words. isNext: nothing before it takes time or can fail, so the words are true already.
+ * `circus voice say` with words. isNext: nothing before it takes time or can fail, so the words are true already.
  */
 module.exports = function readWrittenSpeech(command, isWhole) {
   const found = [];

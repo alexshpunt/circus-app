@@ -1,6 +1,6 @@
-// `hc voice say`: an agent says a short message aloud. The message is an entry in the history of its chat, and an open
+// `circus voice say`: an agent says a short message aloud. The message is an entry in the history of its chat, and an open
 // window of Circus speaks it and answers with a second entry, see speaker.js. So an agent on another machine is heard
-// where the user sits. `hc voice speech` has the settings, and with `hc voice speak` the window gets the sound.
+// where the user sits. `circus voice speech` has the settings, and with `circus voice speak` the window gets the sound.
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -26,7 +26,7 @@ const TYPES = { mp3: "audio/mpeg", wav: "audio/wav" };
 type State = { id: string; state: "speaking" | "waits" | "off" | "muted" | "closed" | "early" | "failed"; reason?: string };
 type Changes = { on?: boolean; off?: boolean; model?: string; voice?: string; speed?: string; chats?: string };
 
-const NOBODY = `get a model with \`hc voice download ${SPEAKERS[0].id}\`, or set up a service with \`hc voice connect\``;
+const NOBODY = `get a model with \`circus voice download ${SPEAKERS[0].id}\`, or set up a service with \`circus voice connect\``;
 const IN_CHAT = "The text is in the chat.";
 /** What the agent reads. It decides from this whether the user knows the message now. */
 const RESULTS: Record<State["state"], (state: State) => string> = {
@@ -41,7 +41,7 @@ const RESULTS: Record<State["state"], (state: State) => string> = {
 
 function readText(text: string) {
   const words = text.trim();
-  if (!words) throw refusal("usage", "there is nothing to say", 'write the text, such as hc voice say "The tests passed."');
+  if (!words) throw refusal("usage", "there is nothing to say", 'write the text, such as circus voice say "The tests passed."');
   if (words.length > MOST_LETTERS) {
     throw refusal("usage", `the text has ${words.length} letters, and ${MOST_LETTERS} is the most`, "say the result in one or two sentences, and write the rest");
   }

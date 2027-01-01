@@ -9,7 +9,7 @@ const AGENTS_IN_A_DAY = 3,DAY = 24 * 60 * 60 * 1000;
 // The system takes at most 128 KB in one argument of a command, and a character can have several bytes. The names come first.
 const LONGEST = 30000;
 const cut = text => text.length > LONGEST ? text.slice(0,LONGEST) + '\n\nThe rest is cut, because the message is too long. The logs of the runs have it.' : text;
-const hc = (...args) => execFileSync('hc',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']});
+const hc = (...args) => execFileSync('circus',args,{encoding:'utf8',stdio:['ignore','pipe','pipe']});
 const nameOf = commit => git('log','-1','--format=%h "%s"',commit);
 
 export function brokenText(commit,faults) {

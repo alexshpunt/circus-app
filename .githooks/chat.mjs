@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Tells which chat made a commit, so that you can ask or tell it. The hook commit-msg wrote the chat into the commit.
-//   node .githooks/chat.mjs <commit>   prints the address of the chat for `hc send`, or `closed`
+//   node .githooks/chat.mjs <commit>   prints the address of the chat for `circus send`, or `closed`
 import { execFileSync } from 'node:child_process';
 
 /** The trailer has the ID of the session. The repository is public, so the title of the chat stays out. */
@@ -10,7 +10,7 @@ const LABEL = 'circus';
 const PATIENCE = 5000;
 
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const hc = (...args) => JSON.parse(execFileSync('hc', [...args, '--json'],
+const hc = (...args) => JSON.parse(execFileSync('circus', [...args, '--json'],
   { encoding: 'utf8', timeout: PATIENCE, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, HC_NO_AUTOSTART: '1' } }));
 
 /** The session of the chat that a terminal belongs to: a command can have a terminal of its own below the one of its agent. */

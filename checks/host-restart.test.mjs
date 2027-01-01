@@ -270,7 +270,7 @@ async function until(check) {
 }
 const pause = ms => new Promise(done => setTimeout(done,ms));
 function connectPage(extensions = () => []) {
-  const hosts = new AgentHosts({core:new Core({program:join(folder,'hc'),version:''}),extensions});
+  const hosts = new AgentHosts({core:new Core({program:join(folder,'circus'),version:''}),extensions});
   let take;
   const send = message => take(message);
   const agents = connectAgents({listen:receive => {take = receive;},post:message => hosts.receive(message,send)},7);
@@ -767,7 +767,7 @@ test('a chat on another machine talks with the host there',async () => {
   assert.deepEqual([here.received,far.received],[[],['session/resume']]);
   assert.equal(agents.on('far').home(),'/home/user');
   await until(() => agents.machines().length);
-  assert.deepEqual(agents.machines(),[{name:'far'},{name:'old',problem:'Its Circus Core is too old. Run: hc machine update old'},{name:'new'}]);
+  assert.deepEqual(agents.machines(),[{name:'far'},{name:'old',problem:'Its Circus Core is too old. Run: circus machine update old'},{name:'new'}]);
 });
 
 test('a machine that did not answer can answer the next time',async () => {

@@ -63,7 +63,7 @@ async function connectPage(machine) {
     facts:() => ({runs:false,editors:['Zed']}),
     async open(request) {started.push(request)}
   };
-  const hosts = new AgentHosts({core:new Core({program:join(folder,'hc'),version:''}),programs,extensions:() => []});
+  const hosts = new AgentHosts({core:new Core({program:join(folder,'circus'),version:''}),programs,extensions:() => []});
   await hosts.join(() => {});
   if (machine) await hosts.receive({op:'connect',machine},() => {});
   const ask = (action,request) => new Promise((resolve,reject) => {
@@ -132,7 +132,7 @@ test('tells why a file cannot show',async () => {
   const {ask} = await connectPage(),far = await connectPage('far');
   await assert.rejects(ask('look',{path:'secret'}),/Permission denied/);
   await assert.rejects(ask('read',{path:'secret',from:0}),/Permission denied/);
-  await assert.rejects(far.ask('look',{path:''}),/hc machine update far/);
+  await assert.rejects(far.ask('look',{path:''}),/circus machine update far/);
 });
 
 test('says that the host of this computer is too old',async () => {

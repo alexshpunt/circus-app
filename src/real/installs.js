@@ -24,7 +24,7 @@ const STARTS_AGENT = /^start (codex|pi) now\?/i;
 // The installer of Pi asks again if the user wants to install Pi. It takes one key, and Enter after it would answer the next question.
 const INSTALLS_PI = /^\s*y\s+Install Pi\b.*\n\s*n\s+Do nothing\s*$/m;
 // The core adds this line when the program moved the cursor.
-const OF_CORE = /\n\[hc\] [^\n]*\s*$/;
+const OF_CORE = /\n\[(?:circus|hc)\] [^\n]*\s*$/;
 
 function connect(link) {
   const watchers = new Set(),states = new Map(),queue = [],runs = [];

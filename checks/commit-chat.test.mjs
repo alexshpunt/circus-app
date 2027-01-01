@@ -16,11 +16,11 @@ function start(t) {
   const folder = mkdtempSync(join(tmpdir(), 'circus-commit-chat-')), programs = join(folder, 'bin'), terminals = join(folder, 'terminals.json');
   t.after(() => rmSync(folder, { recursive: true }));
   mkdirSync(programs);
-  writeFileSync(join(programs, 'hc'), `#!${process.execPath}
+  writeFileSync(join(programs, 'circus'), `#!${process.execPath}
     const all = JSON.parse(require('node:fs').readFileSync(${JSON.stringify(terminals)}, 'utf8')), [verb, name, label] = process.argv.slice(2);
     if (verb === 'get') console.log(JSON.stringify(all.find(({address}) => address === name) ?? process.exit(1)));
     else console.log(JSON.stringify({terminals: all.filter(({labels}) => 'circus=' + labels?.circus === label)}));`);
-  chmodSync(join(programs, 'hc'), 0o755);
+  chmodSync(join(programs, 'circus'), 0o755);
   const open = list => writeFileSync(terminals, JSON.stringify(list));
   open([
     { address: OWN_ADDRESS, labels: { circus: 'session-one' } }, { address: COMMAND_ADDRESS, parent: OWN_ADDRESS, labels: { other: 'x' } },

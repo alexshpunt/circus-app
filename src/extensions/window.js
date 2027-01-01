@@ -103,7 +103,7 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
         own.given = value;
         for (const follower of [...followers]) if (follower.name === name) follower.run(value);
       },
-      /** Runs a command that the core half added to hc, on this computer. Null in a window without agents. See api.js. */
+      /** Runs a command that the core half added to circus, on this computer. Null in a window without agents. See api.js. */
       command:agents ? words => agents.command(words) : null,
       /**
        * Starts a server from circus.servers of package.json, on this computer, and keeps it until close() or until the

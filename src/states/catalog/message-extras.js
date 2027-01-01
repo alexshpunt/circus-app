@@ -13,7 +13,7 @@ const attached = (name, files, last, more) => ({name,...more,async open(stage) {
   await drop(stage,files);
   await last?.(stage);
 }});
-/** `hc gifs` answers with this. */
+/** `circus gifs` answers with this. */
 const gifs = (name, answer, last) => ({name,world:{host:{runCommand:([command,...words]) => command === 'gifs' ? answer(words) : {error:'Circus Core is too old for this.'}}},async open(stage) {
   await stage.press(['#composer button','Emoji']);
   await stage.press(['.emoji-picker [role=tab]','GIFs']);
@@ -50,7 +50,7 @@ const edits = (name, last, more) => ({name,...more,async open(stage) {
   await stage.see('.message-edit textarea');
   await last?.(stage);
 }});
-/** An agent changed a setting with `hc settings`, because the user asked for it. */
+/** An agent changed a setting with `circus settings`, because the user asked for it. */
 const setting = (name, last, own = {}) => ({name:'Setting changed by the agent' + name,world:{host:own},async open(stage) {
   await stage.see('#chat .turn');
   await stage.pause(500);

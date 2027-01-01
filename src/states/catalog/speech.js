@@ -2,7 +2,7 @@ const {hostWith,openPage,FULL} = require('catalog/settings').parts;
 const never = () => new Promise(() => {});
 const wrong = error => () => ({error});
 
-// Voice messages: who turns them into text. The answers are those of `hc voice`.
+// Voice messages: who turns them into text. The answers are those of `circus voice`.
 const MODELS = [{id:'small',name:'Small model',about:'Russian and English. The fastest here.',megabytes:255,isReady:false},
   {id:'large',name:'Large model',about:'99 languages. Slow without a graphics card.',megabytes:1886,isReady:false}];
 const SERVICES = [{id:'openrouter',name:'OpenRouter',about:'One key for the models of many services.',keyPage:'openrouter.ai/keys',isReady:false,
@@ -35,7 +35,7 @@ function sound() {
   return btoa(String.fromCharCode(...bytes));
 }
 const TONE = sound();
-/** The answers of `hc voice`: a value, or a function of the words after the command. */
+/** The answers of `circus voice`: a value, or a function of the words after the command. */
 const hc = (given = {}) => {
   const answers = {show:texts(),speech:speech(),credit:CREDIT,turns:{judge:'agent',chime:true,judges:JUDGES},speak:{data:TONE,mimeType:'audio/wav'},...given};
   return ([name,action,...words]) => {

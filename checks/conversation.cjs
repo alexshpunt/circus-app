@@ -13,8 +13,8 @@ const watchVoiceAnswers = require('./lib/voice-answers.cjs');
 const readTalk = require('./lib/talk-lines.cjs');
 const giveVoice = require('./lib/user-voice.cjs');
 const {wav,phrase,silence,breath,microphone} = require('./lib/wav.cjs');
-const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="hc voice say"/>';
-const PIECE = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
+const FOLDER = '/home/ada/shop',DRAFT = 'Keep me',MARK = '<voice-conversation answer-with="circus voice say"/>';
+const PIECE = '<voice-conversation answer-with="circus voice say" piece="the user may still speak"/>';
 const SPOKEN_SECONDS = 40;
 
 (async () => {

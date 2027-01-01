@@ -1,5 +1,5 @@
 // The tasks of one machine, as Circus Core keeps them. All chats of the window on this machine read the same client. The
-// agents change the tasks with `hc tasks` and `hc todo`. The window shows them, and takes a task for a chat that it starts.
+// agents change the tasks with `circus tasks` and `circus todo`. The window shows them, and takes a task for a chat that it starts.
 const OPEN = ['working','next','backlog'],GATHER_MS = 100,READERS = 6,TRIES = 8,TRY_MS = 400;
 
 /**

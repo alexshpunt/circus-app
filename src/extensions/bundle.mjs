@@ -2,7 +2,7 @@
 const {search} = new URL(import.meta.url);
 const {joinModules,readModules} = await import('../modules.mjs' + search);
 const FOLDER = 'built-in/';
-/** The parts of Circus that the half for hc can import, see core-kit.js. */
+/** The parts of Circus that the half for circus can import, see core-kit.js. */
 const KIT = 'circus.cjs',ENTRY = 'extensions/core-kit';
 const OF_KIT = [ENTRY,'editor/engine','embeds/markup','embeds/memory','embeds/named','embeds/read-html','extensions/blocks','files/formats','links/line','links/names','markdown-it','zip'];
 // It protects the page from the HTML of an agent, and it needs a page. In Node.js nothing shows this HTML.
@@ -13,7 +13,7 @@ const kitOf = read => `// The parts of Circus that need no page.\nmodule.exports
  * read: reads a file of src. Returns [{name, title, source, window, example, instructions, packages, files}]. source is the body of a function
  * that gets `circus` in each chat. window is one for the window, or undefined. example: one
  * that shows in the settings what the extension adds, or undefined if the user sees nothing of it. instructions: lines for the agents, or
- * undefined. packages: what the agent host downloads, or undefined. files: {path: text} of the half for hc, or undefined: the files in TypeScript and Markdown, those in `shared`,
+ * undefined. packages: what the agent host downloads, or undefined. files: {path: text} of the half for circus, or undefined: the files in TypeScript and Markdown, those in `shared`,
  * which both halves use, and circus.cjs if a file imports it. The require() of a script
  * knows only the files of the extension, so an extension cannot reach into Circus.
  */

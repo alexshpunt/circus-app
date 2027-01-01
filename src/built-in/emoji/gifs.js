@@ -9,7 +9,7 @@ async function load({title,url}) {
   return new File([await answer.blob()],`${title.slice(0,60)}.gif`,{type:'image/gif'});
 }
 
-/** run(words): runs the command with these words after hc. */
+/** run(words): runs the command with these words after circus. */
 function createGifs(run) {
   // Until 2026-12-28 the window had the key. It stays here until Circus Core has it.
   const old = localStorage.getItem(OLD_KEY);

@@ -1,4 +1,4 @@
-// `hc goal`: the agent proposes the goal of its session and tells how it went. Only the user confirms and clears it, in the
+// `circus goal`: the agent proposes the goal of its session and tells how it went. Only the user confirms and clears it, in the
 // chat. After the agent stops, it gets one check of an active goal.
 import { randomUUID } from "node:crypto";
 import state from "./state.js";
@@ -20,18 +20,18 @@ const refusal = (kind: string, message: string, hint?: string) => Object.assign(
 function checkOf(goal: Goal) {
   const steps = goal.kind === "standing"
     ? `Are you moving towards it?
-- If yes, run \`hc goal on-track\` and write nothing else.
+- If yes, run \`circus goal on-track\` and write nothing else.
 - If not, find what else useful you can do towards the goal now, and do it.
 Don't answer this check with a question, a summary or a report: the next message is the user's.`
-    : `- If it is fully reached, run \`hc goal finish\`.
-- If it can't be reached without something only the user or others can provide, run \`hc goal block "<reason>"\`.
-- If you are on track and the next step is the user's, such as an answer you already asked for, or a helper, a build or another result that reaches you by itself, run \`hc goal on-track\` and write nothing else.
+    : `- If it is fully reached, run \`circus goal finish\`.
+- If it can't be reached without something only the user or others can provide, run \`circus goal block "<reason>"\`.
+- If you are on track and the next step is the user's, such as an answer you already asked for, or a helper, a build or another result that reaches you by itself, run \`circus goal on-track\` and write nothing else.
 - Otherwise continue working on it now.
 Don't answer this check with only a progress report, summary or plan.`;
   return `Goal check. The session goal:
 ${state.block(goal)}
 ${steps}
-If you ran \`hc agents done\` before this check, run it again before you end.`;
+If you ran \`circus agents done\` before this check, run it again before you end.`;
 }
 
 export default function addGoal(core: Core) {
@@ -49,7 +49,7 @@ export default function addGoal(core: Core) {
   async function active(context: unknown) {
     const chat = await own(context);
     const { goal } = await read(chat);
-    if (goal?.status !== "active") throw refusal("not_found", "no goal is active", "see `hc goal show`");
+    if (goal?.status !== "active") throw refusal("not_found", "no goal is active", "see `circus goal show`");
     return { chat, goal };
   }
   /** Ends a finite goal: it gets no more checks. */

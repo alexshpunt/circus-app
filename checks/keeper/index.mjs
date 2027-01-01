@@ -7,7 +7,7 @@
 //   run      the program that runs a check: it gets a commit and a script for the shell. At SIGTERM it ends its job
 //   pause    the seconds between two readings of the runs during a search, if not 120
 //   folder   the checkout where a new agent starts
-//   agent    the options of `hc agents start` that choose the new agent
+//   agent    the options of `circus agents start` that choose the new agent
 //   manager  the chat that hears when the keeper itself needs help
 import {execFileSync} from 'node:child_process';
 import {existsSync,readFileSync,renameSync,writeFileSync} from 'node:fs';

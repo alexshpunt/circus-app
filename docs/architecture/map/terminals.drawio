@@ -52,7 +52,7 @@
 <mxCell id="t-2b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;spacing=10;" value="&lt;b&gt;2B · Later: servers that left their terminal&lt;/b&gt;&lt;br&gt;A server started with nohup lives on after its command. Its environment still names the terminal, but the core must keep the link to the chat" vertex="1">
 <mxGeometry height="130" width="480" x="560" y="400" as="geometry" />
 </mxCell>
-<mxCell id="t-2c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;2C · All processes of the system under the agent&lt;/b&gt;&lt;br&gt;Mostly the plumbing of the agent: language servers, hc events, hc connect. Terminals of Pi are not among them, because the core runs them" vertex="1">
+<mxCell id="t-2c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;spacing=10;" value="&lt;b&gt;2C · All processes of the system under the agent&lt;/b&gt;&lt;br&gt;Mostly the plumbing of the agent: language servers, circus events, circus connect. Terminals of Pi are not among them, because the core runs them" vertex="1">
 <mxGeometry height="130" width="480" x="1080" y="400" as="geometry" />
 </mxCell>
 <mxCell id="t-x7" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="3 · Where the list comes from" vertex="1">

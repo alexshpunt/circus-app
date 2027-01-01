@@ -1,4 +1,4 @@
-// The commands of the extension "Voice messages" for hc, with a server in place of the services.
+// The commands of the extension "Voice messages" for circus, with a server in place of the services.
 import assert from "node:assert/strict";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createServer } from "node:http";

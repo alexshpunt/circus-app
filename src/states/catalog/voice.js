@@ -4,7 +4,7 @@ const RECORDINGS = '/home/ada/recordings/',WORDS = 'Look at the errors of the pa
 const LONG = 'I looked at the payment, the bank and the list of the orders, and then I read the tests from the first to the last one. '.repeat(5).trim();
 const NO_CREDIT = 'OpenRouter has no credit left. Add credit on its website or choose another model.';
 
-/** What `hc voice` of Circus Core tells. texts: who writes recordings down. speech: who speaks. */
+/** What `circus voice` of Circus Core tells. texts: who writes recordings down. speech: who speaks. */
 const voicesOf = names => names.map(name => ({id:name.toLowerCase(),name}));
 const TEXTS = {used:'openai',settings:{turns:{judge:'agent',chime:false}},models:[{id:'small',name:'Small model',about:'Many languages.',megabytes:255,isReady:true}],
   services:[{id:'openai',name:'OpenAI',about:'With your key.',keyPage:'example.com',model:'gpt',models:[{id:'gpt',name:'GPT Transcribe',hour:.27}],isReady:true},{id:'server',name:'Own server',about:'Yours.',isReady:false}]};
@@ -57,7 +57,7 @@ const send = then => async stage => {
 const sent = (name, transcript, more = {}) => ({name,world:kit => ({disks:withRecordings(kit,more.files),talks:{retry:[{...said(5,true,''),content:[recording()]},said(4,false,'I look at it.')]},
   host:{...useVoice(more.voice),...(transcript && {keptTranscripts:{retry:{a:{recording:RECORDINGS + 'a.wav',...transcript}}}})}}),open:({see}) => see(more.see ?? '#chat .transcript')});
 
-/** The agent spoke these messages with `hc voice say` some time ago. */
+/** The agent spoke these messages with `circus voice say` some time ago. */
 const spoken = (name, list, {voice,about,last} = {}) => ({name,about,world:{host:{...useVoice(voice),keptEntries:{retry:list.flatMap(([words,state], index) => [
   {id:'e' + index,timestamp:minutesAgo(30),customType:'speech',data:{id:'m' + index,text:words}},
   ...(state ? [{id:'s' + index,timestamp:minutesAgo(30),customType:'speech-state',data:{id:'m' + index,...state}}] : [])])}}},async open(stage) {
@@ -130,11 +130,11 @@ module.exports = {place:'Voice',states:[
     await see(['#chat .transcript','Choose who turns your words into text']);
   }},
   {name:'Thought in several recordings',about:'The user made short pauses in a conversation. The recordings show as one message.',world:kit => ({disks:withRecordings(kit),
-    talks:{retry:[...['a.wav','b.wav','c.wav'].map(name => ({...said(5,true,''),content:[...text('<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>'),recording(name)]})),said(4,false,'I look at it.')]},
+    talks:{retry:[...['a.wav','b.wav','c.wav'].map(name => ({...said(5,true,''),content:[...text('<voice-conversation answer-with="circus voice say" piece="the user may still speak"/>'),recording(name)]})),said(4,false,'I look at it.')]},
     host:{...useVoice(),keptTranscripts:{retry:{a:{recording:RECORDINGS + 'a.wav',state:'done',text:'Look at the errors'},b:{recording:RECORDINGS + 'b.wav',state:'done',text:'of the payment page,'},c:{recording:RECORDINGS + 'c.wav',state:'done',text:'and then at the bank.'}}}}}),
     open:({see}) => see(['#chat .transcript','and then at the bank.'])},
   {name:'Thought with a mark between the recordings',about:'The user pointed at a text while he spoke.',world:kit => {
-    const piece = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
+    const piece = '<voice-conversation answer-with="circus voice say" piece="the user may still speak"/>';
     return {disks:withRecordings(kit),talks:{retry:[{...said(5,true,''),content:[...text(piece),recording('a.wav')]},said(5,true,piece + '\n\n> Store the result of the payment\n\nThis one'),{...said(5,true,''),content:[...text(piece),recording('b.wav')]},said(4,false,'I look at it.')]},
       host:{...useVoice(),keptTranscripts:{retry:{a:{recording:RECORDINGS + 'a.wav',state:'done',text:'Why do we need'},b:{recording:RECORDINGS + 'b.wav',state:'failed',error:NO_CREDIT}}}}};
   },open:({see}) => see(['#chat .bubble','Why do we need'])},

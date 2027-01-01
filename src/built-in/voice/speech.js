@@ -3,7 +3,7 @@
 
 const LOADING_MS = 500;
 
-/** command(words): runs `hc` on this computer and gives its JSON, see core-speech.ts. changed(state): after each new state. */
+/** command(words): runs `circus` on this computer and gives its JSON, see core-speech.ts. changed(state): after each new state. */
 module.exports = function createSpeech({command,changed}) {
   const watchers = new Set();
   let state,shown,problem = '',reading,downloads = 0;

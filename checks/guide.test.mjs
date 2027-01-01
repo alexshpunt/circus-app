@@ -1,4 +1,4 @@
-// The user guide of `hc guide` names only what the app has. When a name or a key changes, change the page too.
+// The user guide of `circus guide` names only what the app has. When a name or a key changes, change the page too.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';

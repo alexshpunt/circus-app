@@ -14,7 +14,7 @@ const OPEN = readFileSync(require.resolve('../windows/WebServices.cs'),'utf8').m
 const isOpen = request => request.method() === 'GET' && OPEN.some(address => request.url().startsWith(address));
 
 /**
- * Plays the service. The search runs in the real commands of hc, and the page loads only the GIFs. asked has the words of
+ * Plays the service. The search runs in the real commands of circus, and the page loads only the GIFs. asked has the words of
  * each search, keys has the keys of Circus Core, and state.fails breaks the network.
  */
 async function playKlipy(page) {
