@@ -7,11 +7,14 @@ module.exports = function readingPlace(chat,column = chat,preferred) {
   };
   function firstVisible() {
     // During a scroll, only inspect the content of turns that intersect the viewport.
+    let fallback;
     for (const row of chat.children) {
       if ((row.slot === 'latest') !== (chat !== column) || !visible(row)) continue;
       for (const block of row.querySelectorAll('.bubble,.md>*,summary')) if (visible(block)) return block;
-      return row;
+      // The tail of a turn can still be on screen when all its text has gone above the viewport.
+      fallback ??= row;
     }
+    return fallback;
   }
   const block = preferred && visible(preferred) ? preferred : firstVisible();
   const offset = block && block.getBoundingClientRect().top - top;

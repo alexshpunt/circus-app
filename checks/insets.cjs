@@ -130,12 +130,6 @@ function ending(row) {
     await page.keyboard.press('Control+0');
     await at('#sidebarToggle').click();
     await row('Backend').locator('.primary').click();
-    await page.setViewportSize({width:1370,height:480});
-    await require('./lib/reading.cjs')(page,app);
-    await at('.latest-head').waitFor();
-    await look('latest-messages');
-    await at('.latest-head button').click();
-    await page.setViewportSize({width:1370,height:860});
     await openView(app,'Browser');
     await look('browser');
     await page.keyboard.type('localhost:3000/checkout');
@@ -169,6 +163,14 @@ function ending(row) {
       await openFile(app,file);
       await look(file);
     }
+    // Use the chat without the side panel of the review scene.
+    await page.setViewportSize({width:1600,height:480});
+    await require('./lib/native.cjs').openNative(page);
+    await row('Backend').locator('.primary').click();
+    await at('#chat .turn').first().waitFor();
+    await require('./lib/reading.cjs')(page,app);
+    await at('.latest-head').waitFor();
+    await look('latest-messages');
     assert.deepEqual(errors,[]);
     // A problem that several views share shows once, with the first of them.
     const seen = new Set();

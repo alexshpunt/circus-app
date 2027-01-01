@@ -52,11 +52,17 @@ module.exports = {place:'Chat',states:[
   {name:'Reading beside the latest messages',width:1440,world:history,async open(stage) {
     await commentAbove(stage);
     await stage.see('.latest-head');
+    const grip = await stage.see('#readingGrip');
+    await stage.drag(grip,[[.5,.5],[-40,.5]]);
+    // A synthetic drag does not give the pointer back as a real mouse does.
+    grip.dispatchEvent(new PointerEvent('lostpointercapture'));
     stage.write('retry','The second batch takes five minutes less.');
     await stage.see(['#chat [slot=latest]','five minutes less']);
   }},
   {name:'Return to reading after a comment',width:540,world:history,async open(stage) {
     await commentAbove(stage);
+    stage.host.tell('retry',{sessionUpdate:'state_update',state:'running'});
+    await stage.see(['#jump','Working…']);
     await stage.press('#jump');
     await stage.see('.reading-return');
   }},
