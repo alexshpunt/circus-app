@@ -47,6 +47,23 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .lines small {color:var(--muted)}
 .current .lines small {color:inherit}
 #tree {display:contents}
+/* Nested cards get lighter in the dark. Keep names, line drawings and
+   status words at least as legible as on the same cards in Paper Light. */
+:host-context([data-theme=ink]) #tree {
+  --ink:white;
+  --fg:color-mix(in srgb,var(--ink-secondary) 40%,var(--text));
+  --muted:color-mix(in srgb,var(--side-muted) 85%,var(--text));
+  --line:color-mix(in srgb,var(--side-line) 60%,var(--text));
+  color:var(--fg);
+}
+:host-context([data-theme=ink]) #tree .s-failed:not(.current) .word {
+  color:color-mix(in srgb,var(--fault-ink) 80%,white);
+}
+/* On Sage the second violet card is too light even for white type. */
+:host-context([data-theme=ink][data-palette=Sage]) #tree {--card-limit:.39}
+:host-context([data-theme=ink]) #tree .row.s-needs:not(.current)>.light {
+  background:color-mix(in srgb,var(--call) 8%,transparent);
+}
 #clowns:not([hidden]) {flex:none;display:flex;max-height:45%;box-sizing:border-box;padding:var(--edge-gap);border-bottom:1px solid var(--rule)}
 #clowns>.entry {flex:auto;display:flex;flex-direction:column;min-height:0}
 #clowns>.entry>.row {flex:none}
