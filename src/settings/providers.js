@@ -16,7 +16,7 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
   box.innerHTML = '<div class="providers-view"></div>';
   const view = box.firstChild;
   // screen: '' for the list of connected ones, 'add' for all others. asks: the provider whose logout waits for a yes.
-  let screen = '',search = '',asks = '',shown,finish,was;
+  let screen = '',search = '',asks = '',shown,finish,was,held = false;
   const button = (data, label, title, main) => `<button type="${data.type ?? 'button'}" class="${main ? 'mainbtn' : 'minibtn'}" ${Object.entries(data).filter(([key]) => key !== 'type').map(([key,value]) => `data-${key}="${esc(value)}"`).join(' ')} title="${esc(title)}">${label}</button>`;
   const row = (provider, note, actions) => `<li data-row="${esc(provider.id)}"><span class="provider-who"><span class="provider-name">${esc(provider.name)}</span><span class="provider-note">${esc(note)}</span></span>${actions}</li>`;
   const card = (role, title, lines, actions, body = '') => `<div class="launch-error login-card" role="${role}"><strong>${title}</strong>${lines.filter(Boolean).map(line => `<span>${line}</span>`).join('')}${body}${actions ? `<div>${actions}</div>` : ''}</div>`;
@@ -60,7 +60,7 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
       `<code class="provider-code">${esc(userCode)}</code>`);
     if (type === 'browser') return card('status','Waits for the login in your browser',[`The page of ${who} is open. Come back when you are done.`],isPasted ? '' : cancel,
       isPasted ? `<span>If the page shows a code or does not load, paste the code or its address here.</span>${field('type="text" placeholder="Code or address" aria-label="Code or address of the page" required','Continue')}` : '');
-    if (type === 'checks') return card('status',`${esc(name)} saves the login`,[],'');
+    if (type === 'checks') return card('status',`${esc(name)} saves the login`,[],cancel);
     return card('alert','The login did not work',[esc(reason)],cancel + button({provider,way},'Try again',`Log in to ${who} again`));
   }
   function show(next, focus) {
@@ -88,14 +88,16 @@ module.exports = function createProviders({source,agent:{id,name},working,esc,se
       view.innerHTML = shown = html;
       if (typed !== undefined) { const input = view.querySelector('input'); if (input) input.value = typed; }
       // A new question takes the focus only from this part of the page.
-      if (active || focus || done) focusOn(done ? `[data-row="${CSS.escape(done)}"] button` : focus);
+      // A card that took the place of the focused one can be gone too: the focus comes back to the next.
+      held = !!active || held && !box.getRootNode().activeElement;
+      if (held || focus || done) focusOn(done ? `[data-row="${CSS.escape(done)}"] button` : focus);
     } else if (focus) focusOn(focus);
     if (!isStep) {
       finish?.();
       finish = undefined;
     }
   }
-  const focusOn = selector => (selector && view.querySelector(selector) || view.querySelector('input,.login-card button:last-of-type,button'))?.focus({preventScroll:true});
+  const focusOn = selector => [selector,'input','.login-card button:last-of-type','button'].map(one => one && view.querySelector(one)).find(Boolean)?.focus({preventScroll:true});
 
   box.addEventListener('click',({target}) => {
     const pressed = target.closest('button');
