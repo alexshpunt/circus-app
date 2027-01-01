@@ -137,7 +137,7 @@ async function check(browser, native) {
     assert.match(await projectRow(tree,'Marketing').getAttribute('title'),/^Project: Marketing( · |$)/);
     const pick = name => tree.getByRole('radio',{name,exact:true});
     const card = name => projectRow(tree,name).locator('../..');
-    const iconOf = place => place.locator('.project-icon').getAttribute('src');
+    const iconOf = place => place.locator('.project-icon image').getAttribute('href');
     const neutral = await surface(row('Website').locator('..'));
     const violet = await surface(card('Product launch'));
     assert.notEqual(violet,neutral);

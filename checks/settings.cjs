@@ -411,8 +411,12 @@ async function changeShortcuts({page,app}) {
   assert.match(await conflict.innerText(),/Find in This Chat/);
   await page.keyboard.press('Alt+F4');
   assert.match(await conflict.innerText(),/Windows/);
-  await page.keyboard.press('Control+Alt+Tab');
-  assert.ok(await row('panel').locator('.mainbtn').isDisabled());
+  await page.keyboard.press('Control+Enter');
+  assert.match(await conflict.innerText(),/Send or steer/);
+  for (const keys of ['Control+Alt+Tab','Control+ArrowLeft','Control+Shift+End','Control+Shift+F10']) {
+    await page.keyboard.press(keys);
+    assert.ok(await row('panel').locator('.mainbtn').isDisabled(),keys);
+  }
   await page.keyboard.press('Control+Shift+j');
   await press('Apply');
   await edit('help');

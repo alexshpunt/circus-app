@@ -1,4 +1,4 @@
-// The one library of color icons for chats and projects, in the groups of its panel. The drawings are in chat-icons.js.
+// The one library of icons for chats and projects, in the groups of its panel. The color drawings are in chat-icons.js.
 const iconGroups = {
   Development:['Code block','Code','Database','Cloud','Cloud words','Globe','Safe globe','Wi-Fi','Laptop','Phone','Devices','Apps','Agents','Bot','Bright bot','Org','Molecule','Puzzle piece','Settings','Sliders','Wrench','Tools','Toolbox','Shield','Checked shield','Lock','Link multiple','Share','Number'],
   Work:['Briefcase','Calendar','Clock','Alarm clock','History','Clipboard','Clipboard task','Checkbox','Checkmark circle','Board','Form','Table','Poll','Bar chart','Line chart','Area chart','Pie chart','Chart multiple','Data trending','Gauge','Building','Offices','Government','Building store','Vault','Coin multiple','Savings','Receipt','Certificate'],
@@ -24,7 +24,8 @@ let sheetUrl;
 function iconDrawing(name) {
   if (!libraryIcons.has(name)) return;
   sheetUrl ??= URL.createObjectURL(new Blob([iconSheet()],{type:'image/svg+xml'}));
-  return `<i class="library-icon" style="background-image:url(${sheetUrl});background-position:-${sheetIcons.indexOf(name) * SHEET_STEP}px 0"></i>`;
+  const slice = {offset:sheetIcons.indexOf(name) * SHEET_STEP,width:sheetIcons.length * SHEET_STEP};
+  return `<i class="library-icon">${actionIcon.library(name,sheetUrl,'',slice)}</i>`;
 }
 /** What the choice of an icon needs, see ../icon-picker.js. */
 const iconLibrary = {groups:iconGroups,find:findIcons,draw:iconDrawing};
