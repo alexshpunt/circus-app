@@ -65,6 +65,9 @@
   "chat-find": [
     "../../chat-find.js"
   ],
+  "selection-actions": [
+    "../../selection-actions.js"
+  ],
   "chat-text-menu": [
     "../../chat-text-menu.js"
   ],

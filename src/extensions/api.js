@@ -65,10 +65,11 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       repaint();
     },
     /**
-     * Adds something next to the buttons below each message. draw(box, {ids, isUser, text, last}) runs again in the same box
+     * Adds something next to the buttons below each message. draw(box, {ids, isUser, text, last, lastId}) runs again in the same box
      * when the message changes. ids: those of the message, or of all texts in the answer in their order. They stay the
-     * same after a restart. isUser: the user wrote it. last: the words of the last message of an answer, missing while the
-     * agent still works. Returns {update()}, which draws all of them again.
+     * same after a restart. isUser: the user wrote it. last: the words on which the agent stopped since the message of the user,
+     * without what it said between its steps. lastId: of the latest of these texts. Both are missing while the agent
+     * still works. Returns {update()}, which draws all of them again.
      */
     addMessageFooter(draw) {
       const {update,remove} = footers.add(own,draw);
@@ -243,6 +244,11 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       ownComments = added.comments;
       return ownComments;
     },
+    /**
+     * Adds a button to the popup over a text that the user selected. icon: markup, such as kit.textIcon() gives.
+     * run(words) gets the selected words.
+     */
+    addSelectionAction({name,icon,run}) { undo(require('selection-actions').add({name,icon,run:guard(run)})); },
     /**
      * Puts comments over all contents of Circus. Only one extension can do this. For create(core) see contents/annotators.js.
      * When the extension goes off, the comments that the user did not send go to the message field as text.

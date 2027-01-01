@@ -13,6 +13,8 @@ const LATE_MS = 5*60_000,PAUSE_MS = 500;
 const YIELD_MS = 300;
 // The message comes while its command runs. After that the same words are a new message.
 const EXPECTED_MS = 10_000;
+// What a player tells while its sound moves.
+const MOVES = ['timeupdate','durationchange','playing','pause','ratechange'];
 
 /** A short name for the kept sound of some words: 64 bits of FNV-1a. */
 const nameOf = words => [...words].reduce((hash, letter) => BigInt.asUintN(64,(hash ^ BigInt(letter.codePointAt(0))) * 0x100000001b3n),0xcbf29ce484222325n).toString(16);
@@ -31,15 +33,22 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   // All that came, sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the
   // user wants to hear it. isTaken: the user pressed play in its player. isMissing: load() got no sound. toldSaid, toldState:
   // what is in the history. early: its sentences, if it has several or the page saw the command.
-  // An answer that the user reads aloud is not in here and has no id: {chat, reading, isAsked, early, failed}, see read().
+  // A text that the user reads aloud is not in here: {chat, reading, id, text, isAsked, early, kept, who, show, failed},
+  // see read(). reading: what the caller calls it. id: of the kept sound of the whole text.
   const messages = new Map(),pages = new Set(),recording = new Set(),queue = [];
   // The same for what agents write now: {command/number: message}. isDraft: the message itself did not come yet, so it has no
   // id and no text. isStarted: it speaks without waiting for the message. isElsewhere: another window does that.
   const written = new Map();
-  // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
+  // The turn of one message: {message, player, page, isStarted, isHeld, isPaused, isWhole, before, pieceDone}. isHeld: it
+  // waits while the user records. isPaused: the user paused it. isWhole: the player has all of the sound, so its length
+  // is known. Else it has one piece of it, and before has the seconds of the earlier ones.
   let now;
-  const readingWatchers = new Set();
-  const readingsChanged = () => {for (const run of [...readingWatchers]) run()};
+  const readingWatchers = new Set(),playWatchers = new Set();
+  const changed = () => {for (const run of [...playWatchers]) run()};
+  const readingsChanged = () => {
+    for (const run of [...readingWatchers]) run();
+    changed();
+  };
 
   const voices = () => storage.get(VOICES) ?? {};
   const pageOf = chat => [...pages].findLast(page => page.chat() === chat);
@@ -63,13 +72,14 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   /** The user speaks in this chat, so an answer that nobody heard yet must not begin. */
   const isYielding = ({chat,isAsked,isTaken,hasBegun}) => !isAsked && !isTaken && !hasBegun && !!pageOf(chat)?.isUserSpeaking;
   const mustWait = message => recording.size > 0 || isYielding(message);
-  /** The sound of a text in the voice of its chat. options: see speech.js. */
-  const make = (chat, text, options) => speech.make(text,{...options,who:voices()[chat]});
+  /** The sound of a text in the voice of its chat, or in options.who. options: see speech.js. */
+  const make = (chat, text, options) => speech.make(text,{who:voices()[chat],...options});
   async function takeSound(message, isKept) {
     const early = !isKept && await message.early?.all();
-    const {src,said} = await make(message.chat,message.text,{id:message.id,isKept,parts:early?.ids});
+    const {src,said} = await make(message.chat,message.text,{id:message.id,isKept,parts:early?.ids,...message.who && {who:message.who}});
     Object.assign(message,{src,said:said ?? early?.said ?? message.said});
-    tell(message.id);
+    // No page has a player for a text that the user reads.
+    if (!message.reading) tell(message.id);
   }
   const makeSound = message => message.sound ??= takeSound(message);
   function unqueue(message) {
@@ -177,6 +187,8 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     if (message.early) message.early.begin();
     else makeSound(message).catch(error => {if (!message.isAsked) fail(message,error)});
     queue.push(message);
+    // A paused sound must not keep the agent quiet.
+    if (now?.isPaused) return leave(now.message,0);
     if ((now || recording.size) && !isYielding(message)) setState(message,'waits');
     next();
   }
@@ -200,17 +212,50 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       setState(message,reason);
       return leave(message,0);
     }
+    turn.isStarted = true;
+    readingsChanged();
     try {
+      if (message.reading) return await speakReading(turn);
       if (message.early && !message.early.isOver()) return await speakSentences(turn);
       await makeSound(message);
       if (now !== turn) return;
       const page = pageOf(message.chat),player = page?.player(message.id);
       if (player) turn.page = page;
+      turn.isWhole = true;
       await play(turn,player ?? createPlayer(message.src));
       sounds(turn);
     } catch (error) {
       cannotPlay(turn,error);
     }
+  }
+  /** The kept sound of the whole text, or else its pieces until the whole sound is made of them. */
+  async function speakReading(turn) {
+    const {message} = turn;
+    await message.kept;
+    if (now !== turn) return;
+    if (message.src) {
+      turn.isWhole = true;
+      await play(turn,createPlayer(message.src));
+      return sounds(turn);
+    }
+    // Without the whole sound the pieces go on, and a fault of one of them is told by its turn.
+    takeSound(message).then(() => switchToWhole(turn).catch(error => cannotPlay(turn,error)),() => {});
+    await speakSentences(turn);
+  }
+  /** The whole sound goes on at the place where its piece is, so the user can go anywhere in it. */
+  async function switchToWhole(turn) {
+    if (now !== turn) return;
+    const whole = createPlayer(turn.message.src);
+    await opened(whole);
+    if (now !== turn) return;
+    const piece = turn.player;
+    whole.currentTime = (turn.before ?? 0) + (piece?.currentTime ?? 0);
+    turn.isWhole = true;
+    turn.player = undefined;
+    piece?.pause();
+    turn.pieceDone?.();
+    await play(turn,whole);
+    sounds(turn);
   }
   /** One sentence after the other. The player of the message takes over between two of them when it has the whole sound. */
   async function speakSentences(turn) {
@@ -218,23 +263,27 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     let seconds = 0;
     for (let index = 0; ; index++) {
       const sound = await message.early.sound(index);
-      if (now !== turn) return;
+      if (now !== turn || turn.isWhole) return;
       if (!sound) return leave(message);
-      const page = pageOf(message.chat),whole = message.src && page?.player(message.id);
+      const page = pageOf(message.chat),whole = !message.reading && message.src && page?.player(message.id);
       if (whole) {
         turn.page = page;
         await opened(whole);
         if (now !== turn) return;
         whole.currentTime = seconds;
+        turn.isWhole = true;
         await play(turn,whole);
         return sounds(turn);
       }
       const player = createPlayer(sound.src),{promise,resolve} = Promise.withResolvers();
-      await play(turn,player,resolve);
+      turn.pieceDone = resolve;
+      // A pause or the whole sound can take the piece before it began.
+      await play(turn,player,resolve).catch(error => {if (!turn.isWhole && !turn.isPaused && !turn.isHeld) throw error});
       sounds(turn);
       await promise;
-      if (now !== turn) return;
+      if (now !== turn || turn.isWhole) return;
       seconds += player.duration;
+      turn.before = seconds;
       turn.player = undefined;
     }
   }
@@ -246,19 +295,24 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   }
   /** A pause before the first sound makes the player fail too, and that is no fault. */
   function cannotPlay(turn, error) {
-    if (now === turn && !turn.isHeld) fail(turn.message,error);
+    if (now === turn && !turn.isHeld && !turn.isPaused) fail(turn.message,error);
   }
   /** Resolves when it sounds, or at once when it has to wait. */
-  async function play(turn, player, ended = () => leave(turn.message)) {
+  function play(turn, player, ended = () => leave(turn.message)) {
     turn.player = player;
     adjust(player);
     chats.mark(turn.message.chat,{word:'Speaking',stop:{title:'Stop speaking',run:() => stop(turn.message.chat)}});
     player.addEventListener('ended',ended);
-    // A press of the user on the player. The end of the sound pauses it too.
-    player.addEventListener('pause',() => {if (now === turn && !turn.isHeld && player.paused && !player.ended) leave(turn.message)});
-    if (!mustWait(turn.message)) return player.play();
-    turn.isHeld = true;
+    // A press of the user on the player of the message. The end of the sound pauses it too.
+    player.addEventListener('pause',() => {
+      if (now === turn && turn.player === player && !turn.isHeld && !turn.isPaused && player.paused && !player.ended) leave(turn.message);
+    });
+    for (const name of MOVES) player.addEventListener(name,changed);
+    changed();
+    if (mustWait(turn.message)) turn.isHeld = true;
+    else if (!turn.isPaused) return player.play();
     player.pause();
+    return Promise.resolve();
   }
   /** The user can change the speed in the player, so only a new one gets it. */
   function adjust(player) {
@@ -277,13 +331,18 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     readingsChanged();
     if (pause) setTimeout(next,pause); else next();
   }
+  /** A text that the user reads and that never gets its turn must not cost more. */
+  function drop(message) {
+    unqueue(message);
+    if (message.reading) message.early.stop();
+  }
   function stop(chat) {
-    for (const message of queue.filter(message => message.chat === chat)) unqueue(message);
+    for (const message of queue.filter(message => message.chat === chat)) drop(message);
     if (now && now.message.chat === chat) leave(now.message);
     readingsChanged();
   }
   function stopReading(id) {
-    for (const message of queue.filter(message => message.reading === id)) unqueue(message);
+    for (const message of queue.filter(message => message.reading === id)) drop(message);
     if (now && now.message.reading === id) leave(now.message);
     readingsChanged();
   }
@@ -291,15 +350,20 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     if (isRecording) recording.add(page); else recording.delete(page);
     holdOrGoOn();
   }
+  function goOn(turn) {
+    if (turn.player && !turn.isHeld && !turn.isPaused) turn.player.play().then(() => sounds(turn),error => cannotPlay(turn,error));
+    changed();
+  }
   function holdOrGoOn() {
     const isHeld = now && mustWait(now.message);
     if (isHeld && now.player && !now.isHeld) {
       now.isHeld = true;
       now.player.pause();
+      changed();
     } else if (!isHeld && now?.isHeld) {
       const turn = now;
       turn.isHeld = false;
-      turn.player.play().then(() => sounds(turn),error => cannotPlay(turn,error));
+      goOn(turn);
     }
     next();
   }
@@ -330,13 +394,13 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     message:id => messages.get(id),
     /**
      * A chat with a page. chat(): its ID, which a new chat gets later. player(id) gives the audio element of a message
-     * there. changed(id) runs after each change of a message in this chat. Returns {write(calls), record(isRecording), talk(isTalking),
+     * there. changed(id) runs after each change of a message in this chat, and show(id) scrolls to one. Returns {write(calls), record(isRecording), talk(isTalking),
      * yield(isUserSpeaking), isTalking(), overtake(), stop(), sounding(), leave()}. Agents speak only during a talk. While
      * the user speaks no answer begins, and overtake() drops those that waited: new words of the user went. stop() drops all that waits, and
      * sounding() gives the player that the user hears now.
      */
-    join(chat, {player,changed}) {
-      const page = {chat,player,changed,time:clock.now(),calls:new Map()};
+    join(chat, {player,changed,show}) {
+      const page = {chat,player,changed,show,time:clock.now(),calls:new Map()};
       pages.add(page);
       return {
         write:calls => write(page,calls),
@@ -402,19 +466,69 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       if (now) leave(now.message,0); else next();
     },
     /**
-     * The user wants to hear an answer that no agent said aloud. id: of its last message. text: the words to say, see
-     * spoken-words.js. failed(reason): nobody spoke. It takes the place of another answer that sounds or waits.
+     * The user wants to hear a text that no agent said aloud. id: what the caller calls it. text: the words to say, see
+     * spoken-words.js. show(): scrolls its chat to it. failed(reason): nobody spoke. It takes the place of another text
+     * that sounds or waits.
      */
-    read({id,chat,text,failed}) {
+    read({id,chat,text,show,failed}) {
       const who = voices()[chat],{model,voice} = who ?? speech.state();
       // The words of the same voice are paid once.
-      const early = createReading(text,words => speech.make(words,{id:`read-${nameOf(JSON.stringify([model,voice,words]))}`,who}));
-      const message = {chat,reading:id,early,failed,isAsked:true};
-      for (const other of queue.filter(other => other.reading)) unqueue(other);
-      early.begin();
+      const idOf = words => `read-${nameOf(JSON.stringify([model,voice,words]))}`;
+      const early = createReading(text,idOf,(words, id) => speech.make(words,{id,who}));
+      const message = {chat,reading:id,id:idOf(text),text,who,early,show,failed,isAsked:true};
+      message.kept = speech.make(text,{id:message.id,isKept:true,who}).then(({src}) => {message.src = src},() => early.begin());
+      for (const other of queue.filter(other => other.reading)) drop(other);
       queue.unshift(message);
       if (now) leave(now.message,0); else next();
       readingsChanged();
+    },
+    /**
+     * What has the turn now, or undefined: {chat, id, text, isPaused, time, duration, speed}. time and duration are in
+     * seconds, and duration is missing until all of the sound is there.
+     */
+    playback() {
+      if (!now?.isStarted) return;
+      const {message,player,isPaused,isHeld,isWhole,before} = now;
+      return {chat:message.chat,id:message.reading ?? message.id,text:message.text,isPaused:!!(isPaused || isHeld),
+        time:(isWhole ? 0 : before ?? 0) + (player?.currentTime ?? 0),
+        duration:isWhole && Number.isFinite(player?.duration) ? player.duration : undefined,
+        speed:player?.playbackRate ?? speech.state()?.speed ?? 1};
+    },
+    /** Pauses what sounds, or goes on with it. */
+    toggle() {
+      if (!now) return;
+      now.isPaused = !now.isPaused;
+      if (now.isPaused) now.player?.pause();
+      goOn(now);
+    },
+    seek(seconds) {
+      if (!now?.isWhole || !now.player) return;
+      now.player.currentTime = seconds;
+      changed();
+    },
+    /** Stops what has the turn. Other messages that wait come after it. */
+    close() {
+      if (!now) return;
+      if (now.message.reading) stopReading(now.message.reading); else leave(now.message);
+    },
+    /** For this sound and all later ones. */
+    async setSpeed(speed) {
+      await speech.set({speed});
+      const player = now?.player;
+      if (player) player.dataset.speed = player.defaultPlaybackRate = player.playbackRate = speed;
+      changed();
+    },
+    /** Shows the chat of what has the turn, and the place of it. */
+    async goTo() {
+      const message = now?.message;
+      if (!message) return;
+      await chats.open(message.chat);
+      if (message.show) message.show(); else pageOf(message.chat)?.show?.(message.id);
+    },
+    /** run() after each change of playback(). Returns the way back. */
+    watch(run) {
+      playWatchers.add(run);
+      return () => playWatchers.delete(run);
     },
     /** Whether the user hears this answer now or soon. */
     isReading:id => now?.message.reading === id || queue.some(message => message.reading === id),
@@ -426,12 +540,19 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     },
     /** The user pressed play in the player of a message. It takes the turn, and the player goes on. */
     took(id, player) {
-      if (now?.player === player) return;
+      if (now?.player === player) {
+        // The user goes on in the player of the message after a pause.
+        if (now.isPaused) {
+          now.isPaused = false;
+          changed();
+        }
+        return;
+      }
       const message = messages.get(id);
       message.isTaken = true;
       unqueue(message);
       if (now) leave(now.message);
-      const turn = now = {message,page:pageOf(message.chat),...Promise.withResolvers()};
+      const turn = now = {message,page:pageOf(message.chat),isStarted:true,isWhole:true,...Promise.withResolvers()};
       locks.request(TURN,() => turn.promise);
       play(turn,player).catch(error => cannotPlay(turn,error));
     },

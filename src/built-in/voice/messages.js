@@ -82,7 +82,10 @@ module.exports = function addSpokenMessages(circus) {
   return {
     meet(given, speech) {
       speaker = given;
-      page = speaker.join(() => chat.id,{changed:view.update,player(id) {
+      page = speaker.join(() => chat.id,{changed:view.update,show(id) {
+        const player = players.get(id);
+        if (player?.isConnected) chat.showPlace(player.parentElement);
+      },player(id) {
         const player = playerOf(speaker.message(id));
         view.update();
         return player?.isConnected ? player : undefined;

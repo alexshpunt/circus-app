@@ -12,7 +12,7 @@ mock.timers.enable({apis:['setTimeout']});
 
 /** kept: what an earlier window left in the storage. make: another way to a sound than the one that only notes it. */
 function setup(kept = new Map(),{make} = {}) {
-  const made = [],states = [],marks = {};
+  const made = [],states = [],marks = {},players = [];
   let hear,changedOutside;
   const speaker = createSpeaker({
     chats:{
@@ -23,13 +23,24 @@ function setup(kept = new Map(),{make} = {}) {
     storage:{get:key => kept.get(key),set:(key, value) => kept.set(key,value),watch(run) {changedOutside = run}},
     speech:{
       state:() => ({isOn:true,speed:1}),problem:() => '',read:async () => {},
-      make:make ?? (async (text, {who}) => {
-        made.push([text,who]);
+      make:make ?? (async (text, {who,isKept,parts}) => {
+        if (isKept && !kept.has(text)) throw new Error('no sound is kept');
+        made.push(parts ? [text,who,parts] : [text,who]);
         return {src:text};
       })
     },
     locks:{isTaken:async () => false,request:async (name, ...given) => given.at(-1)({name})},
-    createPlayer:() => Object.assign(new EventTarget(),{dataset:{},async play() {},pause() {}}),
+    createPlayer:src => {
+      const player = Object.assign(new EventTarget(),{src,dataset:{},readyState:1,currentTime:0,duration:8,paused:true,
+        async play() {player.paused = false},
+        pause() {
+          if (player.paused) return;
+          player.paused = true;
+          player.dispatchEvent(new Event('pause'));
+        }});
+      players.push(player);
+      return player;
+    },
     clock:{now:() => NOW}
   });
   let count = 0;
@@ -40,7 +51,7 @@ function setup(kept = new Map(),{make} = {}) {
     return page;
   });
   return {
-    speaker,kept,made,states,marks,talk,
+    speaker,kept,made,states,marks,players,talk,
     /** The other app of this computer changed what both share. */
     change(key, value) {
       kept.set(key,value);
@@ -144,15 +155,48 @@ test('an answer that the user wants to hear comes in pieces and leaves no histor
   for (let turns = 0; turns < 20; turns++) await turn();
   assert.equal(made[0][0],'The tests passed.');
   assert.deepEqual(made[0][1],MARINA);
-  // A service takes at most 1,000 letters, and only the next piece is ready.
-  assert.equal(made.length,2);
-  assert.ok(made.every(([words]) => words.length <= 900));
+  // A service takes at most 1,000 letters, so the text comes in pieces, and the whole sound is put together from them.
+  assert.equal(made.length,4);
+  assert.ok(made.slice(0,3).every(([words]) => words.length <= 900));
+  assert.equal(made[3][2].length,3);
   assert.equal(marks.shop,'Speaking');
   speaker.stopReading('r1');
   assert.equal(speaker.isReading('r1'),false);
   assert.equal(marks.shop,undefined);
   assert.deepEqual(states,[]);
   assert.ok(changes >= 2);
+});
+
+test('the user can pause a reading, go anywhere in it and change its speed', {timeout:5000}, async () => {
+  const {speaker,players,made,talk,send} = setup();
+  talk('shop','news');
+  speaker.read({id:'r1',chat:'shop',text:'The tests passed. The shop is open.'});
+  for (let turns = 0; turns < 20; turns++) await turn();
+  // The first piece gave its place to the whole sound.
+  assert.equal(players.at(-1).paused,false);
+  assert.equal(players.at(-1).src,'The tests passed. The shop is open.');
+  assert.deepEqual(speaker.playback(),{chat:'shop',id:'r1',text:'The tests passed. The shop is open.',isPaused:false,time:0,duration:8,speed:1});
+  speaker.toggle();
+  speaker.seek(5);
+  assert.deepEqual([speaker.playback().isPaused,speaker.playback().time,players.at(-1).paused],[true,5,true]);
+  speaker.toggle();
+  assert.equal(players.at(-1).paused,false);
+  // A paused sound does not keep an agent quiet.
+  speaker.toggle();
+  await send('news','Tea is ready.');
+  assert.equal(speaker.playback().chat,'news');
+  assert.equal(speaker.isReading('r1'),false);
+  speaker.close();
+  assert.equal(speaker.playback(),undefined);
+  assert.equal(made.filter(([words]) => words === 'The tests passed.').length,1);
+});
+
+test('a text whose sound is kept is not paid twice', {timeout:5000}, async () => {
+  const {speaker,made} = setup(new Map([['The tests passed. The shop is open.',true]]));
+  speaker.read({id:'r1',chat:'shop',text:'The tests passed. The shop is open.'});
+  for (let turns = 0; turns < 20; turns++) await turn();
+  assert.deepEqual(made.map(([words]) => words),['The tests passed. The shop is open.']);
+  assert.equal(speaker.playback().duration,8);
 });
 
 test('a reading that gets no sound tells why', {timeout:5000}, async () => {

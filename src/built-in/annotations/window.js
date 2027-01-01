@@ -31,9 +31,10 @@ function besideWords(box,{rects,frame,zoom = 1,kept}) {
  * place({box,expanded,kept}): {left,top,side}, or nothing if there is no place now.
  * fill(): puts the comment into the large window. press(id): a reaction or a button. submit(ctrl): Enter in the field.
  * typed(text): the user changed the field. filesChanged(): the user changed the files of the comment.
+ * words(): the selected text, for the buttons of other extensions. Without one they are not there.
  */
 module.exports = function createWindow({parent,label,placeholder,buttons,quotes = true,draftEditor,composerIcon,
-  comment,isBusy = () => false,canPoint,place,fill,press,submit,typed,filesChanged}) {
+  comment,isBusy = () => false,canPoint,words = () => '',place,fill,press,submit,typed,filesChanged}) {
   const box = document.createElement('div');
   box.className = 'format-menu feedback-popup';
   box.hidden = true;
@@ -55,7 +56,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
   // The field is in the page only while the user can write.
   edit.remove();
   // writes: the user asked for the field. Next to a recording it is only there then, or with a text.
-  let expanded = false,picker = false,writes = false,side;
+  let expanded = false,picker = false,writes = false,side,extras = [];
   const reactions = require('./reaction-list')(box,() => {picker = false});
   const frame = require('./popup-frame')(box,() => position(true));
   const attachments = require('./comment-attachments')(box,{draftEditor,target:comment,changed() {
@@ -103,7 +104,8 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     box.classList.toggle('format-bar',!expanded);
   }
   function paintTools() {
-    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes,canPoint() ? 'point' : voice.button(),expanded && hasField()).tools;
+    extras = words() ? require('./core').selectionActions() : [];
+    tools.innerHTML = selectionTools(composerIcon,comment(),expanded,picker,quotes,canPoint() ? 'point' : voice.button(),expanded && hasField(),extras).tools;
     resize();
     // A field that moves in the page loses the caret.
     if (!expanded) edit.remove();
@@ -163,6 +165,12 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     if (id === 'voice') return record();
     if (id === 'comment') return write();
     if (id === 'more') return pick(!picker);
+    if (id.startsWith('tool-')) {
+      extras[id.slice(5)].run(words());
+      // A comment that the user writes stays.
+      if (!expanded) press('close');
+      return;
+    }
     picker = false;
     if (['save','send','ask'].includes(id)) voice.settle(() => press(id));
     else press(id);

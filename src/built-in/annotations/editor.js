@@ -9,7 +9,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   const popup=createWindow({parent:document.body,draftEditor,composerIcon,label:'Comment for agent',placeholder:'Comment for agent…',
     buttons:[{id:'remove',label:'Remove'},{id:'save'},
       {id:'send',label:'Send now',title:'Send only this annotation now (Ctrl+Enter)',main:true}],
-    comment:()=>current,canPoint:()=>!into()&&conversation.isOn(),place,fill,press,
+    comment:()=>current,canPoint:()=>!into()&&conversation.isOn(),words:()=>current?.passage||current?.quote||'',place,fill,press,
     submit(ctrl){
       const inMessage=!into();
       if(valid()&&commitEdit(ctrl?'send':'save')&&inMessage)draftEditor.focus();

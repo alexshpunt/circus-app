@@ -126,6 +126,27 @@ function lastTexts(parts){
   const isText=({id})=>/^r(?:\d+|eply)$/.test(id),end=parts.findLastIndex(isText)+1;
   return parts.slice(parts.slice(0,end).findLastIndex(part=>!isText(part))+1,end).map(({id})=>id);
 }
+// What the agent answered in the turns before this one, if something else than the user woke it since their message.
+function answersBefore(turn){
+  const words=[];
+  for(let at=turns.indexOf(turn);at>0&&!turns[at].user;at--){
+    const {responses=[]}=turns[at-1];
+    words.unshift(...responses.filter((response,index)=>response.isFinal||index===responses.length-1).map(({text})=>text).filter(Boolean));
+  }
+  return words;
+}
+// The texts on which the agent stopped in this turn: its report, and what it added after something woke it. What it said between its
+// steps is not one of them.
+function finalTexts(parts,turn,isWorking){
+  const finals=[],run=[];
+  for(const part of parts){
+    if(/^r(?:\d+|eply)$/.test(part.id)){
+      run.push(part);
+      if(turn.responses?.[part.id.slice(1)]?.isFinal)finals.push(...run.splice(0));
+    }else if(part.kind==='work'||part.kind==='communication')run.length=0;
+  }
+  return isWorking?finals:finals.concat(run);
+}
 function agentHtml(groups,turn,index){
   return groups.map((g,n)=>{
     // One time serves the message and its reply. The reply gets its own after two quiet minutes, or if the message has none.
@@ -140,10 +161,14 @@ function agentHtml(groups,turn,index){
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');
     if(!end)return html(g.parts);
     const shown=g.parts.slice(0,end),last=lastTexts(shown);
-    // The words of the last message, once the agent stopped. An extension can read them aloud.
-    const lastWords=turn.working&&n===groups.length-1?undefined:answerOf(shown.filter(({id})=>last.includes(id)),turn,index)[1];
+    // The words on which the agent stopped since the message of the user. An extension can read them aloud.
+    const isWorking=turn.working&&n===groups.length-1;
+    let finals=finalTexts(groups.slice(0,n).flatMap(one=>one.parts).concat(shown),turn,isWorking);
+    if(!finals.length&&!isWorking)finals=shown.filter(({id})=>last.includes(id));
+    const [finalIds,finalWords]=answerOf(finals,turn,index);
+    const lastWords=isWorking?undefined:[...answersBefore(turn),finalWords].filter(Boolean).join('\n\n');
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
-    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${forkButton.markup(turn,answerOf(g.parts,turn,index)[0].at(-1),n===groups.length-1)}${messageFooters?.markup(...answerOf(shown,turn,index),lastWords)??''}${moreButton.markup(last)}</div>`;
+    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${forkButton.markup(turn,answerOf(g.parts,turn,index)[0].at(-1),n===groups.length-1)}${messageFooters?.markup(...answerOf(shown,turn,index),lastWords,finalIds.at(-1))??''}${moreButton.markup(last)}</div>`;
     return `<div class="reply-wrap">${start}<div class="reply md">${html(g.parts.slice(0,end))}</div>
       ${acts}</div>`+html(g.parts.slice(end));
   }).join('');

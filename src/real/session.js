@@ -269,7 +269,7 @@ const extensions=require('extensions/index')({
   builtIn:require('extensions/built-in'),
   list:()=>cfg.live?host.agents.extensions():[],
   isOn:extensionSwitches.isOn,
-  places:{'end-of-chat':$('extensionViews')},errors:$('extensionErrors'),
+  places:{'end-of-chat':$('extensionViews'),'top-of-chat':$('chatTop')},errors:$('extensionErrors'),
   chat:!cfg.live?{isDemo:true,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,...demoEntries,send:noAgent,write:noAgent,tell:async()=>{},readPicture:noAgent,readFile:async()=>null,terminals:terminalSamples,commands:()=>[],showStep,showPlace,loadOlder:async()=>false,answers,readOlderAnswers:async()=>({answers:[]}),showAnswer}:{
     isDemo:false,get id(){return chatId()},agent:()=>st.harness,folder:()=>st.folder,
     entries:type=>real?.entries(type)??[],entriesOf:type=>real?.entriesOf(type)??[],

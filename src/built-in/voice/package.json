@@ -31,6 +31,8 @@
     "spoken-words.js",
     "reading.js",
     "read-button.js",
+    "player.js",
+    "speeds.js",
     "samples.js",
     "styles.js",
     "core.ts",

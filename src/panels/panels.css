@@ -9,6 +9,13 @@ body:not(.home) #main.split:not(.compact-pane) {
   grid-template-columns:minmax(0,1fr) 1px var(--right-size);
 }
 #main #chat {grid-area:2/1;min-height:0;scrollbar-gutter:stable}
+/* Panels of extensions over the top of the chat, such as the player of the voice. The chat gets room for them. */
+body:not(.home) #main #chatTop {grid-area:2/1;align-self:start;position:relative;z-index:3;min-width:0;padding-inline:var(--edge-gap)}
+body.home #main #chatTop {position:absolute;z-index:3;top:0;right:0;left:0;padding-inline:var(--edge-gap)}
+#main:has(#chatTop .player:not([hidden])) #chat {padding-top:96px}
+#main:has(#chatFind:not([hidden])) #chatTop {margin-top:52px}
+/* No state: they go with the chat behind the side panel. */
+#main:is(.expanded,.split.compact-pane) #chatTop {display:none}
 #main .col {margin-bottom:0;padding-bottom:var(--dock-space);scroll-padding-bottom:var(--dock-space)}
 #main #chat {
   mask-image:linear-gradient(to bottom,black calc(100% - var(--cutoff) - var(--cutoff-fade,0px)),transparent calc(100% - var(--cutoff))),linear-gradient(to left,black 10px,transparent 10px);

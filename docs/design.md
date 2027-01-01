@@ -170,8 +170,11 @@ The button for emoji and GIFs stands to the left of the microphone. An emoji goe
 
 **Read aloud** below a finished answer reads it in [the voice of its chat](./extensions.md#spoken-messages). An agent speaks only in a conversation, and this is the way to hear an answer outside of one.
 
-- **Only the last message sounds.** It is the result. The texts between the steps of a long turn tell about the work, as in [an export](#exports).
-- **The button comes when the agent stopped**, because until then nobody knows which message is the last one.
+- **All that the agent answered since the message of the user sounds.** It can stop more than once: a helper or a long command wakes it, and it adds to its answer. The texts between the steps of a long turn tell about the work, as in [an export](#exports).
+- **The button comes when the agent stopped**, because until then nobody knows if the answer is complete.
+- **A selected text can sound alone**, with **Read aloud** in the buttons over it. A long answer has parts that the user wants to hear again, or only them.
+- **A player stands at the top of the chat while a voice speaks**, also for a spoken message of an agent: pause, speed, the time and a cross. It is a raised panel such as a question, so it does not blend with the chat. The sound goes on while the user reads and changes chats, so it is in every chat, and its words lead back to their place.
+- **The whole answer is made at once**, not only the sentences that are next. So the time line has its true length and moves to any place. The price is the sound of a long answer that the user stops early.
 - **A voice gets words, not Markdown.** Code, pictures and addresses are left out.
 - **It changes nothing in the chat.** The agent does not hear of it, and the history does not grow. The same words in the same voice are paid once.
 
