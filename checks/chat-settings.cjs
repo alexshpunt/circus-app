@@ -53,7 +53,7 @@ const {appOf} = require('./lib/app.cjs');
     const headerTint = () => at('#chatHeader').evaluate(el => getComputedStyle(el).backgroundImage);
     assert.ok((await fill('Payments')).endsWith(await headerTint()));
     // The top of the chat is the white of the paper with a little of the color.
-    const top = () => at('#main').evaluate(el => getComputedStyle(el,'::before').backgroundImage.match(/rgb\(.*?\)/)[0]);
+    const top = () => at('#main').evaluate(el => getComputedStyle(el).backgroundImage.match(/rgb\(.*?\)/)[0]);
     assert.equal(await top(),'rgb(250, 253, 248)');
     // The main button of the composer takes the color of the chat, at one lightness. Its icon is in the center.
     const button = () => at('#send').evaluate(el => {
@@ -190,15 +190,15 @@ const {appOf} = require('./lib/app.cjs');
     assert.equal(await mark(title),chosen);
     await shot('kept');
 
-    // History shares the header tint and the chat gradient. Other panels are opaque.
+    // Every view of the side panel has the header tint and the paper of the chat, see "Panels" in docs/design.md.
     const shared = () => at('#main').evaluate(main => {
-      const style = (selector,pseudo) => getComputedStyle(main.querySelector(selector) ?? main,pseudo);
+      const style = selector => getComputedStyle(main.querySelector(selector));
       return {tints:new Set(['#chatHeader','#panelHeader'].map(id => style(id).backgroundImage)).size,
-        covered:Math.abs(main.clientWidth-parseFloat(getComputedStyle(main,'::before').width)) < 1,
+        paper:getComputedStyle(main).backgroundImage.startsWith('linear-gradient'),
         history:style('#activity').backgroundColor,document:style('#documents').backgroundColor};
     });
     await openView(app,'History');
-    assert.deepEqual(await shared(),{tints:1,covered:true,history:'rgba(0, 0, 0, 0)',document:'rgb(255, 253, 249)'});
+    assert.deepEqual(await shared(),{tints:1,paper:true,history:'rgba(0, 0, 0, 0)',document:'rgba(0, 0, 0, 0)'});
     await shot('history');
     await at('#closePane').click();
     await at('#sidebarToggle').click();
