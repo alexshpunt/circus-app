@@ -46,6 +46,8 @@ async function picture({page,see},broken = false) {
   pen.fillText('Search',20,30);
   const input = (await see('.feedback')).querySelector('input[type=file]'),transfer = new page.DataTransfer();
   transfer.items.add(new page.File([await new Promise(done => canvas.toBlob(done))],'search.png',{type:broken ? 'text/plain' : 'image/png'}));
+  input.dispatchEvent(new page.DragEvent('dragover',{bubbles:true,dataTransfer:transfer}));
+  input.dispatchEvent(new page.DragEvent('dragleave',{bubbles:true}));
   input.files = transfer.files;
   input.dispatchEvent(new page.Event('change'));
   await see(broken ? '.feedback-picture-error' : '.feedback .thumbnail');

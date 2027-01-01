@@ -35,7 +35,7 @@ function feedbackMessage(form,changed,paint) {
     }});
   }
   const editor = require('editor/answer-field')({
-    draftEditor:{attachmentShelf},composerIcon:window.composerIcon,receiveFiles,
+    draftEditor:{attachmentShelf},composerIcon:window.demo.composerIcon,receiveFiles,
     changed({files}) {
       if (files.length !== assets.size) {
         for (const id of assets.keys()) if (!files.includes(id)) assets.delete(id);
@@ -62,7 +62,7 @@ function feedbackMessage(form,changed,paint) {
     for (const file of files) {
       try {
         const url = await feedbackPicture(file);
-        if (!form.isConnected || !dialog.open) return;
+        if (!form.isConnected || !form.closest('dialog[open]')) return;
         const id = ++next;
         assets.set(id,{url,name:'Picture '+id});
         show();
@@ -107,7 +107,7 @@ function feedbackFiles(form) {
     alert('');
     try {
       const result = await service.ask('save',{report:[message,report].filter(Boolean).join('\n\n'),events,system,pictures});
-      if (revision !== generation || !form.isConnected || !dialog.open) return false;
+      if (revision !== generation || !form.isConnected || !form.closest('dialog[open]')) return false;
       // The upload limit counts decimal bytes, not multiples of 1024.
       const size = result.bytes < 1_000_000 ? sizeText(result.bytes) : (Math.ceil(result.bytes / 100_000) / 10) + ' MB';
       if (!result.name) return alert(`The ZIP is ${size} and exceeds 25 MB. Remove items and try again.`);

@@ -74,6 +74,7 @@ async function attachments(context) {
   await get('[value=bug]').click();
   await get('textarea').fill('Search closed');
   assert.ok(await get('[value=open]').isDisabled());
+  await get('.attach svg').waitFor();
   await page.waitForFunction(() => messages.some(m => m.op === 'snapshot'));
   await reply('snapshot',source);
   await get('.feedback-selection summary').first().waitFor();
