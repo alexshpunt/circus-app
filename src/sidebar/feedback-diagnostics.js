@@ -21,9 +21,9 @@ function feedbackDiagnostics(form,changed) {
       <div class="card-actions">
         <button type="button" class="refresh" title="Replace the preview with the latest events and system details">Refresh preview</button>
       </div>
-      <div class="feedback-selection"></div>
     </div>
-    <p class="feedback-error" role="alert" hidden></p>`;
+    <p class="feedback-error" role="alert" hidden></p>
+    <div class="feedback-selection"></div>`;
   const get = selector => card.body.querySelector(selector);
   const off = get('[name=off]'),dumps = get('[name=dumps]'),record = get('.record'),update = get('.refresh');
   const fields = get('.feedback-selection'),error = get('[role=alert]');
@@ -31,6 +31,7 @@ function feedbackDiagnostics(form,changed) {
   const alert = message => {
     error.hidden = !message;
     error.textContent = message;
+    if (message) reveal(error);
   };
   function render() {
     const {enabled,dumps:keep,recording} = service.state;
@@ -67,7 +68,10 @@ function feedbackDiagnostics(form,changed) {
   dumps.onchange = () => request(dumps,'configure',{dumps:dumps.checked});
   record.onclick = () => request(record,'record',{recording:!service.state.recording});
   get('.folder').onclick = () => request(get('.folder'),'folder');
-  update.onclick = refresh;
+  update.onclick = () => {
+    alert('');
+    refresh();
+  };
 
   const columns = {time:'Time',component:'Component',code:'Error code'};
   const system = ['Windows','Architecture','RAM','Circus','WebView2'];
@@ -76,7 +80,6 @@ function feedbackDiagnostics(form,changed) {
     if (update.disabled || !service.state.enabled) return;
     const generation = ++revision;
     update.disabled = true;
-    alert('');
     try {
       const result = await service.ask('snapshot');
       if (generation !== revision || !form.isConnected) return;
