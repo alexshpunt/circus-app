@@ -673,7 +673,7 @@ Circus, Light, Paper and the automatic accent keep the original warm paper and c
 
 ### Coding palettes
 
-Paper, Mist and Sage are palettes of Circus. The others come from popular themes of editors, such as Solarized, Dracula and Nord, and each has a light and a dark side. All are in [palettes.js](../src/themes/palettes.js).
+Paper, Mist, Sage and Graphite are palettes of Circus. The others come from popular themes of editors, such as Solarized, Dracula and Nord, and each has a light and a dark side. All are in [palettes.js](../src/themes/palettes.js).
 
 - **One palette colors the window, the code and the terminals.** The user can give the code and the terminals a palette of their own, and keep the terminals light or dark. All of this is one theme in **Settings → Themes**, so a saved theme and a theme file have it too. Before 2027-01-01 the terminals had their own themes on their own page. The first start after that moves the old choice into the theme.
 - **A color that is too weak gets the nearest legible shade.** Many of these palettes have comments and quiet text below 4.5:1, and here such text is small. Only the lightness moves, and only as far as needed. The terminals keep the original 16 colors, because programs choose their own pairs.

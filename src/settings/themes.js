@@ -46,7 +46,7 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
     <div class="settings-card">
       ${row('saved','Saved theme')}${row('style','Style')}${row('mode','Mode')}${row('palette','Palette')}
       <div class="settings-row"><span class="settings-what">Accent<small>No color uses the palette accent.</small></span><form class="theme-accent"></form></div>
-      ${row('code','Code')}${row('terminals','Terminals')}${row('terminalMode','Terminal mode')}
+      ${row('code','Code')}${row('terminals','Terminal')}${row('terminalMode','Terminal mode')}
     </div>
     <div class="settings-card">
       <div class="settings-row"><label for="themeName">Save as</label><div class="settings-field"><input id="themeName" maxlength="48" placeholder="Optional name"></div></div>

@@ -18,5 +18,6 @@ module.exports = function takeFormer(storage,mode) {
   const chosen = sides.find(id => !['paper','warm'].includes(id));
   try {storage.setItem(KEY,JSON.stringify(rest))} catch {return null}
   if (!chosen && follows) return null;
+  // No state: a state shows one old choice, and checks/themes.test.mjs has the others.
   return {terminals:palettes[chosen] ?? 'Auto',terminalMode:follows ? 'Auto' : always === 'dark' ? 'Dark' : 'Light'};
 };

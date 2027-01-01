@@ -145,8 +145,8 @@
   --lift: #10182720; --dent: #10182720; --ambient: #1018270c;
   --composer-shadow: 0 2px 6px var(--lift);
 }
-/* A dark coding palette has the structure of Paper Dark: the sidebar is the ground, the page is one step lighter, and the
-   cards on both are mixed from the text. themes/look.js sets its text, its states and the colors of its projects. */
+/* A dark coding palette has the structure of Paper Dark: the sidebar is the ground, the page is one step lighter, and the */
+/* cards on both are mixed from the text. themes/look.js sets its text, its states and the colors of its projects. */
 [data-theme=ink][data-palette]:not([data-palette=Mist],[data-palette=Sage]) {--card-step:.068; --tint-share:32%; --parent-share:58%}
 [data-theme=ink][data-palette]:not([data-palette=Paper],[data-palette=Mist],[data-palette=Sage]) {
   --ground-light:.24; --card-top:calc(var(--ground-light) + .08); --card-limit:calc(var(--ground-light) + .18);

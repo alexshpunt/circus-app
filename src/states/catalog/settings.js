@@ -182,6 +182,7 @@ module.exports = {place:'Settings',states:[
     await key('Enter','.settings-page .term-size input');
   }),
   terminals('menu of the fonts',({press}) => press('.settings-page [data-pick=font]')),
+  terminals('menu of the fonts by a key',({key}) => key('ArrowDown','.settings-page [data-pick=font]')),
   terminals('font is not on this computer',async ({press,type}) => {
     await press('.settings-page [data-pick=font]');
     await type('.pop-filter:focus','Lantern Mono');
@@ -245,11 +246,13 @@ module.exports = {place:'Settings',states:[
     await type('.pop-filter:focus','Lantern');
   }),
   ...['Solarized','Dracula'].map(palette => page('Themes',`preview of ${palette}, code and terminals of other palettes`,async ({press}) => {
-    for (const [name,choice] of [['palette',palette],['code','Nord'],['terminals','Gruvbox'],['terminalMode','Dark']]) {
+    for (const [name,choice] of [['palette',palette],['code','Nord'],['terminals','Gruvbox'],['terminalMode','Dark'],...palette === 'Dracula' ? [['mode','Dark']] : []]) {
       await press(`[data-theme-pick=${name}]`);
       await press(['.pop-row',choice]);
     }
   })),
+  {...page('Themes','terminals keep their colors from before the palettes',sees('[data-terminals="Dracula Dark"]')),
+    stored:{'circus.terminals.look':{follows:false,always:'dark',dark:'dracula'}}},
   page('Themes','a dark preview',async ({press,see}) => {
     for (const [field,value] of [['style','Minimal'],['mode','Dark'],['palette','Mist']]) {
       await press('[data-theme-pick='+field+']');
