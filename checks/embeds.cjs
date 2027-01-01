@@ -64,9 +64,25 @@ Context: docs/round.png
 \`\`\`
 `;
 
+// A transparent heading can have the right text color but a white sheet behind it outside the frame.
+// Compare its border (the text color) with the empty space on the right, as the browser drew them.
+async function checkHeading(page,heading,theme) {
+  await heading.hover({trial:true});
+  const shot = await heading.screenshot({scale:'css'});
+  const [ink,paper] = await page.evaluate(async data => {
+    const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + data)).blob());
+    const pen = new OffscreenCanvas(image.width,image.height).getContext('2d');
+    pen.drawImage(image,0,0);
+    const pixel = x => pen.getImageData(x,image.height >> 1,1,1).data[0];
+    return [pixel(6),pixel(image.width - 6)];
+  },shot.toString('base64'));
+  assert.ok(theme === 'ink' ? ink > 128 && paper < 128 : ink < 128 && paper > 128,
+    theme+' report: text '+ink+', background '+paper);
+}
+
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  const page = await browser.newPage({colorScheme:null,viewport:{width:1400,height:900}}),errors = [];
+  const page = await browser.newPage({colorScheme:null,reducedMotion:'reduce',viewport:{width:1400,height:900}}),errors = [];
   // Start dark: the browser chooses the canvas of the frame when the page loads.
   await page.addInitScript(() => {
     if (window === top) localStorage.setItem('circus.themes',JSON.stringify({current:{style:'Circus',mode:'Dark'}}));
@@ -74,7 +90,8 @@ Context: docs/round.png
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.message));
   const files = {'docs/round.png':PNG,'docs/plan.md':'# The plan\n','src/pay.js':Array.from({length:20},(_,i) => 'line' + (i + 1) + '();').join('\n'),
-    'report.html':'<h1 id="report">Report</h1><img src="docs/round.png">'};
+    'report.html':`<style>:root{color-scheme:light dark}body{min-height:800px}h1{border-left:12px solid currentColor}</style>
+      <h1 id="report">Report</h1><img src="docs/round.png">`};
   const time = new Date().toISOString();
   // The form of a question needs the stored messages.
   await openWithDisks(page,{talks:{embeds:[{from_user:true,text:'Show it',time},{from_user:false,text:REPLY,time}]},disks:{'':createDisk(FOLDER,files)}});
@@ -127,6 +144,7 @@ Context: docs/round.png
   // The root chooses the canvas, the body chooses the labels. They must agree, also after a switch.
   const root = app.locator('html');
   assert.equal(await root.getAttribute('data-theme'),'ink');
+  const grow = reply.locator('.reply-embed:has(.from-file) .embed-grow');
   for (const [theme,ink] of [['ink','rgb(226, 230, 238)'],['paper','rgb(34, 41, 54)']]) {
     await root.evaluate((el,theme) => el.dataset.theme = theme,theme);
     await live.waitForFunction(color => getComputedStyle(document.body).color === color,ink);
@@ -136,6 +154,13 @@ Context: docs/round.png
       return getComputedStyle(root).color;
     });
     assert.equal(canvas,ink,theme+' canvas and text');
+    await see(await report.frameElement());
+    await checkHeading(page,report.locator('#report'),theme);
+    await grow.click();
+    assert.equal(await grow.getAttribute('aria-expanded'),'true');
+    await checkHeading(page,report.locator('#report'),theme);
+    await grow.press('Enter');
+    await see(await live.frameElement());
     assert.equal(await live.locator('#count').innerText(),'1');
   }
   assert.match(await live.locator('img').getAttribute('src'),/^data:image\/png/);
