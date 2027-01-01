@@ -12,12 +12,13 @@ module.exports = function createLimitSettings({source,meterHtml,toast}) {
     {value:false,name:'Do not ask',html:section('<h3>Limits</h3><p>This agent does not report its limits.</p>')}
   ],choose:value => source.changeSettings({...structuredClone(source.settings()),provider_limits:value})
     .catch(error => toast(`The settings were not saved: ${error.message}`))});
-  box.append(choices.box);
-  box.insertAdjacentHTML('beforeend',`<p>All chats together ask a provider at most once in five minutes. The question costs no tokens. The login stays in Pi and goes only to the provider itself.</p>
+  box.insertAdjacentHTML('beforeend','<div class="settings-card"><div class="settings-block"></div></div>');
+  box.querySelector('.settings-block').append(choices.box);
+  box.insertAdjacentHTML('beforeend',`<p class="settings-foot">All chats together ask a provider at most once in five minutes. The question costs no tokens. The login stays in Pi and goes only to the provider itself.</p>
     <p class="needs-core">This needs a newer Circus Core.</p>`);
   function paint() {
     const {provider_limits:isOn} = source.settings(),isOld = isOn === undefined;
-    choices.box.hidden = isOld;
+    box.querySelector('.settings-card').hidden = isOld;
     box.querySelector('.needs-core').hidden = !isOld;
     if (!isOld) choices.show(isOn);
   }

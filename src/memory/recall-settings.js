@@ -17,16 +17,18 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
   box.innerHTML = `<h3>Records with each message</h3>
     <p>A decision model does not chat. It picks the records that help with your message, and your agent gets their names and summaries. Messages between agents bring none: agents search with circus memory.</p>
     <p data-old hidden>This needs a newer Circus Core.</p>
-    <label class="settings-switch" hidden><input type="checkbox"><span>Records come with each message</span></label>
-    <div class="settings-row" hidden><span id="recallModel">Picked by</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="recallModel" title="The model that picks the records"></button>
-      <button type="button" class="minibtn" data-key title="Type a new key for this service">Change key</button></div></div>
-    <p class="facts" data-note></p>
-    <p class="facts" data-local aria-live="polite"></p>
-    <form novalidate hidden></form>
+    <div class="settings-card">
+      <label class="settings-switch" hidden><input type="checkbox"><span>Records come with each message</span></label>
+      <div class="settings-row" hidden><span id="recallModel">Picked by</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="recallModel" title="The model that picks the records"></button>
+        <button type="button" class="minibtn" data-key title="Type a new key for this service">Change key</button></div>
+        <div class="settings-more"><form novalidate hidden></form></div></div>
+    </div>
+    <p class="settings-foot" data-note></p>
+    <p class="settings-foot" data-local aria-live="polite"></p>
     <p class="settings-error" role="alert"></p>`;
   const find = query => box.querySelector(query),row = find('.settings-row'),pick = find('.settings-pick'),form = find('form'),keyButton = find('[data-key]'),power = find('.settings-switch');
   // What the machine told last, what the user waits for, and the service in the form.
-  let told,choosing,finish,edited,isAsking = false,nextLook;
+  let told,choosing,edited,isAsking = false,nextLook;
   const say = text => {find('.settings-error').textContent = text};
   const chosen = () => told.models.find(({id}) => id === (choosing === undefined ? told.chosen : choosing));
 
@@ -96,7 +98,6 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
     }
   }
   function openForm(model) {
-    finish = settingsStep(box,`Key for ${model.by}`,closeForm);
     edited = model;
     form.hidden = false;
     form.innerHTML = `<label class="settings-field"><span>Key for ${esc(model.by)}</span><input type="password" autocomplete="off" spellcheck="false" placeholder="${model.isReady ? 'Saved. Type a new one to replace it.' : ''}"></label>
@@ -114,7 +115,6 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
     say('');
     draw();
     pick.focus();
-    finish();
   }
   form.onclick = ({target}) => {if (target.closest('[data-cancel]')) closeForm()};
   form.onsubmit = async event => {
@@ -149,7 +149,6 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
 };
 module.exports.css = `
 .memory-recall {display:grid;gap:8px}
-.memory-recall form {display:grid;gap:8px}
+.memory-recall form:not([hidden]) {display:grid;gap:8px}
 .memory-recall .facts a {color:var(--panel-accent);text-underline-offset:3px}
-#settings .memory-recall .settings-row[hidden] {display:none}
 `;

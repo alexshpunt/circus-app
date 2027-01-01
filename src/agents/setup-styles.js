@@ -5,6 +5,8 @@ module.exports = `
 .settings-agents.setup-rows {display:block;margin:0;padding:0;list-style:none}
 .setup-rows.setup-rows>li {position:relative;display:block;padding:0}
 .setup-rows.setup-rows>li+li {border-top:1px solid var(--divider)}
+/* On the page of the settings the list is one card. */
+.settings-page .setup-rows.setup-rows>li {padding:0 12px}
 .setup-row {display:flex;align-items:center;gap:8px;height:48px}
 .setup-row .minibtn {flex:none}
 .setup-who {display:flex;flex:1;align-items:center;gap:10px;min-width:0;height:100%;margin:0;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left}

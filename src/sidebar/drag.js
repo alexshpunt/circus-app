@@ -111,7 +111,7 @@ root.addEventListener('pointerdown',event => {
   if (!button || event.button !== 0 || !event.isPrimary) return;
   if (event.pointerType === 'touch' && !event.target.closest('.name,svg,img')) return;
   const item = rowItem(button);
-  if (item.parked || staysInPanel(item) || item.type === 'history') return;
+  if (item.parked || isFixed(item) || item.type === 'history') return;
   drag = {pointer:event.pointerId,item,x:event.clientX,y:event.clientY};
 });
 root.addEventListener('pointermove',event => {

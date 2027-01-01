@@ -189,6 +189,9 @@
   "agents/setup-log": [
     "../../agents/setup-log.js"
   ],
+  "agents/provider-samples": [
+    "../../agents/provider-samples.js"
+  ],
   "agents/setup-source": [
     "../../agents/setup-source.js"
   ],
@@ -215,5 +218,20 @@
   ],
   "agents/samples": [
     "../../agents/samples.js"
+  ],
+  "settings/agents": [
+    "../../settings/agents.js"
+  ],
+  "settings/agent-menus": [
+    "../../settings/agent-menus.js"
+  ],
+  "settings/profiles": [
+    "../../settings/profiles.js"
+  ],
+  "settings/agent-page": [
+    "../../settings/agent-page.js"
+  ],
+  "settings/installed-agents": [
+    "../../settings/installed-agents.js"
   ]
 }

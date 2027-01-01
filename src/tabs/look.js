@@ -28,7 +28,7 @@ exports.css = `
 /* With several panes only one tab has the keys. */
 .tab.in-use {box-shadow:inset 0 2px var(--panel-accent)}
 .tab:not(${chosen})::before {
-  content:'';position:absolute;inset:var(--plate-top) 2px auto;height:var(--plate-height);z-index:-1;border-radius:6px;
+  content:'';position:absolute;inset:var(--plate-top) 2px auto;height:var(--plate-height);z-index:-1;border-radius:var(--corner,6px);
   background:var(--tab-fill,none);pointer-events:none;
 }
 .tab:not(${chosen}):hover::before {background:var(--tab-fill,none) color-mix(in srgb,var(--text) 7%,transparent)}

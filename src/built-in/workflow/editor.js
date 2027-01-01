@@ -11,8 +11,8 @@ const field = (name, label, control, hint = '') => `<label class="settings-field
 module.exports = function createEditor(circus, {save,leave,isTaken}) {
   const form = document.createElement('form'),{agents} = circus;
   form.noValidate = true;
-  form.innerHTML = `<h3></h3>
-    ${field('name','Name','<input name="name" autocomplete="off" spellcheck="false">')}
+  form.className = 'settings-card';
+  form.innerHTML = `    ${field('name','Name','<input name="name" autocomplete="off" spellcheck="false">')}
     ${field('description','When to use it','<textarea name="description" rows="2"></textarea>','Agents read this to choose.')}
     <div class="workflow-choices"></div>
     <p>The fallback starts if the agent or the model above cannot start.</p>
@@ -54,7 +54,6 @@ module.exports = function createEditor(circus, {save,leave,isTaken}) {
     /** profile: absent for a new one. */
     open(profile) {
       const {agent,model,effort} = profile ?? {agent:agents.list()[0]?.id};
-      form.querySelector('h3').textContent = profile ? `Edit ${profile.name}` : 'New profile';
       name.value = profile?.name ?? '';
       description.value = profile?.description ?? '';
       instructions.value = profile?.instructions ?? '';

@@ -9,9 +9,18 @@ let clowns,clownAgents,isRepaired = false;
 const waitingClowns = new Set();
 const isClown = item => !!item.clown;
 const everyClown = () => descendants(state.root).filter(item => isClown(item) && !item.gone);
-/** A clown above the projects has no other place. */
-const staysInPanel = item => isClown(item) && item.parent === state.root;
-const clownsInPanel = () => state.root.children.filter(item => isClown(item) && !item.parked && !item.gone);
+/**
+ * A clown stands in the panel, also when it belongs to a project. In the archive and in a hidden project it has its row there,
+ * as each other chat.
+ */
+const staysInPanel = item => isClown(item) && !item.parked && !isHidden(item) && !ancestors(item).some(isClosed);
+/** It, or the clown that it helps, stands in the panel. */
+const isInPanel = item => [item,...ancestors(item)].some(staysInPanel);
+/** A clown above the projects has no other place to move to. */
+const isFixed = item => isClown(item) && item.parent === state.root;
+/** The project of a clown, beside its name in the panel. */
+const placeLabel = item => staysInPanel(item) && item.parent !== state.root ? text('of',projectOf(item).name) : '';
+const clownsInPanel = () => everyClown().filter(staysInPanel);
 
 // The panel has the element of a project, but it is no place: nothing moves into it, and it has no menu.
 const clownsRow = () => ({id:'clowns:',type:'history',name:'Clowns',about:'Show or hide the clowns',parent:state.root,children:clownsInPanel(),
@@ -261,7 +270,7 @@ function createClown(parent = state.root) {
         ...(!isAbove && {project:coreIdOf(parent.id),works_in:folderForClown(parent)})});
       dialog.close();
       operation('New clown');
-      if (isAbove) delete state.root.clownsFolded;
+      delete state.root.clownsFolded;
       const clown = addClown(record,parent);
       selectTopic(clown);
       // An agent keeps no session without a message, so a clown without a task says who it is.
@@ -317,7 +326,7 @@ function makeClown(item) {
         ...(model && {model}),...(level && {level}),...(!isAbove && {project:coreIdOf(projectOf(item).id)})});
       dialog.close();
       operation('Make clown');
-      if (isAbove) delete state.root.clownsFolded;
+      delete state.root.clownsFolded;
       // The process of the agent ends. The next one also gets the home of the clown as a folder of its own.
       if (shell.agents) {
         shell.sleep(item).catch(error => console.warn('The agent did not end:',error));

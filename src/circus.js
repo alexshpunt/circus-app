@@ -4,6 +4,13 @@ const mark = `<path fill="#282049" d="M1 18Q14 14 15 7V2H17V7Q18 14 31 18L28 21 
 const noseMark = '<circle cx="16" cy="24" r="3.5" fill="#ef382d"/>';
 const logo = `<svg viewBox="0 0 32 32" aria-hidden="true">${mark}${noseMark}</svg>`;
 exports.logo = logo;
+// Two quiet faces: one greets the user and one keeps watch during work.
+function minimalFace(busy) {
+  const eyes = busy ? 'M10 15h2m4 0h2m4 0h.1' : 'M11 13v3m10-3v3m-8 4q3 3 6 0';
+  return `<svg class="minimal-face" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+    <rect x="3" y="7" width="26" height="20" rx="8"/><path d="M16 7V3m-2 0h4"/><path stroke="var(--panel-accent)" d="${eyes}"/></svg>`;
+}
+exports.minimalFace = minimalFace;
 // The name is no button, so it is flat, and it moves the window like the rest of the header.
 exports.brandOf = ({name,tent}) => `<span class="circus-brand">${logo.replace('#282049',tent)}<span>${name}</span></span>`;
 exports.brand = exports.brandOf(require('edition'));
@@ -177,6 +184,10 @@ function play(holder, draw, createPainter) {
   let visible = false, animation;
   function update() {
     cancelAnimationFrame(animation);
+    if (document.documentElement.dataset.mascots === 'Minimal') {
+      holder.innerHTML = minimalFace(draw !== circusStage);
+      return;
+    }
     if (!visible || reduced.matches) {
       holder.innerHTML = reduced.matches ? logo : '';
       return;
@@ -197,6 +208,7 @@ function play(holder, draw, createPainter) {
     visible = entries.at(-1).isIntersecting;
     update();
   }).observe(holder);
+  new MutationObserver(update).observe(document.documentElement,{attributeFilter:['data-mascots']});
   reduced.addEventListener('change', update);
 }
 

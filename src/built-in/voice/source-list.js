@@ -5,7 +5,7 @@ module.exports = function createSourceRows({esc}) {
   /** The action is in the data of the button, with the ID of the source. */
   const button = (action, {id,name}, label, hint) =>
     `<button class="minibtn" data-${action}="${id}" title="${esc(`${hint} ${name}`)}">${label}</button>`;
-  const row = (source, buttons, lines, note = '') => `<li><div class="settings-agent"><span class="who">${esc(source.name)}${note && `<small>${note}</small>`}</span>${buttons}</div>${lines}</li>`;
+  const row = (source, buttons, lines, note = '') => `<li class="settings-line" data-source="${esc(source.id)}"><span class="settings-what"><span class="who"><b>${esc(source.name)}</b>${note && ` <small>${note}</small>`}</span>${lines}</span><div>${buttons}</div></li>`;
   return {
     button,row,
     /** model: {id, name, about, megabytes, isReady, loaded}, see core-downloads.ts. */
@@ -14,7 +14,7 @@ module.exports = function createSourceRows({esc}) {
       return row(model,
         isLoading ? button('cancel',model,'Cancel','Stop the download of') :
           isReady ? button('remove',model,'Remove','Delete the file of') : button('download',model,'Download','Download'),
-        `<p>${esc(about)}</p>${isLoading ? `<progress max="${megabytes}" value="${loaded}" aria-label="Download of ${esc(model.name)}"></progress>` : ''}`,
+        `<small>${esc(about)}</small>${isLoading ? `<progress max="${megabytes}" value="${loaded}" aria-label="Download of ${esc(model.name)}"></progress>` : ''}`,
         isLoading ? `${size(loaded)} of ${size(megabytes)}` : size(megabytes));
     }
   };
@@ -32,7 +32,21 @@ module.exports.drawList = (place, next) => {
       bar.value = now.value;
       old.querySelector('small').textContent = item.querySelector('small').textContent;
     } else if (!old) place.append(item);
-    else if (old.outerHTML !== item.outerHTML) old.replaceWith(item);
+    // A row with its form stays, with what the user typed.
+    else if (!old.querySelector('form') && old.outerHTML !== item.outerHTML) old.replaceWith(item);
   }
   if (at >= 0 && !place.contains(document.activeElement)) place.children[at].querySelector('button').focus();
+};
+/** The form of a service unfolds in its row, which then stays while the list draws again. */
+module.exports.unfold = (row, form) => {
+  if (form.parentElement?.parentElement === row) return;
+  const more = Object.assign(document.createElement('div'),{className:'settings-more'});
+  more.append(form);
+  row.append(more);
+};
+module.exports.fold = (form, home) => {
+  const more = form.parentElement;
+  if (!more?.classList.contains('settings-more')) return;
+  home.append(form);
+  more.remove();
 };

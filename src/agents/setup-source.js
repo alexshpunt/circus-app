@@ -1,6 +1,7 @@
 // The agents that Circus supports, which of them are on this computer, and their installation. This is a sample: it plays
 // invented agents and installers. The app gets real/installs.js in its place.
 const NPM = '$env:Path = "$env:LOCALAPPDATA\\Programs\\circus-node\\24.24.0;$env:Path"\nnpm.cmd install -g --prefix "$env:APPDATA\\npm" "@opencode/cli"';
+const createProviderSamples = require('agents/provider-samples');
 const named = (...names) => names.map(name => ({name,value:name}));
 const AGENTS = [
   {id:'claude',name:'Claude Code',about:'By Anthropic, with a Claude plan or an API key',version:'2.1.358',loginAccount:'ada@example.com · Claude Max',
@@ -32,6 +33,7 @@ function createSample(scene) {
   const runOf = id => runs.findLast(({agent}) => agent === id);
   const tell = () => watchers.forEach(watcher => watcher());
   const change = (id, values) => Object.assign(at(id),values);
+  const providers = createProviderSamples(tell);
 
   function next() {
     if (!queue.length || AGENTS.some(({id}) => at(id).step === 'installing')) return;
@@ -87,7 +89,7 @@ function createSample(scene) {
     failure() {begin('codex',2);change('codex',{fails:true});wait('claude')},
     skipped() {},none() {},
     two:() => has('claude','pi'),
-    agent:() => has('claude','codex','pi')
+    agent:() => has('claude','codex','pi','opencode')
   };
   (scenes[scene] ?? (() => has('pi','claude','codex')))();
 
@@ -95,6 +97,7 @@ function createSample(scene) {
     scene,search:() => search,runs:() => runs,
     list:() => AGENTS.map(agent => ({...agent,...at(agent.id),question:runOf(agent.id)?.question})),
     /** The options that only this agent has: [{id, name, values: [{value, name}]}]. */
+    providers:providers.of,providerLogin:providers.login,providerAnswer:providers.answer,providerCancel:providers.cancel,providerLogout:providers.logout,
     options:id => infoOf(id).options,canKeepOptions:() => true,optionsAsked:() => ({}),
     knows:() => !!scene,
     isThere:id => at(id)?.step === 'ready',

@@ -46,6 +46,8 @@ Everything that Circus puts into an answer, a question or a block of an extensio
 
 ## Settings
 
+Build each page in [the one layout](../../../docs/design.md#settings): groups of rows in cards, controls on the right edge, forms inside their row. Do not give a page a layout of its own.
+
 When a setting changes anything that the user sees, its page always shows the result, before and after. The user must not leave the settings, or go from value to value, to compare.
 
 - A few fixed results, also on and off: show all of them next to each other with `createExamples` from [examples.js](../../../src/settings/examples.js), in an extension with `kit.examples`. A press on an example chooses it, so add no menu and no checkbox.

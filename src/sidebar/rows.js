@@ -22,7 +22,7 @@ function topicRow(item,{fold = ''} = {}) {
   const current = item === state.selected;
   const {classes,word,title} = rowState(item);
   return `<div class="row ${[...topicKinds(item),classes].filter(Boolean).join(' ')}" data-id="${item.id}" style="${chatFill(item)}">
-    ${light}${primary(rowLabel(item) + (fold ? '' : word), title, current ? 'aria-current="true"' : '')}${fold && fold+word}${hushButton(item)}
+    ${light}${primary(rowLabel(item) + placeLabel(item) + (fold ? '' : word), title, current ? 'aria-current="true"' : '')}${fold && fold+word}${hushButton(item)}
     ${rowAction(item)}
   </div>`;
 }
@@ -68,7 +68,8 @@ function focusItem(item, action='open') {
   if (item === state.root && action === 'open') action = 'project';
   if (item?.type === 'topic') {
     const project = projectOf(item);
-    const folded = ancestors(item).find(x => x.type !== 'topic' && !x.expanded),icon = folded && iconIn(folded,item);
+    // A clown of the panel has its row there, so a folded project does not stand for it.
+    const folded = isInPanel(item) ? undefined : ancestors(item).find(x => x.type !== 'topic' && !x.expanded),icon = folded && iconIn(folded,item);
     if (icon) return icon.focus();
     item = folded ?? (item.parked && !project.archiveOpen ? archiveRow(project) : item);
   }

@@ -6,8 +6,8 @@ module.exports = function createPage(circus) {
   box.className = 'workflow';
   box.innerHTML = `<h2>Workflow</h2>
     <p>An agent can start other agents as its helpers. A profile says when to use a kind of helper and what runs it. Agents look at the profiles first and choose one that fits the task.</p>
-    <div class="workflow-list"><p data-note></p><ul class="settings-agents"></ul><p class="settings-error" role="alert"></p>
-      <div class="settings-actions"><button class="mainbtn" data-do="add" title="Describe a kind of helper">New profile</button></div></div>`;
+    <div class="workflow-list"><div class="settings-head"><h3>Profiles</h3><button class="minibtn" data-do="add" title="Describe a kind of helper">New profile…</button></div>
+      <p data-note></p><ul class="settings-agents"></ul><p class="settings-error" role="alert"></p></div>`;
   const find = query => box.querySelector(query),rows = find('ul'),note = find('[data-note]'),add = find('[data-do=add]');
   // The name of the profile in the form, null for a new one, and undefined while the list shows.
   let edited,finish,shown = '';
@@ -33,7 +33,7 @@ module.exports = function createPage(circus) {
   }
   function paint() {
     const isEditing = edited !== undefined,known = !!profiles.list(),next = list().map(drawRow).join('');
-    find('.workflow-list').hidden = isEditing;
+    find('.workflow-list').hidden = find('h2').hidden = isEditing;
     editor.form.hidden = !isEditing;
     note.textContent = !known ? 'This version of Circus Core has no profiles. Update it to use them.' :
       next ? '' : 'No profiles yet. Without them an agent chooses the model of a helper itself.';

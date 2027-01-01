@@ -2,6 +2,7 @@
 const {loginHtml} = require('agents/login-card');
 const {loginStepOf} = require('agents/setup-list');
 const pickValue = require('settings/pick');
+const createProviders = require('settings/providers');
 
 /**
  * agent: one of source.list(). menu(anchor, items, pick): opens a menu. openTools(): goes to Settings → Tools.
@@ -10,12 +11,20 @@ const pickValue = require('settings/pick');
 module.exports = function createAgentPage({source,agent:{id,name},menu,openTools,working,toast,esc,settingsStep}) {
   const box = document.createElement('div'),own = `As in ${name}`;
   box.className = 'settings-agent-page';
-  const row = (label, control) => `<div class="settings-row"><span>${esc(label)}</span><div>${control}</div></div>`;
+  // An agent with many providers has their list in place of one login. The list keeps its own state between two paints.
+  const providers = source.providers?.(id) && createProviders({source,agent:{id,name},working:() => working(id),esc,settingsStep});
+  const head = document.createElement('div'),tail = document.createElement('div');
+  head.className = tail.className = 'settings-agent-part';
+  box.append(head,...providers ? [providers.box] : [],tail);
+  const row = (label, control, note = '', more = '') => `<div class="settings-row"><span class="settings-what">${label}${note && `<small>${note}</small>`}</span><div>${control}</div>${more && `<div class="settings-more">${more}</div>`}</div>`;
+  const card = (...rows) => `<div class="settings-card">${rows.join('')}</div>`;
+  const block = html => `<div class="settings-block">${html}</div>`;
+  const group = (title, body, foot = '') => `<div class="settings-head"><h3>${title}</h3></div>${body}${foot && `<p class="settings-foot">${foot}</p>`}`;
   const button = (action, label, title) => `<button type="button" class="minibtn" data-do="${action}" title="${esc(title)}">${label}</button>`;
   const now = () => source.list().find(agent => agent.id === id);
   const agentOptions = () => source.options(id);
   const nameOf = ({options:chosen}, {id,values}) => id in chosen ? values.find(({value}) => value === chosen[id])?.name ?? String(chosen[id]) : own;
-  let shown = '',asks = false,finish;
+  let shown = '',asks = false;
   const terminal = ({command,then}) => `run <code>${esc(command)}</code> in a terminal${then ? ` and enter <code>${esc(then)}</code>` : ''}`;
   function loginButtons({browser,key}) {
     return (key ? button('key','Use an API key…',`Log in to ${name} with an API key`) : '') + (browser ? button('login','Log in',`Log in to ${name}`) : '');
@@ -27,62 +36,55 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
       <span>${names}. After the logout ${chats.length === 1 ? 'it stops' : 'they stop'} at the next step and ${chats.length === 1 ? 'asks' : 'ask'} for a login.</span>
       <div>${button('stay','Cancel','Stay logged in')}${button('leave','Log out',`Log out of ${name}`)}</div></div>`;
   }
+  /** The rows of the card of the one account of this agent. */
   function loginPart(agent) {
     const {isIn,loginAccount,login,loginStep,loginReason,loginProblem,isLoginAsked,loginSilence} = agent;
-    if (loginStep) return loginHtml({step:loginStep,after:'page',reason:loginReason},{agent:name,...login});
-    if (isIn && asks) return logoutCard();
-    const problem = loginProblem ? `<p class="settings-error" role="alert">The logout did not work: ${esc(loginProblem)}</p>` : '';
-    if (isIn) return row('Logged in',`<span>${esc(loginAccount ?? '')}</span>${button('logout','Log out',`Log out of ${name}`)}`) + problem;
+    const problem = loginProblem ? block(`<p class="settings-error" role="alert">The logout did not work: ${esc(loginProblem)}</p>`) : '';
+    if (loginStep) return row('Not logged in','','',loginHtml({step:loginStep,after:'page',reason:loginReason},{agent:name,...login}));
+    if (isIn) return row('Logged in',asks ? '' : button('logout','Log out',`Log out of ${name}`),esc(loginAccount ?? ''),asks ? logoutCard() : '') + problem;
     if (isIn === false) return row('Not logged in',loginButtons(login));
-    if (isLoginAsked) return `<p>Circus asks ${esc(name)} for its login…</p>`;
-    if (loginSilence) return silence('for its login',loginSilence);
+    if (isLoginAsked) return block(`<p>Circus asks ${esc(name)} for its login…</p>`);
+    if (loginSilence) return block(silence('for its login',loginSilence));
     const ways = loginButtons(login);
-    return `<p>${esc(name)} does not tell Circus if it has a login. To change it, ${terminal(login)}.</p>${ways && row('Login',ways)}`;
+    return block(`<p>${esc(name)} does not tell Circus if it has a login. To change it, ${terminal(login)}.</p>`) + (ways && row('Login',ways));
   }
   const silence = (what, reason) => `<p class="settings-error" role="alert">${esc(name)} did not answer when Circus asked ${what}: ${esc(reason)} ${
     button('again','Try again',`Ask ${name} again`)}</p>`;
   function withoutOptions({isIn}) {
     const {step,reason} = source.optionsAsked(id);
-    if (!source.canKeepOptions()) return '<p>This needs a newer Circus Core.</p>';
-    if (step === 'failed') return silence('for its options',reason);
-    if (step === 'answered') return `<p>${esc(name)} has no options of its own.</p>`;
-    return `<p>${isIn === false ? `${esc(name)} tells its options after the login.` : `Circus asks ${esc(name)} for its options…`}</p>`;
+    if (!source.canKeepOptions()) return block('<p>This needs a newer Circus Core.</p>');
+    if (step === 'failed') return block(silence('for its options',reason));
+    if (step === 'answered') return '';
+    return block(`<p>${isIn === false ? `${esc(name)} tells its options after the login.` : `Circus asks ${esc(name)} for its options…`}</p>`);
   }
   function optionsPart(agent) {
     const options = agentOptions();
-    if (!options.length) return withoutOptions(agent);
-    const rows = options.map(option => row(option.name,`<button type="button" class="minibtn settings-pick" data-option="${esc(option.id)}" title="${esc(option.name)}">${
+    const rows = options.map(option => row(esc(option.name),`<button type="button" class="minibtn settings-pick" data-option="${esc(option.id)}" title="${esc(option.name)}">${
       pickValue(esc(nameOf(agent,option)),[own,...option.values.map(({name}) => name)].map(esc))}</button>`));
-    return `${rows.join('')}<p>${esc(own)}: Circus changes nothing, and the settings of ${esc(name)} count. An open chat keeps its own values.${
-      agent.writesOptions ? ` ${esc(name)} writes a choice into its own settings, so it also counts outside of Circus, and “${esc(own)}” does not take it back.` : ''}</p>`;
+    const scripts = row('Scripts',button('tools','Tools…','Open Settings → Tools'),'Which agents work with scripts');
+    const foot = options.length ? `${esc(own)}: Circus changes nothing, and the settings of ${esc(name)} count. An open chat keeps its own values.${
+      agent.writesOptions ? ` ${esc(name)} writes a choice into its own settings, so it also counts outside of Circus, and “${esc(own)}” does not take it back.` : ''}` : '';
+    return group('New chats',card(...options.length ? rows : [withoutOptions(agent)],scripts),foot);
   }
   function factsPart({version,chatVersion,program}) {
     const facts = [['Version',chatVersion ?? version],['Program',chatVersion && version && version !== chatVersion ? `${program} (${version}). The chats do not use it: their adapter has the version above.` : program]];
-    return `<dl class="settings-facts">${facts.filter(([,text]) => text).map(([label,text]) => `<dt>${label}</dt><dd>${esc(text)}</dd>`).join('')}</dl>`;
+    return group('Installed',card(...facts.filter(([,text]) => text).map(([label,text]) => row(label,`<span class="settings-note">${esc(text)}</span>`))));
   }
   function paint() {
     const agent = now();
     // The agents that work can end while the question is open.
     if (asks && !(agent.isIn && working(id).length)) asks = false;
-    if (!finish && (agent.loginStep || asks)) {
-      // The card replaces its button. Look up the new one on the way back.
-      const action = asks ? 'logout' : agent.loginStep === 'key' ? 'key' : 'login';
-      finish = settingsStep(box,asks ? 'Log out' : 'Log in',() => {
-        if (action === 'logout') acts.stay();
-        else source.login(id);
-        box.querySelector(`[data-do=${action}]`)?.focus({preventScroll:true});
-      });
-    }
-    const html = `<h2>${esc(name)}</h2>${factsPart(agent)}<h3>Login</h3>${loginPart(agent)}<h3>New chats with ${esc(name)}</h3>${optionsPart(agent)}
-      <p>Which agents work with scripts is in ${button('tools','Tools','Open Settings → Tools')}</p>`;
+    const top = `<h2>${esc(name)}</h2><p>${providers ? `${esc(name)} works with the models of the providers that you log in to.` : `One login of ${esc(name)} serves all its chats.`}</p>${
+      providers ? '' : group('Account',card(loginPart(agent)))}`;
+    const rest = optionsPart(agent) + factsPart(agent);
+    providers?.paint();
+    const html = top + rest;
     if (html === shown) return;
-    const active = box.contains(document.activeElement) && document.activeElement,{do:action,option,login} = active?.dataset ?? {};
+    const active = (head.contains(document.activeElement) || tail.contains(document.activeElement)) && document.activeElement,{do:action,option,login} = active?.dataset ?? {};
     const typed = active && active.matches('input') ? active.value : undefined;
-    box.innerHTML = shown = html;
-    if (finish && !agent.loginStep && !asks) {
-      finish();
-      finish = undefined;
-    }
+    head.innerHTML = top;
+    tail.innerHTML = rest;
+    shown = html;
     if (!active) return;
     const next = box.querySelector('input') ?? (option ? box.querySelector(`[data-option="${CSS.escape(option)}"]`) : action ? box.querySelector(`[data-do=${action}]`) : login && box.querySelector(`[data-login=${login}]`))
       // The main button is the last one of a card. The question before a logout begins at Cancel.
@@ -117,6 +119,14 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     if (action) return acts[action]();
     if (login) return source.login(id,loginStepOf(login));
     if (option) choose(button,agentOptions().find(({id}) => id === option));
+  };
+  // Esc leaves what unfolded, as its Cancel does.
+  box.onkeydown = event => {
+    if (event.key !== 'Escape' || !(asks || now().loginStep)) return;
+    event.stopPropagation();
+    if (asks) acts.stay();
+    else source.login(id);
+    box.querySelector('[data-do=logout],[data-do=login]')?.focus({preventScroll:true});
   };
   box.onsubmit = event => {
     event.preventDefault();

@@ -1,6 +1,6 @@
 function keyboardDrag(event) {
   const item = drag?.item || rowItem(event.target);
-  if (!drag && (item.parked || staysInPanel(item) || item.type === 'history')) return;
+  if (!drag && (item.parked || isFixed(item) || item.type === 'history')) return;
   event.preventDefault();
   event.stopPropagation();
   const status = $('#drag-status');

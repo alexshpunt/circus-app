@@ -15,12 +15,11 @@ function nameFromCommand(command) {
 }
 const nameFrom = address => /^https?:/.test(address) ? nameFromUrl(address) : nameFromCommand(address);
 
-module.exports = function createAddServer({servers,names,harnessIcon,esc,settingsStep,added}) {
+module.exports = function createAddServer({servers,names,harnessIcon,esc,added}) {
   const box = document.createElement('div');
   box.className = 'mcp-add';
   // ownName: the user typed the name, so the address does not change it.
-  // finish: takes the form out of the path above the page.
-  let open = '',shown,ownName = false,finish;
+  let open = '',shown,ownName = false;
   const choices = () => servers.found().map(({key,name,address,agents,is_there:isThere}) => `<li><label class="settings-switch"><input type="checkbox" name="server" value="${esc(key)}"${isThere ? ' disabled' : ''}>
     <span class="mcp-found"><span>${esc(name)}</span><span class="mcp-text">${isThere ? 'Already in the list' : esc(address)}</span></span>
     <span class="mcp-from" title="In the settings of ${agents.map(id => names[id]).join(' and ')}">${agents.map(id => `<span class="ico">${harnessIcon(id)}</span>`).join('')}</span></label></li>`).join('');
@@ -41,11 +40,12 @@ module.exports = function createAddServer({servers,names,harnessIcon,esc,setting
   };
   function draw(name, focus) {
     const count = servers.found().filter(offer => !offer.is_there).length;
-    const html = FORMS[name]?.() ?? `<button type="button" class="minibtn" data-form="new" title="Add a server by its address or command">Add a server…</button>${count
-      ? `<button type="button" class="minibtn" data-form="import" title="Take servers from the settings of Claude Code, Codex and OpenCode">Add from agents (${count})…</button>` : ''}`;
+    // The actions of the list stand on the right of its heading. A form unfolds below it.
+    const actions = name ? '' : `${count
+      ? `<button type="button" class="minibtn" data-form="import" title="Take servers from the settings of Claude Code, Codex and OpenCode">Add from agents (${count})…</button>` : ''}<button type="button" class="minibtn" data-form="new" title="Add a server by its address or command">Add a server…</button>`;
+    const html = `<div class="settings-head"><h3>Servers</h3>${actions}</div>${name ? `<div class="settings-card"><div class="settings-block">${FORMS[name]()}</div></div>` : ''}`;
     // The page draws again after each change of a server. The focus and the place of the page stay then.
     if (name === open && html === shown) return;
-    if (name) finish ??= settingsStep(box,TITLES[name],() => draw('',true));
     open = name;
     ownName = false;
     box.innerHTML = shown = html;
@@ -53,9 +53,6 @@ module.exports = function createAddServer({servers,names,harnessIcon,esc,setting
       (box.querySelector('input:not(:disabled)') ?? box.querySelector('button')).focus();
       box.firstElementChild.scrollIntoView?.({block:'nearest'});
     }
-    if (name) return;
-    finish?.();
-    finish = undefined;
   }
   box.addEventListener('click',({target}) => {
     const {form} = target.closest('button')?.dataset ?? {};

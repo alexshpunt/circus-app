@@ -3,25 +3,25 @@ const {chevron} = require('chevron');
 const createAddServer = require('mcp/add');
 const NAMES = {claude:'Claude Code',codex:'Codex',opencode:'OpenCode'};
 
-/** servers: from client.js. source: the settings. agents(): [{id, name, codemode}] of this machine, as in Settings → Tools. openTools(): goes to Settings → Tools. settingsStep: see step() in settings/index.js. */
-module.exports = function createMcpSettings({servers,source,agents,openTools,harnessIcon,esc,toast,settingsStep}) {
+/** servers: from client.js. source: the settings. agents(): [{id, name, codemode}] of this machine, as in Settings → Tools. openTools(): goes to Settings → Tools. */
+module.exports = function createMcpSettings({servers,source,agents,openTools,harnessIcon,esc,toast}) {
   const box = document.createElement('div');
   box.className = 'settings-mcp';
   box.innerHTML = `<h2>MCP servers</h2>
     <p>Scripts can call the tools of these servers. All agents that work with scripts share the list, and one login is enough for all of them.</p>
     <p class="mcp-problem" role="status"></p>
-    <p class="mcp-agents"></p>
+    <div class="settings-card mcp-who"><div class="settings-row"><span class="settings-what">Used by<small class="mcp-agents"></small></span><div><button type="button" class="minibtn" data-do="tools" title="Open Settings → Tools">Tools…</button></div></div></div>
+    <div data-place="add"></div>
     <ul class="mcp-list"></ul>
     <p class="mcp-undo" role="status"></p>
     <p class="mcp-empty">No servers yet.</p>
-    <div data-place="add"></div>
-    <p>Scripts do not ask before they call a tool, also when it changes something. Turn off the tools that an agent must not use. The settings of the agents themselves stay as they are.</p>`;
-  const list = box.querySelector('ul'),who = box.querySelector('.mcp-agents'),empty = box.querySelector('.mcp-empty'),problem = box.querySelector('.mcp-problem'),removed = box.querySelector('.mcp-undo');
+    <p class="settings-foot">Scripts do not ask before they call a tool, also when it changes something. Turn off the tools that an agent must not use. The settings of the agents themselves stay as they are.</p>`;
+  const list = box.querySelector('ul'),who = box.querySelector('.mcp-agents'),whoCard = box.querySelector('.mcp-who'),empty = box.querySelector('.mcp-empty'),problem = box.querySelector('.mcp-problem'),removed = box.querySelector('.mcp-undo');
   let undo;
   /** A failed change leaves the list as it is, so the page draws it again. */
   const tried = work => work.catch(error => { toast(error.message); shown = ''; paint(); });
   const opened = new Set();
-  const add = createAddServer({servers,names:NAMES,harnessIcon,esc,settingsStep,added(id) { opened.clear(); paint(); list.querySelector(`[data-key="open ${id}"]`)?.focus(); }});
+  const add = createAddServer({servers,names:NAMES,harnessIcon,esc,added(id) { opened.clear(); paint(); list.querySelector(`[data-key="open ${id}"]`)?.focus(); }});
   box.querySelector('[data-place]').replaceWith(add.box);
   const button = (action, id, label, title) => `<button type="button" class="minibtn" data-do="${action}" data-id="${id}" data-key="${action} ${id}" title="${esc(title)}">${label}</button>`;
   function stateOf({state,tools,name}) {
@@ -58,9 +58,8 @@ module.exports = function createMcpSettings({servers,source,agents,openTools,har
     problem.textContent = !isAble ? 'No agent on this machine can work with scripts. They need Linux or WSL.'
       : {old:'This needs a newer Circus Core.',failed:`Circus Core did not answer: ${servers.error()}`}[state] ?? '';
     problem.hidden = !problem.textContent;
-    who.hidden = add.box.hidden = !isHere;
-    who.innerHTML = names.length ? `Now: ${names.map(esc).join(', ')}. <button type="button" class="minibtn" data-do="tools" title="Open Settings → Tools">Tools…</button>`
-      : 'No agent works with scripts now, so nobody uses this list. <button type="button" class="minibtn" data-do="tools" title="Open Settings → Tools">Turn it on in Tools…</button>';
+    whoCard.hidden = add.box.hidden = !isHere;
+    who.textContent = names.length ? names.join(', ') : 'No agent works with scripts now, so nobody uses this list.';
     add.paint();
     const html = servers.all().map(row).join('');
     empty.hidden = !isHere || !!html;

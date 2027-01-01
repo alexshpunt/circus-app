@@ -1,5 +1,8 @@
 // The settings in the place of the chats. Without the sidebar a narrow window has the sections above the chosen one.
-module.exports = `${require('settings/examples').css}
+const CARDS = ':is(.settings-card,.settings-agents,.providers-list,.password-list,.mcp-list)';
+const ROW = ':not([hidden])';
+
+module.exports = `${require('settings/themes').css}${require('settings/examples').css}${require('find-field')}
 #settings .page-head.nested .page-back {display:grid}
 #settings .page-head h1 {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #settings .page-head .breadcrumbs {max-width:65%}
@@ -15,22 +18,17 @@ module.exports = `${require('settings/examples').css}
 .settings-page>div {display:grid;gap:12px;max-width:640px;margin-inline:auto}
 .settings-page :is(h2,h3,p,ul) {margin:0}
 .settings-page h2 {font:var(--font-title)}
-.settings-page h3 {margin-top:12px;font:var(--font-body);font-weight:600}
+.settings-page h3 {font:var(--font-body);font-weight:600}
 .settings-page p {color:var(--ink-secondary)}
 .settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 .settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
 /* Many switches, each with an example of what it takes away. */
-.settings-with-examples {display:grid;gap:12px}
 .settings-with-examples>label {display:grid;grid-template-columns:16px minmax(0,1fr) minmax(0,300px)}
 .settings-with-examples .example {transition:opacity .15s}
 .settings-with-examples .in-sidebar {overflow:visible;box-shadow:none;background:none}
-.settings-parts {display:grid;gap:8px}
+.settings-parts {display:grid;gap:12px}
 .settings-parts[hidden] {display:none}
 .settings-with-examples label:has(input:not(:checked))>.example {opacity:.35}
-/* A name and its control. All controls of a page begin at one line. */
-.settings-row {display:grid;grid-template-columns:140px minmax(0,1fr);align-items:baseline;gap:8px 16px;min-height:32px}
-/* The label, the value and the note beside it differ in size, so they share a baseline and not a middle. */
-.settings-row>:last-child {display:flex;align-items:baseline;gap:8px;min-width:0}
 .settings-row .icon-button {align-self:center}
 /* A button that shows a choice and opens the menu with the others. It is as wide as its longest value (pick.js), up to a limit. */
 .settings-pick.settings-pick {display:flex;align-items:center;gap:8px;max-width:min(240px,100%);height:32px;padding:0 10px;text-align:left}
@@ -43,7 +41,7 @@ module.exports = `${require('settings/examples').css}
 .settings-field[hidden] {display:none}
 .settings-field>span {color:var(--muted)}
 .settings-field :is(textarea,input) {
-  display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:6px;resize:none;field-sizing:content;
+  display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:var(--corner,6px);resize:none;field-sizing:content;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none;
 }
 #settings :is(textarea,input,button):focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}
@@ -53,17 +51,22 @@ module.exports = `${require('settings/examples').css}
 .settings-facts dd {margin:0;overflow-wrap:anywhere;user-select:text}
 .settings-page .settings-error {color:var(--err);white-space:pre-line;overflow-wrap:anywhere;user-select:text}
 .settings-page p:empty {display:none}
-.settings-agents {display:grid;gap:12px;padding:0;list-style:none}
 .settings-agents>li {display:grid;gap:8px}
-.settings-agents>li+li {padding-top:12px;border-top:1px solid var(--divider)}
-.settings-codemode {gap:0;margin-bottom:16px}
-.settings-codemode>li+li {padding:0;border:0}
+.settings-page .settings-codemode label.settings-agent {min-height:32px}
 .settings-agent {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .settings-agent .who {display:flex;align-items:center;gap:8px;flex:1 1 120px;min-width:0;font-weight:600}
 .settings-agent .minibtn {display:inline-flex;align-items:center;gap:6px;max-width:100%}
 .settings-agent .minibtn[hidden] {display:none}
 .settings-agent .minibtn>span:first-child {overflow:hidden;text-overflow:ellipsis}
 #settings :is(.minibtn,.mainbtn):disabled {opacity:.5;cursor:default}
+/* The page of one agent is built of parts, and the gaps of the page go through them. */
+.settings-agent-part,.settings-providers {display:contents}
+.settings-agent-page.is-adding>.settings-agent-part {display:none}
+.providers-view {display:grid;gap:12px}
+.provider-who>.provider-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.provider-code {font:var(--font-title);font-family:var(--code-family,monospace);letter-spacing:.08em;user-select:text}
+/* The field shows the focus, not the input in it. */
+#settings .find-field input:focus-visible {outline:none}
 /* The place that the search of the sidebar found. */
 .settings-page .settings-found {border-radius:4px;background:#ffe39a80;box-shadow:0 0 0 4px #ffe39a80;transition:background .3s,box-shadow .3s}
 @container (max-width:680px) {
@@ -73,9 +76,40 @@ module.exports = `${require('settings/examples').css}
   #settings .settings-body>nav button {width:auto;white-space:nowrap}
 }
 @container (max-width:480px) {
-  .settings-row {grid-template-columns:minmax(0,1fr);gap:4px}
   .settings-agent:not(.settings-switch) .who {flex-basis:100%}
   .settings-with-examples>label {grid-template-columns:16px minmax(0,1fr)}
   .settings-with-examples .example {grid-column:2}
 }
+/* The one layout of all pages: a title, one line about it and groups. A group is a heading, with the action for its
+   whole list on the right, and one card of rows. A row has its name and a note on the left and its controls on the right.
+   What a row asks for, such as a login or a key, unfolds inside it, with the buttons on the right and the main one last. */
+.settings-page>div {grid-template-columns:minmax(0,1fr)}
+.settings-note {min-width:0;overflow-wrap:anywhere;text-align:right}
+.settings-page h2+p {color:var(--muted)}
+.settings-page a {color:var(--panel-accent);text-underline-offset:3px}
+.settings-page [hidden] {display:none!important}
+.settings-head {display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-height:32px;margin-top:8px}
+.settings-page .settings-head h3 {flex:1;margin:0}
+.settings-page h3 {margin-top:8px}
+.settings-page ${CARDS} {display:block;margin:0;padding:0;list-style:none;border-radius:var(--corner,8px);background:var(--raised-fill);box-shadow:var(--raised-edge)}
+.settings-page ${CARDS}:not(:has(>${ROW})) {display:none}
+.settings-page ${CARDS}>${ROW} {box-sizing:border-box;min-height:48px;padding:var(--control-gap,8px) 12px}
+.settings-page ${CARDS}>${ROW}~${ROW} {border-top:1px solid var(--divider)}
+.settings-page p.settings-foot {margin-top:-4px;color:var(--muted)}
+/* A row: what it is, then its controls, then what unfolds below them. */
+.settings-page .settings-row,.settings-page li.settings-line {display:flex;flex-wrap:wrap;align-items:center;align-content:center;gap:4px 12px;min-height:48px}
+.settings-row>:first-child,.settings-line>:first-child {flex:1 1 160px;min-width:0}
+.settings-row>:nth-child(2),.settings-line>:nth-child(2) {display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:4px;min-width:0;max-width:100%;margin-left:auto}
+.settings-what {display:grid;min-width:0;overflow-wrap:anywhere}
+.settings-what small,.settings-note {color:var(--muted);font:var(--font-body)}
+.settings-block {display:grid;gap:8px}
+.settings-page label.settings-switch {min-height:48px}
+.settings-switch>.settings-what {flex:1}
+.settings-page .settings-more {flex:0 0 100%;display:grid;gap:8px;padding-block:4px}
+.settings-page .settings-more:empty,.settings-page .settings-line:has(>.settings-more form:not([hidden]))>:nth-child(2) {display:none}
+/* A login or a question inside its row is a part of the card and not a card of its own. */
+.settings-page :is(.settings-block,.settings-more) .launch-error {margin:0;padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.settings-page :is(.settings-block,.settings-more) .launch-error div,.settings-page .settings-more form>div:last-child {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.settings-page .launch-error form {display:grid;gap:8px}
+.settings-page .launch-error input,.settings-page .settings-more input:not([type=checkbox]) {box-sizing:border-box;width:100%;height:32px;margin:0;padding:0 8px;border:0;border-radius:var(--corner,6px);background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit}
 `;

@@ -377,15 +377,6 @@
   "settings/source": [
     "../../settings/source.js"
   ],
-  "settings/agents": [
-    "../../settings/agents.js"
-  ],
-  "settings/agent-menus": [
-    "../../settings/agent-menus.js"
-  ],
-  "settings/profiles": [
-    "../../settings/profiles.js"
-  ],
   "settings/summaries": [
     "../../settings/summaries.js"
   ],
@@ -440,11 +431,8 @@
   "settings/codemode": [
     "../../settings/codemode.js"
   ],
-  "settings/agent-page": [
-    "../../settings/agent-page.js"
-  ],
-  "settings/installed-agents": [
-    "../../settings/installed-agents.js"
+  "settings/providers": [
+    "../../settings/providers.js"
   ],
   "review/agent-setup": [
     "../../review/agent-setup.js"
@@ -992,5 +980,17 @@
   ],
   "terminal-samples/index": [
     "../../terminal-samples/index.js"
+  ],
+  "themes/model": [
+    "../../themes/model.js"
+  ],
+  "themes/store": [
+    "../../themes/store.js"
+  ],
+  "themes/look": [
+    "../../themes/look.js"
+  ],
+  "settings/themes": [
+    "../../settings/themes.js"
   ]
 }

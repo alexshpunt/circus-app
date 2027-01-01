@@ -455,9 +455,19 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 **Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out at the first level.
 
+**All pages have one layout,** so the user learns once where a thing is. Before this rule, each page had buttons in places of its own.
+
+- A page is its title, one line that says what the page is for, and groups.
+- A group is a heading and one raised card of rows. An action for the whole list, such as **Add a provider…**, stands on the right of the heading.
+- A row has its name and a muted note on the left, and all its controls on the right edge.
+- What a row asks for, such as a login or a key, unfolds inside that row. Its buttons stand at the bottom right, and the main one is last.
+- Only a large task, such as the list of all providers or a new profile, has a page of its own, with a step in the path.
+
+The styles are at the end of [styles.js](../src/settings/styles.js).
+
 **The field over the sections searches the pages.** It is the field of the sidebar, as over the Inbox. A section with a match stays in the list, and the places found stand below it, as the messages below a chat that [Search](#search) found. The search reads the pages themselves, so a new setting is in it without a word list.
 
-**Inside Settings, Back goes one step along the path the user took.** A link or a form adds a step. Both Back buttons and Esc return to the previous place, with its scroll position and focus. The breadcrumbs at the top go straight to any earlier step. For example, **Tools** can lead back to **Codex** and then **All agents**, but a choice of **Tools** in the sidebar starts there. Leaving a form this way has the effect of **Cancel**, not **Save**.
+**Inside Settings, Back goes one step along the path the user took.** A link or a page of its own, such as a new profile, adds a step. A form that unfolds inside its row adds none: Cancel or Esc closes it. Both Back buttons and Esc return to the previous place, with its scroll position and focus. The breadcrumbs at the top go straight to any earlier step. For example, **Tools** can lead back to **Codex** and then **All agents**, but a choice of **Tools** in the sidebar starts there. Leaving a form this way has the effect of **Cancel**, not **Save**.
 
 **A setting shows its result.** When a setting changes anything in sight, its page shows how it looks before and after. The user compares with one look, and does not leave the settings for each value.
 
@@ -534,7 +544,7 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The new agent knows what the one before it knew.** Its first message carries the part of the conversation that the agent before had in its context, at most half of the context of the new one. The clown keeps its name, its folder, its notes and its routines.
 - **What a former agent said is only to read.** Search, the count of failed steps and Fork reach it, but no message there can be edited, because its agent is gone.
 - **The panel stands above the projects** and takes at most 45% of the height. Without a clown there is no panel, and the button to create one stands with the other create buttons.
-- **A clown can be in a project.** The menu of the project has **New Clown**. The clown stands in the list as each other chat, with its icon, and moves only from project to project. The archive and the deletion of the project take it along, and the question names its routines.
+- **A clown can be in a project.** The menu of the project has **New Clown**. The user decided on 2027-01-01 that such a clown stands in the panel of the clowns too, with the name of its project beside its name, and not a second time in the project. It moves only from project to project, by a drag from the panel onto a project. In the archive and in a hidden project it has its row there, as each other chat. The archive and the deletion of the project take it along, and the question names its routines.
 - **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.
 - **A clown stands in its chat as a moving figure.** Its head is its icon, made of the same layers, so nobody draws a face twice. It stands beside the text, and on the message field when there is no room. It never takes a press. An empty chat has the greeting in its place.
 - **The figure shows the state of the chat:** it thinks, runs on its ball while a tool works, moves its mouth while it writes or speaks aloud, waves at a question, is glad at the end and falls after a failure. Then the ball loses its air. To go on, the clown blows it up, puts its hat on and jumps onto it. Steps shorter than about a second do not change what it does, because an agent changes between thoughts and tools all the time.
@@ -595,7 +605,9 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-The interface has one theme, Paper: a warm, light paper with a cream sidebar. The styles of a dark theme in the source are not finished, so Circus offers no switch.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, hit areas, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+
+The kit defines the tokens on each theme root, not just the document. This lets a preview show another theme and keeps the window, its shadow trees and its chat frames in sync. Use semantic tokens, not the colors of the default theme. [Theme files](../src/built-in/guide/pages/settings.md#themes) contain differences from a built-in style, never selectors or executable code.
 
 The app that shows each commit has the name Circus Dev, a teal tent and teal headers. The color of the headers shows also with a closed sidebar and in the preview of the taskbar. A badge on the icon would look like a number of new messages, and a plate in the header like a button.
 

@@ -14,7 +14,7 @@ const QUESTIONS = {
 module.exports = function createQuestionSettings(sidebar) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Questions</h2><p>Each question looks as next to its switch. Off, Circus acts at once.</p>
-    <div class="settings-with-examples">${Object.entries(QUESTIONS).map(([key,[label]]) =>
+    <div class="settings-with-examples settings-card">${Object.entries(QUESTIONS).map(([key,[label]]) =>
     `<label class="settings-switch"><input type="checkbox" data-question="${key}"><span>${label}</span></label>`).join('')}</div>`;
   const fields = [...box.querySelectorAll('input')];
   for (const field of fields) {

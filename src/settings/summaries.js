@@ -14,13 +14,12 @@ module.exports = function createSummarySettings({source,agents,groupHtml,partHtm
   const box = document.createElement('div');
   box.innerHTML = `<h2>Work summaries</h2>
     <p>A small model writes one line about each finished block of work. The chat and History show the line as the heading of the steps.</p>
-    <div data-place="enabled"></div>
-    <p>Work without a line gets one when its part of the chat opens, the newest first. The work goes to the model of the same agent and costs tokens. Off hides the lines and keeps them.</p>
-    <div class="settings-parts"><div data-place="parts"></div>
-      <p>Work with more calls gets a line for each part of this size, also while the agent works. Parts with a line keep their size.</p></div>
-    <h3>Prompt</h3>
-    ${textField('For all agents','prompt')}
-    <div class="settings-actions"><button class="minibtn" data-do="default">Use the default</button></div>
+    <div class="settings-card"><div class="settings-block"><div data-place="enabled"></div></div></div>
+    <p class="settings-foot">Work without a line gets one when its part of the chat opens, the newest first. The work goes to the model of the same agent and costs tokens. Off hides the lines and keeps them.</p>
+    <div class="settings-parts"><div class="settings-card"><div class="settings-block"><div data-place="parts"></div></div></div>
+      <p class="settings-foot">Work with more calls gets a line for each part of this size, also while the agent works. Parts with a line keep their size.</p></div>
+    <div class="settings-head"><h3>Prompt</h3><button class="minibtn" data-do="default">Use the default</button></div>
+    <div class="settings-card"><div class="settings-block">${textField('For all agents','prompt')}</div></div>
     <h3>Agents</h3>
     <ul class="settings-agents"></ul>`;
   const find = (query, inside = box) => inside.querySelector(query);
