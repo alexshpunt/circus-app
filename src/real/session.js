@@ -642,7 +642,7 @@ function saveReal(){
   if(own)cfg.real={...cfg.real,...own};
   // The agent keeps the turns, so only the comments on files and pages are here. A sent one stays sent.
   cfg.annotations=messageParts.snapshot([],[])?.filter(mark=>mark.artifact)??cfg.annotations;
-  cfg.state={...cfg.state,...real.agent(),folder:st.folder,machine:st.machine,next:st.next};
+  cfg.state={...cfg.state,...real.agent(),folder:st.folder,machine:st.machine};
   host.save(window,cfg);
   // The session can be new.
   chatTasks?.moved();chatMemory?.moved();

@@ -49,7 +49,7 @@ test('the next message gives the chat to the new agent, and the former one close
   assert.deepEqual(sessions(run),[['session/new',undefined],['session/prompt','s2']]);
   assert.deepEqual(metas[0]['app.circus/follows'].map(({agent,session}) => [agent,session]),[['claude','s1']]);
   assert.ok(Date.parse(metas[0]['app.circus/follows'][0].until));
-  assert.deepEqual([state.harness,state.next,told],['codex',{harness:'codex',model:'gpt',level:''},[['changed','codex']]]);
+  assert.deepEqual([state.harness,state.next,told],['codex',undefined,[['changed','codex']]]);
   assert.deepEqual(chat.save().leaving,{harness:'claude',session:'s1'});
   work(run,'s2');
   await settled();
@@ -96,14 +96,14 @@ test('a stop before the new agent is there brings the former one back',async () 
   const sent = chat.send('And cups?');
   await settled();
   assert.deepEqual(texts(),[...OLD,'And cups?']);
-  assert.equal(chat.agent().harness,'claude');
+  assert.deepEqual(chat.agent(),{harness:'claude',model:'',level:'',next:{harness:'codex',model:'gpt',level:''}});
   assert.deepEqual(chat.save().unsent.map(({value,goesBack}) => [value,goesBack]),[['And cups?',true]]);
   chat.stop();
   await sent;
   start.resolve({sessionId:'s2'});
   await settled();
   assert.deepEqual(texts(),OLD);
-  assert.deepEqual([state.harness,told],['claude',[]]);
+  assert.deepEqual([state.harness,state.next.harness,told],['claude','codex',[]]);
   assert.deepEqual(sessions(run),[['session/new',undefined],['session/close','s2']]);
 });
 
@@ -150,4 +150,23 @@ test('the next page closes the session that the former agent left',async () => {
   assert.deepEqual(sessions(run),[['session/close','x1']]);
   assert.deepEqual(run.metas,[{'app.circus/goesOnIn':'s1'}]);
   assert.equal(run.chat.save().leaving,undefined);
+});
+
+test('a page that starts again while the new agent begins does not change the agent a second time',async () => {
+  const run = await open(),{chat} = run;
+  chat.changeAgent('codex');
+  await chat.send('And cups?');
+  assert.equal(chat.agent().next,undefined);
+  await chat.send('And spoons?');
+  assert.deepEqual(sessions(run),[['session/new',undefined],['session/prompt','s2'],['session/prompt','s2']]);
+});
+
+test('a fork gets stays of its own, so the chat that it comes from keeps its sessions',async () => {
+  const former = [{harness:'claude',session:'s1',until:'2026-05-01T10:10:00.000Z'},{harness:'codex',session:'x1',until:'2026-05-01T10:20:00.000Z'}];
+  const {chat} = openChat({fork:{session:'s1',cursor:'c1'},former},{replay:HISTORY.s1,page:() => ({updates:HISTORY.s1}),
+    more:{'session/fork':() => ({sessionId:'s9'})},ui:{kept() {}}});
+  await chat.restore({asleep:true});
+  await chat.send('Go on');
+  assert.deepEqual(chat.save().former.map(({session}) => session),['s9','x1']);
+  assert.deepEqual(former.map(({session}) => session),['s1','x1']);
 });

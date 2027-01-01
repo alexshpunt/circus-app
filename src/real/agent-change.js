@@ -21,7 +21,9 @@ const forward = (get, own) => new Proxy(own,{get:(own, key) => key in own ? own[
  * terminals: {get(), set(value)}, what the chat keeps about the terminals of the user, see real/own-terminals.
  * ui: also agentChanged(), and notMoved(name, error): the agent with this name did not start, and the message is in the field.
  */
-module.exports = function createChat({state,former = [],leaving,saved,fork,offered,unsent,children,terminals,clock,ui,...setup}) {
+module.exports = function createChat({state,former:stays = [],leaving,saved,fork,offered,unsent,children,terminals,clock,ui,...setup}) {
+  // A fork changes the sessions of its stays, and the chat that it comes from can have the same objects.
+  let former = stays.map(stay => ({...stay}));
   // The clock of another machine can go ahead, but nothing that it tells is in the future.
   const toClock = at => clock.now() - Math.max(0,Date.now() - at);
   const own = createOwnTerminals({links:setup.links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
@@ -30,7 +32,7 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
   const lineWatchers = new Set();
   const showLines = () => {for (const run of lineWatchers) run()};
   // now: the chat with the agent that has the conversation. next: one without a session, for the choice of the user.
-  // trial: {old, former, entry, isTaken, stop}, from the message for a new agent until it works. old: the chat before.
+  // trial: {old, former, values, entry, isTaken, stop}, from the message for a new agent until it works. old: the chat before.
   let now,next,trial,watchLogin,unwatchLogin;
 
   // values: the agent, its model and its level. more: what only this agent gets.
@@ -105,7 +107,7 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
     const own = trial = {old,former,entry,stop:() => stop.reject(Object.assign(new Error('You stopped the start'),{isStop:true}))};
     // A fork has no session before its first message.
     if (!chat.session()) await chat.open();
-    const until = chat.hostTime(),values = pickOwn(next.state),stays = [...former,{...pickOwn(state),session:chat.session(),until}];
+    const until = chat.hostTime(),values = own.values = pickOwn(next.state),stays = [...former,{...pickOwn(state),session:chat.session(),until}];
     const start = async session => {
       if (trial !== own) return;
       const one = create({...values},{saved:session,comesBack:!!session,former:stays,loaded:chat.conversation.conversations(),offered:{time:until}});
@@ -114,6 +116,8 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
       if (session) await one.chat.restore({asleep:true,choice:values});
       else one.chat.prepare(values);
       if (trial !== own) return;
+      // From here on a choice of the user is for the new session.
+      dropNext();
       show(one);
       await one.chat.send(entry.value,{...choice,id:entry.id,isTry:true});
     };
@@ -150,7 +154,11 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
     const {old,one,isTaken} = trial,others = one?.chat.conversation.unsent().filter(({id}) => id !== trial.entry.id) ?? [];
     ({former} = trial);
     leaving = trial = undefined;
-    if (now !== old) show(old);
+    if (now !== old) {
+      const values = pickOwn(state);
+      show(old);
+      choose(values);
+    }
     old.chat.conversation.returned.push(...others);
     // No state: only the console gets it.
     one?.chat.leave({closes:true}).catch(error => console.warn('The session of the new agent did not close:',error));
@@ -160,7 +168,6 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
   function end() {
     const {old} = trial;
     trial = undefined;
-    dropNext();
     now.chat.conversation.returned.push(...old.chat.takeQueue());
     old.chat.leave({});
     ui.kept();
@@ -185,8 +192,8 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
 
   return forward(() => now.chat,{
     send,
-    /** The chosen agent, its model and its level, as the next page has to begin with them. */
-    agent:() => pickOwn(trial && !trial.isTaken ? trial.old.values : state),
+    /** The agent that has the chat, its model, its level and `next`, as the next page has to begin with them. */
+    agent:() => trial && !trial.isTaken ? {...pickOwn(trial.old.values),next:trial.values} : {...pickOwn(state),next:state.next},
     save() {
       const isTrying = trial && !trial.isTaken,kept = (isTrying ? trial.old : now).chat.save();
       return kept && {...kept,former:former.length ? former : undefined,leaving,

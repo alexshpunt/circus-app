@@ -277,6 +277,11 @@ function takeNext(){
   Object.assign(st,next);
   window.demo.projects?.changeAgent?.(next.harness);
 }
+// What a new chat takes from this one. The agent that the user chose for the next message is only for this chat.
+function hereFor(){
+  const {next,...here}=snapshot();
+  return here;
+}
 // What the change of a real agent needs in the page.
 function agentChanged(){
   save();
@@ -843,14 +848,14 @@ if(panels&&(cfg.synthetic||real)){
       const around=(item?window.demo.projects?.around(item)??[]:[]).map(place=>({name:place.name,isPrivate:!!place.private,
         id:samples?place.name:(window.demo.projects.sharedId(place.id)??place.id)}));
       const owner=item&&window.demo.projects?.ownerOf();
-      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():st.harness,owner:owner?{name:owner.name,...samples?{agent:holderOf(owner.name)?.agent,session:owner.name}:window.demo.projects.sessionOf(owner)}:undefined,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
+      return {name:item?.name??cfg.title??'',agent:samples?chatAgent():real?.agent().harness??st.harness,owner:owner?{name:owner.name,...samples?{agent:holderOf(owner.name)?.agent,session:owner.name}:window.demo.projects.sessionOf(owner)}:undefined,session:samples?item?.name:cfg.real?.session,isFar:!samples&&!!host.agents.machineOf(st.machine),isClown:!!item?.clown,around};
       // The holder of a sample task names an agent that the user can change.
       function holderOf(name){return samples.tasks.find(({chat})=>chat?.session===name)?.chat}
       function chatAgent(){return holderOf(item?.name)?.agent??st.harness}
     },
     locks:require('machine-locks')({own:navigator.locks,service:parent.runner.locks}),toast,
-    nextAgent:task=>window.demo.projects?.startFor(placeOf(task),snapshot()).harness,
-    openChat:(task,words)=>window.demo.projects.startWork(placeOf(task),words,snapshot()),
+    nextAgent:task=>window.demo.projects?.startFor(placeOf(task),hereFor()).harness,
+    openChat:(task,words)=>window.demo.projects.startWork(placeOf(task),words,hereFor()),
     kept:{get:()=>cfg.task,set(number){cfg.task=number;save()}},
     isHidden:()=>!!window.frameElement?.hidden,paintSteps:()=>paintPlans()
   });

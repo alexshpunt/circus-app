@@ -73,6 +73,8 @@ async function checkAgent(page, app, row, text, isClown) {
   await app.locator('.pop.show').getByText('Codex',{exact:true}).click();
   await button.getByText('Codex',{exact:true}).waitFor();
   assert.equal(await chat.locator('.new-agent').count(),0);
+  const kept = await button.evaluate(own => own.ownerDocument.defaultView.demo.snapshot());
+  assert.deepEqual([kept.harness === 'codex',kept.next.harness],[false,'codex'],'the next start of the app keeps the choice');
   assert.equal(await portrait(row),icon,'the former agent has the chat until the next message');
   await chat.getByText(text).first().waitFor();
   await app.locator('#input').click();

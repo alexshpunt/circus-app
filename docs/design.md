@@ -624,7 +624,7 @@ The user decided on 2027-01-01 that the agent of each chat can change at any tim
 - **The new agent knows what the one before it knew.** Its first message carries the part of the conversation that the agent before had in its context, at most half of the context of the new one. Steps become short only when the whole does not fit.
 - **An agent that comes back goes on in its own session** and gets only what was said in the meantime. If that session is gone, it begins as a new agent does, and the user sees no difference.
 - **The helpers and the programs in the background go along.** They report to the new agent.
-- **What a former agent said is only to read.** Search, the count of failed steps and Fork reach it, but no message there can be edited, because its agent is gone.
+- **What a former agent said is only to read.** Search, the count of failed steps and Fork reach it, but no message there can be edited, because another agent went on after it.
 
 ## Hidden
 
