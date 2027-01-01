@@ -105,6 +105,8 @@ module.exports = function createRowMenu({root,name}) {
 module.exports.css = `
 .row-menu {position:fixed;z-index:50;display:none;box-sizing:border-box;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift)}
 .row-menu.show {display:block}
+/* A long menu in a low window scrolls, so that its last row stays in reach. */
+.row-menu {max-height:calc(100vh - 12px);overflow-y:auto}
 .row-menu .pop-row {display:flex;align-items:center;gap:10px;box-sizing:border-box;min-width:0;min-height:0;border:0;border-radius:6px;background:none;cursor:pointer}
 .row-menu .main {flex:1;min-width:0}
 .row-menu .name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}

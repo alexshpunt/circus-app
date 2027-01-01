@@ -35,7 +35,7 @@ module.exports = `
 .gif-key .settings-actions {align-items:center}
 .gif-key small {margin-right:auto;color:var(--muted)}
 .gif-list .gif-key {padding:8px 4px}
-.gif-list .gif-key input:focus-visible {outline:2px solid var(--row-focus);outline-offset:-1px}
+.gif-list .gif-key input:focus-visible {outline:var(--field-outline);outline-offset:-1px}
 /* The emoji and who put it, in one plate. It is as high as the buttons next to it. */
 .reaction {
   box-sizing:border-box;display:flex;align-items:center;gap:4px;height:26.4px;min-height:0;margin-inline:4px;padding:0 4px;border:0;

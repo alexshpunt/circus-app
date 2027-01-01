@@ -8,16 +8,47 @@ function setAsks(key, value) {
   if (key === 'feedback') return setReportOffers(value ? 'on' : 'off');
   state.answered[key] = !value;
 }
+// A card stands in the sidebar next to the row of its thing. From the menu of a tab it stands below that tab, also
+// without a sidebar: then cardTab is set.
+let cardTab,tabCards;
+/** Runs a row of the menu of a tab. A card that it opens stands at this tab. */
+function atTab(tab, run) {
+  const before = cardTab;
+  cardTab = tab;
+  try { return run(); } finally { cardTab = before; }
+}
+// The cards of the tabs lie over the window, with the styles of the sidebar.
+function tabLayer() {
+  if (tabCards) return tabCards;
+  const host = document.createElement('div');
+  host.className = 'tab-cards';
+  host.style.cssText = 'position:absolute;inset:0;z-index:20;pointer-events:none';
+  const shadow = host.attachShadow({mode:'open'});
+  shadow.innerHTML = [...root.querySelectorAll('style')].map(style => style.outerHTML).join('') + '<div></div>';
+  tabCards = shadow.lastElementChild;
+  tabCards.style.cssText = 'position:absolute;inset:0';
+  workspace.body.append(host);
+  listenToConfirm(shadow);
+  return tabCards;
+}
+function standCard(box, item) {
+  box.tab = cardTab;
+  if (box.tab) box.style.pointerEvents = 'auto';
+  (box.tab ? tabLayer() : nav).append(box);
+  placeAtRow(box,item);
+}
+// The focus goes back to where the card came from.
+const focusBack = (box, item) => box.tab ? box.tab.querySelector('[role=tab]').focus() : focusItem(item);
 function closeConfirm(back) {
   if (!confirming) return;
   const {box,item} = confirming;
   confirming = null;
   box.remove();
-  if (back) focusItem(item);
+  if (back) focusBack(box,item);
 }
 function placeAtRow(box, item) {
-  const row = tree.querySelector(`.row[data-id="${item.id}"]`),scale = dragScale();
-  const area = nav.getBoundingClientRect(),place = row.getBoundingClientRect();
+  const row = box.tab ?? tree.querySelector(`.row[data-id="${item.id}"]`),scale = box.tab ? 1 : dragScale();
+  const area = box.parentElement.getBoundingClientRect(),place = row.getBoundingClientRect();
   const left = Math.min((place.left - area.left) / scale,area.width / scale - box.offsetWidth - 8);
   const below = (place.bottom - area.top) / scale + 4;
   const above = (place.top - area.top) / scale - box.offsetHeight - 4;
@@ -38,26 +69,29 @@ function ask({item,key,label,text,yes,run}) {
   box.setAttribute('aria-label',label);
   box.innerHTML = `<p>${text}</p>${key ? '<label><input type="checkbox">Don’t ask again</label>' : ''}
     <div><button data-no>Cancel</button><button data-yes>${yes}</button></div>`;
-  nav.append(box);
-  placeAtRow(box,item);
+  standCard(box,item);
   confirming = {box,item,key,run};
   box.querySelector('[data-no]').focus();
 }
-root.addEventListener('click',event => {
-  if (!confirming?.box.contains(event.target)) return;
-  const {box,key,run} = confirming;
-  if (event.target.closest('[data-yes]')) {
-    if (box.querySelector('input')?.checked) setAsks(key,false);
-    closeConfirm();
-    run();
-  } else if (event.target.closest('[data-no]')) closeConfirm(true);
-});
-root.addEventListener('focusout',event => {
-  if (confirming?.box.contains(event.target) && !confirming.box.contains(event.relatedTarget)) closeConfirm();
-});
-root.addEventListener('keydown',event => {
-  if (event.key !== 'Escape' || !confirming) return;
-  event.stopImmediatePropagation();
-  event.preventDefault();
-  closeConfirm(true);
-});
+function listenToConfirm(host) {
+  host.addEventListener('click',event => {
+    if (!confirming?.box.contains(event.target)) return;
+    const {box,key,run} = confirming;
+    if (event.target.closest('[data-yes]')) {
+      if (box.querySelector('input')?.checked) setAsks(key,false);
+      closeConfirm();
+      // A question that comes again, about new work, stands at the same place.
+      atTab(box.tab,run);
+    } else if (event.target.closest('[data-no]')) closeConfirm(true);
+  });
+  host.addEventListener('focusout',event => {
+    if (confirming?.box.contains(event.target) && !confirming.box.contains(event.relatedTarget)) closeConfirm();
+  });
+  host.addEventListener('keydown',event => {
+    if (event.key !== 'Escape' || !confirming) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    closeConfirm(true);
+  });
+}
+listenToConfirm(root);

@@ -356,6 +356,9 @@ module.exports = function createReader({folder:startFolder = '~',toClock = at =>
       else work(last());
     }
     if (state === 'idle') {
+      // The agent stopped on these words, see finalTexts() in chat.js.
+      const response = replied && last()?.responses.at(-1);
+      if (response) response.isFinal = true;
       replied = true;
       if (stopReason === 'cancelled') cancelling = true;
       // The end of the agent and a lost agent have a note of their own.

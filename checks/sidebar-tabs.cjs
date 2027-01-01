@@ -29,6 +29,8 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   await tab('Tasks').waitFor();
   assert.deepEqual(await at('.tasks-bar [role=radio]').allInnerTexts(),['Milestones','All tasks','Graph']);
   await at('.tasks-bar [data-key=view-graph]').click();
+  // It stands as far from the sidebar as the tab of a chat, see below.
+  const viewTab = await at('.pane-tab.current').boundingBox().then(box => box.x);
   // A tab alone in the window has no name above its tabs.
   assert.equal(await page.locator('.chat-tab:visible').count(),0);
   await shot('graph');
@@ -38,6 +40,8 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   await at('#input').waitFor();
   await tab('Tasks').locator('.primary').click();
   await at('.tasks-bar [data-key=view-graph][aria-checked=true]').waitFor();
+  // The view takes the keys, so no ring stands around the name of its tab.
+  await at('#documents>:focus').waitFor();
   // The samples live in the chat that reads them first, so a chat that stays is on the screen at the restart.
   await tree.getByTitle(/^Open Website( · |$)/).click();
   await reloadNative(page);
@@ -61,13 +65,28 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   await tab('New tab').waitFor();
   await tree.getByTitle(/^Open Website( · |$)/).click();
   await tab('New tab').waitFor({state:'detached'});
-  // The name of the chat is its tab. A press on it does nothing more, and its menu has the name, icon and color.
-  await page.locator('.chat-tab.current [role=tab]').click();
+  // The name of the chat is its tab, with the same room on both sides. A press on it does nothing more, and its menu is
+  // that of the row in the tree. A card of the menu opens below the tab, also without the sidebar.
+  const current = page.locator('.chat-tab.current [role=tab]');
+  assert.ok(Math.abs((await page.locator('.chat-tab.current').boundingBox()).x - viewTab) < 1,`view tab at ${viewTab}`);
+  const [before,after] = await current.evaluate(el => {
+    const box = el.parentElement.getBoundingClientRect(),[icon,name] = ['.harness','bdi'].map(part => el.querySelector(part).getBoundingClientRect());
+    return [icon.left-box.left,box.right-name.right];
+  });
+  assert.equal(before,after);
+  await current.click();
   assert.ok(await at('#chatLook').isHidden());
-  await page.locator('.chat-tab.current [role=tab]').click({button:'right'});
-  await page.locator('.tab-menu').getByText('Name, Icon and Color').click();
-  await at('#chatLook').waitFor();
-  await shot('look');
+  await current.click({button:'right'});
+  await page.locator('.tab-menu').getByRole('menuitem',{name:/Change Color/}).click();
+  await page.locator('.tab-cards').getByRole('dialog').waitFor();
+  await shot('card');
+  await page.keyboard.press('Escape');
+  await page.locator('.tab-cards').getByRole('dialog').waitFor({state:'detached'});
+  await page.keyboard.press('Control+Alt+B');
+  await current.click({button:'right'});
+  await page.locator('.tab-menu').getByRole('menuitem',{name:/Delete/}).click();
+  await page.locator('.tab-cards').getByRole('dialog').waitFor();
+  await shot('question');
 
   assert.deepEqual(errors,[]);
   await browser.close();

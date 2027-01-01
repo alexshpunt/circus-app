@@ -10,6 +10,7 @@ The user only says what is needed, in any chat:
 - Pictures, charts and small pages in the answer: “Show me this as a chart.”
 - The Windows desktop: “Open the calculator and check this sum.” The agent can click, type and take screenshots.
 - Web pages: “Open our page and try the login.”
+- The browser that the user has open, with its logins: “Look at the orders in my Chrome.” It works with Chrome and Edge on Windows. The user turns on remote debugging in the browser one time, on the page `chrome://inspect/#remote-debugging`, and presses **Allow** for each connection.
 - The web: “Search for the newest version and what changed.”
 - GitHub: “Why did the last build fail?” It needs a login for GitHub.
 - Linear: “Show my open tasks in Linear.” It needs a connection to Linear.

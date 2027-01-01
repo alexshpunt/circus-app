@@ -95,7 +95,7 @@ async function check(browser, native) {
     await tree.waitFor({state:'hidden'});
     await toggle.click();
     const head = tree.locator('.sidebar-head');
-    assert.deepEqual(await head.locator('.create button').evaluateAll(buttons => buttons.map(b => b.title)),['New clown','New project','New chat','New tab']);
+    assert.deepEqual(await head.locator('.create button').evaluateAll(buttons => buttons.map(b => b.title)),['New clown','New tab','New project','New chat']);
     const actions = [head,tree.locator('.group').first(),row('Website').locator('..')];
     for (const container of actions) {
       const buttons = container.locator('.icon-button:visible');

@@ -5,14 +5,13 @@ Rename, fork, stop, sleep, hide, archive, delete and search chats, and what the 
 
 Right-click a word in a message or a passage that you selected. **Copy** puts the text on the clipboard. **Select all** selects the messages that are loaded in this chat. **Find in this chat** starts a search with the selected text if it fits on one line. Double-click a word to comment on it or quote it.
 
-The name of the open chat stands above it as a tab. The right button on this tab has **Name, Icon and Color**, which opens a card with the three, and **Close** when several chats stand in the window.
-
-The right button on a chat in the sidebar opens its menu:
+The name of the open chat stands above it as a tab. The right button on a chat in the sidebar, or on its tab, opens its menu. The menu of a tab also has **Close** when several chats stand in the window.
 
 - **Restart** ends the agent and starts it again with the same conversation.
 - **Fork** copies the whole conversation into a new chat. It is off while the agent works.
 - **Rename** changes the name. F2 does the same. **Reset to Default Name** brings back the title from the agent.
 - **Change Icon** opens the icons. The user can also take an own picture.
+- **Change Color** opens the colors.
 - **Copy Address** copies the address of the agent, such as t7. Give it to another agent, and that agent can write to this one or read its chat.
 - **Stop** ends the current work, as Esc in the chat does.
 - **Sleep** ends the program of the agent and frees its memory. The chat stays in its place, and the next message wakes the agent.

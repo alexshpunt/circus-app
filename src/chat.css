@@ -4,7 +4,6 @@
 /* The color of the chat is on #main, so the fill is made there and on each page, and not on the root. */
 :where(:root:not([data-style=Minimal])) :where(#main,.window-page) {
   /* The warm white of a colored chat belongs only to Light. Dark tints its own paper. */
-  --dark-paper: color-mix(in srgb,var(--bg) 94%,var(--well));
   --paper-top: light-dark(var(--chat-gradient-top,var(--bg)),color-mix(in srgb,var(--chat-accent,var(--dark-paper)) 2%,var(--dark-paper)));
   --paper-fill: linear-gradient(to bottom,var(--paper-top) 14%,var(--sidebar-paper) 100%) fixed;
 }

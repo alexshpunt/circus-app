@@ -21,6 +21,7 @@ const tabMenu = item => [
   {head:item.name,icon:chatIcon(item),color:colorValue(item.appearance?.color)},
   {name:'Rename',id:'renameRow',key:require('shortcuts').key('renameRow'),icon:actionIcon('rename'),run:() => renameChat(item)},
   {name:'Change Icon',icon:chatIcon(item),run:() => changeChatIcon(item)},
+  {name:'Change Color',icon:actionIcon('palette'),run:() => changeChatColor(item)},
   {},
   {name:'Close',icon:require('cross').cross,run:() => closeTab(item)}
 ];

@@ -59,6 +59,8 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 :host-context([data-theme=ink]) #tree .s-failed:not(.current) .word {
   color:color-mix(in srgb,var(--fault-ink) 80%,white);
 }
+/* Gruvbox has its own cream for names and its own text color for chats. */
+:host-context([data-theme=ink][data-palette=Paper]) #tree {--ink:var(--text);--fg:#ebdbb2}
 /* On Sage the second violet card is too light even for white type. */
 :host-context([data-theme=ink][data-palette=Sage]) #tree {--card-limit:.39}
 :host-context([data-theme=ink]:not([data-style=Minimal])) #tree .row.s-needs:not(.current)>.light {
@@ -132,11 +134,11 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
     box-shadow:var(--raised-edge);
   }
 }
-:where(.project) {--surface:color-mix(in srgb,var(--local-tint,var(--sheet)) 14%,var(--sheet))}
+:where(.project) {--surface:oklab(from color-mix(in srgb,var(--local-tint,var(--sheet)) var(--tint-share),var(--sheet)) min(l,var(--card-top)) a b)}
 .project>.children {--card-parent:var(--card-face)}
 .project :where(.project,.row.topic,.row.history,.row.section,.empty) {
   ${require('cards').nested}
-  --hover:color-mix(in srgb,var(--card-face) 60%,var(--side-hover));
+  --hover:color-mix(in srgb,var(--card-face) 60%,var(--card-hover));
 }
 .project .row.topic:not(.current,.beside) {--chat-layer:none}
 .primary {flex:1;align-self:stretch;gap:calc(var(--indent) - var(--glyph));padding:0 var(--step);text-align:left;overflow:hidden;user-select:none}
@@ -188,7 +190,7 @@ h2 {font:inherit;font-weight:600}
 p {color:var(--muted)}
 label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;flex-wrap:wrap}
 input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}
-input[type=text]:focus {outline:none}
+input[type=text]:focus,textarea:focus,.feedback .draft-shell:has(textarea:focus) {outline:var(--field-outline);outline-offset:-1px}
 ${require('dialog-styles')}
 ${require('breadcrumbs').css}
 ${require('cards').css}
@@ -208,8 +210,8 @@ dialog:has(.feedback textarea) {max-width:min(560px,calc(100vw - 32px))}
 .feedback .feedback-selection:empty,.feedback .feedback-files:not(:has(> :not([hidden]))) {display:none}
 .feedback :is(.draft-shell,textarea) {width:100%;padding:var(--step);border:0;border-radius:var(--radius);background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 .feedback textarea {display:block;resize:vertical}
-.feedback .answer-field textarea {padding:0;background:transparent;box-shadow:none}
-.feedback .answer-field.receiving {outline:2px solid var(--focus)}
+.feedback .answer-field textarea {padding:0;background:transparent;box-shadow:none;outline:none}
+.feedback .draft-shell:has(.receiving) {outline:2px solid var(--focus);outline-offset:-1px}
 .feedback .answer-field .attach {--plate-x:3px}
 .feedback .remove-image.icon-button {position:absolute}
 .feedback-preview {white-space:pre-wrap;user-select:text;max-height:12em;overflow:auto}

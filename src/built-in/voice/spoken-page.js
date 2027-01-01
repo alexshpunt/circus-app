@@ -5,14 +5,13 @@ const createCredit = require('./credit');
 const createRows = require('./source-list'),{drawList,unfold,fold} = createRows;
 const createSample = require('./sample');
 const createConversationRows = require('./conversation-rows');
-const SPEEDS = [1,1.25,1.5,1.75,2];
 const ABOUT = {
   openrouter:'Voices of ElevenLabs, Google, Qwen and others.',
   openai:'Sounds natural, but can say a text in other words. The chat shows then what it said.',
   server:'Your gateway or your model on another computer.'
 };
+const {SPEEDS,speedName} = require('./speeds');
 const SAID = '<p><em>The tests passed.</em></p>';
-const speedName = speed => `${speed}×`;
 
 /** speech: see speech.js. It comes from the window half, so the page is there before it. */
 module.exports = function createSpokenPage({kit,transcription}) {

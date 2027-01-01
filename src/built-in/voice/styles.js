@@ -24,6 +24,17 @@ module.exports = `
 .chat-voice small:empty {display:none}
 .pop.choice.chat-voices {--groups:156px;--rows:272px;--foot:64px}
 .pop.choice.chat-texts {--rows:166px;--foot:46px}
+.player:not([hidden]) {box-sizing:border-box;max-width:720px;margin:8px auto 0;padding:6px 6px 4px 12px;box-shadow:var(--raised-edge),0 8px 26px var(--lift)}
+.player-head,.player-track {display:flex;align-items:center;gap:4px}
+.player-icon {display:grid;flex:none;color:var(--ink-secondary)}
+.player-icon svg {width:16px;height:16px}
+.player-title {flex:1;min-width:0;margin-left:4px;overflow:hidden;text-align:left;text-overflow:ellipsis;white-space:nowrap;cursor:pointer}
+.player-title:hover {text-decoration:underline;text-underline-offset:3px}
+.player-speed {flex:none;min-width:44px;font-variant-numeric:tabular-nums}
+.player-track {gap:10px;padding-right:6px;color:var(--muted);font-variant-numeric:tabular-nums}
+.player-track .slider {flex:1;min-width:0;width:auto}
+.player-track .slider:disabled {cursor:default}
+.player-track .slider:disabled::-webkit-slider-thumb {visibility:hidden}
 .spoken {padding:8px 0;max-width:420px}
 .spoken audio {display:block;width:100%}
 .spoken p {margin:8px 0 0;overflow-wrap:anywhere}

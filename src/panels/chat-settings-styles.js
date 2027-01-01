@@ -28,6 +28,7 @@ module.exports=`${require('look-choices')}${require('icon-picker').css}${require
 .look-name {display:grid;grid-template-columns:1fr auto;align-items:end;gap:4px}
 #resetName {--plate-x:0px}
 #resetName[hidden] {display:none}
+#chatLook #chatName:focus {outline:var(--field-outline);outline-offset:-1px}
 #chatLook #chatName {
   width:100%;height:32px;margin-top:4px;padding:0 8px;border:0;border-radius:6px;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font:inherit;outline:none;

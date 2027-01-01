@@ -2,9 +2,9 @@
 module.exports = require('check-rows')+`
 /* The field is as tall as the row of a chat, and its buttons have the same gap to the edges as in a row. */
 .find-field {display:flex;align-items:center;gap:4px;box-sizing:border-box;height:34px;padding:0 4px 0 8px;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);cursor:var(--cursor-text)}
-.find-field:has(input:focus) {outline:2px solid var(--row-focus);outline-offset:-1px}
+.find-field:has(input:focus) {outline:var(--field-outline);outline-offset:-1px}
 .find-field>svg {flex:none;width:16px;height:16px;pointer-events:none}
-.find-field input[type=text] {flex:1;width:0;min-width:0;height:100%;margin:0;padding:0 0 1px 2px;border:0;border-radius:0;outline:none;background:none;box-shadow:none;color:var(--text);font:var(--font-body)}
+.find-field input[type=text] {flex:1;width:0;min-width:0;height:100%;margin:0;padding:0 1px 1px 2px;border:0;border-radius:0;outline:none;background:none;box-shadow:none;color:var(--text);font:var(--font-body)}
 .find-field input::placeholder {color:var(--muted);opacity:1}
 .find-field :is(kbd,.count) {flex:none;margin-right:4px;font:var(--font-small);color:var(--muted);white-space:nowrap;pointer-events:none}
 .find-field .count {font:var(--font-body)}

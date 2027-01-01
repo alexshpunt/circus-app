@@ -16,7 +16,7 @@ dialog:modal::backdrop {background:var(--modal-backdrop)}
 :is(.prompt .actions,.card-form .actions,.card-actions) button {height:32px;margin:0;padding:0 12px;border:0;border-radius:var(--corner,6px);background:var(--raised-fill);box-shadow:var(--raised-edge);color:inherit;font:inherit;cursor:pointer}
 :is(.prompt .actions,.card-form .actions,.card-actions) button:hover {background:var(--raised-hover)}
 :is(.prompt .actions,.card-form .actions,.card-actions) button:active {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-:is(.prompt,.card-form) .actions button:last-child {--fill:oklch(from var(--chat-accent,var(--chosen-ink)) .54 calc(c*.54/max(l,.54)) h);background:var(--fill);color:#fff}
+:is(.prompt,.card-form) .actions button:last-child {--fill:oklch(from var(--chat-accent,var(--main-tone)) .54 calc(c*.54/max(l,.54)) h);background:var(--fill);color:#fff}
 :is(.prompt,.card-form) .actions button:last-child:hover {background:color-mix(in srgb,var(--fill) 92%,white)}
 :is(.prompt,.card-form) .actions button:last-child:active {background:color-mix(in srgb,var(--fill) 90%,black)}
 `;

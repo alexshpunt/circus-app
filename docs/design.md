@@ -118,7 +118,7 @@ Each agent has its own settings and its own login for a server, and its scripts 
 
 ### Settings of one chat
 
-The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. Another card has only the name, the icon and the color of the chat. It opens from [the menu of its tab](#tabs).
+The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The command **Rename Session** opens another card, only with the name, icon and color of the chat.
 
 - **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
@@ -170,8 +170,11 @@ The button for emoji and GIFs stands to the left of the microphone. An emoji goe
 
 **Read aloud** below a finished answer reads it in [the voice of its chat](./extensions.md#spoken-messages). An agent speaks only in a conversation, and this is the way to hear an answer outside of one.
 
-- **Only the last message sounds.** It is the result. The texts between the steps of a long turn tell about the work, as in [an export](#exports).
-- **The button comes when the agent stopped**, because until then nobody knows which message is the last one.
+- **All that the agent answered since the message of the user sounds.** It can stop more than once: a helper or a long command wakes it, and it adds to its answer. The texts between the steps of a long turn tell about the work, as in [an export](#exports).
+- **The button comes when the agent stopped**, because until then nobody knows if the answer is complete.
+- **A selected text can sound alone**, with **Read aloud** in the buttons over it. A long answer has parts that the user wants to hear again, or only them.
+- **A player stands at the top of the chat while a voice speaks**, also for a spoken message of an agent: pause, speed, the time and a cross. It is a raised panel such as a question, so it does not blend with the chat. The sound goes on while the user reads and changes chats, so it is in every chat, and its words lead back to their place.
+- **The whole answer is made at once**, not only the sentences that are next. So the time line has its true length and moves to any place. The price is the sound of a long answer that the user stops early.
 - **A voice gets words, not Markdown.** Code, pictures and addresses are left out.
 - **It changes nothing in the chat.** The agent does not hear of it, and the history does not grow. The same words in the same voice are paid once.
 
@@ -311,7 +314,8 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - A row below its view hangs from it, as the sheets of a workbook do.
 - A choice moves nothing: each name keeps the room of its bold form.
 - A name is whole while the row has room. In a short row the long names of the other tabs get shorter, and then the one of the chosen tab. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
-- **The title of a chat is its tab, also when the chat is alone.** A press shows the chat and does nothing more. The name, the icon and the color are in the menu of the tab, under the right button. The user decided this on 2027-01-01: the title looked like a button, and it was not clear that it is a tab. A chat alone has no cross, because there is nothing to go back to.
+- **The title of a chat is its tab, also when the chat is alone.** A press shows the chat and does nothing more. The user decided this on 2027-01-01: the title looked like a button, and it was not clear that it is a tab. A chat alone has no cross, because there is nothing to go back to, and its name keeps the same room on both sides. The user also decided on 2027-01-01 that the first tab stands two gaps from the sidebar, for a chat and for a tab without an agent.
+- **The menu of the tab of a chat is the menu of its row in the sidebar,** so that the user does not go there for a rename or a restart. The rows of the tab, such as **Close**, stand before Archive and Delete, and a chat alone has them only when one of them works. A card or a question of the menu opens below the tab, also without a sidebar.
 
 ## Cursors
 
@@ -335,6 +339,8 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/` and names the exceptions, such as an emoji, a sample page and the headings of a document.
 
 ## Gaps and sizes
+
+- Leave 8px on each side of the text or placeholder in a field, and never less than 4px to the visible edge. In a field with buttons or attachments, draw the ring around the whole field, not the text inside. Use `--field-outline` for focus and the thin `--field-mark` for the last answer that takes comments. Only keyboard focus needs the stronger ring.
 
 - A small raised button has 8px to every edge of its bar or popup, and 4px to the next button. The token is `--edge-gap`. In a card of the sidebar the gap to the edges is 4px. In a card with two lines the button stands in the middle of the height and keeps 4px on the right, so that it is in one column with the button of its group.
 - The edge of the side panel and each line between two panes take the pointer 5px on both sides, above everything in the panel.
@@ -472,7 +478,7 @@ In Minimal, rounded branches connect a project to its children instead of nested
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
-- **A tab without an agent is a row of the tree**, because the user looks at the tasks or a web page of a project without a chat. **New tab** stands next to New project and New chat. Its page is only the side panel: alone in the window it has no name above its tabs, and next to other chats the name stays, to switch and to close. The panel is without the views that belong to an agent: History, Changes, Resources and Routines. It takes the name of its first view, unless the user named it. A tab in which the user opened no view goes when the user leaves it, as an empty new chat, so that it makes no rows of its own. Closing a tab keeps nothing in the archive, and it asks only when terminals of the user run in it.
+- **A tab without an agent is a row of the tree**, because the user looks at the tasks or a web page of a project without a chat. The buttons that create stand in the order New tab, New project, New chat, because chats and projects are made most, and the user kept pressing New tab by habit where it stood last. Its page is only the side panel: alone in the window it has no name above its tabs, and next to other chats the name stays, to switch and to close. The panel is without the views that belong to an agent: History, Changes, Resources and Routines. It takes the name of its first view, unless the user named it. A tab in which the user opened no view goes when the user leaves it, as an empty new chat, so that it makes no rows of its own. Closing a tab keeps nothing in the archive, and it asks only when terminals of the user run in it.
 - **A closed tab stops no agent.** × on a tab closes the view. Only the sidebar closes a chat: its menu, the menu of its project, or × on a chat [that rests](#archive).
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
@@ -663,7 +669,20 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses the dark Gruvbox palette. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+
+### Paper Dark
+
+Paper Dark has the structure of Paper Light in the colors of Gruvbox Dark Medium. The shades of a dark palette are close to each other and a shadow does not show on them, so four rules keep the parts apart:
+
+- **The sidebar is the ground.** It is `#1d2021`, and the page is the lighter `#282828`. A light sidebar leaves no room for the cards on it.
+- **Each card is one step lighter than its parent,** along the shades of Gruvbox. One common limit for all levels made the third and the fourth level look the same.
+- **A color replaces the color below it more than in the light.** Violet and the warm brown of the paper, or olive in violet, cancel each other to a dirty gray. So a card takes a larger share of its own color, and its lightness comes only from its level.
+- **The pattern of the sidebar is almost invisible.** The cards let it through, and strong lines look like dirt there.
+
+Code has the roles of the Gruvbox theme of VS Code, in the steps, the files, the quotes and the code blocks of an answer: red words, green strings, purple numbers and constants, aqua calls, yellow types and orange properties. Red and the gray of comments are lighter than there, to stay legible on the lines of a diff. The other themes keep two colors for code and leave the code blocks of an answer plain. **Warm**, the dark theme of the terminals, has the same background and text.
+
+The main button has the blue of Gruvbox, because a button made from the cream of the text is a muddy green. The text is a little lighter than the cream of Gruvbox, to keep the contrast of Paper Light.
 
 The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
 

@@ -19,6 +19,8 @@ module.exports = ({contents,messageParts,...chat}) => function add(create) {
     ownerOf,chatMarks,inFields,chosen,
     // How the contents tell about their places.
     markOf,quoteOf,uses:require('document-review/mark-uses').uses,
+    // What other extensions do with the selected words.
+    selectionActions:require('selection-actions').list,
     offsetOf,rangeIn,selectedIn,isAt,isSelecting,
     // The picture of what a view shows.
     contentOf,sameContent,hasFrame,visibleBox,overlap,still:require('snapshots/still')});

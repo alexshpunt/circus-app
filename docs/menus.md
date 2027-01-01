@@ -4,9 +4,9 @@ The menu of the right button and the menu under a button are one element, [row-m
 
 | Part | Rule |
 | --- | --- |
-| Head | Only in a menu of the right button on a row. The menu covers that row, so the head names the object: its icon, its name and its color as a quiet band. A state stands at the right, in the words of the sidebar. |
+| Head | Only in a menu of the right button on a row or on the tab of a chat. The menu covers it, so the head names the object: its icon, its name and its color as a quiet band. A state stands at the right, in the words of the sidebar. |
 | Row | Flat at rest, a raised plate under the pointer or with the focus, sunken while it is held down. These are the reliefs of all other buttons. |
-| Icon | From the [color set](../src/action-icons.js). Every row of a menu has one, or none has. The menu of a tab has none. |
+| Icon | From the [color set](../src/action-icons.js). Every row of a menu has one, or none has. The menu of a tab of the side panel has none. The menu of [the tab of a chat](./design.md#tabs) is that of its row, so its tab rows have icons too. |
 | Value | An icon shows what is set now where it can: **Change Icon** has the icon of the project. **Change Color** always has a palette, because the head already shows the color, and the crossed circle for no color read as a command that is forbidden. A value in words stands at the right, such as the default folder. A value that the menu must ask for, such as the address of an agent, comes into the open menu. The menu does not wait for it. |
 | Chosen | Where one row of the menu is always set, such as the folder of a new chat, that row stays sunken and bold. The menu opens with the focus on it. |
 | Key | Plain muted text at the right. It cannot be pressed, so it has no plate. |
@@ -14,6 +14,8 @@ The menu of the right button and the menu under a button are one element, [row-m
 | Not possible now | The row stays in its place and is pale, so the others do not move. |
 
 The text has the size of the sidebar: 13.2px for the head and the rows, 12px for keys, values and states. At 14px the menu looked larger than the interface around it.
+
+A menu higher than the window scrolls.
 
 The menu fades in for 90 ms. With reduced motion it shows at once.
 

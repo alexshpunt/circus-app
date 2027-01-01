@@ -134,12 +134,13 @@ export default function addSpeech(core: Core) {
   }
 
   async function speak({ text: given, id, kept, parts, model: wanted, voice }: { text: string; id?: string; kept?: boolean; parts?: string; model?: string; voice?: string }) {
-    const text = readText(given);
     const ids = parts?.split(",") ?? [];
     if ([id, ...ids].some((name) => name !== undefined && !/^[\w-]{1,80}$/.test(name))) throw refusal("usage", "--id and --parts have only letters, digits, - and _");
     let sound = id && ((await sounds.find(id)) ?? (ids.length ? await sounds.join(id, ids) : undefined));
     if (!sound && kept) throw refusal("not_found", "this computer has no sound of this message", "leave out --kept to make it");
     if (!sound) {
+      // Only here: a kept sound, or one from kept parts, can have more words than a service takes at once.
+      const text = readText(given);
       const settings = await read();
       const speech = await speechOf(settings);
       const model = findModel(speech.models, wanted ?? speech.model ?? "");

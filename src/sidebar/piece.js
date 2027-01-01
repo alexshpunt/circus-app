@@ -15,8 +15,7 @@ function openPiece(item, {label,content,keep = () => true,undo = () => {}}) {
   box.querySelector('legend')?.classList.add('sr-only');
   const cancel = () => {undo(); closePiece(true)},apply = () => {if (keep()) closePiece(true)};
   box.append(createCardActions({cancel,apply}));
-  nav.append(box);
-  placeAtRow(box,item);
+  standCard(box,item);
   piece = {box,item};
   box.addEventListener('focusout',event => {
     if (piece?.box === box && !box.contains(event.relatedTarget) && keep()) closePiece();
@@ -37,5 +36,5 @@ function closePiece(back) {
   const {box,item} = piece;
   piece = null;
   box.remove();
-  if (back) focusItem(item);
+  if (back) focusBack(box,item);
 }

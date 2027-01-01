@@ -10,7 +10,8 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     label:'Comment or question',placeholder:'Comment or ask a question…',
     buttons:[{id:'ask',label:'Ask agent',title:'Ask here (Ctrl+Enter)'},{id:'save'},
       {id:'send',label:'Send now',main:true}],
-    comment:()=>current,isBusy:()=>!!current.job,canPoint:()=>!!current&&!!homeOf(current).isLive?.(),place,fill,press,submit:ctrl=>send(!ctrl?'save':canAsk(current)?'ask':documents.sends?'send':'save'),
+    comment:()=>current,isBusy:()=>!!current.job,canPoint:()=>!!current&&!!homeOf(current).isLive?.(),
+    words:()=>current&&!current.pin&&quoteOf(current).quote||'',place,fill,press,submit:ctrl=>send(!ctrl?'save':canAsk(current)?'ask':documents.sends?'send':'save'),
     typed(text){current.text=text;forgive()},filesChanged:forgive});
   const {box,body,status,input,actions,focus}=popup;
   box.classList.add('review-thread');

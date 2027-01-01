@@ -13,7 +13,7 @@ module.exports = `
 /* A button must still stand out on the file surface when pressed or under the pointer. */
 :is([data-style=Minimal],[data-theme=ink]) .embed-head button:enabled:hover {color:var(--strong-ink)}
 [data-theme=ink][data-style=Circus] .embed-head {
-  --raised-hover:color-mix(in srgb,var(--sheet-light) 74%,transparent);
+  --raised-hover:color-mix(in srgb,var(--sheet-light) 68%,transparent);
   --sunken-fill:color-mix(in srgb,var(--well) 63%,transparent);
 }
 [data-style=Minimal] .embed-head {

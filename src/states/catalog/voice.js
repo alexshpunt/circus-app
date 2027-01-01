@@ -15,10 +15,14 @@ const SPEECH = {isOn:true,model:'turbo',voice:'nikolay',speed:1,settings:TEXTS.s
   services:[{id:'openrouter',name:'OpenRouter',keyPage:'example.com',isReady:true},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]};
 const toBase64 = bytes => btoa(Array.from(bytes,byte => String.fromCharCode(byte)).join(''));
 const never = () => new Promise(() => {});
-/** speak: the answer to a text that should sound, or a promise. written: the same for the text of a recording. */
-const useVoice = ({texts,speech,speak,written} = {}) => ({
-  runCommand([name,action]) {
+/**
+ * speak: the answer to a text that should sound, or a promise. written: the same for the text of a recording.
+ * keeps: false if this computer has no sound of an earlier time.
+ */
+const useVoice = ({texts,speech,speak,written,keeps = true} = {}) => ({
+  runCommand([name,action,...words]) {
     if (name !== 'voice') return {error:'Circus Core is too old for this.'};
+    if (action === 'speak' && !keeps && words.includes('--kept')) return {error:'this computer has no sound of this message'};
     if (action === 'speak') return speak ?? {data:toBase64(tone(20,200)),mimeType:'audio/wav'};
     return structuredClone(action === 'speech' ? {...SPEECH,...speech} : action === 'credit' ? {services:[]} : {...TEXTS,...texts});
   },
@@ -95,13 +99,23 @@ const card = (name, {voice,by,last,about} = {}) => ({name,about,stored:by && {'c
   await stage.see(['.chat-options','Transcribed by']);
   await last?.(stage);
 }});
+/** A muted sound plays also without a press of a person, which a state does not have. */
+const silenceAll = view => {
+  silencePlayers(view);
+  for (const frame of Array.from(view)) silenceAll(frame);
+};
 /** The user wants to hear the last answer. last(stage): what comes after the press. */
 const reads = (name, {voice,host,answer,about,last} = {}) => ({name,about,
-  world:{host:{...useVoice(voice),...host},...answer && {talks:{retry:[said(5,true,'What now?'),said(4,false,answer)]}}},async open(stage) {
-  silencePlayers(window);
+  world:{host:{...useVoice({keeps:false,...voice}),...host},...answer && {talks:{retry:[said(5,true,'What now?'),said(4,false,answer)]}}},async open(stage) {
+  silenceAll(window);
   await stage.press(['#chat .acts button','Read aloud']);
   await last?.(stage);
 }});
+/** The sound is there as a whole, so the player knows how long it is. */
+const whole = ({see}) => see('.player .slider:enabled');
+const agentSays = (messageId, words) => ({sessionUpdate:'agent_message',messageId,content:text(words)});
+const ran = toolCallId => ({sessionUpdate:'tool_call_update',toolCallId,name:'bash',kind:'execute',status:'completed',rawInput:{command:'npm test'},content:[{type:'content',content:{type:'text',text:'ok'}}]});
+const state = name => ({sessionUpdate:'state_update',state:name});
 const pressField = name => ({press}) => press(['.chat-options button',name]);
 
 module.exports = {place:'Voice',states:[
@@ -201,6 +215,51 @@ module.exports = {place:'Voice',states:[
   reads('Answer without words is not read aloud',{answer:'```js\npay(order)\n```',last:({see}) => see(['#toast','This message has no words to read aloud'])}),
   reads('Answer is not read, the voice settings are broken',{host:{runCommand:() => ({error:'voice.json is not readable'})},last:({see}) => see(['#toast','The message was not read: voice.json is not readable'])}),
   reads('Read aloud without a voice opens the settings',{voice:{speech:{isOn:false,models:[]}},last:({see}) => see(['.voice','Spoken messages'])}),
+  reads('Player of an answer that is read aloud',{last:whole}),
+  reads('Player is paused',{last:async stage => {
+    await whole(stage);
+    await stage.press(['.player button','Pause']);
+    await stage.see(['.player button','Play']);
+  }}),
+  reads('Speed of the player',{last:async stage => {
+    await whole(stage);
+    await stage.press(['.player button','Speed']);
+    await stage.see(['.pop.show .pop-row','1.5×']);
+  }}),
+  reads('Player is faster',{last:async stage => {
+    await whole(stage);
+    await stage.press(['.player button','Speed']);
+    await stage.press(['.pop.show .pop-row','1.5×']);
+    await stage.see(['.player button','1.5×']);
+  }}),
+  reads('Player leads back to the answer',{last:async stage => {
+    await whole(stage);
+    await stage.press(['.player button','Show in the chat']);
+    await stage.see('.player:not([hidden])');
+  }}),
+  reads('Player below the search of the chat',{last:async stage => {
+    await whole(stage);
+    await stage.press(['button','Find in this chat']);
+    await stage.see('#chatFind .find-field');
+  }}),
+  {name:'Buttons over a selected text',async open({select,see}) {
+    await select('#chat .reply','Store the result of the payment');
+    await see(['.feedback-popup button','Read aloud']);
+  },world:{host:useVoice()}},
+  {name:'Selected text is read aloud',world:{host:useVoice({keeps:false,speak:never()})},async open({select,press,see}) {
+    await select('#chat .reply','Store the result of the payment');
+    await press(['.feedback-popup button','Read aloud']);
+    await see(['.player','Store the result of the payment']);
+  }},
+  {name:'Answer with a late addition is read aloud',about:'The agent reported, something woke it, and it added a line. What it said before its report is left out.',
+    world:{host:useVoice({keeps:false,speak:never()})},async open({host,find,press,see}) {
+      for (const update of [{sessionUpdate:'user_message',messageId:'w1',content:text('Check the shop.')},state('running'),agentSays('w2','I start with the tests.'),ran('w3'),
+        agentSays('w4','The tests passed.'),state('idle'),{sessionUpdate:'user_message',messageId:'w5',content:text('<circus>The helper finished its turn.</circus>')},state('running'),ran('w6'),
+        agentSays('w7','The helper found nothing else.'),state('idle')]) host.tell('retry',update);
+      await see(['#chat .reply','The helper found nothing else.']);
+      await press(find('#chat .acts button[title="Read aloud"]').at(-1));
+      await see(['.player','The tests passed. The helper found nothing else.']);
+    }},
   spoken('Agent speaks, but speech is off',[['The tests passed.',{state:'off'}]],{voice:NOBODY}),
   spoken('Old spoken messages',[['The tests passed.',{state:'speaking'}],[LONG,{state:'speaking'}],['I need your answer.',{state:'waits'}]]),
   spoken('Voice used other words',[['I fix it in ten minutes.',{state:'speaking',said:'I fix it in a couple of minutes.'}]]),

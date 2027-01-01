@@ -27,7 +27,7 @@
 .minibtn:hover { background: var(--raised-hover); }
 .minibtn:is(:active,[aria-pressed=true]) { background: var(--sunken-fill); box-shadow: var(--sunken-edge); }
 /* The main button with a label. It is darker than the icon button of the composer, because small letters need more contrast. */
-.mainbtn { --fill: oklch(from var(--chat-accent, var(--chosen-ink)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
+.mainbtn { --fill: oklch(from var(--chat-accent, var(--main-tone)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
   height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
   background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: light-dark(var(--bg),white); }
@@ -218,6 +218,7 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
   <div class="col" id="chat"></div>
   <div class="divider" id="divider"><button class="iconbtn" id="actToggle" title="Hide Activity"></button></div>
   <div class="col" id="activity"></div>
+  <div id="chatTop"></div>
   <div class="dockwrap"><div class="hello"><div class="circus-stage"></div><h1 class="greet">Hi! What are we working on?</h1><p id="clownWords"></p></div><div id="status" hidden></div>
     <button class="jump" id="jump" title="Jump to latest">Jump to latest</button>
     <div class="compose-stack"><div id="plans"></div><div id="extensionErrors"></div><div id="extensionViews"></div><div id="extensionLines"></div><div id="ask"></div><div class="draft-shell"><section id="shelf" hidden></section><div class="composer" id="composer">

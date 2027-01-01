@@ -30,8 +30,9 @@ function paintStrips(panes) {
     }
     const {scrollLeft} = strip;
     tellWidth(strip,pane.active);
-    fitStrip(pane.active);
+    // The old place comes back first: a row that gets another width scrolls to its shown tab after it.
     strip.scrollLeft = scrollLeft;
+    fitStrip(pane.active);
   }
 }
 // Over an expanded side panel the chat keeps only the room that its tabs need. The page of the chat cannot see them.
@@ -77,9 +78,10 @@ function paintTab(tab, pane, isSplit) {
 // The name in the chat knows about the side panel, the buttons of the window and the button of the sidebar.
 function fitStrip(id) {
   const frame = shell.frame(id),strip = tabOf(id)?.parentElement;
-  if (!strip) return;
+  // The page of a chat that left the screen still reports its last size, and the row is no longer its own.
+  if (!strip || strip.pane.active !== id) return;
   const {x,y,w} = strip.at;
-  let left = 6,right = 138;
+  let left = 16,right = 138;
   if (frame && !frame.hidden) {
     const name = frame.contentDocument.getElementById('paneTitle').getBoundingClientRect();
     strip.hidden = !name.width;
@@ -102,13 +104,6 @@ function clickTab(event) {
   if (id !== space.active) return chats.select(id);
   // A press on its tab closes the card of the settings, and does nothing else.
   if (tab.classList.contains('open')) shell.frame(id).contentWindow.demo.look.toggle();
-}
-// The name, the icon and the color of a chat open at its tab.
-function openLook(id) {
-  if (id !== space.active) chats.select(id);
-  const toggle = () => shell.frame(id).contentWindow.demo.look.toggle();
-  if (shell.ready(id)) toggle();
-  else shell.open(id).addEventListener('load',toggle,{once:true});
 }
 // The new chat stands next to the others, as a new tab in a browser.
 function openTab() {
@@ -144,8 +139,7 @@ function listenToTabs() {
     select:chats.select,
     focus:id => tabOf(id).querySelector('[role=tab]').focus(),
     close,open:openTab,repaint:place,
-    // Nothing was sent from a new chat, so it has no settings yet.
-    rows:id => chats.describe(id).launcher ? [] : [{name:'Name, Icon and Color',run:() => openLook(id)},{}],
+    menu:(id,own) => chats.menu(id,own,tabOf(id)),
     canReopen:() => !!(closed.at() || panel()?.at()),
     reopen:() => (panel()?.at() ?? 0) > closed.at() ? panel().reopen() : reopenTab()});
 }

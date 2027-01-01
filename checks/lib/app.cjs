@@ -14,16 +14,23 @@ function appOf(page) {
   return new Proxy(chat,{get: (frame,name) => parts[name] ?? (typeof frame[name] === 'function' ? frame[name].bind(frame) : frame[name])});
 }
 
-/** The name, the icon and the color of the chat in use open from the menu of its tab. */
+/** The card with the name, the icon and the color of the chat in use opens from the command palette. */
 async function openLook(page) {
-  const tab = page.locator('.shell .chat-tab.current [role=tab]'),row = page.locator('.shell .tab-menu').getByText('Name, Icon and Color');
-  await tab.click({button:'right'});
-  // A chat that still starts has no settings yet, and its menu does not open.
-  for (let tries = 0; tries < 50 && !await row.isVisible(); tries++) {
-    await page.waitForTimeout(100);
-    await tab.click({button:'right'});
+  // A chat that still starts has no such command, and it gets its title during the start.
+  for (let tries = 0; ; tries++) {
+    const name = (await page.locator('.shell .chat-tab.current [role=tab]').innerText()).trim();
+    const chat = page.frameLocator(`iframe[title^="${name}"]`),input = chat.locator('.pop.commands input');
+    await page.keyboard.press('Control+Shift+P');
+    try {
+      await input.fill('Rename Session',{timeout:500});
+      await chat.locator('.pop.commands').getByText('Rename Session').waitFor({timeout:500});
+      await input.press('Enter');
+      return await chat.locator('#chatLook').waitFor();
+    } catch (error) {
+      if (tries === 20) throw error;
+      await page.keyboard.press('Escape');
+    }
   }
-  await row.click();
 }
 
 /** The guide is in each new list. A check of a list without clowns puts it away first. */

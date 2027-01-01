@@ -97,7 +97,7 @@ exports.css = `
   box-sizing:border-box;display:inline-flex;align-items:center;height:32px;padding-left:10px;border-radius:6px;overflow:hidden;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:var(--text);font:var(--font-body);cursor:var(--cursor-text);
 }
-.number-field:focus-within {outline:2px solid var(--row-focus);outline-offset:-1px}
+.number-field:focus-within {outline:var(--field-outline);outline-offset:-1px}
 /* The ring goes around the whole field. */
 #settings .number-field input:focus-visible,.number-field input:focus-visible {outline:none}
 .number-field input {flex:none;min-width:0;height:auto;padding:0;border:0;outline:none;box-shadow:none;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums}

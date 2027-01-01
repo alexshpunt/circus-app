@@ -13,6 +13,18 @@
   --side-muted: light-dark(#726b62,#bdae93); --side-line: light-dark(#898176,#a89984);
   --side-hover: light-dark(#ebe3d5,#3c3836); --side-error: light-dark(#a62626,#fb8674);
   --side-base: light-dark(#fffdf9,#222); --side-panel: light-dark(#faf7f1,#302e2c);
+  /* A card on a card: at most --card-limit light, and one step above its parent. A step of 1 goes straight to the limit.
+     A card of a project: its share of the color of the project, and its most lightness. A card with a color of its own
+     keeps --parent-share of the color below it. */
+  --card-step: 1; --card-top: 1; --tint-share: 14%; --parent-share: 76%; --card-hover: var(--side-hover);
+  /* The color of the main buttons, unless the chat has one of its own. */
+  --main-tone: var(--chosen-ink);
+  /* The colors of code. A part without a color of its own has the color of the text. */
+  --code-word: var(--kw); --code-constant: var(--kw); --code-name: var(--kw); --code-property: var(--kw);
+  --code-string: var(--str); --code-key: var(--str); --code-note: var(--muted);
+  --code-number: currentColor; --code-call: currentColor; --code-type: currentColor;
+  /* The top of the gradient in the dark. */
+  --dark-paper: color-mix(in srgb,var(--bg) 94%,var(--well));
   /* The bars at the top: a plate of 26px with the gap above and below, and the line. Scripts read it, so it is a number. */
   --bar-height: 43px;
   --action-hit: 32px;
@@ -85,22 +97,32 @@
   --quiet-fill: color-mix(in srgb,var(--well) 22%,transparent);
   --sunken-fill: color-mix(in srgb,var(--well) 32%,transparent);
   --message-paper: var(--bubble);
-  --sidebar-paper: #282828; --sidebar-rule: #504945; --panel-accent: var(--accent);
-  --strip: #1d1d1d; --strip-in: #232323;
+  --sidebar-paper: #1d2021; --sidebar-rule: #403b38; --panel-accent: var(--accent);
+  --strip: #1d2021; --strip-in: #232424;
   --head-paper: transparent; --head-strip: var(--strip); --head-rule: var(--sidebar-rule);
-  --bg: #1d2021; --chrome: #282828; --hairline: #504945;
-  --text: #fbf1c7; --muted: #bdae93; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: #ebdbb2;
-  --ink-secondary: #d4be98; --chosen: #454e54; --chosen-ink: #fbf1c7;
-  --rim: #ffffff12; --lift: #0005; --dent: #0007; --glint: #ffffff09; --ambient: #0002; --sheet-light: #ffffff1c; --well: #000; --row-focus: #83c1e6;
-  --bubble: #242322; --composer: #282828; --composer-border: #504945;
-  --card: #282828; --card-inner: #32302f; --code: #282828; --divider: #504945;
+  --bg: #282828; --chrome: #32302f; --hairline: #504945;
+  --text: #faf6da; --muted: #bdae93; --icon: color-mix(in srgb, var(--text) 25%, transparent); --icon-hover: #ebdbb2;
+  --ink-secondary: #d5c4a1; --chosen: #395457; --chosen-ink: #faf6da;
+  --rim: #ffffff12; --lift: #0005; --dent: #0007; --glint: #ffffff09; --ambient: #0002; --sheet-light: #ffffff1c; --well: #000; --row-focus: #93bdac;
+  --bubble: #211f1e; --composer: #2e2c2b; --composer-border: #504945;
+  --card: #2e2c2b; --card-inner: #353230; --code: #32302f; --divider: #504945;
   --hover: #3c3836; --selected: #45403d; --accent: #d8a657; --input: #928374;
   --ok: #b8bb26; --err: #fb8674; --call-ink: #ffc55c; --fault-ink: #ff9a8c; --dot: #a89984; --kw: #d3869b; --str: #83a598;
   --composer-shadow: 0 2px 6px #0003, 0 6px 26px #0005;
   --shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
 }
-/* The bottom of the gradient has the color of the sidebar. Keep the draft above it. */
-[data-theme=ink][data-style=Circus][data-palette=Paper] #main .draft-shell {--composer:#2d2b2a}
+/* Gruvbox Dark Medium. As in Paper Light, the sidebar is the ground, each card on it is one step nearer to the light, and
+   the page is lighter than the sidebar. The steps are those of Gruvbox: #1d2021, #282828, #32302f, #3c3836, #45403d. */
+[data-theme=ink][data-palette=Paper] {
+  --card-limit:.43; --card-step:.068; --card-top:.32; --tint-share:32%; --parent-share:58%; --card-hover:#5d544d;
+  --side-sheet:#35302c; --side-grain:#222526; --side-base:#1d2021; --side-panel:#32302f;
+  --dark-paper:#292929;
+  /* As in the Gruvbox theme of VS Code. Red and gray are one shade lighter, to stay legible on the lines of a diff. */
+  --code-word:#fb7a68; --code-constant:#d3869b; --code-number:#d3869b; --code-string:#b8bb26; --code-key:#8ec07c;
+  --code-call:#8ec07c; --code-name:#8ec07c; --code-type:#fabd2f; --code-property:#fe8019; --code-note:#a89984;
+}
+/* The cream of the text makes a swampy button. Another accent brings its own tone. */
+[data-theme=ink][data-palette=Paper]:not([data-accent]) {--main-tone:#458588; --send-lightness:.66}
 [data-theme=ink]:is([data-palette=Mist],[data-palette=Sage]) {--card-limit:.397}
 /* Mist and Sage tint all surfaces from the page and the sidebar. Paper keeps the original colors. */
 [data-palette]:where(:not([data-palette=Paper])) {
@@ -125,6 +147,11 @@
   --chosen: color-mix(in srgb,var(--accent) 21%,var(--bg)); --selected: var(--chosen);
   --chosen-ink: color-mix(in srgb,var(--accent) 30%,var(--text));
 }
+:root, [data-theme], [data-accent] {
+  --field-mark: 1px solid color-mix(in srgb,var(--row-focus) 45%,transparent);
+  --field-outline: var(--field-mark);
+}
+.tab-focus, .tab-focus :is([data-theme],[data-accent]) { --field-outline: 2px solid var(--row-focus); }
 [data-theme=ink], [data-accent] { --button-lightness: .53; }
 [data-mascots=Circus] { --circus-tent: inline; --minimal-tent: none; }
 [data-mascots=Minimal] { --circus-tent: none; --minimal-tent: inline; }
@@ -222,7 +249,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent
 /* The track is a recess, the thumb is raised. --at is the place of the thumb. */
 .slider { appearance: none; display: block; width: 200px; height: 28px; margin: 0; background: none; cursor: pointer; outline: none; }
 .slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; box-shadow: var(--sunken-edge);
-  background: linear-gradient(90deg, color-mix(in srgb, var(--chat-accent, var(--chosen-ink)) 70%, transparent) var(--at, 50%), transparent 0), var(--sunken-fill); }
+  background: linear-gradient(90deg, color-mix(in srgb, var(--chat-accent, var(--main-tone)) 70%, transparent) var(--at, 50%), transparent 0), var(--sunken-fill); }
 .slider::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--composer);
   box-shadow: var(--raised-edge), 0 1px 4px var(--lift); }
 .slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--row-focus); }
@@ -315,7 +342,14 @@ kbd { font: var(--font-code); border: 1px solid var(--composer-border); border-r
 
 /* Activity rows. */
 .a-card { background: var(--card); border-radius: 6px; margin: 0 6px 10px 18px; padding: 10px; }
-.k { color: var(--kw); font-weight: 600; } .s { color: var(--str); } .okc { color: var(--ok); } .errc { color: var(--err); }
+.k { color: var(--code-word); font-weight: 600; } .s { color: var(--code-string); }
+.code-constant { color: var(--code-constant); } .code-number { color: var(--code-number); }
+.code-name { color: var(--code-name); } .code-property { color: var(--code-property); } .code-key { color: var(--code-key); }
+.code-call { color: var(--code-call); } .code-type { color: var(--code-type); } .code-note { color: var(--code-note); font-style: italic; }
+.md pre .k { font-weight: 400; }
+/* Only Gruvbox colors the code blocks of a Markdown text. */
+:root:not([data-theme=ink][data-palette=Paper]) .md pre code > span { color: inherit; font-style: inherit; }
+.okc { color: var(--ok); } .errc { color: var(--err); }
 
 
 .chevron {flex:none;color:var(--icon)}
@@ -341,7 +375,7 @@ input[list]:hover::-webkit-calendar-picker-indicator {background:var(--icon-hove
 .minibtn  { height: 26px; padding: 0 8px; border-radius: var(--corner,6px); background: var(--raised-fill); box-shadow: var(--raised-edge); white-space: nowrap; }
 .minibtn:hover  { background: var(--raised-hover); }
 .minibtn:is(:active,[aria-pressed=true])  { background: var(--sunken-fill); box-shadow: var(--sunken-edge); }
-.mainbtn  { --fill: oklch(from var(--chat-accent, var(--chosen-ink)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
+.mainbtn  { --fill: oklch(from var(--chat-accent, var(--main-tone)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
   height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
   background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: light-dark(var(--bg),white); }

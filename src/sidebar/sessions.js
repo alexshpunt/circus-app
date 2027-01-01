@@ -155,6 +155,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },
     /** What its tab shows under the pointer. */
     tip:id => isLauncher(get(id)) ? undefined : agentTip(get(id)),
+    menu:(id,tabRows,tab) => tabBarMenu(get(id),tabRows,tab),
     // A chat of the archive has a tab only while the search shows it.
     select:(id,pressed) => selectTopic(get(id),pressed,get(id).parked),
     has:id => !!get(id) && !get(id).parked,

@@ -15,7 +15,7 @@
   background:repeating-linear-gradient(to left,transparent 0 2px,currentColor 2px 4px)}
 .take-wave i{flex:none;width:2px;height:max(2px,calc(var(--level)*100%));border-radius:1px;background:currentColor}
 /* The voice of the agent has the color of the chat, like the main button. */
-.take-wave .agent{background:oklch(from var(--chat-accent,var(--chosen-ink)) .6 calc(c*.6/max(l,.6)) h)}
+.take-wave .agent{background:oklch(from var(--chat-accent,var(--main-tone)) .6 calc(c*.6/max(l,.6)) h)}
 
 #dictation:not([data-phase=failed]) #retryTake,#dictation[data-phase=failed] :is(#keepTake,#sendTake){display:none}
 #dictation:not([data-phase=recording]) .take-wave{opacity:.45}
@@ -28,7 +28,7 @@
 /* Stop swells with the voice like the cone of a speaker, in the color of the one who talks. */
 #endCall{position:relative}
 #endCall::before{content:'';position:absolute;inset:-1px;border-radius:inherit;pointer-events:none;
-  --glow:oklch(from var(--chat-accent,var(--chosen-ink)) .6 calc(c*.6/max(l,.6)) h);
+  --glow:oklch(from var(--chat-accent,var(--main-tone)) .6 calc(c*.6/max(l,.6)) h);
   box-shadow:0 0 calc(var(--voice,0)*6px) calc(var(--voice,0)*4px) color-mix(in srgb,var(--glow) var(--strength,60%),transparent);
   transition:box-shadow .12s linear}
 #call[data-speaker=user] #endCall::before{--glow:var(--ink-secondary);--strength:24%}

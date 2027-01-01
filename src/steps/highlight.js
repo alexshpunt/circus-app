@@ -2,6 +2,7 @@
 const scriptWords=new Set(('as async await break case catch class const continue default delete do else export extends false '+
   'finally for from function if import in instanceof let new null of return static super switch this throw true try typeof '+
   'undefined var void while yield').split(' '));
+const scriptConstants=new Set('false null true undefined'.split(' '));
 // After these words a slash starts a regular expression, and a bracket does not belong to the word.
 const wordsBeforeValue=new Set('await case delete do else in instanceof new of return throw typeof void yield'.split(' '));
 const scriptMarks=/^(?:>>>=|\.\.\.|===|!==|\*\*=|<<=|>>=|>>>|&&=|\|\|=|\?\?=|=>|==|!=|<=|>=|&&|\|\||\?\?|\?\.(?!\d)|\+\+|--|\+=|-=|\*=|\/=|%=|&=|\|=|\^=|\*\*|<<|>>|[\s\S])/;
@@ -62,12 +63,20 @@ function scriptTokens(source){
   return tokens;
 }
 function scriptPieces(source){
-  return scriptTokens(source).flatMap(({type,text})=>{
+  const tokens=scriptTokens(source);
+  return tokens.flatMap(({type,text},i)=>{
     if(type==='comment')return [{text,style:'code-note'}];
-    if(type==='string'||type==='regex')return [{text,style:'s'}];
-    if(type==='word')return [{text,style:scriptWords.has(text)?'k':''}];
+    if(type==='string'||type==='regex')return [{text,style:tokens[i+1]?.text===':'&&/^["']/.test(text)?'code-key':'s'}];
+    if(type==='number')return [{text,style:'code-number'}];
+    if(type==='word')return [{text,style:wordStyle(text,tokens[i+1])}];
     return type==='template'?templatePieces(text):[{text,style:''}];
   });
+}
+function wordStyle(word,next){
+  if(scriptConstants.has(word))return 'code-constant';
+  if(scriptWords.has(word))return 'k';
+  if(/^\p{Lu}.*\p{Ll}/u.test(word))return 'code-type';
+  return next?.text==='('?'code-call':'';
 }
 function templatePieces(text){
   const pieces=[];let from=0,i=1;
@@ -83,9 +92,9 @@ function templatePieces(text){
 
 // The other languages need only a few marks. Each group of a pattern has one style.
 const codePatterns={
-  css:[/(\/\*[\s\S]*?(?:\*\/|$))|("[^"\n]*"?|'[^'\n]*'?)|(@[\w-]+|--?[\w-]+(?=\s*:)|\b[a-z][\w-]*(?=\s*:\s))/g,'code-note','s','k'],
-  html:[/(<!--[\s\S]*?(?:-->|$))|("[^"]*"|'[^'\n]*')|(<\/?[\w-]+)/g,'code-note','s','k'],
-  shell:[/((?:^|(?<=\s))#[^\n]*)|("(?:\\[\s\S]|[^"\\])*"?|'[^']*'?)|((?<=^\s*|[|&;(]\s*|\bdo\s+|\bthen\s+)[\w./-]+(?![\w=]))/g,'code-note','s','k'],
+  css:[/(\/\*[\s\S]*?(?:\*\/|$))|("[^"\n]*"?|'[^'\n]*'?)|(@[\w-]+|--?[\w-]+(?=\s*:)|\b[a-z][\w-]*(?=\s*:\s))/g,'code-note','s','code-property'],
+  html:[/(<!--[\s\S]*?(?:-->|$))|("[^"]*"|'[^'\n]*')|(<\/?[\w-]+)/g,'code-note','s','code-name'],
+  shell:[/((?:^|(?<=\s))#[^\n]*)|("(?:\\[\s\S]|[^"\\])*"?|'[^']*'?)|((?<=^\s*|[|&;(]\s*|\bdo\s+|\bthen\s+)[\w./-]+(?![\w=]))/g,'code-note','s','code-name'],
 };
 function codeLanguage(path=''){
   const type=path.match(/\.(\w+)$/)?.[1]?.toLowerCase();
@@ -119,6 +128,13 @@ function piecesHtml(pieces,ranges=[]){
   }).join('');
 }
 function codeHtml(text,language){return piecesHtml(codePieces(text,language))}
+// A code block of a Markdown text names its language, not a file. The page draws a growing answer again and again, so a
+// very long block stays without colors.
+const languageNames={javascript:'js',typescript:'ts',shell:'sh',console:'sh'};
+function blockHtml(text,name){
+  const language=text.length<20000&&codeLanguage('.'+(languageNames[name.toLowerCase()]??name));
+  return language?codeHtml(text,language):'';
+}
 // A comment or a template can go over many lines, so the colors come from the whole text.
 function codeLines(text,language){
   const lines=[[]];

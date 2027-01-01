@@ -40,12 +40,39 @@ module.exports = {place:'Window',states:[
   }},
   {name:'Menu of the tab of a chat',async open({pressRight,see}) {
     await pressRight('.chat-tab.current [role=tab]');
-    await see(['.tab-menu','Name, Icon and Color']);
+    await see(['.tab-menu','Rename']);
   }},
-  {name:'Name, icon and color from the tab of a chat',async open({press,pressRight,see}) {
+  {name:'Menu of the tab of a chat next to another',async open({pressRight,key,see}) {
+    await key('Control+t','.chat-tab.current [role=tab]');
+    await pressRight('.chat-tab:not(.current) [role=tab]');
+    await see(['.tab-menu','Close Others']);
+  }},
+  {name:'Card and question from the tab of a chat',async open({press,pressRight,key,see}) {
+    const tab = '.chat-tab.current [role=tab]';
+    const choose = async name => {
+      await pressRight(tab);
+      await press(['.tab-menu button',name]);
+      await see('.confirm');
+    };
+    await choose('Change Color');
+    await key('Escape','.confirm.piece');
+    await key('F2',tab);
+    await see('.confirm.piece input');
+    await key('Escape','.confirm.piece input');
+    await choose('Delete');
+    await key('Escape','.confirm:not(.piece) button');
+    await choose('Change Icon');
+    await key('Escape','.confirm.piece input');
+    // A tab without an agent has the same choices.
+    await press('.sidebar-head [data-action=tab]');
+    await pressRight(['#tree .row','New tab']);
+    await press(['.sidebar-menu button','Change Color']);
+    await see('.confirm.piece .color-choices');
+  }},
+  {name:'Name, icon and color of a chat from a command',async open({press,key,see}) {
     const look = async () => {
-      await pressRight('.chat-tab.current [role=tab]');
-      await press(['.tab-menu button','Name, Icon and Color']);
+      await key('Control+Shift+P','#input');
+      await press(['.pop-row','Rename Session']);
       await see('#chatLook');
     };
     await look();

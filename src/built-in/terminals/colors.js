@@ -11,7 +11,7 @@ const light = [
   ['everforest','Everforest Light','efebd4 5c6a72 f57d26 7a8478 e67e80 9ab373 c1a266 7fbbb3 d699b6 83c092 b2af9f a6b0a0 f85552 8da101 dfa000 3a94c5 df69ba 35a77c fffbef']
 ];
 const dark = [
-  ['warm','Warm','282828 d4be98 d8a657 504945 ea6962 a9b665 d8a657 7daea3 d3869b 89b482 d4be98 928374 fb4934 b8bb26 fabd2f 83a598 e09fb0 8ec07c ebdbb2'],
+  ['warm','Warm','282828 ebdbb2 d8a657 504945 ea6962 a9b665 d8a657 7daea3 d3869b 89b482 d5c4a1 928374 fb4934 b8bb26 fabd2f 83a598 e09fb0 8ec07c fbf1c7'],
   ['graphite','Graphite','17191d d2d4d9 d2d4d9 45484f dc8c95 a6bd91 d8be87 96b2d7 b5a2ce 8cbdc3 d2d4d9 818793 f0a5ad bad5a2 ead2a1 b0cbef cbb7e6 a4d5db f0f0f2'],
   ['ink','Ink','111720 cdd6e4 cdd6e4 414b5a e58c9a 89c5aa d9be82 91b6ee b9a0e2 85c4d0 cdd6e4 7f91a7 f5a5b2 a5dec3 edd39c accbfa d0b7f4 a0dce5 f0f5fc'],
   ['moss','Moss','151c19 cdd7ce cdd7ce 435248 df978d a0c4a2 d4bc8b 99b9cd bba4c8 8bbdb5 cdd7ce 82968a f1afa3 b8dab9 e9d2a5 b1d0e2 d1bddc a4d6ca eff5ee'],

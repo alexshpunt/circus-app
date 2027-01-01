@@ -20,4 +20,6 @@ module.exports = `
 .chat-tab .harness {fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round}
 /* A chat alone is a tab too. It has nothing to go back to, so it has no cross. */
 .shell:not(.grouped) .chat-tab .dismiss.dismiss {display:none}
+/* Without the cross, the name keeps the same room on both sides. */
+.shell:not(.grouped) .chat-tab [role=tab][role=tab] {padding-right:8px}
 `;

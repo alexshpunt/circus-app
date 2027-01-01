@@ -65,6 +65,9 @@
   "chat-find": [
     "../../chat-find.js"
   ],
+  "selection-actions": [
+    "../../selection-actions.js"
+  ],
   "chat-text-menu": [
     "../../chat-text-menu.js"
   ],
@@ -166,6 +169,9 @@
   ],
   "chat-button": [
     "../../chat-button.js"
+  ],
+  "field-focus": [
+    "../../field-focus.js"
   ],
   "number-field": [
     "../../number-field.js"
