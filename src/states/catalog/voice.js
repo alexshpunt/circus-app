@@ -94,6 +94,12 @@ const card = (name, {voice,by,last,about} = {}) => ({name,about,stored:by && {'c
   await stage.see(['.chat-options','Transcribed by']);
   await last?.(stage);
 }});
+/** The user wants to hear the last answer. last(stage): what comes after the press. */
+const reads = (name, {voice,about,last} = {}) => ({name,about,world:{host:useVoice(voice)},async open(stage) {
+  silencePlayers(window);
+  await stage.press(['#chat .acts button','Read aloud']);
+  await last?.(stage);
+}});
 const pressField = name => ({press}) => press(['.chat-options button',name]);
 
 module.exports = {place:'Voice',states:[
@@ -187,6 +193,8 @@ module.exports = {place:'Voice',states:[
   speaks('Second message waits for the first',['The tests passed.','The bank answers late.'],{last:({see}) => see(['#chat .spoken','The bank answers late.'])}),
   speaks('Voice of a message is not ready yet',['The tests passed. I look at the bank now.'],{voice:{speak:never()},last:({pause}) => pause(600)}),
   speaks('Message was not spoken',['The tests passed.'],{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#chat .spoken','no credit left'])}),
+  reads('Answer is read aloud',{voice:{speak:never()},about:'The chat in the list shows it too.',last:({see}) => see(['#chat .acts button','Stop reading'])}),
+  reads('Answer is not read aloud',{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#toast','The message was not read: OpenRouter has no credit left'])}),
   spoken('Agent speaks, but speech is off',[['The tests passed.',{state:'off'}]],{voice:NOBODY}),
   spoken('Old spoken messages',[['The tests passed.',{state:'speaking'}],[LONG,{state:'speaking'}],['I need your answer.',{state:'waits'}]]),
   spoken('Voice used other words',[['I fix it in ten minutes.',{state:'speaking',said:'I fix it in a couple of minutes.'}]]),

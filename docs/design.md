@@ -166,6 +166,15 @@ Send becomes a wave while the message field is empty and the agent does not work
 
 The button for emoji and GIFs stands to the left of the microphone. An emoji goes to the cursor and closes the popup. With Shift it stays open for the next one. A GIF goes to the draft and not to the agent, so the user can still write to it. A drop anywhere in the chat takes files of any type.
 
+### An answer read aloud
+
+**Read aloud** below a finished answer reads it in [the voice of its chat](./extensions.md#spoken-messages). An agent speaks only in a conversation, and this is the way to hear an answer outside of one.
+
+- **Only the last message sounds.** It is the result. The texts between the steps of a long turn tell about the work, as in [an export](#exports).
+- **The button comes when the agent stopped**, because until then nobody knows which message is the last one.
+- **A voice gets words, not Markdown.** Code, pictures and addresses are left out.
+- **It changes nothing in the chat.** The agent does not hear of it, and the history does not grow. The same words in the same voice are paid once.
+
 ### A text from an extension
 
 An extension of Pi can write into the message field, or ask for a long text.

@@ -65,9 +65,10 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       repaint();
     },
     /**
-     * Adds something next to the buttons below each message. draw(box, {ids, isUser, text}) runs again in the same box
+     * Adds something next to the buttons below each message. draw(box, {ids, isUser, text, last}) runs again in the same box
      * when the message changes. ids: those of the message, or of all texts in the answer in their order. They stay the
-     * same after a restart. isUser: the user wrote it. Returns {update()}, which draws all of them again.
+     * same after a restart. isUser: the user wrote it. last: the words of the last message of an answer, missing while the
+     * agent still works. Returns {update()}, which draws all of them again.
      */
     addMessageFooter(draw) {
       const {update,remove} = footers.add(own,draw);
