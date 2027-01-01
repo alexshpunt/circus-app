@@ -196,6 +196,7 @@ open(session={},simulate,owner){
     }else if(frame.projectLayout){
       enableProjects(frame,data);
     }
+    if(runner.openFeedback)frame.owner?.projects?.watchErrors(frame.contentWindow);
     if(simulate)api(frame)?.simulate(simulate);
     update();
   },{once:true});
@@ -269,6 +270,7 @@ function enableProjects(owner,initial){
   const sessionOf=item=>frames.get(chatFrame(item.id))??owner.savedChats[initial.id+':'+item.id]?.session??item.stored;
   // What the sidebar and the workspace need from the page.
   const shell={
+    openFeedback:runner.openFeedback,
     box:owner.box,page:window,agents:runner.agents,locks:runner.locks,followLastLaunch,remember:()=>runner.remember?.(),keep:()=>runner.keep?.(),frames:()=>chats().filter(f=>f.topic),frame:chatFrame,
     // Without a frame, api() would answer for the window in front.
     ready(id){

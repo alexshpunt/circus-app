@@ -134,7 +134,7 @@ async function leftInBackground(page) {
 
 async function nameOnly({page,app,project,card,isOpen}) {
   const choose = async name => {
-    await app.locator('#foot button').click();
+    await app.locator('#foot button[title^="Settings"]').click();
     await app.locator('#sections button').filter({hasText:/^\s*Projects\s*$/}).click();
     await shot(page,'settings');
     await app.locator('.example-choice',{hasText:name}).click({position:{x:40,y:20}});

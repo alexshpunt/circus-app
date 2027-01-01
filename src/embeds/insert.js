@@ -9,6 +9,11 @@ function create(tag,properties = {},...children) {
   node.append(...children);
   return node;
 }
+function createCopyButton(icon,title,onclick) {
+  const button = create('button',{type:'button',className:'icon-button embed-copy',title,innerHTML:icon,onclick});
+  button.setAttribute('aria-label',title);
+  return button;
+}
 /** The way to the file. A press and the right button work as on each link to a file (links/files.js). */
 function linkTo(path,line) {
   const link = create('a',{className:'embed-name',textContent:nameOf(path)});
@@ -45,11 +50,9 @@ module.exports = function createInserts({icon,give,changed}) {
     const plate = create('span',{className:'open-with button-plate',hidden:true});
     plate.setAttribute('role','group');
     plate.setAttribute('aria-label','Open in another app');
-    const copyButton = create('button',{type:'button',className:'icon-button embed-copy',title:copies,innerHTML:icon});
-    copyButton.setAttribute('aria-label',copies);
+    const copyButton = createCopyButton(icon,copies,() => give(copy));
     head.append(grow,plate,copyButton);
     if (file && openWith) openWith.button(plate,() => file)();
-    copyButton.onclick = () => give(copy);
     // The list of the comments and the drawing tools come next to the bar, as in Files.
     const top = create('div',{className:'embed-top review-head'},head);
     if (!view) return {parts:[top],last:copyButton,update() {}};
@@ -87,4 +90,4 @@ module.exports = function createInserts({icon,give,changed}) {
     return {parts:[top,body],last:copyButton,update};
   };
 };
-Object.assign(module.exports,{create,linkTo});
+Object.assign(module.exports,{create,createCopyButton,linkTo});

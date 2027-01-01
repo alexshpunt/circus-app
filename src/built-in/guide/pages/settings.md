@@ -1,9 +1,13 @@
-<!-- Describes: src/settings, src/themes, src/mcp, src/built-in -->
+<!-- Describes: src/sidebar/feedback.js, src/settings, src/themes, src/mcp, src/built-in -->
 # Settings
 
 Which page of the settings has what.
 
-**Settings** is the last row of the sidebar. Ctrl+, opens it too. A change applies at once unless the form has a **Save** or **Apply** button.
+**Settings** is above **Feedback** at the bottom of the sidebar. Ctrl+, opens it too. A change applies at once unless the form has a **Save** or **Apply** button.
+
+**Feedback** opens three choices. **Report a bug** shows the text for a GitHub issue. **Suggest an idea** and **Share other feedback** open GitHub Discussions without diagnostics. **Open on GitHub** opens the form in your browser. Sign in, add your own text and check it before you post. Posts are public. **Copy report** and **Close** do not open GitHub.
+
+After an internal error or at the first start after a recorded crash, Circus can offer a report. It shows the version, the part of Circus and an error code, not your chat or logs. If the browser does not open, press **Try again** or copy the report.
 
 **Search settings…** over the sections finds a section, a heading, a field or words of a page. Ctrl+F goes there. The list keeps the sections that have the words, with up to five places below each. A press on a place opens its page, scrolls to it and marks it for a moment. Enter opens the first place, and Esc clears the field.
 
@@ -16,7 +20,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Archive**: turn the archive on or off.
 - **Helpers** and **Projects**: how they look in the sidebar.
 - **Shortcuts**: change, disable or reset the keys of a command or the clicks for comments. See the page shortcuts.
-- **Questions**: which questions Circus asks.
+- **Questions**: which questions Circus asks. Turn offers to report a bug on or off here. **Feedback** stays available either way.
 - **Extensions**: turn the parts of Circus on and off.
 - **History**: deleted chats.
 - **Clowns**: show a clown as a moving figure in its chat.

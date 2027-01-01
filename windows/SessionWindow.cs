@@ -59,6 +59,13 @@ internal sealed class SessionWindow : WindowFrame
             await view.EnsureCoreWebView2Async(env);
             if (IsDisposed) return;
             var web = view.CoreWebView2;
+            web.ProcessFailed += (_, failure) =>
+            {
+                if (!closing && !Edition.Current.IsPrototype &&
+                    failure.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.BrowserProcessExited &&
+                    failure.Reason is CoreWebView2ProcessFailedReason.Crashed or CoreWebView2ProcessFailedReason.OutOfMemory)
+                    CrashReport.Current.Record(Build.Current.Version);
+            };
             web.Settings.AreDefaultContextMenusEnabled = false;
             web.Settings.AreDevToolsEnabled = false;
             web.Settings.AreBrowserAcceleratorKeysEnabled = false;
@@ -149,13 +156,17 @@ internal sealed class SessionWindow : WindowFrame
             case "folderDialog": AnswerFromFolderDialog(message); break;
             case "exportFolder": AnswerFromExportFolder(message); break;
             case "locks": Post(new { type = "locks", id = message.GetProperty("id").GetInt64(), result = locks.Answer(message) }); break;
-            case "outside": WebPages.OpenOutside(message.GetProperty("url").GetString()); break;
+            case "outside":
+                var opened = WebPages.OpenOutside(message.GetProperty("url").GetString());
+                if (message.TryGetProperty("id", out var request))
+                    Post(new { type = "outside", id = request.GetInt64(), result = opened });
+                break;
             default: Command?.Invoke(message); break;
         }
     }
 
     /// <param name="kept">The windows that come back at the next start. Their pages keep a copy of their state.</param>
-    public void Start(int id, JsonElement? session, string? simulate, int[] kept)
+    public void Start(int id, JsonElement? session, string? simulate, int[] kept, string? crash)
     {
         ready = true;
         // The tabs and the locks of the page are gone after a reload.
@@ -167,7 +178,7 @@ internal sealed class SessionWindow : WindowFrame
         Post(new
         {
             type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = isReal,
-            pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, system = preview.Distribution == null ? "windows" : "wsl", locks = true
+            crash, outside = isReal, pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;
         OnPageChanged(false);

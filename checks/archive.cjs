@@ -84,7 +84,7 @@ async function deleteChats({page,app,tree,row,press,archive,isGone,question}) {
   assert.ok(await isGone('Backend'));
 
   // The settings turn the question on again. The question about work in progress has no switch.
-  await app.locator('#foot button').click();
+  await app.locator('#foot button[title^="Settings"]').click();
   const settings = app.locator('#settings');
   await app.locator('#sections button',{hasText:'Questions'}).click();
   assert.equal(await settings.locator('[data-question=archive]').count(),0);
@@ -99,7 +99,7 @@ async function deleteChats({page,app,tree,row,press,archive,isGone,question}) {
   assert.equal(await row('Website').count(),1);
 
   // Work in progress always asks, also when the user turned the question of Delete off.
-  await app.locator('#foot button').click();
+  await app.locator('#foot button[title^="Settings"]').click();
   await app.locator('#sections button',{hasText:'Questions'}).click();
   await settings.locator('[data-question=delete]').uncheck();
   await page.keyboard.press('Escape');

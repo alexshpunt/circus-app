@@ -67,7 +67,7 @@ const LEAST_WINDOW = 340,NO_TASK_BUTTON = 380;
       if (name === 'History') await unfold('#activity');
       await narrow(name,chat,panel);
     }
-    await at('#foot button').click();
+    await at('#foot button[title^="Settings"]').click();
     await at('#settings').waitFor();
     await narrow('settings',chat,'#settings');
     await page.keyboard.press('Escape');

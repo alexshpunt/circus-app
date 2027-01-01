@@ -424,6 +424,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - A quote in the text has only Copy next to it, as a table.
 - **HTML with styles, scripts or forms runs in a frame of its own**, without the network and without access to Circus or the chat. The agent writes it, and its text can come from a file or a web page that nobody checked. Plain tags such as `<details>` stay in the text, after a filter.
 - An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run. The root of a page in the answer follows the light or dark mode of the chat. The browser uses that root for the canvas, even when the page sets its text color on the body. A page can set its own colors.
+- **The frame of an HTML file has no fill.** A transparent page that supports both modes shows the color behind it. A white sheet there would hide light text in dark mode. For a light-only page in dark mode, the browser supplies a light background.
 - **A form in a page fills the message field and sends nothing.** The user sees what goes to the agent and sends it.
 - Pictures from the web are links. To load one tells its server that the user reads the chat.
 - **Every link shows its full address under the pointer**, also in a page and in a document. The site or the file stands out. The text and the title of a link come from its writer, so they do not count. A foreign letter in the name of a site shows as a code.
@@ -457,7 +458,7 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 ## Settings
 
-**Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out at the first level.
+**Settings** and **Feedback** stay at the bottom of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. Feedback is always below Settings, so both stay in reach even with a long list. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out at the first level.
 
 **Instructions** starts empty. The user saves one text for all agents and helpers in Circus, so tools outside Circus do not get it. An explicit **Save** keeps an unfinished edit out of the next chat.
 

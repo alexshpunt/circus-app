@@ -203,6 +203,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(data.type==='folderDialog')runner.folderDialog?.receive(data);
     if(data.type==='exportFolder')runner.exportFolder?.receive(data);
     if(data.type==='locks')runner.locks?.receive(data);
+    if(data.type==='outside')runner.outside?.receive(data);
     if(data.type==='size'){
       runner.maximized=data.maximized;
       for(const f of frames.keys())f.contentWindow?.showSize?.(!data.maximized);
@@ -214,7 +215,16 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       runner.maximized=data.maximized;
       // The prototype without agents simulates them.
       if(data.agents||!reviewBar)runner.agents=connectAgents(data.agents?agentTransport:noAgents,PAGE_VERSION);
-      if(data.pages)runner.pages=connectPages();
+      if(data.pages){
+        runner.pages=connectPages();
+        if(data.outside)runner.outside=connectService('outside');
+        // A page can reach Circus Dev before its new Windows host. Older hosts do not reply.
+        runner.openFeedback=url=>{
+          if(runner.outside)return runner.outside.ask('open',{url});
+          runner.pages.openOutside(url);
+          return true;
+        };
+      }
       if(data.passwords)runner.passwords=connectService('passwords');
       if(data.databases)runner.databases=connectService('databases');
       if(data.folderDialog)runner.folderDialog=connectService('folderDialog');
@@ -243,6 +253,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
         if(restore?.review)reviewBar?.restore(restore.review);
         // Without its projects the page is broken, such as by a source edit. Its state would replace the real one.
         loaded=!!main.projects;
+        if(data.crash)main.projects?.offerCrashReport(data.crash);
       },{once:true});
     }
   });

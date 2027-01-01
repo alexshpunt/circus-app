@@ -65,10 +65,7 @@ a.embed-name:not(:hover) {text-decoration:none}
 .embed-page>.review-page.starting {position:absolute;width:100%;visibility:hidden}
 /* It has the size of the page, and not of a picture in a text. */
 .reply-embed .embed-page .site-picture {max-width:none;max-height:none;margin:0;border-radius:0}
-/* The colors of the text around such a page show through it. */
-.embed-page:not(.from-file)>.review-page>iframe {background:none}
-/* The edge of the box stays visible around the white page. */
-.embed-page.from-file {background:#fff}
+/* Keep the edge of the box visible around a page with its own background. */
 .framed .embed-page.from-file {margin:0 1px 1px}
 /* A page of the answer itself has the colors of the text, and stands as the text does. */
 .framed .embed-page:not(.from-file) {padding:8px 12px 12px}

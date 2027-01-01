@@ -13,7 +13,9 @@ const QUESTIONS = {
 /** sidebar: gives the sidebar of the window, which keeps the choices. */
 module.exports = function createQuestionSettings(sidebar) {
   const box = document.createElement('div');
-  box.innerHTML = `<h2>Questions</h2><p>Each question looks as next to its switch. Off, Circus acts at once.</p>
+  box.innerHTML = `<h2>Questions</h2><p>Choose when Circus asks for confirmation or offers a bug report.</p>
+    <div class="settings-card"><label class="settings-switch"><input type="checkbox" data-question="feedback"><span>Offer a bug report after an internal error or crash</span></label></div>
+    <p>When a confirmation below is off, Circus acts at once.</p>
     <div class="settings-with-examples settings-card">${Object.entries(QUESTIONS).map(([key,[label]]) =>
     `<label class="settings-switch"><input type="checkbox" data-question="${key}"><span>${label}</span></label>`).join('')}</div>`;
   const fields = [...box.querySelectorAll('input')];
@@ -22,8 +24,10 @@ module.exports = function createQuestionSettings(sidebar) {
   }
   function paint() {
     for (const field of fields) {
-      const {question:key} = field.dataset,[,text,yes] = QUESTIONS[key],row = field.closest('label');
+      const {question:key} = field.dataset;
       field.checked = sidebar().asks(key);
+      if (key === 'feedback') continue;
+      const [,text,yes] = QUESTIONS[key],row = field.closest('label');
       if (!row.querySelector('.example')) row.append(createExample('sidebar',question(text,yes)));
     }
   }
