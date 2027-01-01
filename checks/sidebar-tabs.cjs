@@ -29,6 +29,8 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   await tab('Tasks').waitFor();
   assert.deepEqual(await at('.tasks-bar [role=radio]').allInnerTexts(),['Milestones','All tasks','Graph']);
   await at('.tasks-bar [data-key=view-graph]').click();
+  // It stands as far from the sidebar as the tab of a chat, see below.
+  const viewTab = await at('.pane-tab.current').boundingBox().then(box => box.x);
   // A tab alone in the window has no name above its tabs.
   assert.equal(await page.locator('.chat-tab:visible').count(),0);
   await shot('graph');
@@ -64,6 +66,7 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   // The name of the chat is its tab, with the same room on both sides. A press on it does nothing more, and its menu is
   // that of the row in the tree. A card of the menu opens below the tab, also without the sidebar.
   const current = page.locator('.chat-tab.current [role=tab]');
+  assert.ok(Math.abs((await page.locator('.chat-tab.current').boundingBox()).x - viewTab) < 1,`view tab at ${viewTab}`);
   const [before,after] = await current.evaluate(el => {
     const box = el.parentElement.getBoundingClientRect(),[icon,name] = ['.harness','bdi'].map(part => el.querySelector(part).getBoundingClientRect());
     return [icon.left-box.left,box.right-name.right];

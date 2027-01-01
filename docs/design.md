@@ -311,7 +311,7 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - A row below its view hangs from it, as the sheets of a workbook do.
 - A choice moves nothing: each name keeps the room of its bold form.
 - A name is whole while the row has room. In a short row the long names of the other tabs get shorter, and then the one of the chosen tab. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
-- **The title of a chat is its tab, also when the chat is alone.** A press shows the chat and does nothing more. The user decided this on 2027-01-01: the title looked like a button, and it was not clear that it is a tab. A chat alone has no cross, because there is nothing to go back to, and its name keeps the same room on both sides.
+- **The title of a chat is its tab, also when the chat is alone.** A press shows the chat and does nothing more. The user decided this on 2027-01-01: the title looked like a button, and it was not clear that it is a tab. A chat alone has no cross, because there is nothing to go back to, and its name keeps the same room on both sides. The user also decided on 2027-01-01 that the first tab stands two gaps from the sidebar, for a chat and for a tab without an agent.
 - **The menu of the tab of a chat is the menu of its row in the sidebar,** so that the user does not go there for a rename or a restart. The rows of the tab, such as **Close**, stand before Archive and Delete, and a chat alone has them only when one of them works. A card or a question of the menu opens below the tab, also without a sidebar.
 
 ## Cursors

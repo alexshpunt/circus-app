@@ -79,7 +79,7 @@ function fitStrip(id) {
   const frame = shell.frame(id),strip = tabOf(id)?.parentElement;
   if (!strip) return;
   const {x,y,w} = strip.at;
-  let left = 6,right = 138;
+  let left = 16,right = 138;
   if (frame && !frame.hidden) {
     const name = frame.contentDocument.getElementById('paneTitle').getBoundingClientRect();
     strip.hidden = !name.width;
