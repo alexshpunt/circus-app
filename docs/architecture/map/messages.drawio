@@ -1,10 +1,10 @@
 <mxfile host="embed.diagrams.net">
-<diagram id="messages" name="Messages: circus and Circus">
+<diagram id="messages" name="Messages: Circus Core and Circus">
 <mxGraphModel dx="2525" dy="1404" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1600" pageHeight="1000" background="#ffffff" math="0" shadow="0">
 <root>
 <mxCell id="0" />
 <mxCell id="1" parent="0" />
-<mxCell id="m-title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Messages: circus and Circus talk to the same agent" vertex="1">
+<mxCell id="m-title" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=24;fontStyle=1;" value="Messages: Circus Core and Circus talk to the same agent" vertex="1">
 <mxGeometry height="36" width="800" x="40" y="30" as="geometry" />
 </mxCell>
 <mxCell id="m-l1" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="Exists" vertex="1">
@@ -19,7 +19,7 @@
 <mxCell id="m-l4" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=13;dashed=1;fillColor=#F7F7F7;strokeColor=#999999;fontColor=#222222;" value="Alternative" vertex="1">
 <mxGeometry height="32" width="120" x="1440" y="40" as="geometry" />
 </mxCell>
-<mxCell id="m-h1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="One path to the agent, the same for every agent. The blue arrows are the path of circus" vertex="1">
+<mxCell id="m-h1" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="One path to the agent, the same for every agent. The blue arrows are the path of the command circus" vertex="1">
 <mxGeometry height="36" width="900" x="40" y="85" as="geometry" />
 </mxCell>
 <mxCell id="m-you" parent="1" style="rounded=1;arcSize=6;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;" value="&lt;b&gt;You&lt;/b&gt;&lt;br&gt;write in the Circus window" vertex="1">
@@ -91,7 +91,7 @@
 <mxCell id="m-a-e0" edge="1" parent="m-a" source="m-a-hc" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;fontSize=13;startArrow=none;endArrow=classic;strokeWidth=2;strokeColor=#666666;labelBackgroundColor=#F7F7F7;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" target="m-a-host" value="to which chat?">
 <mxGeometry relative="1" as="geometry" />
 </mxCell>
-<mxCell id="m-a-t" parent="m-a" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=14;fontStyle=0;" value="circus sees one program. It cannot name a chat, show its status, wait for it or put it to sleep." vertex="1">
+<mxCell id="m-a-t" parent="m-a" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=14;fontStyle=0;" value="Circus Core sees one program. It cannot name a chat, show its status, wait for it or put it to sleep." vertex="1">
 <mxGeometry height="55" width="700" x="20" y="265" as="geometry" />
 </mxCell>
 <mxCell id="m-b" parent="1" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;container=1;collapsible=0;verticalAlign=top;spacingTop=8;fontSize=16;fontStyle=1;fillColor=#DAE8FC;strokeColor=#6C8EBF;fontColor=#222222;" value="B. A terminal for each chat · decided" vertex="1">

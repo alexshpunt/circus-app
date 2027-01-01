@@ -224,7 +224,7 @@ async function findProgram() {
   return path;
 }
 
-/** circus tells an error as JSON or as text. */
+/** Circus Core tells an error as JSON or as text. */
 function reasonOf(output = '') {
   const last = output.trimEnd().split('\n').at(-1);
   try { return JSON.parse(last).error.message; } catch { return last; }
