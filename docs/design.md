@@ -452,6 +452,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
+- **A tab without an agent is a row of the tree**, because the user looks at the tasks or a web page of a project without a chat. **New tab** stands next to New project and New chat. Its page is only the side panel, without the views that belong to an agent: History, Changes, Resources and Routines. It takes the name of its first view, unless the user named it. Closing it keeps nothing in the archive, and it asks only when terminals of the user run in it.
 - **A closed tab stops no agent.** × on a tab closes the view. Only the sidebar closes a chat: its menu, the menu of its project, or × on a chat [that rests](#archive).
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.

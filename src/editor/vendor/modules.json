@@ -649,6 +649,9 @@
   "panels/saved-layout": [
     "../../panels/saved-layout.js"
   ],
+  "panels/alone": [
+    "../../panels/alone.js"
+  ],
   "panels/held": [
     "../../panels/held.js"
   ],
@@ -691,6 +694,7 @@
     "../../sidebar/dialog.js",
     "../../sidebar/last-launch.js",
     "../../sidebar/create.js",
+    "../../sidebar/tab-rows.js",
     "../../sidebar/clown-choice.js",
     "../../sidebar/routines.js",
     "../../sidebar/clowns.js",

@@ -166,7 +166,7 @@ function showConnection(){
   $('agent').textContent=HH().name;
 }
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
-const isHome=()=>home&&!windowPages.isBeside();
+const isHome=()=>home&&!windowPages.isBeside()&&!require('panels/alone');
 // A clown that comes with Circus says who it is before the first message, without its agent.
 let watchesClown=false;
 function showClownGreeting(){
@@ -383,7 +383,7 @@ function loadConversation(firstMessage){
   if(firstMessage?.trim())for(const el of [$('chat'),$('activity')]){el.follow=false;el.scrollTop=0}
 }
 // The tabs of the side panel belong to the chat.
-function keepLayout(){if(panels&&!home)cfg.layout=panels.snapshot()??cfg.layout}
+function keepLayout(){if(panels&&(!home||require('panels/alone')))cfg.layout=panels.snapshot()??cfg.layout}
 function save(){
   keepLayout();
   if(real)return saveReal();
@@ -865,7 +865,8 @@ if(panels&&(cfg.synthetic||real)){
     setTimeout(put);
   }
 }
-panels?.restore(home?undefined:cfg.layout);
+panels?.restore(home&&!require('panels/alone')?undefined:cfg.layout);
+panels?.start();
 if(agentSetup){
   let lackedAgent=false;
   agentInstall=require('agents/setup')({

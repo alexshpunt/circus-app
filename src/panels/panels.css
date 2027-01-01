@@ -119,3 +119,6 @@ body:not(.home) #caption {visibility:hidden}
   body:not(.home) .composer {--draft-gutter:55px}
   .pane-head {padding-right:8px}
 }
+/* A tab of the tree without an agent has no chat, see alone.js. */
+.alone #main :is(#actToggle,#closePane,#expandPanel,#chatOptions,#findChat,#restoreChat,#chatOrigin,#giveBack),.alone .dockwrap {display:none!important}
+.alone #main :is(#chat,#jump) {visibility:hidden}

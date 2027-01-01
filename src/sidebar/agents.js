@@ -9,7 +9,7 @@ let away = false, paused = false, notify;
 let calls = new Set();
 const asksInReply = item => calls.has(item.id) && !item.parked && !['needs','failed'].includes(item.agent?.state);
 function agentState(item) {
-  if (isLauncher(item)) return '';
+  if (isLauncher(item) || item.view) return '';
   return asksInReply(item) || pausedByFailures(item) && !item.parked ? 'needs' : shown(agentNow(item),item);
 }
 // An agent that stopped can wait for its helpers. Only the tree knows them. After it said that its task is done, what still
@@ -55,7 +55,7 @@ function stateMark(id, state, quiet) {
   };
 }
 // What the agent does, in words.
-const aboutOf = item => !item.parked && !isLauncher(item) && (asksInReply(item) ? ASKS : pausedByFailures(item) ? `The routine ${pausedByFailures(item).name} is paused after its failures` : fact(agentNow(item),item)) || '';
+const aboutOf = item => !item.parked && !isLauncher(item) && !item.view && (asksInReply(item) ? ASKS : pausedByFailures(item) ? `The routine ${pausedByFailures(item).name} is paused after its failures` : fact(agentNow(item),item)) || '';
 function openTitle(item, about = aboutOf(item)) {
   const others = workspace.others(item.id).map(id => get(id).name).join(', ');
   return `${item.parked ? 'Restore' : 'Open'} ${item.name}${others ? ' with '+others : ''}${about ? ' · '+about : ''}`;
@@ -89,6 +89,7 @@ function rowAction(item) {
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
   if (item.parked) return isReady ? action('delete','Delete '+item.name) : '';
+  if (item.view) return action('park','Close '+item.name);
   if (item.type === 'group' || !rests(item)) return '';
   return action('park',(keepsClosed() ? 'Archive ' : 'Delete ')+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
 }

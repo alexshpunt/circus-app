@@ -27,7 +27,7 @@ function agentTip(item, source = item) {
 // At the side of the list the card covers no other chat.
 root.addEventListener('tooltip',({target,detail}) => {
   const place = target.closest('.dot,.row.topic > .primary')?.closest('[data-id]'),item = place && get(place.dataset.id);
-  if (!item || isLauncher(item)) return;
+  if (!item || isLauncher(item) || item.view) return;
   const source = place.dataset.moves ? get(place.dataset.moves) : item;
   // The words of one chat tell nothing about a project with work only in the background.
   if (item.type === 'group' && !agentState(source)) return;
