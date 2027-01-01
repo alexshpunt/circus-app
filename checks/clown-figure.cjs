@@ -106,7 +106,7 @@ async function checkWork(browser) {
   await app.locator('.clown-figure[data-place=margin]').waitFor();
 
   // The picture of the user gets the same eyes, nose and hat.
-  const face = () => guide.locator('.primary img').first().getAttribute('src');
+  const face = () => guide.locator('.primary .harness > image').first().getAttribute('href');
   const before = await face();
   await guide.click({button:'right'});
   await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Change Icon'}).click();

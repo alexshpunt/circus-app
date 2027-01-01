@@ -96,8 +96,21 @@ async function check(profile) {
   await open();
   await verify('Circus','paper','Paper');
   await shot('default');
-  const projectPicture = () => app.locator('#projects #list img.project-icon').first().getAttribute('src');
+  const projectPicture = () => app.locator('#projects #list .project-icon image').first().getAttribute('href');
   const picture = await projectPicture();
+  async function checkIcons(style) {
+    const tree = app.locator('#projects #tree');
+    await tree.locator('.project-icon:visible').first().waitFor();
+    await tree.locator('.harness:visible').first().waitFor();
+    await tree.locator('#clowns .harness:visible').first().waitFor();
+    assert.equal(await tree.locator('img.harness').count(),0);
+    const drawings = await shell.locator('svg:is(.project-icon,.harness):visible:has(image)').evaluateAll(icons =>
+      icons.map(icon => [...icon.children].filter(part => getComputedStyle(part).display !== 'none')
+        .map(part => part.getAttribute('stroke') === 'currentColor' ? 'line' : 'color')));
+    assert.ok(drawings.length > 1);
+    for (const shown of drawings) assert.deepEqual(shown,[style === 'Minimal' ? 'line' : 'color']);
+    assert.equal(await projectPicture(),picture);
+  }
   await require('./lib/theme-contrast.cjs')({app,pick,button});
   assert.equal(await projectPicture(),picture);
   assert.ok(await preview.locator('.in-chat').evaluate(el =>
@@ -111,7 +124,7 @@ async function check(profile) {
   await pick('style','Minimal');
   await button('apply').click();
   await page.keyboard.press('Escape');
-  assert.equal(await projectPicture(),picture);
+  await checkIcons('Minimal');
   await app.locator('#chatOptions').click();
   const options = app.locator('.chat-options');
   await options.waitFor();
@@ -146,6 +159,7 @@ async function check(profile) {
     await page.keyboard.press('Escape');
     await app.locator('#chat').waitFor();
     assert.equal(await tent(app.locator('.circus-brand:visible'),style),fill);
+    await checkIcons(style);
     await shot(style+'-'+mode+'-chat');
     if (mode === 'Dark') {
       await require('./lib/panel.cjs').openView(app,'Files');

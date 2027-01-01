@@ -110,7 +110,7 @@ async function resetName({page,row,choice,choose}) {
 
 // A chat takes an icon also while its page is not loaded, and the open chat shows it in its header.
 async function changeIcon({page,tree,row,choose}) {
-  const piece = tree.locator('.piece'),mark = name => row(name).locator('.harness').first().getAttribute('src');
+  const piece = tree.locator('.piece'),mark = name => row(name).locator('.harness').first().evaluate(el => el.src ?? el.querySelector('image').getAttribute('href'));
   for (const name of ['Website','Payments']) {
     const before = await mark(name);
     const open = async () => {

@@ -39,7 +39,7 @@ A setting that is only for one chat is under the three dots in the head of that 
 
 ## Themes
 
-In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. Circus has color icons and raised buttons. Minimal has line icons and flat buttons. Your chat and project pictures stay the same. Paper in Dark mode uses Gruvbox colors. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
+In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. Circus has color icons and raised buttons. Minimal has line icons, monochrome emoji in the picker and reactions, and flat buttons. This includes the icons of chats, projects, agents and clowns. Your uploaded pictures and emoji in messages stay the same. Paper in Dark mode uses Gruvbox colors. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
 
 To keep a combination, type a new name in **Save as** before you apply it. Choose it later under **Saved theme**. **Previous** previews the last choice. **Default** previews Circus, Light, Paper and the automatic accent. Press **Apply** to return to either one.
 

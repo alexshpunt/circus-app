@@ -20,7 +20,7 @@ const LOOKS = {
 module.exports = function createSettings({sections:first,known,toast,pages,Pop,harnessIcon}) {
   const sections = [...first];
   const page = pages.add({id:'settings',title:'Settings',choose:show,takeBack:back,takeEscape:back,rows:() => ({
-    interfaceIcons:true,backTitle:'Back (Esc)',searches:'Search settings…',
+    backTitle:'Back (Esc)',searches:'Search settings…',
     groups:groups().map(name => ({name,look:LOOKS[name],rows:sections.filter(({group}) => group === name)
       .map(section => ({id:section.id,name:section.name,icon:section.icon,agent:section.agent,chosen:section === current,
         find:words => find(section,words)}))}))
