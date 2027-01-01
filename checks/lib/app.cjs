@@ -16,8 +16,14 @@ function appOf(page) {
 
 /** The name, the icon and the color of the chat in use open from the menu of its tab. */
 async function openLook(page) {
-  await page.locator('.shell .chat-tab.current [role=tab]').click({button:'right'});
-  await page.locator('.shell .tab-menu').getByText('Name, Icon and Color').click();
+  const tab = page.locator('.shell .chat-tab.current [role=tab]'),row = page.locator('.shell .tab-menu').getByText('Name, Icon and Color');
+  await tab.click({button:'right'});
+  // A chat that still starts has no settings yet, and its menu does not open.
+  for (let tries = 0; tries < 50 && !await row.isVisible(); tries++) {
+    await page.waitForTimeout(100);
+    await tab.click({button:'right'});
+  }
+  await row.click();
 }
 
 /** The guide is in each new list. A check of a list without clowns puts it away first. */
