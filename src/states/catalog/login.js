@@ -1,5 +1,5 @@
 const codex = {id:'codex',name:'Codex',options:[],login:{methods:['api-key','chat-gpt'],keepsSecret:true}};
-const world = more => ({chat,newChat,said}) => ({agents:[codex],selected:'shop',list:[newChat(),chat('shop','Shop','codex')],
+const world = ({agent = codex,...more} = {}) => ({chat,newChat,said}) => ({agents:[agent],selected:'shop',list:[newChat(),chat('shop','Shop',agent.id)],
   talks:{shop:[said(5,true,'Hello'),said(4,false,'I am here.')]},host:{needsLogin:true},...more});
 const login = (name, last, more) => ({name,world:world(more),async open(stage) {
   await stage.type('#input','Move all dates to the new format.');
@@ -25,5 +25,6 @@ module.exports = {place:'Login of an agent',states:[
     await type('.login-card input','sk-example');
     await key('Enter','.login-card input');
   }),
-  login('Agent has only a login in the terminal',undefined,{agents:[{...codex,login:undefined}]})
+  login('Agent has only a login in the terminal',undefined,{agent:{...codex,login:undefined}}),
+  login('Agent with many providers',undefined,{agent:{id:'pi',name:'Pi'}})
 ]};

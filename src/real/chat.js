@@ -639,7 +639,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     }
   }
 
-  const login = createLogin({conversation,link,changed,agent:facts,machine:() => links.machineOf(state.machine),hasSession:() => !!shownSession(),
+  const login = createLogin({conversation,link,changed,agent:facts,machine:() => links.machineOf(state.machine),hasSession:() => !!shownSession(),openProviders:id => ui.openAgent(id),
     async goOn(after, turn, needsStart) {
       // Pi reads the account only at its start.
       if (needsStart && session) {

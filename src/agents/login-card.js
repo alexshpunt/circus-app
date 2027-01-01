@@ -13,7 +13,7 @@ const card = (role, title, text, actions) =>
   `<div class="launch-error login-card" role="${role}"><strong>${title}</strong>${text.filter(Boolean).map(line => `<span>${line}</span>`).join('')}${actions}</div>`;
 
 // login: the step and what waits, see real/login-needed. The rest is what real/login tells about the agent.
-function loginHtml({step,after,reason}, {agent,browser,key,command,then,machine}) {
+function loginHtml({step,after,reason}, {agent,browser,key,providers,command,then,machine}) {
   const name = esc(agent),cancel = button('cancel','Cancel','Stop this login'),actions = buttons => `<div>${buttons}</div>`;
   if (step === 'wait') return card('status','Waits for the login in your browser',[`The page of ${name} is open. Come back when you are done.`],actions(cancel));
   if (step === 'send') return card('status',`${name} checks the API key`,[WAITS[after]],actions(cancel));
@@ -21,7 +21,8 @@ function loginHtml({step,after,reason}, {agent,browser,key,command,then,machine}
     `<form data-login-key><input type="password" name="key" placeholder="sk-…" aria-label="API key" autocomplete="off" spellcheck="false" autofocus><div>${cancel}<button class="minibtn" title="Log in with this key">${after === 'send' ? 'Save and send' : after === 'page' ? 'Log in' : 'Save and go on'}</button></div></form>`);
   // The main button is the last one.
   const withKey = key ? button('enter-key','Use an API key…',`Log in to ${agent} with an API key`) : '';
-  const ways = withKey + (browser ? button('begin','Log in',`Open the login of ${agent} in your browser`) : '');
+  const ways = withKey + (browser ? button('begin','Log in',`Open the login of ${agent} in your browser`) : '')
+    + (providers ? button('providers','Log in',`Show the providers of ${agent} in the settings`) : '');
   if (step === 'failed') return card('alert','The login did not work',[esc(reason),waits(after) ? 'Your message is still here.' : ''],
     actions(browser ? withKey + button('begin','Try again','Open the login again')
       : key ? button('enter-key','Try again','Enter the API key again') : button('again','Try again','Try without a new login')));

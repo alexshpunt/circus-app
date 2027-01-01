@@ -1,9 +1,8 @@
 // The providers of Pi and OpenCode on this computer and the login to one of them. Circus Core does the login with the
 // agent itself, see its providers module. The key of the user goes only there, and nothing here keeps it.
 const {open} = require('links/index');
-const {REQUEST_CANCELLED} = require('real/login-ways');
+const {hasProviders,REQUEST_CANCELLED} = require('real/login-ways');
 
-const HAVE_MANY = ['pi','opencode'];
 const method = name => `_app.circus/providers/${name}`;
 // An older Circus Core passes the request on to the agent, which does not know it.
 const UNKNOWN_METHOD = -32601;
@@ -13,7 +12,7 @@ module.exports = function createAgentProviders(link, tell) {
   // {state, list, reason, problem, flow: {provider, way, request, question}}
   const known = new Map();
   const here = () => link.on('');
-  const at = id => HAVE_MANY.includes(id) ? known.get(id) ?? known.set(id,{state:'asks',list:[]}).get(id) : undefined;
+  const at = id => hasProviders(id) ? known.get(id) ?? known.set(id,{state:'asks',list:[]}).get(id) : undefined;
 
   async function fetch(id) {
     const own = at(id);
