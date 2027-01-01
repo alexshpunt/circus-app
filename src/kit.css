@@ -4,6 +4,7 @@
 :root, [data-theme] {
   /* From a small raised button to every edge of its bar or popup: as the icon of a card to the edges of the card. */
   --edge-gap: 8px;
+  --modal-backdrop: light-dark(rgb(0 0 0 / 40%),rgb(0 0 0 / 60%));
   --flat-effect: initial; --flat-shade: initial; --button-lightness: .54; --send-lightness: .6; --message-paper: var(--sheet-light);
   --side-sheet: light-dark(#faf6ee,#302e2c); --side-grain: light-dark(#e7dfd1,#383531);
   --side-edge: light-dark(#a69e90,#928374); --side-ink: light-dark(#393530,#ebdbb2);

@@ -219,6 +219,10 @@ The interface moves only as much as the action needs.
 
 A menu, a popup or a dialog has a shadow and lies above all other content, also above headers that stay at the top. This is true while the user scrolls and resizes the window. Check both what is painted on top and what gets the pointer.
 
+**Dim the area that a modal dialog blocks.** A shadow alone can make a dialog look like a window that the user can move aside. For example, **Feedback** dims the whole window. A dialog that blocks only one chat dims only that chat. Leave the background of a nonmodal menu or tooltip unchanged.
+
+All modal dialogs use the same `--modal-backdrop` from [the kit](../src/kit.css) through [dialog-styles.js](../src/dialog-styles.js). Check the result in both light and dark modes. The build check refuses a separate backdrop.
+
 **A press outside closes it and is a cancel**, as Escape is. The user need not aim at a button to leave. Nothing of a dialog is used then, also not a typed name.
 
 - The press must begin and end outside. So a selection of text that ends beside the dialog does not close it.
