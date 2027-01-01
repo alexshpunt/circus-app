@@ -1,4 +1,4 @@
-// The things of a chat as a list for a text and as data for a script. The window and the command of hc use it.
+// The things of a chat as a list for a text and as data for a script. The window and the command of circus use it.
 const KINDS = [{kind:'question',name:'Questions'},{kind:'picture',name:'Pictures'},{kind:'file',name:'Files'},{kind:'quote',name:'Quotes'},{kind:'link',name:'Links'}];
 const HAS_FILES = ['picture','file'];
 

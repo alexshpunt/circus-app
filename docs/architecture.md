@@ -6,7 +6,7 @@ Circus has two parts. This repository has the app for Windows with its interface
 flowchart LR
   page["Interface<br/>JavaScript in WebView2"] --- shell["Windows app<br/>C#"]
   shell --- watcher["Watcher<br/>Node.js in WSL or on Windows"]
-  watcher --- core["Circus Core<br/>hc"]
+  watcher --- core["Circus Core<br/>circus"]
   core --- host["Agent host"]
   host --- agents["Codex, Claude Code,<br/>Pi, OpenCode"]
   core -. SSH .- remote["Circus Core<br/>on another machine"]
@@ -68,7 +68,7 @@ Circus has no address and no port of its own. A chat on another machine uses the
 
 ### Git tells the uncommitted changes
 
-The view Changes shows all changes of the folder of the chat since the last commit, also those of the user and of other agents. So it asks Git and not the history of the chat. [changes.mjs](../src/real/changes.mjs) runs `git` with `hc exec` on the machine of the folder, so no machine needs a new version of the core for it.
+The view Changes shows all changes of the folder of the chat since the last commit, also those of the user and of other agents. So it asks Git and not the history of the chat. [changes.mjs](../src/real/changes.mjs) runs `git` with `circus exec` on the machine of the folder, so no machine needs a new version of the core for it.
 
 - **It only reads.** `git diff` normally writes new times of files into the index, and that can stop a Git command of the agent. Circus turns this off, so Git also names files with only a new time, and Circus leaves them out.
 - **It asks again only while the user sees the view**, every two seconds. After a slow answer it waits ten times as long as the answer took. A file without a change does not come again.
@@ -129,7 +129,7 @@ In a conversation the page itself finds where the user speaks, so no sound leave
 
 The browser takes the voice of the agent out of the microphone, so the user needs no headphones.
 
-[The pieces of a thought](../src/speech/thought.js) become text while the user speaks. The computer of the user asks the judge with `hc voice finished`, so its key stays there. When nobody can make the text of a piece, the whole recording goes the usual way, which shows the reason and **Try again**. When the judge does not answer, a pause of 1.2 seconds sends.
+[The pieces of a thought](../src/speech/thought.js) become text while the user speaks. The computer of the user asks the judge with `circus voice finished`, so its key stays there. When nobody can make the text of a piece, the whole recording goes the usual way, which shows the reason and **Try again**. When the judge does not answer, a pause of 1.2 seconds sends.
 
 A mark goes through `pointInCall()` in [talk.js](../src/speech/talk.js). It takes its place between the recordings at once, and its text can come later, such as after the last line of a drawing. The comments ask only `conversation.isOn()` and `conversation.point()`, so they know nothing of the microphone. What the agent reads about the conversation is in [talk-rules.js](../src/speech/talk-rules.js). The page adds it when it posts the message, and takes it out of what the user sees.
 
@@ -137,7 +137,7 @@ For the agent, the pieces and the marks stay messages of their own, in this orde
 
 ### Voice messages as text
 
-[The transcripts of a chat](../src/speech/transcripts.js) belong to the page, and the agent host of the chat keeps them next to its history. The computer of the user makes them, with the command `hc voice transcribe` of its Circus Core. So a key never goes to another machine, and each window gives the same result.
+[The transcripts of a chat](../src/speech/transcripts.js) belong to the page, and the agent host of the chat keeps them next to its history. The computer of the user makes them, with the command `circus voice transcribe` of its Circus Core. So a key never goes to another machine, and each window gives the same result.
 
 An agent that does not hear gets the words as the text of its message, and its own history knows nothing of a recording. So the transcript has `instead`, and the page draws the player in the place of the same words. After the first time it also has the ID of the message, so the same words from the keyboard stay words.
 

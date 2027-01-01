@@ -1,5 +1,5 @@
 // Settings → History: which other chats an agent can read, and the histories of the deleted chats. The agent host decides
-// the first for `hc history` and keeps the second.
+// the first for `circus history` and keeps the second.
 const pickValue = require('settings/pick'),createDialog = require('prompt-dialog');
 const READS = [
   {value:'own',name:'Only its own chat',words:'An agent finds only what happened in its own chat, also what its context lost.'},

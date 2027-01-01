@@ -1,4 +1,4 @@
-// The commands of the extension "Emoji and GIFs" for hc, with a stand-in of Circus Core and of KLIPY.
+// The commands of the extension "Emoji and GIFs" for circus, with a stand-in of Circus Core and of KLIPY.
 import assert from 'node:assert/strict';
 import {mkdtemp,readFile,rm} from 'node:fs/promises';
 import {homedir,tmpdir} from 'node:os';

@@ -1,4 +1,4 @@
-// `hc resources` with a stand-in of Circus Core. It runs the files that the page brings to the core, with the real Markdown.
+// `circus resources` with a stand-in of Circus Core. It runs the files that the page brings to the core, with the real Markdown.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {mkdir,mkdtemp,readFile,readdir,rm,writeFile} from 'node:fs/promises';

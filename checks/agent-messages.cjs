@@ -20,7 +20,7 @@ function playAgent() {
   const histories = {
     Backend:[user('u1',0,'Fix the retries'),call('c1',1),
       user('u2',2,'<hc>t8 hit an error: no credit.</hc>'),call('c2',3),reply('a1',4,'I wait for the tests.'),
-      user('u3',5,'<hc>t7 finished its turn. Its answer:\nThe **retry tests** pass.\n\n```sh\nnpm test\n```\n\nSee: hc read t7</hc>'),reply('a2',6,'Fixed.')],
+      user('u3',5,'<hc>t7 finished its turn. Its answer:\nThe **retry tests** pass.\n\n```sh\nnpm test\n```\n\nSee: circus read t7</hc>'),reply('a2',6,'Fixed.')],
     'Retry tests':[user('u1',1,'<hc from="t5 owner">Write tests for the retries.</hc>'),reply('a1',4,'They pass.')]
   };
   const chats = {t5:'Backend',t7:'Retry tests'};
@@ -70,7 +70,7 @@ async function theOwner(page) {
   const summary = woken.locator('summary');
   assert.match((await summary.innerText()).replace(/\s+/g,' '),/Retry tests finished The retry tests pass\. npm test$/);
   assert.equal(await chat.locator('.turn').last().locator('.r-meta').count(),0);
-  assert.ok(!(await chat.innerText()).includes('hc read'));
+  assert.ok(!(await chat.innerText()).includes('circus read'));
   await shot(page,'owner');
 
   // During the work it is a step. Nobody knows the chat of this address.

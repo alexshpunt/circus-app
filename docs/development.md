@@ -28,7 +28,7 @@ An open branch from the time when `prototype.html` was in Git has a conflict in 
 
 ## Chat of a commit
 
-All agents commit with the same author. So the hook [commit-msg](../.githooks/commit-msg) adds a trailer with the session of the chat that makes the commit, such as `Chat: 01a2c0c8-b218-773c-8937-8bc12ea02a4e`. It has no title of the chat, because the repository is public. This command finds the chat, so that you can ask it with `hc send`:
+All agents commit with the same author. So the hook [commit-msg](../.githooks/commit-msg) adds a trailer with the session of the chat that makes the commit, such as `Chat: 01a2c0c8-b218-773c-8937-8bc12ea02a4e`. It has no title of the chat, because the repository is public. This command finds the chat, so that you can ask it with `circus send`:
 
 ```sh
 node .githooks/chat.mjs <commit>   # its address, such as t7, or: closed

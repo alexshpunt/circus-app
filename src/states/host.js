@@ -139,7 +139,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       sessionStorage.setItem('transcripts',JSON.stringify(transcripts));
       send({op:'done',id:message.id});
     }
-    // The commands of hc. A check that needs them sets window.runCommand(argv).
+    // The commands of circus. A check that needs them sets window.runCommand(argv).
     if (['command','transcribe','transcribe_by'].includes(message.op)) {
       const {error,...result} = message.op !== 'command' ? await window.transcribe?.(message.data,message.by) ?? {} : await window.runCommand?.(message.argv) ?? {error:'Circus Core is too old for this.'};
       send(error ? {op:'error',id:message.id,message:error} : {op:'done',id:message.id,result});

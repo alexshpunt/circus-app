@@ -3,11 +3,12 @@ const NAME = 'Voice message';
 const WRITTEN = /!\[Voice message\]\((?:<[^>]*>|[^)]*)\)/g;
 
 // Tells the agent that the user listens and talks. The user does not see it. A piece can end in the middle of a thought.
-const IN_CONVERSATION = '<voice-conversation answer-with="hc voice say"/>';
-const PIECE_OF_CONVERSATION = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
+const IN_CONVERSATION = '<voice-conversation answer-with="circus voice say"/>';
+const PIECE_OF_CONVERSATION = '<voice-conversation answer-with="circus voice say" piece="the user may still speak"/>';
 // How to talk, and the end of the talk. They stand after the words, because the first words of a chat can become its name.
 const rules = require('speech/talk-rules');
-const MARKS = /<voice-conversation answer-with="hc voice say"[^<>]*\/>|<voice-conversation-(rules|ended)>[^]*?<\/voice-conversation-\1>/g;
+/** Older messages have the former name of the command, `hc`. */
+const MARKS = /<voice-conversation answer-with="(?:circus|hc) voice say"[^<>]*\/>|<voice-conversation-(rules|ended)>[^]*?<\/voice-conversation-\1>/g;
 
 const withoutAddress = text => text.replace(WRITTEN,`![${NAME}]()`);
 

@@ -78,7 +78,7 @@ export default function addTurns(core: Core) {
     description: "Tell whether these words of the user are a finished thought",
     async run({ text }: { text: string }) {
       const { turns } = await read();
-      if (!JUDGES.some(({ id }) => id === turns?.judge)) throw refusal("not_ready", "nobody decides it", "run `hc voice turns typesafe`");
+      if (!JUDGES.some(({ id }) => id === turns?.judge)) throw refusal("not_ready", "nobody decides it", "run `circus voice turns typesafe`");
       const probability = await judge(turns.judge, turns.key, text);
       const isFinished = probability >= SURE;
       return { text: isFinished ? "Finished." : "Not finished.", json: { isFinished, probability } };

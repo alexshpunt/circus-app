@@ -1,4 +1,4 @@
-// `hc voice say`, `speech` and `speak`, with stand-ins of Circus Core, of its window and of a server that speaks.
+// `circus voice say`, `speech` and `speak`, with stand-ins of Circus Core, of its window and of a server that speaks.
 import assert from 'node:assert/strict';
 import {existsSync,mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {createServer} from 'node:http';

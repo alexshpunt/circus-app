@@ -1,4 +1,4 @@
-// The transcription of the app: the commands hc voice of Circus Core on this computer. The models, the keys and the
+// The transcription of the app: the commands circus voice of Circus Core on this computer. The models, the keys and the
 // settings are there, and an agent can change them too. The interface is that of speech/source.js.
 const {toBase64} = require('real/keep-file');
 const LOADING_MS = 500;

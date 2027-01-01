@@ -12,7 +12,7 @@ const readTalk = require('./lib/talk-lines.cjs');
 const giveVoice = require('./lib/user-voice.cjs');
 const {wav,phrase,silence,joined:join} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',SHOP = 'https://shop.example/',time = '2026-12-29T09:00:00.000Z';
-const WHOLE = '<voice-conversation answer-with="hc voice say"/>',PIECE = '<voice-conversation answer-with="hc voice say" piece="the user may still speak"/>';
+const WHOLE = '<voice-conversation answer-with="circus voice say"/>',PIECE = '<voice-conversation answer-with="circus voice say" piece="the user may still speak"/>';
 // Three phrases without a pause that ends them, and how long they are together.
 const SENTENCE = join([phrase(),silence(.15),phrase(),silence(.15),phrase()]),SPOKEN = 6.9;
 // The page waits this long for the next line of a drawing.

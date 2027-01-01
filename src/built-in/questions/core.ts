@@ -58,14 +58,14 @@ export default function startResources(core: Core) {
       const items = parts.flatMap(({ kind, items }: any) =>
         items.map((item: Thing) => ({ kind, ...item, ...(item.path && { path: resolve(folder, item.path) }) })));
       const more = found.length - listed.length;
-      const hint = more ? `${plural(more, "more thing")} not listed. Add words or --kind, or export all with hc resources export <path>` : undefined;
+      const hint = more ? `${plural(more, "more thing")} not listed. Add words or --kind, or export all with circus resources export <path>` : undefined;
       const text = parts.length ? [lists.markdownOf(parts).trim(), hint].filter(Boolean).join("\n\n") : "Nothing found.";
       return { text, json: { items, ...(hint && { hint }) } };
     },
   });
 
   core.addCommand("resources export <path> [words...]", {
-    description: "Save the resources of your chat: into an archive if the path ends with .zip, a folder if it ends with /, or only their list with .md or .json. Words choose some of them, as in hc resources ls",
+    description: "Save the resources of your chat: into an archive if the path ends with .zip, a folder if it ends with /, or only their list with .md or .json. Words choose some of them, as in circus resources ls",
     options,
     async run({ path: given, ...args }, context) {
       const target = resolve(context.folder, given);
@@ -75,7 +75,7 @@ export default function startResources(core: Core) {
         throw refusal("invalid_params", `${given} has no form of an export`, "end it with .zip, / for a folder, .md or .json");
       }
       const { folder, kinds, found, isAll } = await choose(args, context);
-      if (!found.length) throw refusal("not_found", "nothing found", "see hc resources ls");
+      if (!found.length) throw refusal("not_found", "nothing found", "see circus resources ls");
       const parts = lists.dataOf(kinds, found);
       const markdown = lists.markdownOf(parts);
       const json = lists.jsonOf(parts, kinds.length > 1);

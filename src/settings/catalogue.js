@@ -42,8 +42,8 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
     ...known().provider_limits === undefined ? [] : [toggle({name:'limits',title:'Limits of the plan',about:'Pi asks the provider how much of the plan is used, and the tab Usage shows it.',
       get:() => known().provider_limits,set:value => change(settings => {settings.provider_limits = value})})],
     // Without a model that picks the records there is nothing to turn on.
-    // No state: the list is for `hc settings`, and the page of the memory shows the switch.
-    ...!known().memory_model || known().memory_recall === undefined ? [] : [toggle({name:'memory.records',title:'Records with each message',about:'A decision model picks records of the memory for each message of the user, but not for those of agents. Off: no message goes to it, and an agent finds records only with hc memory. A chat can have its own choice.',
+    // No state: the list is for `circus settings`, and the page of the memory shows the switch.
+    ...!known().memory_model || known().memory_recall === undefined ? [] : [toggle({name:'memory.records',title:'Records with each message',about:'A decision model picks records of the memory for each message of the user, but not for those of agents. Off: no message goes to it, and an agent finds records only with circus memory. A chat can have its own choice.',
       get:() => known().memory_recall,set:value => change(settings => {settings.memory_recall = value})})],
     ...extensions().map(({name,title}) => toggle({name:'extension.' + name,title:`Extension ${title}`,about:`The extension ${title}, in all chats.`,
       get:() => switches.isOn(name),set:value => switches.set(name,value)}))
@@ -56,7 +56,7 @@ function createCatalogue({own,changed}) {
   function find(name) {
     const setting = all().find(setting => setting.name === name);
     if (setting) return setting;
-    throw problem(`There is no setting "${name}" that an agent can change.`,'hc settings lists them. If the user wants another setting, tell where it is in the window.');
+    throw problem(`There is no setting "${name}" that an agent can change.`,'circus settings lists them. If the user wants another setting, tell where it is in the window.');
   }
   return {
     /**

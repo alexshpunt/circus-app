@@ -23,7 +23,7 @@ function playAgent({SESSION,TURNS,PART}) {
   const commands = {
     3:['make old','It failed long ago','failed'],
     22:['docker ps','port 5432 is taken','failed'],
-    25:['hc history search "port 5432" --since 30d',JSON.stringify(found),'completed']
+    25:['circus history search "port 5432" --since 30d',JSON.stringify(found),'completed']
   };
   const answers = {29:`I [saw it](#step-pi/${SESSION}/t22) and [an older one](#step-pi/${SESSION}/t3).`};
   const step = (id, [command,output,status]) => ({sessionUpdate:'tool_call_update',toolCallId:id,title:'bash',name:'bash',kind:'execute',status,rawInput:{command},

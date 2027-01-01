@@ -1,4 +1,4 @@
-// `hc settings`: an agent reads and changes the settings of Circus for its user. An open window does the work and answers through
+// `circus settings`: an agent reads and changes the settings of Circus for its user. An open window does the work and answers through
 // the history of the chat, see window.js.
 import { randomUUID } from "node:crypto";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -22,7 +22,7 @@ type Core = {
 const WAIT_MS = 6000;
 const LOOK_MS = 200;
 const ONLY_USER =
-  "Only the user can change the private projects, what agents and clowns can read, the options of the agents, and all keys, passwords and logins. `hc guide settings` tells where they are.";
+  "Only the user can change the private projects, what agents and clowns can read, the options of the agents, and all keys, passwords and logins. `circus guide settings` tells where they are.";
 
 const refusal = (kind: string, message: string, hint?: string) => Object.assign(new Error(message), { kind, hint });
 
@@ -40,7 +40,7 @@ export default function addSettings(core: Core) {
       if (answer?.error) throw refusal("usage", answer.error, answer.hint);
       if (answer) return answer;
     }
-    throw refusal("not_ready", "no window of Circus answered", "the settings are in the window: ask the user to open it, then look with `hc settings` before you try again");
+    throw refusal("not_ready", "no window of Circus answered", "the settings are in the window: ask the user to open it, then look with `circus settings` before you try again");
   }
 
   core.addCommand("settings [name]", {

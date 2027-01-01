@@ -1,4 +1,4 @@
-// `hc voice credit`: how much money is left at the services with a key, for people, agents and the pages of the settings.
+// `circus voice credit`: how much money is left at the services with a key, for people, agents and the pages of the settings.
 import type { FindKey } from "./core-keys.ts";
 import { addressOf, ask, SERVICES } from "./core-services.ts";
 import type { Service } from "./core-services.ts";

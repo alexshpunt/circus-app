@@ -1,6 +1,6 @@
 // Plays the command of Circus Core: the host of each machine is a socket next to the command. Files next to it change what it
 // does: the update fails with `no-release` and does not end with `slow`, and a core with `no-agents` has no agent host.
-// `updates` has a line for each update. A program of `hc exec` really runs, here for each machine.
+// `updates` has a line for each update. A program of `circus exec` really runs, here for each machine.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
@@ -33,7 +33,7 @@ process.stdin.pipe(socket).pipe(process.stdout);
 
 /** Writes the command into the folder and returns its path. */
 export function writeHc(folder) {
-  const program = join(folder,'hc');
+  const program = join(folder,'circus');
   writeFileSync(program,HC,{mode:0o755});
   return program;
 }

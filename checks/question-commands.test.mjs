@@ -1,4 +1,4 @@
-// `hc questions` with a stand-in of Circus Core. It runs the files that the page brings to the core.
+// `circus questions` with a stand-in of Circus Core. It runs the files that the page brings to the core.
 import assert from 'node:assert/strict';
 import {mkdir,mkdtemp,rm,writeFile} from 'node:fs/promises';
 import {readFileSync} from 'node:fs';

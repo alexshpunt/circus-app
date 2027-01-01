@@ -1,4 +1,4 @@
-// Reads the things of a chat for `hc resources`. The rules are those of the tab Resources, because both halves use the same
+// Reads the things of a chat for `circus resources`. The rules are those of the tab Resources, because both halves use the same
 // modules. The history comes from the agent host, so no window has to be open.
 import asked from "./asked.js";
 import circus from "./circus.cjs";
@@ -16,14 +16,14 @@ export type Thing = { kind: string; path?: string; [fact: string]: unknown };
 export default function createResources(core: Core) {
   async function find(address: string | undefined, context: Context) {
     const terminal = address ?? (await core.ownAgent(context));
-    if (!terminal) throw refusal("not_found", "you have no chat in Circus", "name one: --chat <address>, see hc ls");
+    if (!terminal) throw refusal("not_found", "you have no chat in Circus", "name one: --chat <address>, see circus ls");
     try {
       const { agent, session } = await core.host("GET", `/terminals/${encodeURIComponent(terminal)}/chat`);
       const { cwd } = await core.call("terminal.get", { terminal });
       return { chat: { agent, session } as Chat, folder: cwd as string };
     } catch (error: any) {
       if (error.status !== 404 && error.kind !== "not_found") throw error;
-      throw refusal("not_found", `${terminal} has no chat in Circus`, "see hc ls for the addresses of the agents");
+      throw refusal("not_found", `${terminal} has no chat in Circus`, "see circus ls for the addresses of the agents");
     }
   }
 

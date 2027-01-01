@@ -5,7 +5,7 @@ const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const FOLDER = '/home/ada/shop';
 
-/** Plays `hc search-services` of Circus Core. */
+/** Plays `circus search-services` of Circus Core. */
 function createCore() {
   const keys = new Map(),services = [
     {id:'serper',name:'Serper',about:'The results of Google.',keyPage:'https://serper.example/keys',hasPictures:true},

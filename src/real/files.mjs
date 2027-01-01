@@ -19,7 +19,7 @@ export function createFiles({ask,read,home,programs,machine,keep,run}) {
     } catch (error) {
       if (!(error instanceof Refusal) || error.status !== 404) throw error;
       // The host names the missing file. An older one does not know the question and says nothing.
-      if (!error.message) throw new Error(machine ? `The Circus Core there is too old to show files. Run: hc machine update ${machine}` :
+      if (!error.message) throw new Error(machine ? `The Circus Core there is too old to show files. Run: circus machine update ${machine}` :
         'The running Circus Core of this computer is too old to show files');
       return null;
     }

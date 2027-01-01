@@ -1,4 +1,4 @@
-// The half of the extension that works without a window: `hc guide`, the user guide of the installed Circus for all agents.
+// The half of the extension that works without a window: `circus guide`, the user guide of the installed Circus for all agents.
 import { readdir, readFile } from "node:fs/promises";
 
 type Command = {
@@ -11,7 +11,7 @@ type Page = { name: string; title: string; about: string; text: string };
 const FIRST = "start";
 const HOW_TO_ANSWER = `This is the user guide of the installed Circus. Use it to answer a question of your user about Circus:
 
-- Read each page that can have the answer: \`hc guide <page>\`. You can name several pages.
+- Read each page that can have the answer: \`circus guide <page>\`. You can name several pages.
 - Answer in the language of your user, in a few sentences. Say what to press and what happens then. Keep the names of the buttons in English, because the window has them in English.
 - If the pages do not have the answer, say so. Do not guess, and do not answer from memory.
 - Do not send your user to these pages or commands: your user does not see them.`;

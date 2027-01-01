@@ -6,7 +6,7 @@ module.exports = function createCredit({esc}, {changed}) {
   let told,asked = 0,until = 0;
   return {
     /**
-     * read(): resolves with the JSON of `hc voice credit`. A failure stands in the row, and the page works on.
+     * read(): resolves with the JSON of `circus voice credit`. A failure stands in the row, and the page works on.
      * isNew: a key can be another one now.
      */
     async load(read, {isNew = false} = {}) {

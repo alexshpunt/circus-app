@@ -71,7 +71,7 @@ export async function transcribe(id: string, recording: string, seconds: number)
   const model = MODELS.find((model) => model.id === id)!;
   const { name } = model;
   if (!(await factsOf(pathOf(model)))) {
-    throw refusal("not_ready", `${name} is not on this computer`, `run \`hc voice download ${id}\``);
+    throw refusal("not_ready", `${name} is not on this computer`, `run \`circus voice download ${id}\``);
   }
   await installEngine();
   try {

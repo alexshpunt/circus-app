@@ -32,7 +32,7 @@ exports.timeOf = (time, now = new Date()) => {
 };
 /**
  * The outermost project around a chat. All projects in it share their tasks, but a private one shares nothing with those around
- * it. around: see tasks/index.js. Circus Core does the same for `hc tasks`.
+ * it. around: see tasks/index.js. Circus Core does the same for `circus tasks`.
  */
 exports.wholeOf = around => {
   const end = around.findIndex(({isPrivate}) => isPrivate);

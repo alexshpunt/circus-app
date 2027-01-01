@@ -8,7 +8,8 @@ const ADDRESS = /^(?:[^\s/"<>]+\/)?t[0-9a-z]+$/;
 const STAMP = /^\[\d{4}-\d\d-\d\d[^\]\n]*\]\s*/;
 const TAG = /^<hc(?: from="([^"]*)")?[^>]*>([^]*)<\/hc>$/;
 // The command that the core offers the agent. The user has the button for it.
-const COMMAND = /\s*(?:See|Read): hc read \S+$/;
+/** Messages from before 2027 have the former name of the command, `hc`. */
+const COMMAND = /\s*(?:See|Read): (?:circus|hc) read \S+$/;
 // After a compaction the core gives the agent its task again. The first line of that message is only for the agent.
 const TASK_AGAIN = /^Your context was compacted, so Circus gives you your task again\.[^\n]*\n+/;
 // What the core says about a helper, and the word for it in the chat.

@@ -1,5 +1,5 @@
 // Settings → Web search: who searches the web for the agents of this computer, and the keys. The core has the commands and
-// keeps the keys, see `hc search-services`.
+// keeps the keys, see `circus search-services`.
 const createPage = require('./page');
 
 module.exports = function startWebSearch(circus) {

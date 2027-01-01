@@ -1,9 +1,9 @@
 // A search of the agent in the history of the chats, as its own step with what it found. The agent runs it as a command,
-// and `hc` answers a program with JSON.
+// and `circus` answers a program with JSON.
 const {reasonOf} = require('real/results');
 
 // A search as the whole command. A change of the folder before it and a pipe after it change nothing about it.
-const SEARCH = /^\s*(?:cd\s+\S+\s*&&\s*)?hc\s+history\s+search\s+(?<given>(?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'|;&<>\n])*?)\s*(?:2>&1\s*)?(?:\|[^;&\n]*(?:2>&1)?\s*)?$/;
+const SEARCH = /^\s*(?:cd\s+\S+\s*&&\s*)?(?:circus|hc)\s+history\s+search\s+(?<given>(?:"(?:\\.|[^"\\])*"|'[^']*'|[^"'|;&<>\n])*?)\s*(?:2>&1\s*)?(?:\|[^;&\n]*(?:2>&1)?\s*)?$/;
 const WORD = /(?:"(?:\\.|[^"\\])*"|'[^']*'|[^\s"'])+/g;
 const unquote = word => word.replace(/"((?:\\.|[^"\\])*)"|'([^']*)'/g,(whole,double,single) => single ?? double.replace(/\\(["\\$`])/g,'$1'));
 // What the options say about the search. Those with a value have a function.

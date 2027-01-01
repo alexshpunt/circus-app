@@ -303,7 +303,7 @@ const scenarios = {
       await kept.evaluate(async audio => {await audio.play(); audio.pause()});
       // The voice begins before the agent has written the end of its command.
       const end = Promise.withResolvers(),before = speech.asked.length;
-      model.answer('Look at the mugs',{run:['hc voice say "I look at them. ','One mug',end.promise]});
+      model.answer('Look at the mugs',{run:['circus voice say "I look at them. ','One mug',end.promise]});
       await chat.send('Look at the mugs');
       await app.locator('#chat').getByText('I look at them.').first().waitFor();
       for (let tries = 0; speech.asked.length === before && tries < 50; tries++) await page.waitForTimeout(100);

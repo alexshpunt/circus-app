@@ -1,4 +1,4 @@
-// `hc settings`: the list of what an agent can change, and the command with stand-ins of Circus Core and of a window.
+// `circus settings`: the list of what an agent can change, and the command with stand-ins of Circus Core and of a window.
 import assert from 'node:assert/strict';
 import {beforeEach,test} from 'node:test';
 import {load} from './load-modules.mjs';
@@ -112,8 +112,8 @@ test('the command gives the answer of the window to its own request',async () =>
 });
 
 test('an error of the window, no window and no chat are errors of the command',async () => {
-  answer = () => ({error:'There is no setting "x"',hint:'hc settings lists them'});
-  await assert.rejects(change('x','off'),{kind:'usage',hint:'hc settings lists them'});
+  answer = () => ({error:'There is no setting "x"',hint:'circus settings lists them'});
+  await assert.rejects(change('x','off'),{kind:'usage',hint:'circus settings lists them'});
   answer = undefined;
   await assert.rejects(change('archive','off'),{kind:'not_ready'});
   chat = null;

@@ -1,4 +1,4 @@
-// The questions of one chat, read from its messages. The window and the command of hc use it.
+// The questions of one chat, read from its messages. The window and the command of circus use it.
 const {findBlocks,keyOf,parseQuestion,findAnswer} = require('./text');
 const NO_ANSWER = 'No answer';
 // The data in the history of a chat about the questions that its agent closed: {question: its mark, reason}. isOpen: the user

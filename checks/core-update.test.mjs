@@ -36,7 +36,7 @@ async function startHost() {
   await new Promise(done => server.listen(join(folder,'here'),done));
 }
 function openPage(options) {
-  const hosts = new AgentHosts({core:new Core({program:join(folder,'hc'),version:'2',...options}),extensions:() => []});
+  const hosts = new AgentHosts({core:new Core({program:join(folder,'circus'),version:'2',...options}),extensions:() => []});
   let take;
   const send = message => take(message);
   const agents = connectAgents({listen:receive => {take = receive;},post:message => hosts.receive(message,send)},7);

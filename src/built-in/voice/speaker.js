@@ -1,4 +1,4 @@
-// Speaks the messages that agents wrote with `hc voice say`: one at a time in all windows of this computer, and never
+// Speaks the messages that agents wrote with `circus voice say`: one at a time in all windows of this computer, and never
 // while the user records. An agent hears what became of its message through an entry in the history of its chat.
 // It speaks sentence by sentence, and begins while the agent still writes the command, see early-speech.js.
 const createEarlySpeech = require('./early-speech');

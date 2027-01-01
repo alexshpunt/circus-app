@@ -47,7 +47,7 @@ export function start(t,{mode = 'on',pause} = {}) {
     if [ "$1" != api ] || [ $# -gt 2 ]; then echo "The keeper only reads from GitHub: $*" >&2; exit 1; fi
     name=\${2#*/actions/}
     exec cat "$folder/$(printf %s "\${name%%\\?*}" | tr / _)"`);
-  program('hc',`
+  program('circus',`
     const started = fs.existsSync(folder + '/agents') ? JSON.parse(fs.readFileSync(folder + '/agents', 'utf8')) : [];
     if (args[0] === 'send' && fs.existsSync(folder + '/isBlocked') && args.includes('${OPEN}')) throw new Error('The program is blocked');
     if (args[0] === 'ls') console.log(JSON.stringify({terminals: args[1] !== '--label' ? started : args[2] === 'circus=open' ? [{address: '${OPEN}'}] : []}));

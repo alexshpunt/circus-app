@@ -122,7 +122,7 @@
       },
       // watcher gets {agent, session, machine, entries} when an extension stored data in the history of a session.
       watchEntries(watcher){entryWatchers.add(watcher);return ()=>entryWatchers.delete(watcher)},
-      // Tells the host of each machine which extensions come with Circus: [{name, instructions, files}]. Its agents and hc need them.
+      // Tells the host of each machine which extensions come with Circus: [{name, instructions, files}]. Its agents and circus need them.
       bring(extensions){
         brought=extensions;
         for(const link of [here,...far.values()])bringTo(link);
@@ -336,7 +336,7 @@
       openSessions:agent=>ask({op:'open_sessions',agent}),
       // The address of the terminal with the agent of a session.
       addressOf:session=>ask({op:'address',session}),
-      // Runs a command that an extension adds to hc, on the machine: the words after hc. Resolves with its JSON.
+      // Runs a command that an extension adds to circus, on the machine: the words after circus. Resolves with its JSON.
       async command(argv){
         await api.brought;
         return ask({op:'command',argv});

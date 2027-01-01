@@ -1,4 +1,4 @@
-// An agent changes a setting with `hc settings`: the window does it, the open page of the settings follows, and the chat has a row with Undo.
+// An agent changes a setting with `circus settings`: the window does it, the open page of the settings follows, and the chat has a row with Undo.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');

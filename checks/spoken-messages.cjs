@@ -8,7 +8,7 @@ const {wav} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop';
 const TURBO = 'elevenlabs/eleven-v4-turbo';
 
-/** `hc voice` with one service that speaks. */
+/** `circus voice` with one service that speaks. */
 function createVoice() {
   const local = {id:'supertonic-3',name:'Supertonic 3',about:'31 languages.',megabytes:515,isReady:false};
   const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],credit:[],kept:new Set(),connected:[],seconds:3,turns:{judge:'agent',chime:true},judges:[{id:'typesafe',name:'TypeSafe',isReady:false}]};
@@ -161,7 +161,7 @@ function createVoice() {
   await openrouter.getByText('$74.75 left. This key can spend $3.00 more').waitFor();
   assert.equal(await openrouter.getByRole('link',{name:'Open billing'}).getAttribute('href'),billing.page);
   assert.equal(await isOn.isChecked(),true);
-  assert.ok((await speechOfAgents()).some(line => line.includes('hc voice say')));
+  assert.ok((await speechOfAgents()).some(line => line.includes('circus voice say')));
   await shot('settings');
   await row('speed').locator('.settings-pick').click();
   await at('.pop.show .pop-row',{hasText:'1.75×'}).click();
@@ -355,13 +355,13 @@ function createVoice() {
     assert.fail(`${problem}: ${JSON.stringify(await played())}`);
   };
   voice.before = voice.made.length;
-  let command = await writes('hc voice say "I found the error. The sum');
+  let command = await writes('circus voice say "I found the error. The sum');
   await playedTimes(1,'the first sentence waits for the end of the command');
   assert.deepEqual(paidNow(),['I found the error.']);
   await stop('Shop').waitFor();
   await command.adds(' is wrong. I fix it now.\\""}');
   const report = 'I found the error. The sum is wrong. I fix it now.';
-  await command.runs(`hc voice say "${report}"`);
+  await command.runs(`circus voice say "${report}"`);
   id = await say('shop',report);
   await spoken(report).scrollIntoViewIfNeeded();
   await became('shop',id,['speaking']);
@@ -377,9 +377,9 @@ function createVoice() {
 
   // After real work the sound is ready, but it waits for the message.
   voice.before = voice.made.length;
-  command = await writes('npm test && hc voice say "The tests passed again."');
+  command = await writes('npm test && circus voice say "The tests passed again."');
   await command.adds('"}');
-  await command.runs('npm test && hc voice say "The tests passed again."');
+  await command.runs('npm test && circus voice say "The tests passed again."');
   await page.waitForTimeout(700);
   assert.deepEqual([paidNow(),(await played()).length],[['The tests passed again.'],2]);
   id = await say('shop','The tests passed again.');
@@ -389,7 +389,7 @@ function createVoice() {
   assert.deepEqual([paidNow(),(await played()).length],[['The tests passed again.'],3]);
 
   // The user stops the agent in the middle of the command. The same words speak again later.
-  command = await writes('hc voice say "This stops here. And');
+  command = await writes('circus voice say "This stops here. And');
   await playedTimes(4,'the sentence is silent');
   await command.ends('cancelled');
   await stop('Shop').waitFor({state:'detached'});
@@ -398,10 +398,10 @@ function createVoice() {
   await stop('Shop').waitFor({state:'detached'});
   // A stop of the user during the first sentence ends the whole message.
   voice.before = voice.made.length;
-  command = await writes('hc voice say "Nobody wants this. And');
+  command = await writes('circus voice say "Nobody wants this. And');
   await playedTimes(6,'the sentence is silent');
   await stop('Shop').click();
-  await command.runs('hc voice say "Nobody wants this. And not this."');
+  await command.runs('circus voice say "Nobody wants this. And not this."');
   id = await say('shop','Nobody wants this. And not this.');
   await became('shop',id,['speaking']);
   await page.waitForTimeout(1200);
@@ -421,9 +421,9 @@ function createVoice() {
   await ready('It came at once.');
   // A service that fails in the middle tells it once.
   voice.problem = 'OpenRouter has no credit left.';
-  command = await writes('hc voice say "It fails early. And');
+  command = await writes('circus voice say "It fails early. And');
   await page.waitForTimeout(300);
-  await command.runs('hc voice say "It fails early. And late."');
+  await command.runs('circus voice say "It fails early. And late."');
   id = await say('shop','It fails early. And late.');
   await became('shop',id,['failed']);
   voice.problem = '';

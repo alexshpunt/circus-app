@@ -101,7 +101,7 @@ export async function transcribe(service: Service, settings: Settings, key: stri
   const address = addressOf(service.id, choice);
   const model = choice.model ?? service.models?.[0].id;
   if (!address || !model) {
-    throw refusal("not_ready", `${service.name} is not set up`, `run \`hc voice connect ${service.id}\``);
+    throw refusal("not_ready", `${service.name} is not set up`, `run \`circus voice connect ${service.id}\``);
   }
   const body = service.id === "openrouter" ? jsonBody(model, settings, wav) : formBody(model, settings, wav, name);
   const answer = await ask(service, `${address}/audio/transcriptions`, key, WAIT_MS + wav.seconds * 1000, body);

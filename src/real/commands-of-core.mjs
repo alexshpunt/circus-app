@@ -1,9 +1,9 @@
-// The commands that extensions add to hc. The page uses those that work without a terminal, such as hc voice.
+// The commands that extensions add to circus. The page uses those that work without a terminal, such as circus voice.
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
-/** post(path, body): asks the agent host. argv: the words after hc. Resolves with the JSON of the answer. */
+/** post(path, body): asks the agent host. argv: the words after circus. Resolves with the JSON of the answer. */
 export async function runCommand(post, argv, folder) {
   const {done,failed} = await post('/commands',{argv,folder,terminal:null,caller:'circus'}).catch(error => {
     // A host without the question gives no reason.

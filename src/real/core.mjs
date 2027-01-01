@@ -1,4 +1,4 @@
-// The way to the agent host. Circus Core starts it, here or on another machine, and `hc agents connect` passes HTTP/2 to it.
+// The way to the agent host. Circus Core starts it, here or on another machine, and `circus agents connect` passes HTTP/2 to it.
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
@@ -47,7 +47,7 @@ export class Core {
   #wake = () => {};
 
   /**
-   * program: the command hc. Without it, the one of the user. version: older ones get an update.
+   * program: the file of Circus Core. Without it, the one of the user. version: older ones get an update.
    * patience: how long the start waits for the update, in ms. repeat: the pause after the first failed one.
    */
   constructor({program,version = VERSION,patience = PATIENCE_MS,repeat = REPEAT_MS} = {}) {
@@ -76,7 +76,7 @@ export class Core {
     const {stdout} = await run(await this.#prepare(),['--json','machine','ls']);
     // What a machine can do is known after its first connection.
     return JSON.parse(stdout).machines.map(({name,features}) =>
-      ({name,...(features && !features.includes(FEATURE) && {problem:`Its Circus Core is too old. Run: hc machine update ${name}`})}));
+      ({name,...(features && !features.includes(FEATURE) && {problem:`Its Circus Core is too old. Run: circus machine update ${name}`})}));
   }
 
   /** Returns [{session, terminal}]: the sessions that this agent has open in terminals. The chats of Circus are not in it. */
@@ -199,13 +199,15 @@ function relay(program, words, socket) {
   return command;
 }
 
-const MISSING = 'Circus needs Circus Core. Its command hc is not there.';
+/** The file keeps its name when the core updates. Its command was `hc` before it was `circus`. */
+const PROGRAM = IS_WINDOWS ? 'herdr-core.exe' : 'herdr-core';
+const MISSING = 'Circus needs Circus Core. It is not on this computer.';
 
 /** Its installer puts it into the first folder. A new PATH reaches only the programs that start after it. */
 async function findOnWindows() {
   const folders = [join(process.env.LOCALAPPDATA,'Programs','herdr-core'),...process.env.PATH.split(delimiter).filter(Boolean)];
   for (const folder of folders) {
-    const path = join(folder,'hc.exe');
+    const path = join(folder,PROGRAM);
     if (await access(path).then(() => true,() => false)) return path;
   }
   throw new Error(MISSING);
@@ -215,14 +217,14 @@ async function findOnWindows() {
 async function findProgram() {
   if (IS_WINDOWS) return findOnWindows();
   // An interactive shell takes the terminal of this program and stops it. In a session of its own it has no terminal.
-  const shell = spawn(process.env.SHELL ?? '/bin/bash',['-lic','echo; command -v hc'],{detached:true,stdio:['ignore','pipe','ignore']});
+  const shell = spawn(process.env.SHELL ?? '/bin/bash',['-lic',`echo; command -v ${PROGRAM}`],{detached:true,stdio:['ignore','pipe','ignore']});
   const [output] = await Promise.all([text(shell.stdout),once(shell,'close')]);
   const path = output.trimEnd().split('\n').at(-1);
   if (!path.startsWith('/')) throw new Error(MISSING);
   return path;
 }
 
-/** hc tells an error as JSON or as text. */
+/** circus tells an error as JSON or as text. */
 function reasonOf(output = '') {
   const last = output.trimEnd().split('\n').at(-1);
   try { return JSON.parse(last).error.message; } catch { return last; }

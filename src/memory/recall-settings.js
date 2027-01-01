@@ -15,7 +15,7 @@ const serviceOf = ({by}) => by.startsWith('Pi, ') ? by.slice(4) + ', with your l
 module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settingsStep}) {
   const box = create('div',{className:'memory-recall'});
   box.innerHTML = `<h3>Records with each message</h3>
-    <p>A decision model does not chat. It picks the records that help with your message, and your agent gets their names and summaries. Messages between agents bring none: agents search with hc memory.</p>
+    <p>A decision model does not chat. It picks the records that help with your message, and your agent gets their names and summaries. Messages between agents bring none: agents search with circus memory.</p>
     <p data-old hidden>This needs a newer Circus Core.</p>
     <label class="settings-switch" hidden><input type="checkbox"><span>Records come with each message</span></label>
     <div class="settings-row" hidden><span id="recallModel">Picked by</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="recallModel" title="The model that picks the records"></button>
@@ -70,10 +70,10 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
     pick.disabled = choosing !== undefined;
     keyButton.hidden = !model?.keyPage || !!edited || choosing !== undefined;
     find('[data-note]').textContent = choosing !== undefined ? 'Checking if it answers…'
-      : model && isOn === false ? 'It is off. No message goes to the model, and your agents find records only when they search with hc memory. One chat can have its own choice under its three dots.'
+      : model && isOn === false ? 'It is off. No message goes to the model, and your agents find records only when they search with circus memory. One chat can have its own choice under its three dots.'
       : model ? `Each message of yours, the answer before it and up to 100 summaries go to ${serviceOf(model)}. This includes the records of private projects that the chat can read.`
       : lost ? 'This model is not there any more, so your agents get no records by themselves. Choose another one.'
-      : 'Your agents get no records by themselves. They find them only when they search with hc memory. Choose a model to change this.';
+      : 'Your agents get no records by themselves. They find them only when they search with circus memory. Choose a model to change this.';
     find('[data-local]').textContent = isOn === false ? '' : describeLocal(told.local);
   }
   /** Circus Core tries the model before it takes it. */

@@ -27,6 +27,6 @@ export const createFindKey = (saved: Core["keys"]): FindKey => async (service, {
     throw refusal("bad_settings", `the key of ${service} in ${FILE} is no place of a key`, hint);
   }
   const key = name ? process.env[name] : await (place === "pi" ? readFromPi(service) : saved.get(service));
-  if (!key) throw refusal("no_key", `there is no key for ${service}`, `run \`hc voice connect ${service}\``);
+  if (!key) throw refusal("no_key", `there is no key for ${service}`, `run \`circus voice connect ${service}\``);
   return key;
 };

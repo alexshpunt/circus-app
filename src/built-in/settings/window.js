@@ -1,4 +1,4 @@
-// Does what `hc settings` in core.ts asks for, because most settings are in the storage of the window. The command writes an
+// Does what `circus settings` in core.ts asks for, because most settings are in the storage of the window. The command writes an
 // entry into the history of its chat, and one window answers with a second entry.
 const REQUEST = 'settings-request',ANSWER = 'settings-answer',UNDONE = 'settings-undone';
 // The command stops to wait long before that. A later request is an old one that the host told again.

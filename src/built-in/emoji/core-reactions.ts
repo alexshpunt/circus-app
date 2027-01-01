@@ -1,4 +1,4 @@
-// `hc emoji`: an agent looks at the last messages of the user and puts an emoji on one. The reactions are entries in the
+// `circus emoji`: an agent looks at the last messages of the user and puts an emoji on one. The reactions are entries in the
 // history of the chat, and the last entry for a message counts. The window reads and writes the same ones, see reactions.js.
 import { refusal } from "./core-types.ts";
 import type { Chat, Context, Core } from "./core-types.ts";
@@ -15,7 +15,7 @@ type Reaction = { message: string; from: "user" | "agent"; emoji: string };
 /** Returns the emoji in the form that all systems draw in color. */
 function readEmoji(text: string) {
   const emoji = [text, `${text}\uFE0F`].find((form) => /^\p{RGI_Emoji}$/v.test(form));
-  if (!emoji) throw refusal("invalid_params", `"${text}" is not one emoji`, "write one, such as hc emoji react 👍");
+  if (!emoji) throw refusal("invalid_params", `"${text}" is not one emoji`, "write one, such as circus emoji react 👍");
   return emoji;
 }
 
@@ -63,11 +63,11 @@ export default function addReactions(core: Core) {
       await core.host("POST", "/entries", { ...chat, type: TYPE, data });
       return { id, text: text.replace(/\s+/g, " ").trim().slice(0, START) };
     }
-    if (to) throw refusal("not_found", `the user wrote no message ${to}`, "see hc emoji messages");
+    if (to) throw refusal("not_found", `the user wrote no message ${to}`, "see circus emoji messages");
     throw refusal("not_found", "the user wrote nothing in this chat yet");
   }
 
-  const to = { value: "ID", description: "Another message than the last one, from hc emoji messages" };
+  const to = { value: "ID", description: "Another message than the last one, from circus emoji messages" };
   core.addCommand("emoji messages", {
     description: `List the last ${LISTED} messages of the user in your chat with their IDs and your reactions`,
     async run(_, context) {
