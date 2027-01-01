@@ -46,11 +46,18 @@ function restoreProject(project) {
   render(project);
 }
 const workIn = (project, busy) => `${chatCount(busy)} of <strong>${esc(project.name)}</strong> ${busy === 1 ? 'has' : 'have'} work in progress.`;
+/** The clowns of a project stand in the panel of the clowns, so a question about the project names them. */
+function clownsOf(project, what) {
+  const names = topics(project).filter(chat => isClown(chat) && !chat.gone).map(chat => `<strong>${esc(chat.name)}</strong>`);
+  if (!names.length) return '';
+  const list = [names.slice(0,-1).join(', '),names.at(-1)].filter(Boolean).join(' and ');
+  return names.length === 1 ? `Its clown ${list}, which stands in Clowns, ${what.one}.` : `Its clowns ${list}, which stand in Clowns, ${what.many}.`;
+}
 const routinesIn = project => topics(project).reduce((sum, chat) => sum + activeRoutines(chat),0);
 function closeProject(project) {
   const busy = activeIn(project).length,routines = routinesIn(project);
   if (!busy && !routines) return archiveProject(project);
-  const text = [busy && workIn(project,busy),routines && `${routines === 1 ? 'A routine' : routines+' routines'} of its clowns ${routines === 1 ? 'does' : 'do'} not start until you restore <strong>${esc(project.name)}</strong>.`].filter(Boolean).join(' ');
+  const text = [busy && workIn(project,busy),clownsOf(project,{one:'goes to the archive too',many:'go to the archive too'}),routines && `${routines === 1 ? 'A routine' : routines+' routines'} of its clowns ${routines === 1 ? 'does' : 'do'} not start until you restore <strong>${esc(project.name)}</strong>.`].filter(Boolean).join(' ');
   ask({item:project,label:'Archive project',text,yes:busy ? 'Stop and archive' : 'Archive',
     run:unlessNewWork(project,closeProject,() => archiveProject(project))});
 }
@@ -93,5 +100,5 @@ function askToDeleteProject(project) {
   const what = `Delete ${busy ? 'it' : name}${chats.length ? ' with '+chatCount(chats.length) : ''}`;
   ask({item:project,key:busy ? undefined : 'deleteProject',label:'Delete project',yes:'Delete',
     run:unlessNewWork(project,askToDeleteProject,() => deleteProject(project)),
-    text:`${busy ? workIn(project,busy)+' ' : ''}${what}? Its files on the disk stay.${chats.length ? ' You can restore the chats in Settings → History.' : ''}${chats.some(chat => routinesOf(chat).length) ? ' The routines of its clowns go too.' : ''}`});
+    text:`${busy ? workIn(project,busy)+' ' : ''}${what}? ${[clownsOf(project,{one:'is deleted too',many:'are deleted too'}),'Its files on the disk stay.'].filter(Boolean).join(' ')}${chats.length ? ' You can restore the chats in Settings → History.' : ''}${chats.some(chat => routinesOf(chat).length) ? ' The routines of its clowns go too.' : ''}`});
 }
