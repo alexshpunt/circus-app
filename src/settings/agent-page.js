@@ -74,7 +74,7 @@ module.exports = function createAgentPage({source,agent:{id,name},menu,openTools
     const agent = now();
     // The agents that work can end while the question is open.
     if (asks && !(agent.isIn && working(id).length)) asks = false;
-    const top = `<h2>${esc(name)}</h2><p>${providers ? `${esc(name)} works with the models of the providers that you log in to.` : `${esc(name)} works in your chats with your account.`}</p>${
+    const top = `<h2>${esc(name)}</h2><p>${providers ? `${esc(name)} works with the models of the providers that you log in to.` : `One login of ${esc(name)} serves all its chats.`}</p>${
       providers ? '' : group('Account',card(loginPart(agent)))}`;
     const rest = optionsPart(agent) + factsPart(agent);
     providers?.paint();

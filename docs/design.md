@@ -455,9 +455,19 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 **Settings** is the last row of the sidebar, below [Hidden](#hidden) and outside the scroll of the list. The user reaches for it there all the time, so it never moves. Ctrl+, opens the settings too. The name **Circus** at the top has no menu: it held only the settings and the commands, and those have Ctrl+Shift+P. While a page such as the settings is open, the sidebar shows the rows of that page, and **Back** at the top leads out at the first level.
 
+**All pages have one layout,** so the user learns once where a thing is. Before this rule, each page had buttons in places of its own.
+
+- A page is its title, one line that says what the page is for, and groups.
+- A group is a heading and one raised card of rows. An action for the whole list, such as **Add a provider…**, stands on the right of the heading.
+- A row has its name and a muted note on the left, and all its controls on the right edge.
+- What a row asks for, such as a login or a key, unfolds inside that row. Its buttons stand at the bottom right, and the main one is last.
+- Only a large task, such as the list of all providers or a new profile, has a page of its own, with a step in the path.
+
+The styles are at the end of [styles.js](../src/settings/styles.js).
+
 **The field over the sections searches the pages.** It is the field of the sidebar, as over the Inbox. A section with a match stays in the list, and the places found stand below it, as the messages below a chat that [Search](#search) found. The search reads the pages themselves, so a new setting is in it without a word list.
 
-**Inside Settings, Back goes one step along the path the user took.** A link or a form adds a step. Both Back buttons and Esc return to the previous place, with its scroll position and focus. The breadcrumbs at the top go straight to any earlier step. For example, **Tools** can lead back to **Codex** and then **All agents**, but a choice of **Tools** in the sidebar starts there. Leaving a form this way has the effect of **Cancel**, not **Save**.
+**Inside Settings, Back goes one step along the path the user took.** A link or a page of its own, such as a new profile, adds a step. A form that unfolds inside its row adds none: Cancel or Esc closes it. Both Back buttons and Esc return to the previous place, with its scroll position and focus. The breadcrumbs at the top go straight to any earlier step. For example, **Tools** can lead back to **Codex** and then **All agents**, but a choice of **Tools** in the sidebar starts there. Leaving a form this way has the effect of **Cancel**, not **Save**.
 
 **A setting shows its result.** When a setting changes anything in sight, its page shows how it looks before and after. The user compares with one look, and does not leave the settings for each value.
 
