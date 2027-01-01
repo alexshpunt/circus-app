@@ -43,7 +43,7 @@ To keep a combination, type a new name in **Save as** before you apply it. Choos
 
 **Export** saves the preview as a JSON file. **Import** previews a file. For example, `{"style":"Circus","radius":4,"mascots":"Minimal"}` changes only the corners and the two faces. A file needs a base `style`. It can also set `mode`, `palette`, `accent` (Auto or #rrggbb), `radius` (0 to 16 pixels), `mascots` (Circus or Minimal), `typography` (Classic or System), `spacing` (Regular or Compact), `success` and `error` (#rrggbb). Do not put CSS or scripts in a file.
 
-An agent can use `hc settings set theme.mode Dark` for one change. To match a reference, read `hc settings theme.preset`, edit the fields and apply the result, for example `hc settings set theme.preset '{"style":"Minimal","palette":"Mist","accent":"#2573bc"}'`. A saved name also works in place of the JSON.
+An agent can use `circus settings set theme.mode Dark` for one change. To match a reference, read `circus settings theme.preset`, edit the fields and apply the result, for example `circus settings set theme.preset '{"style":"Minimal","palette":"Mist","accent":"#2573bc"}'`. A saved name also works in place of the JSON.
 
 ## MCP servers
 

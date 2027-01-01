@@ -54,7 +54,7 @@ module.exports = function createThemes(page,changed) {
       field('mode','Mode','Choose the light or dark colors of the palette.'),
       field('palette','Palette','Change the palette. Keep the style, mode and accent.'),
       field('accent','Accent','Use the palette accent or a hex color such as #3874bc.',['Auto'],isColor),
-      {name:'theme.preset',title:'Theme',about:'Replace the whole theme with a base style, a saved name or JSON such as {"style":"Minimal","radius":4}. See hc guide settings.',
+      {name:'theme.preset',title:'Theme',about:'Replace the whole theme with a base style, a saved name or JSON such as {"style":"Minimal","radius":4}. See circus guide settings.',
         values:[...choices.style,...state.saved.map(item => item.name)],accepts:value => value.trimStart().startsWith('{'),
         get:() => encode(state.current),
         set:value => apply(choices.style.includes(value) ? {style:value} : named(value)?.theme ?? parse(value))}
