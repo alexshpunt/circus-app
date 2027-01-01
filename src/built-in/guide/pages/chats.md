@@ -18,6 +18,8 @@ The right button on a chat in the sidebar opens its menu:
 - **Archive** stops the agent and puts the chat away. See the page archive.
 - **Delete** removes the chat from the sidebar. Its history stays until the user deletes it too.
 
+The button with the name of the agent under the message field gives the chat to another agent. See the page agents.
+
 To fork from an earlier place, press **Fork** below an answer. The new chat has the conversation up to that answer.
 
 What a chat in the sidebar shows:

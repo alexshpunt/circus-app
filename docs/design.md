@@ -586,9 +586,7 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The clowns stand in a panel like a project,** with the same frame, indent and fold. When it is folded, it shows the clowns that work or need the user, as a folded project shows its chats. It has no menu, and nothing can move into it.
 - **The button New clown is always there,** also while Circus Core restarts. Only a Circus Core from before the clowns has none.
 - **A chat can become a clown.** Its menu has **Make Clown**, which asks for a name and a look. The same chat goes on as the clown, with its history, its agent and its folder: the user decided on 2027-01-01 that no copy is made. The chat leaves its project, and the clown is bound to it. A clown from a private project stays closed to other agents. The entry rests while the agent works, and a helper or a chat of another computer has none.
-- **A clown can go on with another agent in the same chat.** The button with the agent stands left of the model, only in the chat of a clown, and rests while the clown works. The user decided on 2026-12-31 that there is one feed: all that was said stays above, and the line “**Codex** goes on from here” stands where the new agent begins. A change without a message leaves no line, and the way back to the agent before is free.
-- **The new agent knows what the one before it knew.** Its first message carries the part of the conversation that the agent before had in its context, at most half of the context of the new one. The clown keeps its name, its folder, its notes and its routines.
-- **What a former agent said is only to read.** Search, the count of failed steps and Fork reach it, but no message there can be edited, because its agent is gone.
+- **A clown can go on with another agent in the same chat,** as [each chat](#another-agent-in-a-chat) can. It keeps its name, its folder, its notes and its routines, and its face gets the mark of the new agent.
 - **The panel stands above the projects** and takes at most 45% of the height. Without a clown there is no panel, and the button to create one stands with the other create buttons.
 - **A clown never belongs to a project.** The user decided on 2027-01-01: each clown is an autonomous bot, each one is made on its own and stands in Clowns, and it can be bound to a project or start its work there. **New Clown** in the menu of a project makes a clown that is bound to it, and so do **Make Clown** and an agent that makes one. The panel shows the name of the project beside the name. A bound clown works in the folder of the project. The archive, the removal from view and the deletion of the project do not touch the clown: after a deletion it is bound to none.
 - **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.
@@ -615,6 +613,18 @@ A routine is work that a clown does by a schedule. The clown writes and changes 
 - **A run that goes on, failed or waits has a row below the clown.** The row of a finished run goes, and the timeline still opens its chat.
 - **An important result lights up the clown** until the user looks at its chat. After three failures in a row the routine stops, and the clown needs the user.
 - **Archive asks first** if the clown has routines that start by themselves, because they do not start from the archive.
+
+## Another agent in a chat
+
+The user decided on 2027-01-01 that the agent of each chat can change at any time, not only that of a clown. The reason is a limit that is reached in the middle of the work.
+
+- **The button with the agent stands left of the model in each chat.** It rests while the agent works. A choice there changes nothing yet: the composer shows the chosen agent with its model and its level, and the chat and its row stay as they are.
+- **The change happens with the next message.** Until then the way back is free and leaves no line. If the chosen agent does not start or has no login, the former one still has the chat, the message is in the field, and a line above it gives the reason and **Log in**. Stop during the start does the same without a line.
+- **There is one feed.** All that was said stays above, and the line “**Codex** goes on from here” stands where the next agent begins. The chat keeps its name, its place, its task and its steps.
+- **The new agent knows what the one before it knew.** Its first message carries the part of the conversation that the agent before had in its context, at most half of the context of the new one. Steps become short only when the whole does not fit.
+- **An agent that comes back goes on in its own session** and gets only what was said in the meantime. If that session is gone, it begins as a new agent does, and the user sees no difference.
+- **The helpers and the programs in the background go along.** They report to the new agent.
+- **What a former agent said is only to read.** Search, the count of failed steps and Fork reach it, but no message there can be edited, because its agent is gone.
 
 ## Hidden
 

@@ -466,7 +466,7 @@ const narrowLayout=matchMedia('(max-width:680px)');
 narrowLayout.onchange=()=>{if(compaction)renderProgress(compaction.turn)};
 // Open blocks and steps are known by the number of their turn, and older turns can come in front.
 const firstTurn=()=>real?.conversation.first??0;
-// A clown can get another agent in its chat. The line stands where that one goes on.
+// A chat can get another agent. The line stands where that one goes on.
 function newAgentHtml(turn){
   const id=real?real.conversation.newAgentAt(turn):sampleAgents.get(turns.indexOf(turn));
   return id?`<div class="new-agent" role="note"><span><b>${esc(agentName(id))}</b> goes on from here</span></div>`:'';
