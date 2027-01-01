@@ -218,9 +218,16 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       box.remove();
     },
     /** Only shows a comment that the agent already has. */
-    showSent({title,text,files}) {
+    showSent({title,reaction,meaning,text,files}) {
       tools.innerHTML = `<header>${title}${selectionTools(composerIcon,comment()).action('close','Close',composerIcon('close'))}</header><div class="sent-body"></div>`;
-      tools.lastChild.textContent = text;
+      const body = tools.lastChild;
+      if (meaning) {
+        const label = document.createElement('span');
+        if (meaning === reaction) label.className = 'ui-emoji';
+        label.textContent = meaning;
+        body.append(label,text ? '  ' : '');
+      }
+      if (text) body.append(text);
       if (files?.length) tools.lastChild.append(attachments.show(files));
       expanded = true;
       resize();

@@ -17,7 +17,7 @@ module.exports = function createEmojiList({kit,choose}) {
   // jumped: where a press on a group took the list. A short last group does not reach the top.
   let favorites = new Set(),current,jumped;
   const rows = createRows({scroller,tile:({sign,title}) =>
-    `<button type="button" data-sign="${sign}" title="${esc(title)}" aria-label="${esc(title)}"${favorites.has(sign) ? ' data-favorite' : ''}>${sign}</button>`});
+    `<button type="button" data-sign="${sign}" title="${esc(title)}" aria-label="${esc(title)}"${favorites.has(sign) ? ' data-favorite' : ''}><span class="ui-emoji">${sign}</span></button>`});
   const sectionOf = name => scroller.querySelector(`[data-name="${name}"]`);
 
   function sectionFor(name, emoji) {

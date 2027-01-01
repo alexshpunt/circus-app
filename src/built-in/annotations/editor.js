@@ -52,7 +52,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     anchor=origin;
     getSelection().removeAllRanges();
     open(!mark.sent);
-    if(mark.sent)popup.showSent({title:'Sent to agent',text:[meaning(mark.reaction),mark.comment].filter(Boolean).join('  '),files:mark.attachments});
+    if(mark.sent)popup.showSent({title:'Sent to agent',reaction:mark.reaction,meaning:meaning(mark.reaction),text:mark.comment,files:mark.attachments});
     else if(mode)popup.start(mode);
     else popup.focus();
   }

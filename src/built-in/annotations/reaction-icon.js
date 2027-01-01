@@ -21,14 +21,15 @@ function reactionIcon(glyph){
       bottom=Math.max(bottom,y+1);
     }
     const w=right-left,h=bottom-top;
-    if(w<=0||h<=0)return glyph;
+    if(w<=0||h<=0)return '<span class="ui-emoji">'+glyph+'</span>';
     const icon=document.createElement('canvas');
     icon.width=icon.height=64;
     const scale=56/Math.max(w,h);
     icon.getContext('2d').drawImage(canvas,left,top,w,h,(64-w*scale)/2,(64-h*scale)/2,w*scale,h*scale);
     reactionImages.set(glyph,icon.toDataURL());
   }
-  return '<img class="reaction-icon" alt="" draggable="false" src="'+reactionImages.get(glyph)+'">';
+  return '<span class="reaction-icon" aria-hidden="true" data-glyph="'+glyph+'">'+
+    '<img alt="" draggable="false" src="'+reactionImages.get(glyph)+'"></span>';
 }
 
 module.exports=reactionIcon;

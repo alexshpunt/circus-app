@@ -8,6 +8,7 @@ module.exports = function centeredSign(sign) {
   pen ??= document.createElement('canvas').getContext('2d');
   pen.font = `${SIZE}px ${FAMILY}`;
   const {fontBoundingBoxAscent:above,fontBoundingBoxDescent:below,actualBoundingBoxAscent:top,actualBoundingBoxDescent:bottom} = pen.measureText(sign);
-  return `<span class="centered-sign" style="translate:0 ${(top - bottom - above + below) / 2}px">${sign}</span>`;
+  return `<span class="centered-sign ui-emoji" style="--native-offset:${(top - bottom - above + below) / 2}px">${sign}</span>`;
 };
-module.exports.css = `.centered-sign {display:block;font:${SIZE}px/20px ${FAMILY}}`;
+module.exports.css = `.centered-sign {display:block;font:${SIZE}px/20px ${FAMILY};translate:0 var(--native-offset)}
+[data-style=Minimal] .centered-sign {translate:none}`;
