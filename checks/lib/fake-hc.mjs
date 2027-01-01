@@ -1,6 +1,7 @@
 // Plays the command of Circus Core: the host of each machine is a socket next to the command. Files next to it change what it
 // does: the update from the web fails with `no-release` and does not end with `slow`, and a core with `no-agents` has no agent
-// host. `updates` has a line for each of them, and `brought` has the last core that came as a file. A program of `circus exec` really runs, here for each machine.
+// host. `updates` has a line for each of them, and `brought` has the last core that came as a file. A program of
+// `circus exec` really runs, here for each machine.
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 

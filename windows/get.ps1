@@ -3,7 +3,8 @@
 #   irm https://github.com/alexshpunt/circus-app/releases/latest/download/install.ps1 | iex
 #
 # Circus goes into %LOCALAPPDATA%\Programs\Circus and Circus Core, which runs the agents, into a folder next to it.
-# If a part of them does not download, nothing is installed. Later Circus updates itself and Circus Core. To go back to an older release, close Circus and set its version first:
+# If a part of them does not download, nothing is installed. Later Circus updates itself and Circus Core.
+# To go back to an older release, close Circus and set its version first:
 #
 #   $env:CIRCUS_VERSION = '0.2.1017'
 #

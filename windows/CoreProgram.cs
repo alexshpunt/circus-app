@@ -18,7 +18,7 @@ internal static partial class CoreProgram
         // It answers with its name and its version.
         File.Exists(Program) && ProgramVersion.Ask(Program, ProbeLimit) is { } answer && IsOlder(answer.Split(' ')[^1], version);
 
-    public static bool IsOlder(string version, string other) => string.CompareOrdinal(Padded(version), Padded(other)) < 0;
+    static bool IsOlder(string version, string other) => string.CompareOrdinal(Padded(version), Padded(other)) < 0;
 
     // Numbers of the same length compare as text.
     static string Padded(string version) => Number().Replace(version, number => number.Value.PadLeft(10, '0'));
