@@ -45,25 +45,10 @@ node checks/states.mjs --since origin/develop # the same for the changed lines, 
 
 The browser tells which parts of the scripts and styles ran, and [coverage.mjs](../checks/lib/coverage.mjs) finds these parts in the files of `src/`. Code that draws nothing needs no state.
 
-## Refresh the README demo
+## Try Circus in a browser
 
-GitHub supports `details` in a README but not an embedded app or its scripts. The [shop demo](../README.md#try-the-demo) uses two scenes from the catalogue. After a change to these views, run this from the repository root with the [browser for the checks](./development.md) and Pillow:
+The [shop demo](../demo/shop.js) uses the state player with one project instead of the catalogue. It opens the same desktop and chats as the prototype. The tour presses the controls until the visitor takes over. The host answers from a script. It does not start an agent. The sample files and chats live only in the page. Restart reloads the page.
 
-```sh
-node checks/states.mjs --jobs 1 --wide 1370 --shots .local/readme-shop \
-  chats-of-helpers/many-helpers comments-and-drawings/comment-on-a-line-is-written
-python3 - <<'PY'
-from pathlib import Path
-from PIL import Image
+Run `node demo/build.mjs` and open `.local/try-circus/index.html`. The [builder](../demo/build.mjs) packs the app into that one file so it also works offline. With the [browser for the checks](./development.md), run `node checks/try-circus.cjs` to check both answers, a follow-up and the isolation of the page. Pass a URL to check a published copy instead.
 
-shots = Path('.local/readme-shop')
-for state, name, left, height in [
-    ('chats-of-helpers--many-helpers', 'team', 270, 482),
-    ('comments-and-drawings--comment-on-a-line-is-written', 'comment', 567, 370),
-]:
-    with Image.open(shots / (state + '.png')) as shot:
-        shot.crop((left, 0, shot.width, height)).save(f'docs/shop-{name}.png', optimize=True)
-PY
-```
-
-Check both crops before you commit them. The first leaves out the state list. The second also leaves out the project sidebar so the reader can see the comment on line 5. Use only these synthetic scenes, never a screenshot of a real session.
+[Publish Try Circus](../.github/workflows/pages.yml) publishes only the generated page to GitHub Pages when the app, the kit, the demo or the publication workflow changes on `develop`. Do not commit the generated page.
