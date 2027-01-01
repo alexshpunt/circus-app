@@ -219,7 +219,7 @@ const nameFault = name => !name ? 'Enter a name.'
 function lookPicker(agent) {
   let faces = clownFaces.deal(FACES),chosen = 0;
   const row = () => faces.map((look,n) => `<label title="${look.color}"><input type="radio" name="clown-face" value="${n}" ${n === chosen ? 'checked' : ''} aria-label="${look.color} clown">
-    <img alt="" draggable="false" src="${clownFaces.appearanceOf(agent,look).icon}"></label>`).join('');
+    ${clownFaces.iconHtml(agent,undefined,look.color)}</label>`).join('');
   const draw = () => {
     chosen = +$('[name=clown-face]:checked').value;
     $('.clown-faces').innerHTML = row();
@@ -248,7 +248,7 @@ function createClown(parent = state.root) {
   let agent = first.id;
   const picker = lookPicker(agent);
   const away = isAbove ? clownsAway() : [];
-  const awayRows = away.map(({record,clown},n) => `<div class="clown-away"><img alt="" draggable="false" src="${esc(record.icon ?? faceOfBuiltIn(clown,record.agent).icon)}">
+  const awayRows = away.map(({record,clown},n) => `<div class="clown-away">${chatIcon({clown,harness:record.agent,appearance:record.icon ? record : faceOfBuiltIn(clown,record.agent)})}
     <span class="lines"><span>${esc(record.name)}</span><small>${esc(clown.about)}</small></span><button type="button" class="clown-button" data-away="${n}" value="back">Bring Back</button></div>`).join('');
   showDialog(creationLabel('New clown',parent),`${awayRows}<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80"></label>
     ${picker.html}
