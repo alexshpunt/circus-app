@@ -138,19 +138,23 @@ let failed;
   await foot.getByText(/^far · 1 min$/).waitFor();
   assert.deepEqual(await keys(),[]);
   // The core tells the program about the focus, and not the screen.
-  const focusNews = () => page.evaluate(() => window.focusNews.splice(0));
-  assert.deepEqual((await focusNews()).at(-1),['tests',true]);
+  // The page sends the news after the focus moved, so wait for it.
+  const focusUntil = async wanted => {
+    await page.waitForFunction(last => JSON.stringify(window.focusNews.at(-1)) === last,JSON.stringify(wanted)).catch(() => {});
+    return page.evaluate(() => window.focusNews.splice(0));
+  };
+  assert.deepEqual((await focusUntil(['tests',true])).at(-1),['tests',true]);
   await print('tests','\x1b[?1004h');
   // F6 goes to the names and back, and the arrows go through them.
   await page.keyboard.press('F6');
   await names.locator('[aria-selected=true]:focus').waitFor();
-  assert.deepEqual(await focusNews(),[['tests',false]]);
+  assert.deepEqual(await focusUntil(['tests',false]),[['tests',false]]);
   await page.keyboard.press('ArrowLeft');
   await names.locator(':focus',{hasText:'dev-server'}).waitFor();
   await page.keyboard.press('F6');
   await page.keyboard.type('x');
   await typed(['server','x']);
-  assert.deepEqual(await focusNews(),[['server',true]]);
+  assert.deepEqual(await focusUntil(['server',true]),[['server',true]]);
 
   // The next message tells it once, and only that. What the user typed stays out of it.
   const field = find('#input,.composer [contenteditable=true]').first();
