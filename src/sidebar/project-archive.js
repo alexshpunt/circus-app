@@ -98,7 +98,8 @@ function keepMain(main) {
 function askToDeleteProject(project) {
   const name = `<strong>${esc(project.name)}</strong>`,chats = chatsIn(project),busy = activeIn(project).length;
   const what = `Delete ${busy ? 'it' : name}${chats.length ? ' with '+chatCount(chats.length) : ''}`;
-  ask({item:project,key:busy ? undefined : 'deleteProject',label:'Delete project',yes:'Delete',
+  // A clown is more than a chat, so its project always asks, also after "Don't ask again".
+  ask({item:project,key:busy || clownsOf(project,{one:'',many:''}) ? undefined : 'deleteProject',label:'Delete project',yes:'Delete',
     run:unlessNewWork(project,askToDeleteProject,() => deleteProject(project)),
     text:`${busy ? workIn(project,busy)+' ' : ''}${what}? ${[clownsOf(project,{one:'is deleted too',many:'are deleted too'}),'Its files on the disk stay.'].filter(Boolean).join(' ')}${chats.length ? ' You can restore the chats in Settings → History.' : ''}${chats.some(chat => routinesOf(chat).length) ? ' The routines of its clowns go too.' : ''}`});
 }
