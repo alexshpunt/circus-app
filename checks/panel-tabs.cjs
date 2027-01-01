@@ -13,7 +13,7 @@ const {openView} = require('./lib/panel.cjs');
   const app = appOf(page),at = selector => app.locator(selector);
   const tabs = () => at('#paneTabs [role=tab]').allInnerTexts(),shown = () => at('#paneTabs [aria-selected=true]').innerText();
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/tabs-${name}.png`})};
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#chat .bubble').first().waitFor();
 
   // An empty panel starts with the choice. The first row has the focus, and the arrows go through the rows.

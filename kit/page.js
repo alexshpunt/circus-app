@@ -37,7 +37,7 @@ const baseCss=`
   .pop.kit-shown.desktop {width:max-content}
   #main .compose-stack {max-width:none}`;
 const sheets={
-  app:[withStates(sharedCss),withStates(baseCss),withStates(proposalsCss)],
+  app:[withStates(sharedCss+require('tips/card').css),withStates(baseCss),withStates(proposalsCss)],
   window:[withStates(sharedCss+require('workspace/styles')+require('workspace/tile-styles')+require('updates/button').css+require('agents/row-styles').replaceAll('#tree','.chat-strip')),withStates(baseCss)],
   sidebar:[withStates(require('sidebar/styles')+require('agents/row-styles')+require('sidebar/helper-styles')+require('sidebar/search-styles')),withStates(baseCss.replace(':host {display:block;',':host {display:block;background:transparent;'))]
 };

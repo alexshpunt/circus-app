@@ -14,7 +14,7 @@ const {openView} = require('./lib/panel.cjs');
   const tab = label => at('#paneTabs [aria-selected=true]').filter({hasText:label}).waitFor();
   const shot = async name => {if (process.env.SHOTS) await page.screenshot({path:`${process.env.SHOTS}/browser-${name}.png`})};
   const go = async text => {await shown('.address').fill(text);await page.keyboard.press('Enter')};
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#chat .bubble').first().waitFor();
 
   // A new browser waits for an address. The tab takes the title of the page.

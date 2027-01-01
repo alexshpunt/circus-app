@@ -1,6 +1,6 @@
 // Joins modules of Circus into one script, with a require() that knows only them.
-// The bundled packages, the modules of Circus itself, and those of its connection to the agents.
-const LISTS = ['packages.json','modules.json','agent-modules.json','work-modules.json'].map(name => 'editor/vendor/' + name);
+// The bundled packages, the modules of Circus itself, those of its connection to the agents, of their work and of the settings.
+const LISTS = ['packages.json','modules.json','agent-modules.json','work-modules.json','settings-modules.json'].map(name => 'editor/vendor/' + name);
 
 /** Returns [name, source] of each module. names: without it all of them. */
 export function readModules(read, names) {

@@ -34,7 +34,7 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   const menu = createRowMenu({root:document.body,name:'task-menu'});
   // folds: the cards that the user opened or closed. view: one of VIEWS. milestone: the ID of the one that is open. task: the
   // number of another task that lies over the view. graph: see tasks/graph.js. trail: the places before it, {view, milestone, task, scroll}.
-  const ui = {view:'mine',milestone:null,task:null,trail:[],folds:createFolds(),scroll:0};
+  const ui = {view:require('panels/alone') ? 'all' : 'mine',milestone:null,task:null,trail:[],folds:createFolds(),scroll:0};
 
   // The project whose tasks the view shows, when it came along from another chat, see panels/held.js.
   let scope;
@@ -48,7 +48,9 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
     return isFar || isClown ? all : all.filter(({shared_in:whole,project_id:own}) => (whole ?? own ?? null) === (project ?? null));
   }
   /** An older Circus Core has no milestones, and then nothing leads to them. */
-  const views = () => VIEWS.filter(view => !['milestones','graph'].includes(view) || client().hasMilestones());
+  // A tab of the tree without an agent has no chat whose task it could show.
+  const first = require('panels/alone') ? 'all' : 'mine';
+  const views = () => VIEWS.filter(view => (view !== 'mine' || first === 'mine') && (!['milestones','graph'].includes(view) || client().hasMilestones()));
   const isHere = ({chat:holder}) => !!holder?.session && holder.session === chat().session && holder.agent === chat().agent;
   /** Who works on the task: {name, icon, isHere, open()}. A chat that this window does not show has no open(). */
   function holderOf(task) {
@@ -208,7 +210,7 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   panels.offer({name:'Tasks',icon:'task',get facts() {
     const own = client().ofChat(chat()),open = tasks().filter(client().isOpen).length;
     return own?.number ?? (open ? open + ' open' : '');
-  },open:() => show()});
+  },open:() => show(first)});
   panels.returns('tasks',({view,milestone,task}) => {
     go({view,milestone,task},task ? [{view,milestone,task:null,scroll:0}] : []);
     reveal();

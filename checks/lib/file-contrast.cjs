@@ -147,7 +147,12 @@ module.exports = async function fileContrast(page) {
     values.hover = hover.hover;
     values['hover plate'] = hover['hover plate'];
     await page.mouse.move(1,1);
-    const targets = style === 'Circus' ? {...reference,gradient:1.09} : reference;
+    const targets = {...reference};
+    if (style === 'Circus') targets.gradient = 1.09;
+    else {
+      delete targets['#attach fill'];
+      assert.equal(await main.locator('#attach').evaluate(el => getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
+    }
     for (const [part,min] of Object.entries(targets)) {
       if (!(values[part] >= min)) failures.push([style,palette,mode,part,values[part],'<',min].join(' '));
     }

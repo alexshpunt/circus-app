@@ -75,7 +75,7 @@ function currentRows() {
 
 // An empty new chat, a fork that has no session yet and a chat that the host still calls closed stay in this window. A launch
 // that failed keeps its row, and so does a new chat that had a draft.
-const isShared = item => !item.gone && (item.type === 'group' || !item.forking && !item.closed && (item.harness || shared.has(item.id) || shell.agents && sharedDraft(item)));
+const isShared = item => !item.gone && (item.type === 'group' || !item.forking && !item.closed && (item.harness || item.view || shared.has(item.id) || shell.agents && sharedDraft(item)));
 function sharedRows(place = state.root) {
   const parent = place === state.root ? null : place.id;
   return place.children.filter(isShared).flatMap(item => [{id:item.id,parent,...(item.type === 'group' ? projectRow(item) : chatRow(item))},...sharedRows(item)]);
@@ -83,9 +83,9 @@ function sharedRows(place = state.root) {
 const projectRow = ({name,path,appearance,parked,closedWith,hidden,private:isPrivate,lastLaunch}) =>
   ({kind:'project',fields:{name,folder:path,appearance,archived:parked,archivedWith:closedWith,hidden,private:isPrivate,lastLaunch}});
 function chatRow(item) {
-  const {name,harness,appearance,parked,closedWith,hidden,awake,read,clown,source,recall} = item,session = shell.sessionOf(item);
+  const {name,harness,appearance,parked,closedWith,hidden,awake,read,clown,source,recall,view} = item,session = shell.sessionOf(item);
   return {kind:'chat',identity:session && JSON.stringify([session.machine ?? '',session.agent,session.session]),
-    fields:{name,harness,appearance,archived:parked,archivedWith:closedWith,hidden,asleep:awake === false,read,clown,source,recall,...(harness && placeOf(item))}};
+    fields:{name,harness,appearance,archived:parked,archivedWith:closedWith,hidden,asleep:awake === false,read,clown,source,recall,view,...(harness && placeOf(item))}};
 }
 // Until its first message a chat follows the last launch of its window. After it, the page can clear a model or a level that its
 // agent does not offer here. Another window can have it, so the list keeps it for this session.

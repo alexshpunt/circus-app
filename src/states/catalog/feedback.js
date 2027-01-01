@@ -10,22 +10,9 @@ const feedback = (name,kind,after,width) => ({
     await after?.(stage);
   }
 });
-const copy = (denied,retry) => async ({page,press,see}) => {
-  let fail = denied;
-  Object.defineProperty(page.navigator,'clipboard',{value:{async writeText() {
-    if (fail) throw new Error('No clipboard');
-  }}});
-  await press('.feedback .embed-copy');
-  if (fail) await see('.feedback textarea[readonly]');
-  if (retry) {
-    fail = false;
-    await press('.feedback .embed-copy');
-  }
-  if (!fail) await see(['.feedback small','Copied']);
-};
 async function browserFailure({press,see}) {
   await press('.feedback [value=open]');
-  await see('.feedback>.feedback-error');
+  await see('.feedback-browser');
 }
 
 function files(name,after,fail,width) {
@@ -49,7 +36,7 @@ function files(name,after,fail,width) {
 }
 async function diagnostics({press,see}) {
   await press('.feedback-diagnostics summary');
-  await see('.feedback-selection [name=time]');
+  await see('.feedback-selection summary');
 }
 async function picture({page,see},broken = false) {
   const canvas = page.document.createElement('canvas'),pen = canvas.getContext('2d');
@@ -57,33 +44,40 @@ async function picture({page,see},broken = false) {
   pen.fillRect(0,0,300,150);
   pen.fillStyle = 'white';
   pen.fillText('Search',20,30);
-  const input = (await see('.feedback-files')).querySelector('input'),transfer = new page.DataTransfer();
+  const input = (await see('.feedback')).querySelector('input[type=file]'),transfer = new page.DataTransfer();
   transfer.items.add(new page.File([await new Promise(done => canvas.toBlob(done))],'search.png',{type:broken ? 'text/plain' : 'image/png'}));
-  input.files = transfer.files;
-  input.dispatchEvent(new page.Event('change'));
-  await see(broken ? '.feedback-files [role=alert]' : '.feedback-picture');
+  input.dispatchEvent(new page.DragEvent('dragover',{bubbles:true,dataTransfer:transfer}));
+  if (broken) {
+    input.dispatchEvent(new page.DragEvent('dragleave',{bubbles:true}));
+    input.files = transfer.files;
+    input.dispatchEvent(new page.Event('change'));
+  } else input.dispatchEvent(new page.DragEvent('drop',{bubbles:true,dataTransfer:transfer}));
+  await see(broken ? '.feedback-picture-error' : '.feedback .thumbnail');
 }
 async function generated({press,see}) {
-  await press('.feedback [value=generate]');
+  await press('.feedback [value=open]:enabled');
   await see('.feedback-zip');
 }
 const failed = async ({press,see}) => {
-  await press('.feedback [value=generate]');
+  await press('.feedback [value=open]:enabled');
   await see('.feedback-files [role=alert]');
 };
 
 module.exports = {place:'Feedback',states:[
   files('Reviewed fields',async stage => {
-    await stage.type('.feedback [name=title]','Search closes');
-    await stage.type('.feedback [name=steps]','Open Search and type abc.');
+    await stage.type('.feedback textarea','Search closes\nOpen Search and type abc.');
     await diagnostics(stage);
-    for (const key of ['time','component','code','Windows']) await stage.press('.feedback [name='+key+']');
+    await stage.press(['.feedback-selection summary','System']);
+    await stage.press('.feedback [name=RAM]');
+    await stage.press(['.feedback-selection summary','Log']);
+    await stage.press('.feedback [name=component]');
     await stage.press('.feedback .refresh');
     await stage.see(['.feedback-selection .feedback-preview','10:00:01Z']);
   }),
   files('No recorded events',async stage => {
-    await stage.press('.feedback-diagnostics summary');
-    await stage.see(['.feedback-selection p','No recorded events.']);
+    await stage.press(['.feedback-selection summary','System']);
+    await stage.press('.feedback-selection summary input');
+    await stage.press('.feedback [value=open]');
   },'empty'),
   files('Recording',async stage => {
     await diagnostics(stage);
@@ -100,13 +94,17 @@ module.exports = {place:'Feedback',states:[
   ...['configure','folder','record','snapshot'].map(op => files('Unavailable: '+op,async stage => {
     await stage.press('.feedback-diagnostics summary');
     if (op !== 'snapshot') await stage.press('.feedback '+(op === 'configure' ? '[name=off]' : '.'+op));
-    await stage.see('.feedback-diagnostics [role=alert]');
+    await stage.see(op === 'snapshot' ? '.feedback-snapshot' : '.feedback-diagnostics [role=alert]');
   },op)),
   files('ZIP ready',async stage => {
-    await stage.type('.feedback [name=title]','Search closes');
+    await stage.type('.feedback textarea','Search closes');
+    await picture(stage);
+    await stage.press('.feedback .open-image');
+    // A synthetic pointerdown outside Feedback dismisses it. Activate the preview button without one.
+    (await stage.see('#imageViewer .close-preview')).click();
+    await stage.press('.feedback .remove-image');
     await picture(stage);
     await generated(stage);
-    await stage.press('.feedback [value=open]');
   }),
   files('Cannot read picture',stage => picture(stage,true)),
   files('ZIP too large',failed,'large'),
@@ -122,18 +120,15 @@ module.exports = {place:'Feedback',states:[
   feedback('Narrow report','bug',null,360),
   feedback('Suggest an idea','idea'),
   feedback('Share other feedback','other'),
-  feedback('Folded report','bug',({press}) => press('.feedback summary')),
-  feedback('Report copied','bug',copy(false)),
-  feedback('No clipboard access','bug',copy(true)),
-  feedback('Copied after retry','bug',copy(true,true)),
   feedback('Browser did not open','bug',browserFailure),
   feedback('Discussions did not open','idea',browserFailure),
-  {name:'After a crash',width:360,world:{start:{crash:'1.2.2'}},open:({see}) => see(['.feedback','WINDOW_EXIT'])},
-  {name:'Internal error',world:{start:{feedback:{enabled:true}},services:{feedback:() => true}},async open({page,see}) {
+  {name:'After a crash',width:360,world:{start:{crash:'1.2.2'}},open:({see}) => see(['.feedback','Circus closed unexpectedly'])},
+  {name:'Internal error',world:{start:{feedback:{enabled:true}},services:{feedback:() => ({events:[],system:{Circus:'1.2.3'}})}},async open({page,see}) {
     page.fromApp({type:'update',version:'1.2.3',commit:'aaaaaaaaaaaa'});
     const chat = (await see('#input')).ownerDocument.defaultView;
     page.dispatchEvent(new page.ErrorEvent('error',{error:new page.Error()}));
     chat.dispatchEvent(new chat.ErrorEvent('error',{error:new chat.Error()}));
+    await (await see('.feedback-selection summary')).click();
     await see(['.feedback','JS_ERROR']);
   }}
 ]};

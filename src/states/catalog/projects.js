@@ -45,6 +45,17 @@ module.exports = {place:'Projects',states:[
   create('New project: choice of the folder',async ({press,see}) => {await press('dialog #folder');await see('dialog .folder-menu.show')}),
   shop('New project in a project',async stage => {await stage.press(['button','New project in Shop']);await stage.see(['dialog h2','New project in Shop'])}),
   shop('New chat in a project',async stage => {await stage.press(['button','New chat in Shop']);await stage.see(row('New chat'))}),
+  shop('New tab in a project',async stage => {await stage.press(['button','New tab in Shop']);await stage.see('#docNew .view-row')}),
+  shop('Question before a tab with terminals closes',async stage => {
+    await stage.press(['button','New tab in Shop']);
+    await stage.press(['#docNew .view-row','Terminals']);
+    await stage.press(['button','Start a terminal of your own']);
+    await stage.see(['[role=tab]','Terminal, yours']);
+    await menu(stage,'Terminals');
+    await stage.press(['.sidebar-menu.show button','Close']);
+    await stage.see(['.confirm','Your terminals in']);
+  }),
+  shop('Menu of a tab without an agent',async stage => {await stage.press(['button','New tab in Shop']);await stage.see('#docNew .view-row');await menu(stage,'New tab')}),
   shop('Question before a project at work goes to the archive',async stage => {act(stage,{landing:'works'});await stage.see('.row.s-working');await choose(stage,'Website','Archive');await stage.see(['.confirm','work in progress'])}),
   shop('Question before a project is deleted',async stage => {await rested(stage,'Fonts','Landing page');await choose(stage,'Website','Delete');await stage.see(['.confirm','Its files on the disk stay'])}),
   shop('Project is hidden',async stage => {await rested(stage,'Fonts','Landing page');await choose(stage,'Website','Hide');await stage.see(row('Hidden'))}),

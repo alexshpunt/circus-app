@@ -1,4 +1,4 @@
-<!-- Describes: src/shortcuts.js, src/settings/shortcuts.js, src/prototype.js, src/sidebar/chat-menu.js, src/panels/panels.js -->
+<!-- Describes: src/shortcuts.js, src/tips, src/settings/shortcuts.js, src/prototype.js, src/sidebar/chat-menu.js, src/panels/panels.js -->
 # Keyboard shortcuts
 
 These are the default shortcuts.
@@ -20,3 +20,11 @@ In **Settings → Shortcuts**, choose a command, press the new keys and press **
 - Ctrl++, Ctrl+- and Ctrl+0: zoom.
 
 **Keyboard Shortcuts** in the commands shows the current list. Keys for text editing and for programs in a terminal still belong to those controls.
+
+## Tips
+
+When the user does something the long way for the third time, Circus can show a violet card with a shorter way. It says what to do, what happens then and which steps it saves. There are tips for comments, recordings, the side panel, the list of models, messages after the work and drawings on a page.
+
+At most one tip comes in a day, and each one at most three times. A tip for keys that the user already uses does not come.
+
+**Don’t show again** in the card turns off this tip, and **Undo** brings it back. **Settings → Tips** lists all tips and turns them off together. **Start over** forgets what was shown. Circus counts this on this computer only.

@@ -121,9 +121,13 @@ function ending(row) {
     await at('#chatLook').getByRole('button',{name:'More icons'}).click();
     await look('chat-icons');
     await page.keyboard.press('Escape');
+    await app.locator('body').evaluate(() => localStorage.setItem('circus.tips',JSON.stringify({of:{model:{slow:2}}})));
     await at('#modelChip').click();
     await look('models');
     await page.keyboard.press('Escape');
+    await at('.tip.at-button').waitFor();
+    await look('tip');
+    await at('.tip [data-tip=close]').click();
     await page.keyboard.press('Control+,');
     await at('#sections button').filter({hasText:'Shortcuts'}).click();
     await at('[data-shortcut=record] button').first().click();
@@ -198,9 +202,10 @@ function ending(row) {
     await tree.locator('#feedback').click();
     await tree.locator('.feedback [value=bug]').click();
     await tree.locator('.feedback-diagnostics summary').click();
+    await tree.locator('.feedback-selection summary').click();
     await tree.locator('[name=Windows]').waitFor();
     await look('diagnostics');
-    await tree.locator('[value=generate]').click();
+    await tree.locator('[value=open]').click();
     await tree.locator('.zip-file').waitFor();
     await look('feedback ZIP');
     assert.deepEqual(errors,[]);

@@ -55,7 +55,7 @@ const PAGE = title => `<!doctype html><title>${title}</title><body style="margin
   // Two chats with a page each. The first one has a comment that is not sent.
   const {page,at,sites,until,toggle,inAll,sections,openSettings,leaveSettings,visit,shot,close} = await start();
   const openChat = async project => {
-    await at('#projects').getByTitle(`Open ${project}`,{exact:true}).click();
+    await at('#projects').getByTitle(new RegExp(`^Open ${project}( · |$)`)).click();
     await at('#chat .bubble').first().waitFor();
   };
   const thread = at('.review-thread:visible'),notes = at('.annotations .jump-note');

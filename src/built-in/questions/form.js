@@ -1,5 +1,5 @@
 // The form of one question in the chat.
-const {create,button,drawing,count,fileName} = require('./dom');
+const {create,button,drawing,closeButton,count,fileName} = require('./dom');
 const {isAnswered,plain} = require('./text');
 
 /** A number in front of a row, or the icon of an answer. */
@@ -44,7 +44,7 @@ function createForm(question, {kit,store,shelf,openFile}) {
   const skip = button('minibtn','Not needed',() => store.skip(question),'Not needed (0)');
   const about = [isRich(prompt) ? promptOf() : create('strong',{textContent:prompt}),...multi ? [create('small',{textContent:'Choose any'})] : []];
   const box = create('section',{className:question.group.level === 2 ? 'ask later' : 'ask'},
-    create('div',{className:'ask-head'},...about),
+    create('div',{className:'ask-head'},...about,closeButton(kit,() => store.clear([question]))),
     ...urgent ? [fact('Urgent:',urgent)] : [],...now ? [fact('Until you answer:',now)] : [],...links.length ? [fact('Context:',...links)] : [],
     ...files.map(kit.file),
     ...rows.length ? [list] : [],field.element,create('div',{className:'ask-actions'},skip));

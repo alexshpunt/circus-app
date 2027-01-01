@@ -319,6 +319,8 @@ const extensions=require('extensions/index')({
     },
     /** A card that folds, or one with such cards on it, see cards.js. */
     card:require('cards').createCard,
+    /** A row above the message field that opens, see field-row.js. */
+    fieldRow:require('field-row').createFieldRow,
     /**
      * For an element that draws only a part of its lines, such as a terminal: how the search in its tab reads them.
      * lines() gives all of them. show(line, stays) brings the one with this number, or with `stays` only finds it, and

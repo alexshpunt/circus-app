@@ -32,7 +32,7 @@ const {openView} = require('./lib/panel.cjs');
     const {x,y,width,height} = await box(selector);
     return [x + width * fx,y + height * fy];
   };
-  await at('#projects').getByTitle('Open Backend',{exact:true}).click();
+  await at('#projects').getByTitle(/^Open Backend( · |$)/).click();
   await at('#chat .bubble').first().waitFor();
   for (const name of ['Changes','Files','Terminals']) await openView(app,name);
   await at('.term-names').getByRole('tab',{name:'shell'}).click();

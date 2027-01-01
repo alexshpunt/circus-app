@@ -41,12 +41,6 @@
   "shortcuts": [
     "../../shortcuts.js"
   ],
-  "settings/shortcuts": [
-    "../../settings/shortcuts.js"
-  ],
-  "settings/export": [
-    "../../settings/export.js"
-  ],
   "save-file": [
     "../../save-file.js"
   ],
@@ -356,12 +350,6 @@
   "open-session/samples": [
     "../../open-session/samples.js"
   ],
-  "settings/source": [
-    "../../settings/source.js"
-  ],
-  "settings/summaries": [
-    "../../settings/summaries.js"
-  ],
   "extensions/index": [
     "../../extensions/index.js"
   ],
@@ -404,35 +392,8 @@
   "extensions/views": [
     "../../extensions/views.js"
   ],
-  "settings/extensions": [
-    "../../settings/extensions.js"
-  ],
-  "settings/history": [
-    "../../settings/history.js"
-  ],
-  "settings/codemode": [
-    "../../settings/codemode.js"
-  ],
   "review/agent-setup": [
     "../../review/agent-setup.js"
-  ],
-  "settings/questions": [
-    "../../settings/questions.js"
-  ],
-  "settings/catalogue": [
-    "../../settings/catalogue.js"
-  ],
-  "settings/archive": [
-    "../../settings/archive.js"
-  ],
-  "settings/projects": [
-    "../../settings/projects.js"
-  ],
-  "settings/clowns": [
-    "../../settings/clowns.js"
-  ],
-  "settings/helpers": [
-    "../../settings/helpers.js"
   ],
   "updates/source": [
     "../../updates/link.js",
@@ -450,23 +411,8 @@
   "prompt-dialog": [
     "../../prompt-dialog.js"
   ],
-  "settings/index": [
-    "../../settings/index.js"
-  ],
-  "settings/examples": [
-    "../../settings/examples.js"
-  ],
   "sidebar/samples": [
     "../../sidebar/samples.js"
-  ],
-  "settings/search": [
-    "../../settings/search.js"
-  ],
-  "settings/pick": [
-    "../../settings/pick.js"
-  ],
-  "settings/styles": [
-    "../../settings/styles.js"
   ],
   "workspace/type-ahead": [
     "../../workspace/type-ahead.js"
@@ -649,6 +595,9 @@
   "panels/saved-layout": [
     "../../panels/saved-layout.js"
   ],
+  "panels/alone": [
+    "../../panels/alone.js"
+  ],
   "panels/held": [
     "../../panels/held.js"
   ],
@@ -691,6 +640,7 @@
     "../../sidebar/dialog.js",
     "../../sidebar/last-launch.js",
     "../../sidebar/create.js",
+    "../../sidebar/tab-rows.js",
     "../../sidebar/clown-choice.js",
     "../../sidebar/routines.js",
     "../../sidebar/clowns.js",
@@ -977,8 +927,5 @@
   ],
   "themes/look": [
     "../../themes/look.js"
-  ],
-  "settings/themes": [
-    "../../settings/themes.js"
   ]
 }

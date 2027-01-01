@@ -114,7 +114,8 @@ const talks = {
   assert.ok(Math.abs(await topOf(MIDDLE) - before) < 20,'the chat moved after an answer');
   assert.ok(await rest() > 500);
   // The last one is in sight at the end of the chat, and the text of the agent does not push it away.
-  await find('.ask-call').click();
+  await find('.ask-call summary').click();
+  await find('.ask-call .view-row',{hasText:LAST}).click();
   await isAt(LAST);
   await page.evaluate(words => say('house',words),paragraphs);
   await isAt(LAST);

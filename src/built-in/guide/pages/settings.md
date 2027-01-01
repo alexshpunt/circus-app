@@ -5,9 +5,11 @@ Which page of the settings has what.
 
 **Settings** is above **Feedback** at the bottom of the sidebar. Ctrl+, opens it too. A change applies at once unless the form has a **Save** or **Apply** button.
 
-**Feedback** opens three choices. Enter a title and description. **Report a bug** also has steps to reproduce the problem and a preview. **Copy report** copies the text. **Open on GitHub** opens a public issue draft in your browser. **Suggest an idea** and **Share other feedback** open Discussions without diagnostics. Check the draft and post it yourself. Circus keeps Feedback open.
+**Feedback** opens three choices. Write one message. The first nonempty line becomes the title. The remaining lines become the body. **Report a bug** opens an issue. **Suggest an idea** and **Share other feedback** open text-only Discussions.
 
-After an internal error or at the first start after a recorded crash, Circus can offer a report. It shows a version, component and error code, not your chat or the exception text. If the browser does not open, press **Try again** or copy the report.
+**Open on GitHub** opens a draft in your browser. Only your message goes into the draft. Check it and post it yourself. The post is public. GitHub assigns the number when you post. If the browser does not open, press **Try again**.
+
+After an internal error or at the first start after a recorded crash, Circus can offer a report. The **Error** group shows a version, component and error code, not your chat or the exception text.
 
 In **Report a bug**, open **Local diagnostics**. By default, Circus keeps a short local log and saves recent events on an error. **Start recording** starts a separate log. Repeat the problem, then press **Stop recording**. **Open log folder** shows the local files. **Save local crash dumps** is off by default. A dump of the Windows app can contain secrets. It stays local and is never part of a report.
 
@@ -15,9 +17,10 @@ In **Report a bug**, open **Local diagnostics**. By default, Circus keeps a shor
 
 To attach files to an issue:
 
-1. Select the event fields and system details you want to share. None are selected at first. **Refresh preview** brings in later events. **Add pictures** accepts PNG, JPEG and WebP files. Check each picture for private text.
-2. **Generate report** saves the reviewed text, selected details and pictures as a ZIP in Downloads. If it exceeds 25 MB, remove items and generate it again.
-3. **Open on GitHub** passes only the text. Drag the ZIP from Feedback into the issue or use **Show in folder** and drag it from there. GitHub uploads it on drop. Anyone with the link can read it before you post. Closing the draft does not undo the upload.
+1. Paste a picture with Ctrl+V, drop it in the message or press **+**. Use PNG, JPEG or WebP. Press a thumbnail to check for private text. The cross removes the picture.
+2. All available details start checked. Open **Log** or **System** to review them. Clear a field or a whole group to leave it out. **Refresh preview** in **Local diagnostics** brings in later events.
+3. **Open on GitHub** also saves your message, checked details and pictures in a ZIP in Downloads. With no pictures or checked details, Circus skips the ZIP. If it exceeds 25 MB, remove items and try again.
+4. Feedback stays open. Drag the ZIP into the issue or use **Show in folder** and drag it from there. GitHub uploads it on drop. Anyone with the link can read it before you post. Closing the draft does not undo the upload.
 
 **Search settings…** over the sections finds a section, a heading, a field or words of a page. Ctrl+F goes there. The list keeps the sections that have the words, with up to five places below each. A press on a place opens its page, scrolls to it and marks it for a moment. Enter opens the first place, and Esc clears the field.
 
@@ -30,6 +33,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Archive**: turn the archive on or off.
 - **Helpers** and **Projects**: how they look in the sidebar.
 - **Shortcuts**: change, disable or reset the keys of a command or the clicks for comments. See the page shortcuts.
+- **Tips**: turn the tips off or on, all of them or one. See the page shortcuts.
 - **Questions**: which questions Circus asks. Turn offers to report a bug on or off here. **Feedback** stays available either way.
 - **Extensions**: turn the parts of Circus on and off.
 - **History**: deleted chats.
@@ -53,7 +57,7 @@ A setting that is only for one chat is under the three dots in the head of that 
 
 ## Themes
 
-In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. Circus has color icons, raised buttons and a background that changes gradually to the sidebar color in both modes. Minimal has line icons, monochrome emoji in the picker and reactions, and flat buttons. This includes the icons of chats, projects, agents and clowns. Your uploaded pictures and emoji in messages stay the same. Paper in Dark mode uses Gruvbox colors. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
+In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. Circus has color icons, raised buttons and a background that changes gradually to the sidebar color in both modes. Minimal has line icons, monochrome emoji in the picker and reactions, and compact flat buttons. In the sidebar, rounded lines connect projects to their chats. The color of the name shows the current chat or the state of its agent. The icon style applies to chats, projects, agents and clowns. Your uploaded pictures and emoji in messages stay the same. Paper in Dark mode uses Gruvbox colors. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
 
 To keep a combination, type a new name in **Save as** before you apply it. Choose it later under **Saved theme**. **Previous** previews the last choice. **Default** previews Circus, Light, Paper and the automatic accent. Press **Apply** to return to either one.
 

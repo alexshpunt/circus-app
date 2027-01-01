@@ -27,7 +27,7 @@ function pairedMark(src,line,name) {
   const label = name ? `role="img" aria-label="${name}" title="${name}"` : 'aria-hidden="true"';
   return `<svg class="harness" ${label} viewBox="0 0 16 16">` +
     `<image style="display:var(--color-drawing,inline)" href="${esc(src)}" width="16" height="16"/>` +
-    `<g style="display:var(--line-drawing,none)" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${line}</g></svg>`;
+    `<g style="display:var(--line-drawing,none);stroke-width:var(--line-weight,1.35)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${line}</g></svg>`;
 }
 function harnessIcon(id) {
   if (id == null) return `<svg class="harness" role="img" aria-label="Agent" viewBox="0 0 16 16">

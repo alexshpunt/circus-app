@@ -39,7 +39,7 @@ async function checkNestedColors(tree) {
   const assert = require('node:assert/strict');
   for (const palette of ['Mist','Paper','Sage']) {
     await page.locator('.shell').evaluate((shell,palette) => window.paintSample(shell,
-      {style:'Minimal',mode:'Dark',palette,accent:'Auto'}),palette);
+      {style:'Circus',mode:'Dark',palette,accent:'Auto'}),palette);
     const colors = await samples();
     for (const [level,child] of colors.entries()) {
       if (!level) continue;
@@ -57,6 +57,24 @@ async function checkNestedColors(tree) {
   const orange = await samples();
   assert.ok(orange[2][0] > violet[2][0] && orange[2][2] < violet[2][2],
     'A custom project color must reach a neutral chat inside a neutral folder');
+  await page.locator('.shell').evaluate(shell => window.paintSample(shell,
+    {style:'Minimal',mode:'Dark',palette:'Sage',accent:'Auto'}));
+  const flat = await samples();
+  assert.deepEqual(flat,[flat[0],flat[0],flat[0]],'Minimal uses branches instead of tinted cards');
+  const branch = await website.evaluate(row => {
+    const curve = getComputedStyle(row.parentElement,'::before');
+    return [curve.borderLeftWidth,curve.borderBottomWidth,curve.borderBottomLeftRadius];
+  });
+  assert.deepEqual(branch,['1px','1px','8px']);
+  const names = await tree.locator('#list .row:is(.s-needs,.s-failed):not(.current)').evaluateAll(rows =>
+    rows.map(row => ({
+      state:row.matches('.s-needs') ? 'call' : 'error',
+      color:getComputedStyle(row.querySelector('.name')).color,
+      light:getComputedStyle(row.querySelector('.light')).backgroundColor
+    })));
+  assert.equal(new Set(names.map(item => item.state)).size,2);
+  assert.equal(new Set(names.map(item => item.color)).size,2);
+  for (const item of names) assert.equal(item.light,'rgba(0, 0, 0, 0)');
   await page.reload();
   await tree.waitFor();
 }

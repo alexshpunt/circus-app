@@ -245,6 +245,21 @@ A menu under a button opens below it. If there is no room, it opens above. It ke
 
 A card for one thing has no heading and no label with the name of this thing. The user has just pressed **Change Icon**, so the word Icon above the icons says nothing new. The name stays for a screen reader. Labels are for a place with several choices, such as **New project** with its name, icon and color.
 
+### Tips
+
+A tip teaches a shorter way at the moment when the user took the long one. A list of all keys does not do this: nobody reads it at the moment when it helps.
+
+- **A tip stands where the action was:** in the window of the comment, or at the button that the user pressed. Without such a place it stands above the message field. A card in a corner is far from the eyes and covers other work.
+- **It looks like nothing else.** A plate with a violet tint, the lamp, the word **Tip** and keys drawn as caps. A plain row of text in a window looked like a part of this window. Amber and red stay for what waits or failed, because a tip needs no answer.
+- **It answers why.** The title is what the user gets, the next line is what to do, and the last one says what happens then and which steps the user saves. “Faster: hold Shift and click a word” does not say what gets faster.
+- **The third long way brings it,** because one press can be an accident. The pen on a page is different: the tip comes when the first page opens, because nobody finds it by a detour.
+- **At most one tip a day, and each one at most three times.** The assistants of old office programs came again and again, and the users learned to hate them. Who used the short way in the last 14 days does not get its tip.
+- **It takes no focus and blocks nothing.** A tip at a button leaves after 20 seconds or at a press elsewhere. It waits while a menu is open.
+- **The user can turn off one tip in the tip itself,** with **Undo**, and all of them in Settings → Tips.
+- **The counts stay on this computer.** Circus sends them nowhere.
+
+In code: [catalogue.js](../src/tips/catalogue.js) has the texts, and [watch.js](../src/tips/watch.js) the long ways.
+
 ## Choices
 
 One of several values is chosen in a menu and not in a row of buttons. Buttons that stand next to each other look like actions, grow into a wall with each new value and do not say which question they answer.
@@ -264,6 +279,8 @@ A menu of the right button opens at the pointer. It does not open at the row or 
 ## Relief
 
 In Circus, the relief of an element shows what it does. Minimal uses outlines and changes of fill instead. It keeps the same focus rings, hover and selection states. A thin outline separates a menu from the surface below it.
+
+In Minimal, small actions without a plate give the extra space to the adjacent text. Keep the 16 px icon, its 1 px stroke and the focus ring. With a mouse, use a 24 px target and a 4 px gap in the composer. The shared icon button includes the gap in its 28 px target. Use 44 px targets for touch. Send keeps its fill and size.
 
 | Element | Look |
 | --- | --- |
@@ -324,6 +341,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - Neighbors that belong together form one plate, such as the machine, the folder and **Open Session…** below the message field: one line of 1px divides them, and only the outer corners are round. A new part joins the plate, also in a narrow window. A round corner in the middle would make it look like a stranger.
 - The buttons that finish a card, a form or a dialog stand next to each other on the right, and the main one is the last. So a question, a permission and a comment end at the same edge as the message field with its Send. The forms of the agents and the cards of an error or a login had them on the left until 2026-12-31.
 - Equal buttons have the same plate and the same icon size everywhere. [icon-button.js](../src/icon-button.js) is the only button with just an icon.
+- Icons in one row are drawn in the same way. A row of line icons, such as the buttons of a message, takes no solid one, because it looks like a selected or filled button.
 - Icons of one set must look equally large. Measure the visible drawing, because the box can have empty margins.
 - [The check of the insets](../checks/insets.cjs) measures the painted plates and refuses other values.
 
@@ -344,7 +362,7 @@ A chat, a project and a mark on a picture take any color from one [picker](../sr
 ## Two sets of icons
 
 - **Interface icons follow the style.** Menus, panels and the sidebar use color drawings from Fluent System Icons in Circus and monochrome [line drawings](../src/minimal-icons.js) in Minimal. Both drawings share a name and a 16 px box. The palette changes the ink, not the drawing. This includes the editor logos in Open with and the asset icons of Creative Studio. An extension that supplies its own SVG uses `--color-drawing` and `--line-drawing` to show one drawing at a time.
-- **Chats and projects take their icons from one library.** The picker, the sidebar and the chat header use the same pair of drawings. Changing the style does not change the stored choice or recolor an uploaded picture. The color of a chat or project belongs to its card.
+- **Chats and projects take their icons from one library.** The picker, the sidebar and the chat header use the same pair of drawings. Changing the style does not change the stored choice or recolor an uploaded picture. In Circus, the color of a chat or project belongs to its card. In Minimal, it tints the line icon.
 - **Agent marks and clown portraits follow the style too.** In Minimal, the shape of the hat identifies the clown without color. Emoji in the picker, reactions and annotations use Noto Emoji. The text of a message keeps its own emoji.
 - **The search over the library is in English and Russian**, as the one of the emoji. Each icon has [words](../src/sidebar/icon-words.js) of its own next to its name. The field has the focus when the panel opens. Enter takes the first icon, and the card stays open, because the row or the header already shows the choice.
 - **The color set in the icon picker shows parts of one picture**, not an image for each icon. For the browser, an image of an SVG is a document of its own, which takes 1 ms. A place with a few icons that repeat, such as the sidebar, has images.
@@ -355,6 +373,8 @@ Signs without a body, such as arrows, the plus, the cross and the buttons of the
 ## States of an agent
 
 The sidebar answers three questions at a glance: who needs me, who works and who is stuck. Circus has no spinners, dots or badges for this. The card itself changes.
+
+In Minimal, rounded branches connect a project to its children instead of nested cards. Each branch ends at the first line of the last child. Use the colors below on the names instead of the row backgrounds. The current name is semibold in the accent color. Keep the status words, motion and keyboard focus ring.
 
 | State | Card | Word |
 | --- | --- | --- |
@@ -452,6 +472,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
+- **A tab without an agent is a row of the tree**, because the user looks at the tasks or a web page of a project without a chat. **New tab** stands next to New project and New chat. Its page is only the side panel: alone in the window it has no name above its tabs, and next to other chats the name stays, to switch and to close. The panel is without the views that belong to an agent: History, Changes, Resources and Routines. It takes the name of its first view, unless the user named it. Closing it keeps nothing in the archive, and it asks only when terminals of the user run in it.
 - **A closed tab stops no agent.** × on a tab closes the view. Only the sidebar closes a chat: its menu, the menu of its project, or × on a chat [that rests](#archive).
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.
@@ -632,7 +653,7 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses the dark Gruvbox palette. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, hit areas, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses the dark Gruvbox palette. Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
 
 The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
 

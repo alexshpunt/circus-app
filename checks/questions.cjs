@@ -142,12 +142,32 @@ let failed;
   assert.equal(await all.count(),0);
   await keepsAll('#chat');
 
-  // The row over the message field goes to the question without an answer.
-  const row = find('.ask-call');
+  // The row over the message field opens to the open questions, and a press on one goes to it.
+  const row = find('.ask-call'),head = row.locator('summary'),listed = row.locator('.ask-found');
   assert.match(await row.innerText(),/3 open/);
   await find('#chat').evaluate(chat => {chat.scrollTop = 0});
-  await row.click();
+  await head.click();
+  assert.deepEqual((await listed.allInnerTexts()).map(words => words.replace(/\s+/g,' ').trim()),[`${PAY} Not sent`,`${PLANS} Not sent`,NAME]);
+  assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);
+  await looks('row-open');
+  await listed.filter({hasText:NAME}).locator('.view-row').click();
   await ask(chat,NAME).click({trial:true});
+  // The cross takes a question away without an answer. The agent hears nothing, and Answer in the chat brings it back.
+  const sent = await page.evaluate(() => messages.length),bringBack = () => chat.getByRole('button',{name:'Answer',exact:true}).click();
+  const countOf = number => row.filter({hasText:`${number} open`}).waitFor();
+  await listed.filter({hasText:NAME}).getByRole('button',{name:/^Close/}).click();
+  await countOf(2);
+  assert.equal(await ask(chat,NAME).count(),0);
+  // The keys are at the cross that took its place.
+  assert.ok(await listed.last().locator('.ask-close').evaluate(cross => cross.matches(':focus')));
+  await bringBack();
+  await countOf(3);
+  await ask(chat,NAME).getByRole('button',{name:/^Close/}).click();
+  await countOf(2);
+  await bringBack();
+  await countOf(3);
+  assert.ok(!(await page.evaluate(from => messages.slice(from).some(({message}) => message?.message?.method === 'session/prompt'),sent)),'the agent hears nothing');
+  await head.click();
   await openView(app,'Resources');
   const tab = find('#docExtension-questions'),list = tab.locator('.ask-list'),cardOf = name => list.locator('.fold-card.carrier',{has:page.locator(`summary:has-text("${name}")`)});
   const found = words => cardOf('Questions').locator('.ask-found',{hasText:words});
@@ -478,7 +498,7 @@ let failed;
   await cardOf('Questions').getByRole('button',{name:'Bring them back'}).click();
   await found(PAY).waitFor();
   await cardOf('Questions').getByRole('button',{name:/^Clear the answered/}).click();
-  await row.filter({hasText:/^\s*Questions\s*1 open\s*$/}).waitFor();
+  await head.filter({hasText:/^\s*Questions\s*1 open\s*$/}).waitFor();
 
   // The page of a new tab has it too, and the text of the user is there after a restart.
   await ask(chat,'Which color?').locator('.answer-input').fill('Coral');
@@ -566,7 +586,7 @@ let failed;
 
   // The agent dismisses a question. It leaves the Inbox and the row above the field, and the chat shows why. The user can
   // still answer it, with what they began.
-  const SHED = 'Do we need the shed?',open = row.locator('small'),before = await open.innerText();
+  const SHED = 'Do we need the shed?',open = row.locator('summary small'),before = await open.innerText();
   const dismiss = reason => page.evaluate(reason => addEntry('shop','question-dismissal',{question:`m${talks.shop.findLastIndex(({text}) => text.includes('the shed'))}#0`,reason}),reason);
   await page.evaluate(words => say('shop',words),block(' background',SHED,'For now: I leave it out'));
   await ask(chat,SHED).locator('.answer-input').fill('Perhaps');

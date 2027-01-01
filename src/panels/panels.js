@@ -12,8 +12,11 @@ function createPanels(){
   const currentPane=()=>workspace.dataset.pane;
   $('addPane').innerHTML=composerIcon('plus');
   let expanded=false,tiles,search,held;
+  // A tab of the tree without an agent has no chat next to the panel.
+  const alone=require('panels/alone');
+  if(alone)document.body.classList.add('alone');
   function expand(value){
-    expanded=value;
+    expanded=value||!!alone;
     workspace.classList.toggle('expanded',expanded);
     tiles?.paint();
     const button=$('expandPanel');
@@ -31,10 +34,11 @@ function createPanels(){
     if($('actToggle').checkVisibility())$('actToggle').focus({preventScroll:true});
   };
   $('closePane').onclick=()=>closePane();
-  function toggle(){currentPane()?closePane():openPane(lastUsed()??'docNew')}
+  function toggle(){if(!alone)currentPane()?closePane():openPane(lastUsed()??'docNew')}
 
   // The commands of the panel are in the menu View and in the command palette. The panel has no menu of its own.
   function actions(){
+    if(alone)return [];
     const draft=currentPane()==='draft'?action('draftBottom',()=>setDraftLayout('bottom')):
       action('draftSide',()=>setDraftLayout('side'),home||connecting||!!speechMode);
     if(currentPane()!=='history')return [draft];
@@ -50,7 +54,7 @@ function createPanels(){
   }
 
   // The views that a new tab offers. History comes last: the chat already shows the same work.
-  const offers=[{name:'History',icon:'history',open:()=>openPane('history')}];
+  const offers=alone?[]:[{name:'History',icon:'history',open:()=>openPane('history')}];
   const places=['Tasks','Files','Changes','History'];
   // A view of an extension names the view that it stands before. That can be one of another extension.
   function placeOf({name,before='History'},others=offers){
@@ -60,6 +64,7 @@ function createPanels(){
     return placeOf(next??{},others.filter(view=>view!==next))-.01;
   }
   function offer(view){
+    if(alone?.hides(view.name))return ()=>{};
     offers.push(view);
     offers.sort((a,b)=>placeOf(a)-placeOf(b));
     newTab.paint();
@@ -77,12 +82,34 @@ function createPanels(){
     const pane=tiles.paneOf('docNew'),before=new Set(tiles.order());
     offer.open();
     const key=currentPane();
+    panelTabs.get(key).offer=offer.name;
     if(!before.has(key)){
       tiles.take(key);
       tiles.show(key,{pane,index:pane.tabs.indexOf('docNew')});
     }
     removeTab('docNew');
     paintPane(currentPane());
+  }
+  // The row of a tab without an agent has the name and the icon of its first view.
+  function tellView(){
+    const first=panelTabs.get(tiles?.order().find(key=>key!=='docNew'));
+    if(!first)return;
+    const {label,icon,offer}=first;
+    alone.tell({name:label,icon,of:offer??(offers.some(({name})=>name===label)?label:alone.item.view.of||label)});
+  }
+  // After a restart the panel has its tabs. In another window the row opens the view that it had first.
+  function startAlone(){
+    if(!alone)return;
+    if(!currentPane()){
+      const first=offers.find(({name})=>name===alone.item.view.of);
+      if(first)first.open();
+      else openPane('docNew');
+    }
+    expand(true);
+  }
+  function focusAlone(){
+    if(currentPane()==='docNew')newTab.show();
+    else panelTabs.get(currentPane())?.button.focus({preventScroll:true});
   }
   // These tabs open by their key alone.
   const views={
@@ -111,6 +138,7 @@ function createPanels(){
     const {button,tab,icon}=record,dismiss=tab.querySelector('.dismiss');
     record.label=button.title=label;
     drawName(tab,label,composerIcon(icon));
+    if(alone)tellView();
     host.remember?.();
     dismiss.title=key==='draft'?'Move draft to bottom':'Close '+label;
     dismiss.setAttribute('aria-label',dismiss.title);
@@ -139,7 +167,11 @@ function createPanels(){
     }
     removeTab(key);
     const next=lastUsed();
-    if(!next)return closePane();
+    if(!next){
+      if(!alone)return closePane();
+      alone.tell();
+      return openPane('docNew');
+    }
     openPane(next);
     panelTabs.get(next).button.focus();
   }
@@ -152,6 +184,7 @@ function createPanels(){
     paintPane(currentPane()&&tiles.active()||'');
     fitDraftToColumns();
     reserveDraftSpace();
+    if(alone&&!currentPane())openPane('docNew');
   }
   const closed=require('tabs/closed')();
   function remember(key){
@@ -208,6 +241,7 @@ function createPanels(){
     tiles.paint(!!key);
     search?.shows(key,shown);
     if(compaction)renderProgress(compaction.turn);
+    if(alone)tellView();
   }
   function openPane(key,place){
     if(isHome())return;
@@ -230,6 +264,11 @@ function createPanels(){
     followColumns();
   }
   function closePane(){
+    // The panel is all that such a page has.
+    if(alone){
+      if(!currentPane())openPane('docNew');
+      return;
+    }
     const editing=tiles.shown().includes('draft');
     if(editing)removeTab('draft');
     paintPane('');
@@ -374,7 +413,7 @@ function createPanels(){
     reserveDraftSpace();
   }
   held=require('panels/held')({tiles,tabs:panelTabs,look,show:showLook,close:removeTab,width:()=>Number(grip.getAttribute('aria-valuenow')),
-    isCompact:()=>workspace.classList.contains('compact-pane'),travel:(guest,open)=>window.demo.projects.takePanel(guest,open)});
+    isCompact:()=>!!alone||workspace.classList.contains('compact-pane'),travel:(guest,open)=>window.demo.projects.takePanel(guest,open)});
   const saved=require('panels/saved-layout')({tiles,tabs:panelTabs,current:currentPane,close:removeTab,look,show:showLook,held});
   for(const key of Object.keys(views))saved.returns(key,()=>openPane(key));
   saved.returns('context',toggleUsage);
@@ -404,7 +443,7 @@ function createPanels(){
     if(currentPane()&&workspace.classList.contains('compact-pane'))closePane();
   }
   return {
-    held,tabs,holds,search,addToSearch,closed:{at:closed.at,reopen:reopenTab},
+    held,tabs,holds,search,start:startAlone,focus:focusAlone,addToSearch,closed:{at:closed.at,reopen:reopenTab},
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
     toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleUsage,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
@@ -416,7 +455,7 @@ function createPanels(){
     /** A page takes the place of the chat, and the button of the panel stands in its header. Without a header the chat is back. */
     hostPage(header){
       header?header.append($('actToggle')):$('chatOptions').after($('actToggle'));
-      if(!header&&home)paintPane('');
+      if(!header&&home&&!alone)paintPane('');
     }
   };
 }

@@ -110,6 +110,7 @@ function workText(item) {
 }
 // An idle chat goes at once, because it comes back from the archive as it was.
 function closeChat(item) {
+  if (item.view) return closeTab(item);
   const text = workText(item);
   if (!text) return archiveChat(item);
   ask({item,label:'Archive chat',text,yes:'Stop and archive',run:unlessNewWork(item,closeChat,() => archiveChat(item))});
@@ -179,6 +180,7 @@ function takeAway(chats) {
   render();
 }
 function askToDelete(item) {
+  if (item.view) return closeTab(item);
   if (isClown(item)) return askToDeleteClown(item);
   const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
   const endsTerminals = windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning);

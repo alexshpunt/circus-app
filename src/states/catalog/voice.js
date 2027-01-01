@@ -2,6 +2,7 @@ const {tone,giveMicrophone,silencePlayers} = require('sound');
 const {said,text,minutesAgo} = require('world');
 const RECORDINGS = '/home/ada/recordings/',WORDS = 'Look at the errors of the payment page first.';
 const LONG = 'I looked at the payment, the bank and the list of the orders, and then I read the tests from the first to the last one. '.repeat(5).trim();
+const ASKS = '| Step | State |\n|---|---|\n| Tests | passed |\n\n```question\nDo I ship it?\n- Ship it | today (recommended)\n- Wait | until Monday\n```';
 const NO_CREDIT = 'OpenRouter has no credit left. Add credit on its website or choose another model.';
 
 /** What `circus voice` of Circus Core tells. texts: who writes recordings down. speech: who speaks. */
@@ -95,7 +96,8 @@ const card = (name, {voice,by,last,about} = {}) => ({name,about,stored:by && {'c
   await last?.(stage);
 }});
 /** The user wants to hear the last answer. last(stage): what comes after the press. */
-const reads = (name, {voice,about,last} = {}) => ({name,about,world:{host:useVoice(voice)},async open(stage) {
+const reads = (name, {voice,host,answer,about,last} = {}) => ({name,about,
+  world:{host:{...useVoice(voice),...host},...answer && {talks:{retry:[said(5,true,'What now?'),said(4,false,answer)]}}},async open(stage) {
   silencePlayers(window);
   await stage.press(['#chat .acts button','Read aloud']);
   await last?.(stage);
@@ -195,6 +197,10 @@ module.exports = {place:'Voice',states:[
   speaks('Message was not spoken',['The tests passed.'],{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#chat .spoken','no credit left'])}),
   reads('Answer is read aloud',{voice:{speak:never()},about:'The chat in the list shows it too.',last:({see}) => see(['#chat .acts button','Stop reading'])}),
   reads('Answer is not read aloud',{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#toast','The message was not read: OpenRouter has no credit left'])}),
+  reads('Answer with a table and a question is read aloud',{answer:ASKS,voice:{speak:never()},last:({see}) => see(['#chat .acts button','Stop reading'])}),
+  reads('Answer without words is not read aloud',{answer:'```js\npay(order)\n```',last:({see}) => see(['#toast','This message has no words to read aloud'])}),
+  reads('Answer is not read, the voice settings are broken',{host:{runCommand:() => ({error:'voice.json is not readable'})},last:({see}) => see(['#toast','The message was not read: voice.json is not readable'])}),
+  reads('Read aloud without a voice opens the settings',{voice:{speech:{isOn:false,models:[]}},last:({see}) => see(['.voice','Spoken messages'])}),
   spoken('Agent speaks, but speech is off',[['The tests passed.',{state:'off'}]],{voice:NOBODY}),
   spoken('Old spoken messages',[['The tests passed.',{state:'speaking'}],[LONG,{state:'speaking'}],['I need your answer.',{state:'waits'}]]),
   spoken('Voice used other words',[['I fix it in ten minutes.',{state:'speaking',said:'I fix it in a couple of minutes.'}]]),

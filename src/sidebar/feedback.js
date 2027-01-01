@@ -5,7 +5,6 @@ const feedbackKinds = {
   other:{name:'Share other feedback',icon:'Chat',place:'GitHub Discussions'}
 };
 function feedbackDialog(title,icon,body,press,parent) {
-  dialog.style.removeProperty('--feedback-top');
   showDialog(title,body,value => {
     if (value === 'back') parent.open();
     else if (value) press(value);
@@ -36,114 +35,78 @@ function chooseFeedback(selected = 'bug') {
   options.querySelector(`[value="${selected}"]`).focus({preventScroll:true});
 }
 
-function feedbackReport() {
-  let current = '';
-  const {create,createCopyButton} = require('embeds/insert');
-  const copy = createCopyButton(chat().demo.copyIcon,'Copy report',async () => {
-    const report = current;
-    try {
-      await shell.page.navigator.clipboard.writeText(report);
-      if (current !== report) return;
-      if (card.body.querySelector('textarea')) card.body.textContent = report;
-      card.note('Copied');
-      setTimeout(() => card.note(''),2000);
-    } catch {
-      if (current !== report || !dialog.contains(copy)) return;
-      const field = create('textarea',{readOnly:true,rows:report.split('\n').length,value:report});
-      field.setAttribute('aria-label','Report details');
-      const hint = create('p',{textContent:'Clipboard access is off. Copy the selected text manually.'});
-      hint.setAttribute('role','status');
-      card.body.replaceChildren(field,hint);
-      card.element.open = true;
-      field.select();
-    }
-  });
-  const lead = create('span',{innerHTML:actionIcon('document')}).firstElementChild;
-  const card = require('cards').createCard({name:'Report',lead,actions:[copy],open:true,
-    toggled:open => {if (open) reveal(card.element)}});
-  card.body.classList.add('feedback-preview');
-  card.element.querySelector('summary').addEventListener('click',() => {
-    // Keep the header under the pointer while the dialog changes height.
-    dialog.style.setProperty('--feedback-top',dialog.getBoundingClientRect().top + 'px');
-  });
-  dialog.querySelector('.feedback-report').replaceWith(card.element);
-  return report => {
-    if (report === current && report) return;
-    current = report;
-    card.note('');
-    card.element.hidden = !report;
-    card.body.textContent = report;
-  };
-}
-
-// Use the very same text for the card, clipboard and issue. No exception or session data goes into a draft.
-function bugReport(incident) {
-  const version = incident?.version ?? chat().demo.version();
-  const number = typeof version === 'string' && /^\d{1,9}(?:\.\d{1,9}){1,3}$/.test(version) ? version : 'unknown';
-  const lines = ['Version: ' + require('edition').name + ' ' + number];
-  if (incident) lines.push('Component: ' + incident.component,'Error code: ' + incident.code);
-  return lines.join('\n');
-}
-
 function reviewFeedback(kind,incident) {
   const {name,icon,place} = feedbackKinds[kind];
   const bug = kind === 'bug',service = bug && shell.feedback;
   const parent = incident ? null : {name:'Feedback',icon:libraryMark('Comment'),title:'Back to Feedback',open:() => chooseFeedback(kind)};
   feedbackDialog(incident?.title ?? name,icon,`
-    <p>Your post on ${place} will be public. ${bug ? 'Check the text before you open it.' : 'Circus sends no diagnostics.'}</p>
-    <div class="feedback-fields">
-      <label>Title<input type="text" name="title"></label>
-      <label>Description<textarea name="description" rows="3"></textarea></label>
-      ${bug ? '<label>Steps to reproduce<textarea name="steps" rows="2"></textarea></label><div class="feedback-report"></div>' : ''}
-    </div>
-    ${service ? '<div class="feedback-diagnostics"></div><div class="feedback-files"></div>' : ''}
+    <p>The first nonempty line is the title. Your post on ${place} will be public.</p>
+    <textarea rows="8" aria-label="Message" placeholder="Write your message"></textarea>
+    ${service ? `
+      <p class="feedback-picture-error feedback-error" role="alert" hidden>Could not read a picture. Choose a PNG, JPEG or WebP file.</p>
+      <p>Circus saves checked details and pictures in a local ZIP. You attach it yourself.</p>
+      <div class="feedback-selection"></div>
+      <p class="feedback-snapshot feedback-error" role="alert" hidden>Could not read diagnostics. Use Refresh preview in Local diagnostics to try again.</p>
+      <div class="feedback-diagnostics"></div>
+      <div class="feedback-files"></div>` : ''}
     ${incident ? '<label><input name="stop" type="checkbox">Don’t ask again after errors or crashes</label>' : ''}
-    <p class="feedback-error" role="alert" hidden>Could not open the browser. Try again${bug ? ' or copy the report' : ''}.</p>
+    <p class="feedback-browser feedback-error" role="alert" hidden>Could not open the browser. Try again or copy your message.</p>
     <div class="actions">
-      ${service ? '<button value="generate" title="Save the reviewed files as a ZIP in Downloads">Generate report</button>' : ''}
       <button value="open" title="Open a draft in ${place}">Open on GitHub</button>
     </div>`,value => {
       if (value === 'open') openDraft();
-      if (value === 'generate') files.generate();
     },parent);
   const form = dialog.querySelector('.feedback'),get = selector => form.querySelector(selector);
-  const preview = bug && feedbackReport();
-  const button = get('[value=open]'),failure = get('.feedback-error');
+  const button = get('[value=open]'),failure = get('.feedback-browser');
   const stop = get('[name=stop]');
   if (stop) stop.onchange = () => setAsks('feedback',!stop.checked);
-  function draft() {
-    const title = get('[name=title]').value,description = get('[name=description]').value;
-    const steps = get('[name=steps]')?.value;
-    const details = bug && service?.state.enabled !== false ? bugReport(incident) : '';
-    const body = [description,steps && 'Steps to reproduce:\n' + steps,details].filter(Boolean).join('\n\n');
-    return {title,body,report:[title,body].filter(Boolean).join('\n\n')};
+  let busy = false,revision = 0,diagnostics;
+  const files = service && feedbackFiles(form);
+  const message = service ? feedbackMessage(form,changed,paint) : null;
+  const input = get('textarea');
+  if (service) diagnostics = feedbackDiagnostics(form,incident,changed,paint);
+  else input.oninput = changed;
+  function paint() {
+    button.disabled = busy || !!diagnostics?.busy() || !!message?.busy();
+    button.textContent = failure.hidden ? 'Open on GitHub' : 'Try again';
+  }
+  function changed() {
+    revision++;
+    failure.hidden = true;
+    if (files) files.invalidate();
+    paint();
   }
   async function openDraft() {
-    const {title,body} = draft();
+    if (button.disabled) return;
+    const generation = revision;
+    const current = () => revision === generation && dialog.open && form.isConnected;
+    const text = input.value.replace(/^(?:[^\S\n]*\n)+/,'');
+    const [first,...rest] = text.split('\n'),title = first.trim(),body = rest.join('\n');
     const project = 'https://github.com/alexshpunt/circus-app/';
     const path = bug ? 'issues/new' : 'discussions/new';
     const query = bug ? [] : ['category=' + (kind === 'idea' ? 'ideas' : 'general')];
     if (body) query.push('body=' + encodeURIComponent(body.toWellFormed()));
     if (title) query.push('title=' + encodeURIComponent(title.toWellFormed()));
-    button.disabled = true;
-    let opened;
-    try {opened = await shell.openFeedback?.(project + path + (query.length ? '?' + query.join('&') : ''))} catch {}
-    if (!dialog.open || !dialog.contains(button)) return;
-    failure.hidden = !!opened;
-    button.textContent = opened ? 'Open on GitHub' : 'Try again';
-    button.disabled = false;
-    if (!opened) reveal(failure,button);
+    busy = true;
+    failure.hidden = true;
+    paint();
+    try {
+      if (files && !await files.save(diagnostics.selection(),message.pictures(),text)) return;
+      if (!current()) return;
+      let opened;
+      try {opened = await shell.openFeedback?.(project + path + (query.length ? '?' + query.join('&') : ''))} catch {}
+      if (!opened && current()) {
+        failure.hidden = false;
+        reveal(failure,button);
+      }
+    } finally {
+      busy = false;
+      paint();
+    }
   }
-  const diagnostics = service && feedbackDiagnostics(form,changed);
-  const files = service && feedbackFiles(form,() => ({report:draft().report,...diagnostics.selection()}));
-  function changed() {
-    if (bug) preview(draft().report);
-    if (files) files.invalidate();
-  }
-  get('.feedback-fields').oninput = changed;
-  changed();
+  paint();
   // An offer can arrive in the middle of typing. Enter must not send anything then.
-  (incident ? get('[value=cancel]') : get('[name=title]')).focus({preventScroll:true});
+  (incident ? get('[value=cancel]') : input).focus({preventScroll:true});
 }
 
 function offerReport(incident) {
