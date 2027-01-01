@@ -308,7 +308,7 @@ function enableProjects(owner,initial){
       const {real,state}=sessionOf(item)??{};
       return real?.session&&{agent:state.harness,session:real.session,machine:runner.agents?.machineOf(state.machine),folder:state.folder};
     },
-    // The sessions of the agents that a clown had before, the oldest first.
+    // The sessions of the agents that the chat had before, the oldest first.
     formerOf(item){
       const {real,state}=sessionOf(item)??{};
       return (real?.former??[]).map(({harness,session})=>({agent:harness,session,machine:runner.agents?.machineOf(state.machine),folder:state.folder}));
@@ -361,11 +361,11 @@ function enableProjects(owner,initial){
     async fork(item){
       const {real,state,history=item.history}=sessionOf(item)??{};
       if(!real)return {state:{folder:item.path||'~',...state,harness:item.harness},history:structuredClone(history??[])};
-      if(real.fork)return {state:{...state},real:{fork:real.fork}};
+      if(real.fork)return {state:{...state},real:{fork:real.fork,former:real.former}};
       const params={sessionId:real.session,cwd:state.folder,mcpServers:[]};
       const {sessionId}=await runner.agents.on(state.machine).request(state.harness,'session/fork',params);
       // Codex gives a fork its default model, so the new chat sets the options again.
-      return {state:{...state},real:{session:sessionId,choice:{model:state.model,level:state.level}}};
+      return {state:{...state},real:{session:sessionId,former:real.former?.map(stay=>stay.session===real.session?{...stay,session:sessionId}:stay),choice:{model:state.model,level:state.level}}};
     },
     // The user deleted the chat. The files of its agent stay.
     remove(item){

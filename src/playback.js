@@ -169,6 +169,7 @@ function submit(alt,batch){
   if(agentTurn.waiting()?.answers)return agentTurn.answer(value,batch?.marks);
   if(real){agentTurn.wake();followLatest($('chat'));return real.send(value,{later:alt||!!compaction})}
   cancelReplay();
+  if(!st.running)takeNext();
   if(!st.running)return send(value,undefined,undefined,batch?.marks);
   const mode=compaction||alt||!steers()?'follow-up':'steer';
   const next=st.queue.findIndex(item=>item.mode==='follow-up');

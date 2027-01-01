@@ -11,7 +11,7 @@ const isOther = (row, record, key) => asText(row[key]) !== asText(record[key]);
 /**
  * ask({method, path, body}): resolves with {status, body}, and rejects when Circus Core is not there.
  * rows(): the clowns of this window: [{id, name, agent, session, former, model, level, archived, icon, color}], id: that of the record.
- *   former: the sessions of the agents before this one, the oldest first: [{agent, session}].
+ *   former: the sessions of the agents before this one, the oldest first: [{agent, session, until}].
  * show(id, {icon, color}): the clown has another look now.
  * isChosen(icon): the user took this icon, so the clown must not change it.
  * deleted: {read(), write(ids)}: the clowns that the user deleted and that Circus Core still has, also for the next window.

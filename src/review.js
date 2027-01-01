@@ -17,7 +17,7 @@ function phase(){
   if(st.running)return t?.tools.at(-1)?.name||'Message sent';
   return 'Complete';
 }
-function snapshot(){return {machine:st.machine,folder:st.folder,harness:st.harness,model:st.model,level:st.level,from:st.from}}
+function snapshot(){return {machine:st.machine,folder:st.folder,harness:st.harness,model:st.model,level:st.level,from:st.from,next:st.next,...real?.agent()}}
 function nextEvent(){
   clock.step();
 }
@@ -47,7 +47,7 @@ window.demo={
   ...(panels&&{setTextWidth:widths=>textWidth.set(widths)}),
   focusDraft:()=>require('panels/alone')&&panels?panels.focus():draftEditor.focus(),showFound:id=>showFound(id),find:chatFind,panelFind:panels?.search,heldTab:panels?.held,
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
-  sessionInfo:()=>home&&!st.clown?null:{title:launch?'':cfg.title,harness:st.harness,launching:!!launch},
+  sessionInfo:()=>home&&!st.clown?null:{title:launch?'':cfg.title,harness:real?.agent().harness??st.harness,launching:!!launch},
   agent:currentAgent,terminals:()=>real?.terminals.list()??[],logo:require('circus').logo,
   openSettings:id=>appSettings.open(id),paintSettings:appSettings.paint,pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow(halves){extensions.meetWindow(halves);markHome()},updates,
   // With the tree, one troupe serves the rows and the chat. The tree comes later than the chat, so that of the chat has to

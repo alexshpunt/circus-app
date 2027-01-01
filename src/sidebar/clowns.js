@@ -53,35 +53,21 @@ function addClown(known) {
   // The row has the ID of the record, so two windows never add it twice.
   return attach(state.root,topic(name,folder,{id,clown:id,harness:agent,...lookOfRecord(record),parked:!!archived,awake:!archived,
     stored:storedChat({...record,harness:agent,named:true,clown:id,model:record.model ?? undefined,level:record.level ?? undefined,session:record.session ?? undefined,
-      former:record.former?.map(({agent,session}) => ({harness:agent,session}))})}));
+      former:record.former?.map(({agent,...stay}) => ({harness:agent,...stay}))})}));
 }
 const clownRows = () => everyClown().map(item => {
   const {session,former,model,level} = shell.placeOf(item),{icon,color} = item.appearance ?? {};
   return {id:item.clown,name:item.name,agent:item.harness ?? undefined,session:session ?? (former?.length ? null : undefined),
-    former:former?.map(({harness,session}) => ({agent:harness,session})),model,level,archived:!!item.parked,icon,color};
+    former:former?.map(({harness,session,until}) => ({agent:harness,session,until})),model,level,archived:!!item.parked,icon,color};
 });
-/**
- * The clown goes on with another agent in the same chat. The next message begins a session of its own, and Circus Core gives it what
- * the agents before talked about. Their sessions stay above in the chat.
- */
+/** The agent with this ID has the chat from now on, see real/agent-change.js. */
 function changeAgent(item, harness) {
-  if (!isClown(item) || item.harness === harness) return;
-  const place = shell.placeOf(item),{session,former = [],model,level} = place,{color,icon} = item.appearance ?? {};
+  if (item.harness === harness) return;
   operation('Change agent');
-  if (shell.agents) {
-    const sessions = session ? [...former,{harness:item.harness,session,model,level}] : former;
-    // The user came back before the other agent got a message.
-    const old = !session && former.at(-1)?.harness === harness ? former.at(-1) : undefined,start = startOf(item);
-    const last = old ?? sessions.findLast(one => one.harness === harness) ?? (start.harness === harness ? start : {});
-    // What stands in the chat stays also when the old agent does not end.
-    shell.sleep(item).catch(error => console.warn('The former agent did not end:',error));
-    Object.assign(item,{harness,awake:true});
-    openAgain(item,storedChat({...place,name:item.name,harness,clown:item.clown,model:last.model,level:last.level,choice:undefined,
-      session:old?.session,former:old ? former.slice(0,-1) : sessions}));
-  } else item.harness = harness;
-  const clown = get(item.id);
-  // The face has the mark of its agent.
-  if (clownFaces.isFace(icon ?? '')) lookOf(clown).set(clownFaces.appearanceOf(harness,clownFaces.looks.find(look => look.color === color) ?? clownFaces.looks[0]));
+  item.harness = harness;
+  const {color,icon} = item.appearance ?? {};
+  // The face of a clown has the mark of its agent.
+  if (isClown(item) && clownFaces.isFace(icon ?? '')) lookOf(get(item.id)).set(clownFaces.appearanceOf(harness,clownFaces.looks.find(look => look.color === color) ?? clownFaces.looks[0]));
   render();
 }
 function showClownLook(id, look) {

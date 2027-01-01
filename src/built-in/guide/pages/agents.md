@@ -1,4 +1,4 @@
-<!-- Describes: src/settings/agents.js, src/settings/agent-page.js, src/settings/providers.js, src/agents/login-card.js, src/settings/limits.js, src/open-session, src/models -->
+<!-- Describes: src/settings/agents.js, src/settings/agent-page.js, src/settings/providers.js, src/agents/login-card.js, src/settings/limits.js, src/open-session, src/models, src/real/agent-change.js -->
 # Agents, models and other machines
 
 Install an agent, log in, see its limits, and work on another machine.
@@ -9,7 +9,11 @@ Pi and OpenCode work with many providers, and their pages list them with the sta
 
 When a chat finds no login, its card says so. **Log in** there starts the login, or for Pi and OpenCode opens their page. The message of the chat waits and goes out after the login.
 
-The agent of a chat cannot change. To use another agent, open a new chat. Only a clown can go on with another agent in its chat, see the page clowns. The model can change at any time with Ctrl+L.
+A chat can go on with another agent, such as Codex when Claude Code reached its limit. Press the button with the name of the agent, left of the model under the message field, and choose one. The button rests while the agent works. The change happens with the next message, so before it the user can still choose the former agent again. If the new agent does not start or needs a login, the message goes back to the field and the former agent still has the chat.
+
+The chat keeps its name, its place, its task and its messages. The line “Codex goes on from here” shows where the new agent begins. It gets what the agent before it had in its context, as far as half of its own context holds it. An agent that was in the chat before remembers its own part and gets only what came after it. Helpers and programs in the background now report to the new agent. Helpers on other machines do not.
+
+The model can change at any time with Ctrl+L.
 
 The tab **Usage** in the side panel shows the limits of the agent, if the agent reports them. When a limit is used up, the chat says until when.
 
