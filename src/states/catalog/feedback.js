@@ -32,9 +32,10 @@ function files(name,after,fail,width) {
   const state = feedback(name,'bug',after,width);
   state.world = () => {
     const status = {enabled:true,recording:false,dumps:false};
+    let second = 0;
     return {start:{feedback:status,outside:true},services:{outside:() => true,feedback({op,enabled,recording,dumps}) {
       if (op === fail) throw new Error('Unavailable');
-      if (op === 'snapshot') return {events:fail === 'empty' ? [] : [{time:'2026-10-12T10:00:00Z',component:'Chat',code:'JS_CHAT'}],
+      if (op === 'snapshot') return {events:fail === 'empty' ? [] : [{time:`2026-10-12T10:00:0${second++}Z`,component:'Chat',code:'JS_CHAT'}],
         system:{Windows:'10.0.26100',Architecture:'X64',RAM:'8192 MB',Circus:'1.2.3',WebView2:'130.0.1.2'}};
       if (op === 'save') return fail === 'large' ? {bytes:28000000,name:null} : {bytes:12100,name:'report.zip'};
       if (op === 'configure' || op === 'record') {
@@ -78,7 +79,7 @@ module.exports = {place:'Feedback',states:[
     await diagnostics(stage);
     for (const key of ['time','component','code','Windows']) await stage.press('.feedback [name='+key+']');
     await stage.press('.feedback .refresh');
-    await stage.see('.feedback-selection .feedback-preview');
+    await stage.see(['.feedback-selection .feedback-preview','10:00:01Z']);
   }),
   files('No recorded events',async stage => {
     await stage.press('.feedback-diagnostics summary');
@@ -130,7 +131,9 @@ module.exports = {place:'Feedback',states:[
   {name:'After a crash',width:360,world:{start:{crash:'1.2.2'}},open:({see}) => see(['.feedback','WINDOW_EXIT'])},
   {name:'Internal error',world:{start:{feedback:{enabled:true}},services:{feedback:() => true}},async open({page,see}) {
     page.fromApp({type:'update',version:'1.2.3',commit:'aaaaaaaaaaaa'});
+    const chat = (await see('#input')).ownerDocument.defaultView;
     page.dispatchEvent(new page.ErrorEvent('error',{error:new page.Error()}));
+    chat.dispatchEvent(new chat.ErrorEvent('error',{error:new chat.Error()}));
     await see(['.feedback','JS_ERROR']);
   }}
 ]};

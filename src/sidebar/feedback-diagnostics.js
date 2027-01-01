@@ -83,6 +83,7 @@ function feedbackDiagnostics(form,changed) {
     try {
       const result = await service.ask('snapshot');
       if (generation !== revision || !form.isConnected) return;
+      const before = selection();
       snapshot = result;
       const keep = selected();
       const choice = (key,label) => `<label><input type="checkbox" name="${key}"${keep.includes(key) ? ' checked' : ''}>${esc(label)}</label>`;
@@ -91,7 +92,8 @@ function feedbackDiagnostics(form,changed) {
         ${snapshot.events.length ? '<div class="feedback-columns">' + Object.entries(columns).map(([key,label]) => choice(key,label)).join('') + '</div>' : '<p>No recorded events.</p>'}
         <div class="feedback-preview" tabindex="0" hidden></div>
         ${system.filter(key => snapshot.system[key]).map(key => choice(key,key + ': ' + snapshot.system[key])).join('')}`;
-      preview();
+      const after = preview();
+      if (before.events !== after.events || before.system !== after.system) changed();
     } catch {
       if (generation === revision) alert('Could not read diagnostics. Refresh the preview to try again.');
     } finally {
@@ -108,12 +110,16 @@ function feedbackDiagnostics(form,changed) {
   }
   function preview() {
     const output = get('.feedback-preview');
-    output.textContent = selection().events;
+    const current = selection();
+    output.textContent = current.events;
     output.hidden = !output.textContent;
     output.scrollTop = output.scrollHeight;
-    changed();
+    return current;
   }
-  fields.onchange = preview;
+  fields.onchange = () => {
+    preview();
+    changed();
+  };
   render();
   return {selection};
 }

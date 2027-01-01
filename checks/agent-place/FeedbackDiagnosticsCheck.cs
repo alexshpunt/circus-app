@@ -12,12 +12,11 @@ internal static class FeedbackDiagnosticsCheck
     {
         var app = new FeedbackDiagnostics(root);
         string FileInLog(string name) => Path.Combine(app.Folder, name);
-        JsonElement Snapshot() => JsonSerializer.SerializeToElement(app.Snapshot());
+        JsonElement Snapshot() => JsonSerializer.SerializeToElement(app.Snapshot(() => "130.0.1.2"));
         void State(bool enabled, bool dumps, bool recording) =>
             Check(JsonSerializer.Serialize(app.State) == JsonSerializer.Serialize(new { enabled, dumps, recording }), "diagnostics state");
 
         State(true, false, false);
-        app.WebView2 = "130.0.1.2";
         app.Record(true);
         State(true, false, true);
         app.Event("JS_CHAT");
@@ -56,9 +55,18 @@ internal static class FeedbackDiagnosticsCheck
 
         app.Record(true);
         app.Crash(webView: true);
-        app.Configure(false, true);
-        State(false, false, false);
+        var other = new FeedbackDiagnostics(root);
+        other.Configure(false, false);
         File.Delete(FileInLog("crash.dmp"));
+        var stopped = File.ReadAllText(FileInLog("recording.log"));
+        app.Event("JS_APP");
+        app.Crash(webView: false);
+        Check(!File.Exists(Path.Combine(root, "crash-version.txt")), "a second copy must stop crash notes");
+        Check(File.ReadAllText(FileInLog("recording.log")) == stopped, "no writes to an active recording while off");
+        app.SetDumps(true);
+        Check(!Snapshot().GetProperty("system").EnumerateObject().Any(), "a second copy must stop system details");
+        State(false, false, false);
+        Check(!File.Exists(FileInLog("crash.dmp")), "a second copy must stop dumps");
         var before = Directory.GetFiles(app.Folder, "*.log").Order().Select(File.ReadAllText).ToArray();
         app = new FeedbackDiagnostics(root);
         State(false, false, false);
@@ -74,6 +82,22 @@ internal static class FeedbackDiagnosticsCheck
         State(false, false, false);
         app.Configure(true, true);
         app.Record(true);
+        other.Configure(false, false);
+        other.Configure(true, false);
+        State(true, false, false);
+        app.Record(true);
+        var part = $"{mode}.{Environment.ProcessId}.part";
+        Directory.CreateDirectory(part);
+        try
+        {
+            app.Configure(false, false);
+            throw new InvalidOperationException("A failed save must not restore the old choice.");
+        }
+        catch (IOException) { }
+        State(false, false, false);
+        Directory.Delete(part);
+        app.Configure(true, false);
+        State(true, false, false);
         File.Delete(mode);
         Directory.CreateDirectory(mode);
         try

@@ -44,6 +44,10 @@ internal sealed class SessionWindow : WindowFrame
             locks.Dispose();
         };
         Shown += Initialize;
+        Activated += (_, _) =>
+        {
+            if (ready && hasProfile) Post(new { type = "feedbackState", state = FeedbackDiagnostics.Current.State });
+        };
         Resize += (_, _) => Post(new { type = "size", maximized = Maximized });
     }
 
@@ -64,11 +68,7 @@ internal sealed class SessionWindow : WindowFrame
             await view.EnsureCoreWebView2Async(env);
             if (IsDisposed) return;
             var web = view.CoreWebView2;
-            if (!Edition.Current.IsPrototype)
-            {
-                FeedbackDiagnostics.Current.WebView2 = env.BrowserVersionString;
-                FeedbackDiagnostics.Current.Event("WEBVIEW_READY");
-            }
+            if (hasProfile) FeedbackDiagnostics.Current.Event("WEBVIEW_READY");
             web.ProcessFailed += (_, failure) =>
             {
                 if (!closing && !Edition.Current.IsPrototype &&
@@ -216,16 +216,11 @@ internal sealed class SessionWindow : WindowFrame
                     diagnostics.Event(message.GetProperty("code").GetString() ?? "");
                     break;
                 case "snapshot":
-                    result = diagnostics.Snapshot();
+                    result = diagnostics.Snapshot(() => view.CoreWebView2.Environment.BrowserVersionString);
                     break;
                 case "configure":
                     if (message.TryGetProperty("dumps", out var dumps)) diagnostics.SetDumps(dumps.GetBoolean());
-                    else if (message.GetProperty("enabled").GetBoolean())
-                    {
-                        diagnostics.Configure(true, false);
-                        diagnostics.WebView2 = view.CoreWebView2.Environment.BrowserVersionString;
-                    }
-                    else diagnostics.Configure(false, false);
+                    else diagnostics.Configure(message.GetProperty("enabled").GetBoolean(), false);
                     break;
                 case "record":
                     diagnostics.Record(message.GetProperty("recording").GetBoolean());
@@ -251,9 +246,12 @@ internal sealed class SessionWindow : WindowFrame
             // Neither paths nor exception messages belong in the page or its report.
             error = "Could not complete the feedback request.";
         }
-        if (message.GetProperty("op").GetString() is "configure" or "record")
+        if (message.GetProperty("op").GetString() is "configure" or "record" or "event" or "snapshot")
+        {
+            var state = diagnostics.State;
             foreach (var window in Application.OpenForms.OfType<SessionWindow>())
-                window.Post(new { type = "feedbackState", state = diagnostics.State });
+                window.Post(new { type = "feedbackState", state });
+        }
         Post(new { type = "feedback", id, result, error });
     }
 

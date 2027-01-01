@@ -151,6 +151,18 @@ async function attachments(context) {
   await page.mouse.up();
   await reply('drag');
   if (zip.path) await dropReport(context,zip);
+  await get('.refresh').click();
+  await reply('snapshot',{...source,events:source.events.slice(0,1)});
+  await get('.refresh:enabled').waitFor();
+  assert.ok(await get('.zip-file').isVisible(), 'The same preview must keep the saved ZIP.');
+  await get('.refresh').click();
+  await reply('snapshot',source);
+  await get('.refresh:enabled').waitFor();
+  assert.ok(!await get('.zip-file').isVisible(), 'A changed selection must hide the old ZIP.');
+  await get('[value=generate]').click();
+  assert.equal((await last('save')).events,events+'\n10:12 App JS_APP');
+  await reply('save',{name:zip.name,bytes:zip.bytes});
+  await get('.zip-file').waitFor();
   await state({enabled:false,recording:false,dumps:false});
   await get('.zip-file').waitFor({state:'hidden'});
   assert.equal(await get('.feedback-fields .feedback-preview').textContent(),'Search closed');
