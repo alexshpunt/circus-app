@@ -7,7 +7,7 @@ const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {wav} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',WORDS = 'Look at the errors first',DRAFT = 'Keep me';
-const REPLY = 'Yearly costs are in [the payment](src/pay.js:3).';
+const SENTENCE = 'Yearly costs fell.',REPLY = `${SENTENCE} See [the payment](src/pay.js:3).`;
 
 /** Runs in the page: a service that turns speech into text. */
 function useVoice() {
@@ -67,6 +67,24 @@ function useVoice() {
     } else await page.mouse.dblclick(box.x + 15,box.y + 12);
     await inChat.waitFor();
   }
+  async function selectSentence(modifier,reverse) {
+    const box = await words.boundingBox();
+    const [left,right,y] = await words.evaluate((paragraph,length) => {
+      const range = document.createRange(),origin = paragraph.getBoundingClientRect();
+      range.setStart(paragraph.firstChild,0);
+      range.setEnd(paragraph.firstChild,length);
+      const rect = range.getBoundingClientRect();
+      return [rect.left - origin.left + 1,rect.right - origin.left,rect.top - origin.top + rect.height / 2];
+    },SENTENCE.length);
+    await page.mouse.move(box.x + (reverse ? right : left),box.y + y);
+    if (modifier) await page.keyboard.down(modifier);
+    await page.mouse.down();
+    await page.mouse.move(box.x + (reverse ? left : right),box.y + y,{steps:8});
+    await page.mouse.up();
+    if (modifier) await page.keyboard.up(modifier);
+    await inChat.waitFor();
+    assert.deepEqual(await words.evaluate(() => [...CSS.highlights.get('feedback-active')].map(String)),[SENTENCE]);
+  }
   async function record(popup) {
     await mic(popup).click();
     await row(popup).locator('.time').getByText('0:01').waitFor();
@@ -95,6 +113,22 @@ function useVoice() {
     await mic(inChat).click();
     await inChat.locator('.attachment-shelf .thumbnail').waitFor();
     assert.equal(await field.inputValue(),'Write while recording');
+    await page.keyboard.press('Escape');
+    await inChat.waitFor({state:'hidden'});
+    await selectSentence('Shift',false);
+    assert.ok(await field.evaluate(node => node === document.activeElement));
+    await page.keyboard.type('On the whole sentence');
+    assert.equal(await field.inputValue(),'On the whole sentence');
+    await page.keyboard.press('Escape');
+    await inChat.waitFor({state:'hidden'});
+    await selectSentence('Control',true);
+    await row(inChat).locator('.time').getByText('0:01').waitFor();
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await inChat.waitFor({state:'hidden'});
+    await selectSentence();
+    assert.equal(await field.isVisible(),false);
+    assert.equal(await row(inChat).isVisible(),false);
     await page.keyboard.press('Escape');
     await inChat.waitFor({state:'hidden'});
     assert.deepEqual(await prompts(),[]);

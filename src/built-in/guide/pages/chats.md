@@ -1,4 +1,4 @@
-<!-- Describes: src/sidebar/chat-menu.js, src/sidebar/index.js, src/chat-find.js, src/chat-text-menu.js, src/chat-options.js -->
+<!-- Describes: src/sidebar/chat-menu.js, src/sidebar/index.js, src/chat-find.js, src/chat-text-menu.js, src/chat-options.js, src/built-in/work/core.ts -->
 # Chats
 
 Rename, fork, stop, sleep, hide, archive, delete and search chats, and what the colors mean.
@@ -28,5 +28,7 @@ What a chat in the sidebar shows:
 - Red light and **Failed**: something went wrong.
 - **Silent** with a time: nothing came from the agent for some minutes. It can still work.
 - A gray icon: the agent sleeps.
+
+An agent names its chat itself, and it can note a goal or take a task for it. The user confirms nothing. If the agent stops without a word about unfinished work, Circus reminds it once after each message of the user, and the agent goes on or says that it waits. Green light means that the agent says it finished. Circus does not check the result.
 
 Ctrl+Shift+F searches all chats, also the archive. Ctrl+F searches the open chat. The three dots in the head of a chat have its own settings and **Export…**, which saves the chat as Markdown, HTML or JSON.

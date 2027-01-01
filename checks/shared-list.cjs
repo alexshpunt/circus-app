@@ -146,6 +146,8 @@ const askMugs = async ({chat,model,page}) => {
   await becomes(async () => (await listOf({page})).rows.some(({fields}) => fields.session && fields.name === 'How many mugs?'),true,'the row in Core');
 };
 const chatNames = async window => (await rowsIn(window.page)).filter(isPiChat).map(({name,archived}) => name + (archived ? ' (archived)' : ''));
+// Without the reminder of `circus work` after an answer.
+const answersIn = app => app.locator('#chat .reply').filter({hasNotText:'You stopped, and Circus'});
 const hasMugs = ({app}) => app.locator('#chat .reply',{hasText:'There are twelve mugs.'}).waitFor();
 const newChat = window => projects(window.page).getByRole('button',{name:'New chat',exact:true}).first();
 
@@ -447,7 +449,7 @@ const scenarios = {
     await addProject(other,'Shop');
     await projectRow(projects(circus.page),'Shop').waitFor();
     await select(other,'Mugs');
-    await becomes(() => other.app.locator('#chat .reply').count(),1,'the chat');
+    await becomes(() => answersIn(other.app).count(),1,'the chat');
     await other.app.locator('#input').fill('From the second window');
     await becomes(() => typed(circus),'From the second window','the draft');
     const names = await stateOf(circus,other);
@@ -462,7 +464,7 @@ const scenarios = {
     await startChat(circus,'Mugs');
     const other = await circus.openApp();
     await select(other,'Mugs');
-    await becomes(() => other.app.locator('#chat .reply').count(),1,'the chat');
+    await becomes(() => answersIn(other.app).count(),1,'the chat');
     await other.app.locator('#input').fill('Two lines\nof a draft');
     await other.page.waitForTimeout(1500);
     const profile = await other.storage();
@@ -502,7 +504,7 @@ const scenarios = {
     await startChat(circus,'Mugs');
     const other = await circus.openApp();
     await select(other,'Mugs');
-    await becomes(() => other.app.locator('#chat .reply').count(),1,'the chat');
+    await becomes(() => answersIn(other.app).count(),1,'the chat');
     circus.killHost();
     await addProject(other,'Later');
     await projectRow(projects(circus.page),'Later').waitFor();
@@ -510,7 +512,7 @@ const scenarios = {
     await circus.chat.send('And spoons?');
     for (const {app} of [circus,other]) {
       await app.locator('#chat .reply',{hasText:'There are thirty spoons.'}).waitFor();
-      assert.equal(await app.locator('#chat .reply').count(),2);
+      assert.equal(await answersIn(app).count(),2);
     }
     await isSame(circus,other);
   },

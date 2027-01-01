@@ -127,7 +127,8 @@ module.exports = function createChatPlaces({chat,history,openStep}) {
       const mode = require('shortcuts').click(event);
       if (!mode) return;
       const word = wordAt(chat,event),mark = word && selected(word);
-      if (mark) return {mode,mark};
+      // A drag can start between words. Only a click needs a word at the pointer.
+      return {mode,mark};
     },
     isIn:(mark,row) => rowOf(mark) === row,
     isSame:(a,b) => rowOf(a) === rowOf(b) && ['index','own','step','from','to'].every(name => a[name] === b[name]),

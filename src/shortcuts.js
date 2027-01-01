@@ -4,11 +4,11 @@ function group(group,rows) {
   for (const [id,name,...defaults] of rows) commands.push({id,name,group,defaults});
 }
 group('Comments',[
-  ['comment','Write a comment on a word','Shift+Click'],
-  ['record','Record a comment on a word','Ctrl+Click']
+  ['comment','Write a comment on a word or selection','Shift+Click'],
+  ['record','Record a comment on a word or selection','Ctrl+Click']
 ]);
 group('Message',[
-  ['send','Send or steer','Enter'],['follow','Send after the work','Alt+Enter'],['newline','New line','Shift+Enter']
+  ['send','Send or steer','Enter','Ctrl+Enter'],['follow','Send after the work','Alt+Enter'],['newline','New line','Shift+Enter']
 ]);
 group('File',[
   ['window','New Window','Ctrl+Shift+N'],['open','Open Session…','Ctrl+O'],['recent','Open Recent','Ctrl+R'],
@@ -71,8 +71,10 @@ function invalid(command,value) {
   if (/^(Win\+|Alt\+Shift\+|Alt\+(Tab|Esc|F4|Space)$|Ctrl\+(Shift\+)?Esc$|Ctrl\+Alt\+(Delete|(Shift\+)?Tab)$)/.test(value))
     return 'Windows uses this shortcut.';
   if (command.group === 'Comments') return /^(Ctrl\+)?(Alt\+)?(Shift\+)?Click$/.test(value) && value !== 'Click' ? '' : 'Hold a modifier and click the field.';
-  if (/^(Ctrl\+([ACVXYZ]|Shift\+[ZV])|Shift\+F10)$/.test(value)) return 'Text editing or the context menu uses this shortcut.';
-  if (command.defaults.includes(value) || /^(Ctrl\+)?(Alt\+)?(Shift\+)?F([1-9]|1\d|2[0-4])$/.test(value)) return '';
+  if (command.defaults.includes(value)) return '';
+  if (/^Ctrl\+([ACVXYZ]|Shift\+[ZV]|(Shift\+)?(Arrow(Left|Right|Up|Down)|Home|End))$/.test(value) || value.endsWith('Shift+F10'))
+    return 'Text editing or the context menu uses this shortcut.';
+  if (/^(Ctrl\+)?(Alt\+)?(Shift\+)?F([1-9]|1\d|2[0-4])$/.test(value)) return '';
   if (!/^(Ctrl\+(Alt\+)?|Alt\+)(Shift\+)?([A-Z0-9,./;'\x60[\]\\+\-]|Enter|Tab|Space|Home|End|PageUp|PageDown|Arrow(Left|Right|Up|Down))$/.test(value))
     return 'Use Ctrl, Alt or a function key.';
   return '';

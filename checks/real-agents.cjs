@@ -151,6 +151,33 @@ const scenarios = {
     assert.equal((await hcIn(address,'emoji','messages')).messages[0].reaction,'🎉');
   },
 
+  async 'an agent that stops without a word gets one reminder'({page,app,chat,model,hcIn,agent}) {
+    model.answer('Keep the cart.','I changed the code.');
+    model.answer('And the sums?','I changed the sums.');
+    model.answer('does not know what this chat works on',{run:['circus work "Cart" --goal "Two cups after a reload"']});
+    model.answer('still open',{run:['circus work done']});
+    // The model gets a reminder again after the command that it runs.
+    const reminders = () => model.reminders.filter((prompt, index, all) => prompt !== all[index - 1]).length;
+    const untilWork = async isRight => {
+      const address = await agent();
+      for (let tries = 1; !isRight(await hcIn(address,'work').catch(() => ({}))); tries++) {
+        assert.ok(tries < 40,'the work of the chat did not change');
+        await page.waitForTimeout(250);
+      }
+    };
+    await chat.open();
+    await chat.send('Keep the cart.');
+    await untilWork(({goal}) => goal === 'Two cups after a reload');
+    await app.locator('#paneTitle').filter({hasText:'Cart'}).waitFor();
+    await chat.answered('Done');
+    await page.waitForTimeout(1500);
+    assert.equal(reminders(),1,'the stop after a reminder brings no other one');
+    await chat.send('And the sums?');
+    await untilWork(({title,goal}) => title === 'Cart' && goal === null);
+    assert.equal(reminders(),2);
+    assert.equal(await app.locator('#chat .bubble:visible').count(),2,'a reminder is no message of the user');
+  },
+
   async 'an agent changes a setting, and the user takes it back'({page,app,chat,model,hcIn,agent}) {
     model.answer('How many mugs?','There are twelve mugs.');
     await chat.open();
@@ -239,7 +266,7 @@ const scenarios = {
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-clown-two-agents.png'});
   },
 
-  async 'a chat becomes a clown and keeps its history'({page,app,chat,model,reload}) {
+  async 'a chat becomes a clown and keeps its history'({page,app,chat,model,hc,hcIn,reload}) {
     // The last request has the first message in it too, and the first answer that fits is the one that comes.
     model.answer('And spoons?','There are thirty spoons.');
     model.answer('Count the mugs','There are twelve mugs.');
@@ -269,11 +296,15 @@ const scenarios = {
     assert.equal(await tree.locator('.row.topic',{hasText:'Pip'}).count(),1);
     assert.equal(await tree.locator('#list .row.topic',{hasText:'Count the mugs'}).count(),0);
 
-    // A chat of a project stays in it, and the panel names the project.
+    // A chat of a project leaves it. What was closed in a private project stays closed outside of it.
+    const pip = (await hc('ls')).terminals.find(({turn}) => turn > 0).address;
     const garden = tree.locator('.row.group',{hasText:'Garden'});
     await tree.getByTitle('New project',{exact:true}).click();
     await tree.locator('#new-name').fill('Garden');
     await page.keyboard.press('Enter');
+    await garden.click({button:'right'});
+    await page.getByRole('menuitem',{name:/^Private/}).click();
+    await page.keyboard.press('Escape');
     await garden.hover();
     await tree.getByTitle('New chat in Garden',{exact:true}).click();
     // Before that, the field of the chat on the screen would get the text.
@@ -283,8 +314,13 @@ const scenarios = {
     await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Bob');
     const bob = panel.locator('.row.topic',{hasText:'Bob'});
     await bob.waitFor();
-    assert.equal(await bob.locator('.of').innerText(),'Garden');
-    assert.equal(await tree.locator('#list .row.topic').count(),0,'no clown stands a second time in the list');
+    assert.equal(await bob.locator('.of').count(),0,'it is not in Garden any more');
+    assert.equal(await tree.locator('#list .row.topic').count(),0,'no clown stands a second time in the list, and Garden is empty');
+    await reload();
+    await bob.waitFor();
+    assert.equal(await bob.locator('.of').count(),0);
+    const found = JSON.stringify(await hcIn(pip,'history','search','mugs'));
+    assert.ok(found.includes('Pip') && !found.includes('Bob'),'the chat from the private project stays closed: ' + found);
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-make-clown.png'});
   },
 

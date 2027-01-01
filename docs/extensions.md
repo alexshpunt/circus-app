@@ -217,13 +217,18 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 - **The page shows what is left**, as those of the voice do. Not each service tells it. Then the row has only the link to its website.
 - **The prototype has samples** and no network.
 
-### The goal of a chat
+### The work of a chat
 
-The agent proposes the goal with [`circus goal`](../src/built-in/goal/core.ts), and only the user confirms or clears it in the window. The port of the Goal tool of Pi, so that agents of all kinds have it.
+An agent tells with [`circus work`](../src/built-in/work/core.ts) what its chat is for: a name, a goal or a task. The same command tells that it finished or waits. Before, the name, the goal and the task had commands of their own that said the same, and three commands said "done".
 
-- **All facts are entries of the history.** [state.js](../src/built-in/goal/state.js) reads them in the same way for the window and for `circus`, so both agree after a restart.
-- **One check for each message of the user or press of Confirm.** The extension of the core hears that the agent rests and answers with the check. Without this limit a goal could keep an agent busy by itself.
-- **A plain decision does not wake the agent.** It goes with the next message as a note. A comment wakes it.
+- **The user confirms nothing**, and the window shows only the name of the chat. An earlier goal had a card with **Confirm**, and the user had to manage it.
+- **Each part is optional.** A question needs only a name. A task gives the name and the goal, so nobody writes them twice.
+- **Circus does not judge the work.** It only knows what the agent said. The green light means that the agent says it finished.
+- **Silence brings one reminder** for each message of the user, also if the agent told nothing at all. So a forgotten command costs a turn and not the work. Without this limit a goal could keep an agent busy by itself.
+- **Circus finds a wait by itself** where it can: a question to the user, a helper at work, and a program that started since the last stop. A program that ran at an earlier stop can be a server, so it does not count.
+- **A voice conversation gets no reminder.** The agent ends its turn there without a word while the user still speaks, and a reminder would part the sentence. Only the window knows of the conversation, so [its half](../src/built-in/work/index.js) stores the begin and the end in the history. If the window closes during a conversation, the end is missing, and the chat gets no reminder until the next conversation ends.
+- **A chat with only a name gets no reminder.** If the user asks for work there later and the agent sets no goal, nobody notices. A reminder after each answer of a talk would be worse.
+- **`circus agents rename`, `circus agents done` and `circus tasks done` go on working.** Agents know them from the manual of Circus Core.
 
 ### Spoken messages
 

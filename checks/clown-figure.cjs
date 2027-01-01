@@ -106,7 +106,7 @@ async function checkWork(browser) {
   await app.locator('.clown-figure[data-place=margin]').waitFor();
 
   // The picture of the user gets the same eyes, nose and hat.
-  const face = () => guide.locator('.primary img').first().getAttribute('src');
+  const face = () => guide.locator('.primary .harness > image').first().getAttribute('href');
   const before = await face();
   await guide.click({button:'right'});
   await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Change Icon'}).click();
@@ -133,6 +133,16 @@ async function checkStill(browser) {
   await ask(app,'How do I fork a chat?');
   await figure.waitFor();
   await app.locator('.clown-figure[data-pose=rest]').waitFor({timeout:20_000});
+  const {change} = require('./lib/theme-contrast.cjs');
+  const cloth = () => figure.locator('.left > path').evaluate(path => getComputedStyle(path).stroke);
+  const light = await cloth();
+  await change(page,{style:'Circus',mode:'Dark'});
+  await app.locator('html[data-theme=ink]').waitFor();
+  assert.notEqual(await cloth(),light);
+  await change(page,{style:'Minimal',mode:'Dark'});
+  await figure.locator('.outline').waitFor();
+  assert.equal(await figure.locator('.head image').isVisible(),false);
+  assert.equal(await cloth(),await figure.evaluate(el => getComputedStyle(el).color));
   const watched = figure.evaluate(async view => {
     const seen = new Set();
     for (const end = performance.now() + 4000; performance.now() < end;) {

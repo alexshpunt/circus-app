@@ -7,7 +7,7 @@ const reference = {
   message:13.30,success:4.97,error:5.09,focus:5.56,icon:5.04,primary:4.96
 };
 
-function measure(root) {
+function measure(root,mascots) {
   // Canvas resolves color-mix, light-dark, OKLCH and alpha in the same sRGB space as hex colors.
   const ctx = document.createElement('canvas').getContext('2d',{willReadFrequently:true});
   function light(...layers) {
@@ -36,6 +36,19 @@ function measure(root) {
   }
   const pair = (ink,paper = 'bg') => ratio(color(ink),color(paper));
   const style = selector => getComputedStyle(document.querySelector(selector));
+  if (mascots) {
+    const results = {};
+    for (const [name,selector] of Object.entries(mascots)) {
+      const parts = [...root.querySelectorAll(selector)];
+      results[name] = Math.min(...parts.map(part => {
+        const {fill,stroke} = getComputedStyle(part);
+        return ratio(fill === 'none' ? stroke : fill,color('bg'));
+      }));
+      if (!parts.length) throw Error('Missing '+name);
+    }
+    sample.remove();
+    return results;
+  }
   const primary = style('[data-theme-action=apply]'),message = style('#chat .bubble');
   const field = style('#themeName'),card = style('.settings-card:has(#themeName)'),send = style('#send');
   const results = {
@@ -82,4 +95,47 @@ module.exports = async function checkContrast({app,pick,button}) {
   await button('default').click();
   await button('apply').click();
   assert.equal(failures.length,0,failures.join('\n'));
+};
+
+// As when another window changes the theme. Only use in a fresh profile.
+const change = (page,current) => page.evaluate(current => {
+  const key = 'circus.themes';
+  if (current) localStorage.setItem(key,JSON.stringify({current}));
+  else localStorage.removeItem(key);
+  window.dispatchEvent(new StorageEvent('storage',{key}));
+},current);
+module.exports.change = change;
+
+// Each icon has one visible drawing, including after a change in another window.
+module.exports.drawings = async function drawings(locator,style,minimum = 1) {
+  const shown = await locator.evaluateAll(icons =>
+    icons.map(icon => [...icon.children].filter(part => getComputedStyle(part).display !== 'none')
+      .map(part => part.getAttribute('stroke') === 'currentColor' ? 'line' : 'color')));
+  assert.ok(shown.length >= minimum,`${locator}: found ${shown.length}, expected at least ${minimum}`);
+  for (const parts of shown) assert.deepEqual(parts,[style === 'Minimal' ? 'line' : 'color'],String(locator));
+};
+
+// Show both scenes in the same chat and switch the theme without remounting the chat.
+module.exports.mascots = async function checkMascots(page,app) {
+  const wait = app.locator('#restarting');
+  await wait.evaluate(el => {el.hidden = false});
+  for (const style of choices.style) for (const palette of choices.palette) for (const mode of choices.mode) {
+    await change(page,{style,palette,mode});
+    const minimal = style === 'Minimal',parts = {};
+    for (const scene of ['.hello','#restarting']) {
+      const stage = scene+' .circus-stage ';
+      await app.locator(stage+(minimal ? '.minimal-face' : '.tent')).waitFor();
+      if (minimal) parts[scene] = stage+'.minimal-face :is(rect,path)';
+      else {
+        parts[scene+' tent'] = stage+'.tent > path:first-child';
+        parts[scene+' clothes'] = stage+':is(.sleeve,.trousers)';
+      }
+    }
+    const ratios = await app.locator('html').evaluate(measure,parts);
+    for (const [name,value] of Object.entries(ratios)) {
+      assert.ok(value >= reference.icon,[style,palette,mode,name,value].join(' '));
+    }
+  }
+  await change(page,null);
+  await wait.evaluate(el => {el.hidden = true});
 };

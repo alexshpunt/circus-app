@@ -2,14 +2,17 @@
 const mark = `<path fill="#282049" d="M1 18Q14 14 15 7V2H17V7Q18 14 31 18L28 21 30 29H24Q17 23 16 13Q15 23 8 29H2L4 21Z"/>
   <path fill="#f74230" d="M15 1Q20 4 26 2L22 7 15 6Z"/>`;
 const noseMark = '<circle cx="16" cy="24" r="3.5" fill="#ef382d"/>';
+// Cloth lies against the page. Eyes and the outline of a glove lie against cream.
+const costume = color => `light-dark(${color},color-mix(in srgb,${color} 35%,white))`;
+const suit = costume('#282049');
 const logoOf = tent => `<svg viewBox="0 0 32 32" aria-hidden="true"
-    style="color:light-dark(${tent},color-mix(in srgb,${tent} 35%,white))">
-  <g class="circus-tent" style="display:var(--circus-tent,inline)">${mark.replace('#282049','currentColor')}</g>
+    style="color:${costume(tent)}">
+  <g class="circus-tent" style="display:var(--circus-tent,inline)">${mark.replace('#282049','currentColor')}${noseMark}</g>
   <g class="minimal-tent" style="display:var(--minimal-tent,none)">
     <path fill="currentColor" d="M1 29L15 8V2H17V8L31 29H23L16 15L9 29Z"/>
-    <path fill="#f74230" d="M15 1L26 4L15 7Z"/>
+    <path fill="currentColor" d="M15 1L26 4L15 7Z"/>
+    ${noseMark.replace('#ef382d','currentColor')}
   </g>
-  ${noseMark}
 </svg>`;
 const logo = logoOf(require('edition').tent);
 exports.logo = logo;
@@ -17,7 +20,7 @@ exports.logo = logo;
 function minimalFace(busy) {
   const eyes = busy ? 'M10 15h2m4 0h2m4 0h.1' : 'M11 13v3m10-3v3m-8 4q3 3 6 0';
   return `<svg class="minimal-face" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-    <rect x="3" y="7" width="26" height="20" rx="8"/><path d="M16 7V3m-2 0h4"/><path stroke="var(--panel-accent)" d="${eyes}"/></svg>`;
+    <rect x="3" y="7" width="26" height="20" rx="8"/><path d="M16 7V3m-2 0h4"/><path d="${eyes}"/></svg>`;
 }
 // The name is no button, so it is flat, and it moves the window like the rest of the header.
 exports.brandOf = ({name,tent}) => `<span class="circus-brand">${logoOf(tent)}<span>${name}</span></span>`;
@@ -71,9 +74,9 @@ const shoe = `<g class="shoe">
 
 function clownLimbs(side) {
   return `<g class="limbs" transform="scale(${side} 1)">
-    <path class="sleeve" fill="none" stroke="#282049" stroke-width="5.6" stroke-linecap="round"/>
+    <path class="sleeve" fill="none" stroke="${suit}" stroke-width="5.6" stroke-linecap="round"/>
     ${glove}
-    <path class="trousers" fill="#282049"/>
+    <path class="trousers" fill="${suit}"/>
     ${shoe}
   </g>`;
 }
@@ -84,7 +87,7 @@ function circusStage() {
     ${circusBall()}
     <g class="rider">
       ${clownLimbs(-1)}${clownLimbs(1)}
-      <g class="tent">${mark}
+      <g class="tent">${mark.replace('#282049',suit)}
         <g class="face">
           <path fill="#fff4d9" d="M16 13 Q17 16 21 17 C26 18 26 26 20 29 Q16 32 12 29 C6 26 6 18 11 17 Q15 16 16 13"/>
           <g class="eyes" fill="#282049">
@@ -221,4 +224,4 @@ function play(holder, draw, createPainter) {
 }
 
 exports.mount = holder => play(holder, circusStage, circusPainter);
-Object.assign(exports, { play, circusBall, glove, shoe });
+Object.assign(exports, { play, circusBall, glove, shoe, costume, suit });

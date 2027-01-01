@@ -52,7 +52,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     anchor=origin;
     getSelection().removeAllRanges();
     open(!mark.sent);
-    if(mark.sent)popup.showSent({title:'Sent to agent',text:[meaning(mark.reaction),mark.comment].filter(Boolean).join('  '),files:mark.attachments});
+    if(mark.sent)popup.showSent({title:'Sent to agent',reaction:mark.reaction,meaning:meaning(mark.reaction),text:mark.comment,files:mark.attachments});
     else if(mode)popup.start(mode);
     else popup.focus();
   }
@@ -152,13 +152,14 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     if(old)places.moveTo(old,places.columnOf(mark));
     openEditor(old||mark,undefined,mode);
   }
-  function showSelection(){
+  function showSelection(mode){
     const q=places.selected();
     if(!q||popup.isExpanded())return;
+    q.passage=getSelection().toString().trim()||q.quote;
+    if(mode)return openPlace(q,mode);
     const old=drafts().find(m=>places.isSame(q,m));
     if(old)places.moveTo(old,places.columnOf(q));
-    const selectedText=getSelection().toString().trim()||q.quote;
-    current=old?{...old}:{...q,passage:selectedText};
+    current=old?{...old}:q;
     original=old||null;
     findTarget();
     anchor=null;
@@ -166,15 +167,18 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   }
   for(const column of places.columns){
     column.addEventListener('pointerup',e=>{
-      if(e.button===0&&!e.target.closest('.quote-tag'))requestAnimationFrame(showSelection);
+      if(e.button!==0||e.target.closest('.quote-tag')||getSelection().isCollapsed)return;
+      const mode=quick?.mode;
+      quick=null;
+      requestAnimationFrame(()=>showSelection(mode));
     },{signal});
     column.addEventListener('click',e=>{
       if(e.target.closest('a,button,summary')||!getSelection().isCollapsed)return;
       const press=quick;
       quick=null;
-      if(press&&e.detail===1){
+      if(press?.mark&&e.detail===1){
         const hit=places.quickComment(e);
-        if(hit?.mode===press.mode&&places.isSame(press.mark,hit.mark)){
+        if(hit?.mark&&hit.mode===press.mode&&places.isSame(press.mark,hit.mark)){
           e.preventDefault();
           return openPlace(hit.mark,hit.mode);
         }

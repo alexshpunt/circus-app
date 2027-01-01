@@ -198,6 +198,23 @@ body:not(.home,.editing) #main.reading-wide .dockwrap {
 /* No state: a hidden figure leaves nothing to see. */
 .clown-figure[hidden]{display:none}
 .clown-figure svg{display:block;width:100%;height:100%;overflow:visible}
+.clown-figure .outline{display:var(--minimal-tent,none)}
+.clown-figure image:has(+ .outline){display:var(--circus-tent,inline)}
+/* Keep the moving parts and any picture of the user. Only their paint changes. */
+[data-mascots=Minimal] .clown-figure{
+  color:var(--text);
+  :is(.far,.near,.left,.right)>path{stroke:currentColor;stroke-width:3.5}
+  :is(.ball>ellipse,.ball>circle,.shoe path:not(:first-child)){display:none}
+  .stripes>path{fill:var(--bg);stroke:currentColor;stroke-width:2.5}
+  :is(.outline,.hat [fill],.nose circle,.glove>*,.shoe>*,.extra circle){stroke:currentColor;stroke-width:1.6;fill:var(--bg);stroke-linejoin:round}
+  :is(.stripes circle,.mouth,.behind rect,.extra path[fill]:not([fill=none])){fill:currentColor}
+  .extra path[stroke],.extra path+circle{stroke:var(--bg)}
+  .mood path:first-child,.mouth{stroke:var(--bg)}
+  .mood path:last-child{stroke:currentColor}
+  .squash:has(.outline) .pupil [fill]:not([fill=none]){fill:currentColor}
+  .squash:has(.outline) .lid>circle{fill:var(--bg);stroke:currentColor}
+  .squash:has(.outline) .pupil [stroke]{stroke:currentColor}
+}
 .clown-figure[data-place=field]{align-self:flex-end;width:80px;height:88px;margin:0 14px -2px 0;position:relative;z-index:1}
 .clown-figure[data-place=margin]{position:absolute;z-index:1;bottom:14px;width:var(--size);aspect-ratio:144/158}
 #main:has(.clown-figure[data-place=field]:not([hidden])){--cutoff-fade:16px}

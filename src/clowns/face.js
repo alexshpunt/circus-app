@@ -1,7 +1,7 @@
 // The icon of a clown: the mark of its agent as the head, with a hat askew, eyes and a nose. So the shape tells the agent, and
 // the colors tell the clown. Everything is large and simple, because the icon must be clear at 16 px. It is a picture in the
 // look of its chat, as one that the user uploads, so a clown can also draw its own.
-const {harnessMarks,PI_MARK} = require('agents/icon');
+const {harnessMarks,PI_MARK,pairedMark} = require('agents/icon');
 const looks = [
   {hat:'#7446d8',trim:'#ffc52e',nose:'#f4262f',color:'Violet',kind:'cone'},
   {hat:'#1670d8',trim:'#ffd84d',nose:'#f4262f',color:'Blue',kind:'bowler'},
@@ -64,7 +64,7 @@ function faceOf({icon,color}) {
   const look = looks.find(look => look.color === color) ?? looks[0];
   if (isFace(icon)) {
     const drawn = decodeURIComponent(icon),agent = Object.keys(heads).find(agent => drawn.includes(heads[agent](look).body)) ?? 'other',head = headOf(agent,look);
-    return {...layersOf(head,look),bare:picture(head.body)};
+    return {...layersOf(head,look),bare:picture(head.body),outline:lineHeads[agent]};
   }
   return {...layersOf(ON_PICTURE,look),bare:icon,isPicture:true};
 }
@@ -86,4 +86,36 @@ const appearanceOf = (agent, look) => ({icon:'data:image/svg+xml,' + encodeURICo
 const deal = count => looks.map(look => [Math.random(),look]).sort(([a],[b]) => a - b).slice(0,count).map(([,look]) => look);
 /** The icon is one that Circus drew, and no choice of the user. */
 const isFace = icon => icon.startsWith('data:image/svg+xml,') && icon.includes(encodeURIComponent('class="clown"'));
-module.exports = {looks,appearanceOf,deal,isFace,faceOf,maskOf};
+// Each pair of like hats has a different brim or tilt in place of its color.
+const lineHats = {
+  Violet:'M5 5l4-4 3 4',
+  Blue:'M4 5h9M6 5a3 3 0 0 1 6 0',
+  Teal:'M5 5 3 2q3-1 5 1 2-2 5-1l-2 3',
+  Coral:'M4 5h9M6 5l-.5-4h6L11 5',
+  Rose:'M4 5l2-4 5 4',
+  Amber:'M5 5 4 2l3 1 1-2 1 2 3-1-1 3',
+  Olive:'M3 5h10M4 5q0-6 7 0',
+  Slate:'M3 5h10M5 5 4 2l6-1 1 4'
+};
+const lineHeads = {
+  pi:'M3 5h8v3h2v6h-3v-1H6v1H3Z',
+  claude:'M3 5h10v3h2v2h-2v3H3v-3H1V8h2ZM5 13v2m6-2v2',
+  codex:'M5 5h6q4 0 3 4 2 4-3 5-3 2-6 0-5-1-3-5-1-4 3-4Z',
+  opencode:'M3 5h10v10H3Z',
+  antigravity:'M5 5h6l4 9-4-1m-6 0-4 1Z',
+  other:'M5 5h6a5.5 5.5 0 1 1-6 0Z'
+};
+/** A chat portrait. A chosen picture keeps its own drawing below the hat. */
+function iconHtml(agent,icon,color,library) {
+  const look = looks.find(one => one.color === color) ?? looks[0];
+  const hat = `<path d="${lineHats[look.color]}"/>`;
+  if (icon && !isFace(icon)) {
+    const drawing = library ?? `<image href="${icon.replaceAll('&','&amp;').replaceAll('"','&quot;')}" width="16" height="16"/>`;
+    return pairedMark(maskOf(icon,color),`${hat}<g transform="translate(2.5 5) scale(.68)">${drawing}</g>`);
+  }
+  const head = Object.hasOwn(lineHeads,agent) ? lineHeads[agent] : lineHeads.other;
+  const eyes = agent === 'codex' ? 'M4.6 7l1.2 1-1.2 1m5.5 0h1.7' : 'M5.6 7.5v1m4.8-1v1';
+  return pairedMark(icon ?? appearanceOf(agent,look).icon,
+    `${hat}<path d="${head} ${eyes}"/><circle cx="8" cy="10.6" r="1.35"/>`);
+}
+module.exports = {iconHtml,looks,appearanceOf,deal,isFace,faceOf,maskOf};

@@ -1,4 +1,5 @@
 // The search over the icons for chats and projects: every icon has words, and its words find it.
+import lines from '../src/minimal-icons.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -28,4 +29,11 @@ test('each icon in the sheet has gradients of its own',() => {
   const sheet = iconSheet(),ids = [...sheet.matchAll(/ id="(.*?)"/g)].map(([,id]) => id);
   assert.equal(new Set(ids).size,ids.length);
   for (const [,id] of sheet.matchAll(/url\(#(.*?)\)/g)) assert.ok(ids.includes(id),id);
+});
+
+test('each library icon has its own Minimal drawing',() => {
+  assert.deepEqual(Object.keys(lines.library).sort(),[...names].sort());
+  const drawings = names.map(name => lines.library[name]);
+  for (const drawing of drawings) assert.match(drawing,/^</);
+  assert.equal(new Set(drawings).size,names.length);
 });

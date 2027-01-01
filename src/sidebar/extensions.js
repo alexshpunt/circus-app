@@ -110,8 +110,7 @@ function addHeadButton({name,icon,press}) {
 const entryWatchers = new Set(),menuRows = new Set();
 // The rows of extensions in the menu of a chat.
 const extensionRows = item => [...menuRows].map(draw => draw(item.id)).filter(Boolean)
-  .map(({name,icon,run}) => ({name,icon:actionIcon.library(icon,libraryIcons.get(icon)) ??
-    (libraryIcons.has(icon) ? `<img alt="" src="${libraryIcons.get(icon)}">` : actionIcon(icon)),run}));
+  .map(({name,icon,run}) => ({name,icon:libraryMark(icon) ?? actionIcon(icon),run}));
 const samePlace = (item, place) => {
   const own = shell.sessionOf(item);
   return own && placeKey(own) === placeKey(place);

@@ -17,7 +17,7 @@ function projectAppearance({appearance}) {
 }
 // The color of a project is the color of its card. The icon keeps its own colors, as in a chat.
 function projectIcon({icon}) {
-  return `<img class="project-icon" draggable="false" alt="" src="${libraryIcons.get(icon)}">`;
+  return libraryMark(icon,'project-icon');
 }
 // A color is a name from projectColors or '#rrggbb', for a chat too.
 const colorValue = color => color ? projectColors[color] ?? color : '';

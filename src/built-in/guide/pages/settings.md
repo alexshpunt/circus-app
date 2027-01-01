@@ -39,11 +39,11 @@ A setting that is only for one chat is under the three dots in the head of that 
 
 ## Themes
 
-In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. Circus has color icons and raised buttons. Minimal has line icons and flat buttons. Your chat and project pictures stay the same. Paper in Dark mode uses Gruvbox colors. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
+In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. Circus has color icons and raised buttons. Minimal has line icons, monochrome emoji in the picker and reactions, and flat buttons. This includes the icons of chats, projects, agents and clowns. Your uploaded pictures and emoji in messages stay the same. Paper in Dark mode uses Gruvbox colors. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
 
 To keep a combination, type a new name in **Save as** before you apply it. Choose it later under **Saved theme**. **Previous** previews the last choice. **Default** previews Circus, Light, Paper and the automatic accent. Press **Apply** to return to either one.
 
-**Export** saves the preview as a JSON file. **Import** previews a file. For example, `{"style":"Circus","radius":4,"mascots":"Minimal"}` changes only the corners, the tent icon and the two faces. A file needs a base `style`. It can also set `mode`, `palette`, `accent` (Auto or #rrggbb), `radius` (0 to 16 pixels), `mascots` (Circus or Minimal), `typography` (Classic or System), `spacing` (Regular or Compact), `success` and `error` (#rrggbb). Do not put CSS or scripts in a file.
+**Export** saves the preview as a JSON file. **Import** previews a file. For example, `{"style":"Circus","radius":4,"mascots":"Minimal"}` changes only the corners, the tent icon, the two faces and the moving clown. A file needs a base `style`. It can also set `mode`, `palette`, `accent` (Auto or #rrggbb), `radius` (0 to 16 pixels), `mascots` (Circus or Minimal), `typography` (Classic or System), `spacing` (Regular or Compact), `success` and `error` (#rrggbb). Do not put CSS or scripts in a file.
 
 An agent can use `circus settings set theme.mode Dark` for one change. To match a reference, read `circus settings theme.preset`, edit the fields and apply the result, for example `circus settings set theme.preset '{"style":"Minimal","palette":"Mist","accent":"#2573bc"}'`. A saved name also works in place of the JSON.
 

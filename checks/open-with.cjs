@@ -44,9 +44,17 @@ const {openView,openFile} = require('./lib/panel.cjs');
   await more.click();
   assert.deepEqual(await rows.allInnerTexts(),
     ['VS Code','Cursor','Zed','Default app','Show in File Explorer','Copy path','VS Code','File Explorer','Choose apps…']);
+  const {drawings,change} = require('./lib/theme-contrast.cjs');
+  const editors = menu.locator('.pop-row').filter({hasText:/VS Code|Cursor|Zed/}).locator('.ico > svg');
+  await drawings(editors,'Circus',3);
+  await change(page,{style:'Minimal',mode:'Dark'});
+  await app.locator('html[data-style=Minimal]').waitFor();
+  await drawings(editors,'Minimal',3);
   await pick('Zed');
   await says('Prototype: Zed opens package.json');
   assert.equal(await title(),'Open package.json in Zed','The button keeps the last choice');
+  await drawings(main.locator('.ico > svg'),'Minimal');
+  await change(page,null);
   await more.click();
   await pick('Show in File Explorer');
   await says('Prototype: File Explorer shows package.json');

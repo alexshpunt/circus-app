@@ -5,8 +5,8 @@ These are the default shortcuts.
 
 In **Settings → Shortcuts**, choose a command, press the new keys and press **Apply**. For a comment, hold the keys and click the field instead. A warning names a conflict before you save. **Disable** removes the shortcut. **Reset** restores the defaults for that command. The changes stay on this computer.
 
-- Shift+Click on a word in chat: write a comment. Ctrl+Click: record one.
-- Enter: send. Shift+Enter: new line. Alt+Enter: send after the work.
+- In chat, click a word or drag across text. Hold Shift to write a comment or Ctrl to record one.
+- Enter or Ctrl+Enter: send. Shift+Enter: new line. Alt+Enter: send after the work.
 - Esc: stop the agent.
 - Ctrl+Shift+P: all commands.
 - Ctrl+J: the side panel. Ctrl+Alt+B: the sidebar.

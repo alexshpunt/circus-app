@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 /** The first Circus Core with the agent host that Circus needs. */
-export const VERSION = '0.1.23-fork.1560.4280';
+export const VERSION = '0.1.23-fork.1568.4373';
 /** The Circus Core that came with a release of Circus: see Updates.cs and get.ps1. It is there until the core is up to date. */
 const BUNDLE = fileURLToPath(new URL('../../core.zip',import.meta.url));
 /** A core with an agent host names it among its features. */

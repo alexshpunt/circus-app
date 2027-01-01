@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {drawings} = require('./lib/theme-contrast.cjs');
 
 const {mkdtempSync,rmSync,readFileSync} = require('node:fs');
 const {join} = require('node:path');
@@ -91,13 +92,24 @@ async function check(profile) {
     name:'sample.json',mimeType:'application/json',buffer:Buffer.from(content)
   });
   await start();
+  await require('./lib/theme-contrast.cjs').mascots(page,app);
   await app.locator('#projects').getByTitle(/^Open Website( · |$)/).click();
   await app.locator('#chat').getByText(/pricing page/).first().waitFor();
   await open();
   await verify('Circus','paper','Paper');
   await shot('default');
-  const projectPicture = () => app.locator('#projects #list img.project-icon').first().getAttribute('src');
+  const projectPicture = () => app.locator('#projects #list .project-icon image').first().getAttribute('href');
   const picture = await projectPicture();
+  async function checkIcons(style) {
+    const tree = app.locator('#projects #tree');
+    await tree.locator('.project-icon:visible').first().waitFor();
+    await tree.locator('.harness:visible').first().waitFor();
+    await tree.locator('#clowns .harness:visible').first().waitFor();
+    assert.equal(await tree.locator('img.harness').count(),0);
+    await drawings(shell.locator('svg:is(.project-icon,.harness):visible:has(image)'),style,2);
+    await drawings(app.locator('.find-options > svg'),style);
+    assert.equal(await projectPicture(),picture);
+  }
   await require('./lib/theme-contrast.cjs')({app,pick,button});
   assert.equal(await projectPicture(),picture);
   assert.ok(await preview.locator('.in-chat').evaluate(el =>
@@ -111,7 +123,7 @@ async function check(profile) {
   await pick('style','Minimal');
   await button('apply').click();
   await page.keyboard.press('Escape');
-  assert.equal(await projectPicture(),picture);
+  await checkIcons('Minimal');
   await app.locator('#chatOptions').click();
   const options = app.locator('.chat-options');
   await options.waitFor();
@@ -146,11 +158,20 @@ async function check(profile) {
     await page.keyboard.press('Escape');
     await app.locator('#chat').waitFor();
     assert.equal(await tent(app.locator('.circus-brand:visible'),style),fill);
+    await checkIcons(style);
     await shot(style+'-'+mode+'-chat');
     if (mode === 'Dark') {
       await require('./lib/panel.cjs').openView(app,'Files');
-      await app.locator('#docFiles').waitFor();
+      const files = app.locator('#docFiles');
+      await files.waitFor();
       await shot(style+'-files');
+      if (!await files.locator('.file-tree').isVisible()) await files.locator('.files-toggle').click();
+      const assets = files.getByRole('button',{name:'Show only assets'});
+      await assets.click();
+      await files.getByText('parcel-drop',{exact:true}).first().waitFor();
+      await drawings(assets.locator('svg'),style);
+      await drawings(files.locator('.tree-row:not([aria-expanded]) > .ico > svg'),style,6);
+      await assets.click();
       await page.keyboard.press('Control+j');
       await app.locator('#panelHeader').waitFor({state:'hidden'});
     }

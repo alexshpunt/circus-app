@@ -64,10 +64,12 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
     else{if(a===current&&!uses(a))close();forget(a)}
     refresh();
   }
-  function line(label,value){
+  function line(label,value,reaction){
     const p=document.createElement('p'),name=document.createElement('b');
     name.textContent=label;
-    p.append(name,' ',value);body.append(p);
+    p.append(name,' ');
+    if(reaction)p.append(Object.assign(document.createElement('span'),{className:'ui-emoji',textContent:reaction}),value?' ':'');
+    p.append(value);body.append(p);
   }
   function action(label,fn){
     const button=document.createElement('button');
@@ -85,7 +87,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       line('You',question);if(shown?.length)body.append(popup.files(shown));line('Agent',answer);
     }
     if(a.mark?.sent){
-      line('Sent to chat',[a.mark.reaction,a.mark.comment].filter(Boolean).join(' ')||a.quote);
+      line('Sent to chat',a.mark.comment||(a.mark.reaction?'':a.quote),a.mark.reaction);
       if(a.mark.attachments?.length)body.append(popup.files(a.mark.attachments));
     }
     const home=homeOf(a);

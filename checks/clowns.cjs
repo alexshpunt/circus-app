@@ -50,12 +50,14 @@ async function checkGuide(page, {app,tree,panel,dialog,named,choose,create}) {
   await choose(named('Bob'),'Archive');
   await panel.waitFor({state:'hidden'});
 }
+const portrait = row => row.locator('.primary .harness').first().evaluate(mark =>
+  mark.querySelector('image')?.getAttribute('href') ?? mark.getAttribute('src'));
 /** Another agent goes on below what stands in the chat. */
 async function checkAgent(page, app, row) {
   await row.locator('.primary').click();
   const chat = app.locator('#chat'),button = app.locator('#agent'),model = app.locator('#modelChip');
   await chat.getByText('Look after my notes').waitFor();
-  const former = (await button.textContent()).trim(),icon = await row.locator('.primary img').first().getAttribute('src');
+  const former = (await button.textContent()).trim(),icon = await portrait(row);
   const [left,right] = await Promise.all([button.boundingBox(),model.boundingBox()]);
   assert.ok(left.x < right.x,'the agent stands left of the model');
   await button.click();
@@ -63,7 +65,7 @@ async function checkAgent(page, app, row) {
   await app.locator('.pop.show').getByText('Codex',{exact:true}).click();
   await button.getByText('Codex',{exact:true}).waitFor();
   assert.notEqual(former,'Codex');
-  assert.notEqual(await row.locator('.primary img').first().getAttribute('src'),icon,'the face has the mark of the new agent');
+  assert.notEqual(await portrait(row),icon,'the face has the mark of the new agent');
   await chat.getByText('Look after my notes').waitFor();
   await app.locator('#input').click();
   await page.keyboard.type('Go on with the notes');
@@ -120,7 +122,7 @@ async function check(page) {
     await row.click({button:'right'});
     await menu.getByRole('menuitem',{name,exact:typeof name === 'string'}).click();
   };
-  const iconOf = name => named(name).locator('.primary img').first().getAttribute('src');
+  const iconOf = name => portrait(named(name));
   await tree.waitFor();
   await followOperations(page);
   await checkGuide(page,{app,tree,panel,dialog,named,choose,create});
@@ -133,7 +135,22 @@ async function check(page) {
   assert.equal(await dialog.locator('#validation').textContent(),'Enter a name.');
   await dialog.locator('#new-name').fill('Pip');
   assert.equal(await dialog.locator('#validation').textContent(),'','a new name takes the fault away');
-  const faces = () => dialog.locator('.clown-faces img').evaluateAll(all => all.map(({src}) => src).join());
+  const faces = () => dialog.locator('.clown-faces .harness > image').evaluateAll(all => all.map(image => image.getAttribute('href')).join());
+  const marks = dialog.locator(':is(.clown-faces,.clown-agents) .harness');
+  const root = page.locator('.shell'),style = await root.getAttribute('data-style');
+  for (const mode of ['Minimal','Circus']) {
+    await root.evaluate((el,mode) => el.dataset.style = mode,mode);
+    const count = await marks.count();
+    assert.ok(count > 6);
+    assert.equal(await marks.locator('> image:visible').count(),mode === 'Circus' ? count : 0);
+    assert.equal(await marks.locator('> g:visible').count(),mode === 'Minimal' ? count : 0);
+    if (mode === 'Minimal') {
+      const hats = await dialog.locator('.clown-faces .harness > g > path:first-child').evaluateAll(all => all.map(path => path.getAttribute('d')));
+      assert.equal(new Set(hats).size,6,'the six hats differ without color');
+      await shot(page,'minimal');
+    }
+  }
+  await root.evaluate((el,style) => style ? el.dataset.style = style : el.removeAttribute('data-style'),style);
   const before = await faces();
   await dialog.locator('.clown-agents label').last().click();
   assert.notEqual(await faces(),before,'the shape tells the agent');
