@@ -15,13 +15,14 @@ internal sealed class SessionWindow : WindowFrame
     byte[]? rendered;
     WebPages? pages;
     PasswordDesk? passwords;
+    readonly FeedbackFiles reports = new();
     readonly MachineLocks locks = new();
     readonly FolderDialog folderDialog, exportDialog;
     static readonly ExportFolder exportFolder = new(Path.Combine(InstallFolder.Data, "export-folder.txt"));
     // One for all windows, so that they wait for each other and not for a lock of the file.
     static readonly ExtensionDatabases databases = new(Path.Combine(InstallFolder.Data, "extensions"));
     JsonElement? restore;
-    bool ready, capturing, closing, canClose;
+    bool hasProfile, ready, capturing, closing, canClose;
     public event Action<JsonElement>? Command;
     /// <summary>The window could not show its page.</summary>
     public string? Failure { get; private set; }
@@ -37,6 +38,7 @@ internal sealed class SessionWindow : WindowFrame
         preview.AgentMessage += OnAgentMessage;
         FormClosed += (_, _) =>
         {
+            if (hasProfile) FeedbackDiagnostics.Current.Event("WINDOW_CLOSE");
             preview.Changed -= OnPageChanged;
             preview.AgentMessage -= OnAgentMessage;
             locks.Dispose();
@@ -54,17 +56,25 @@ internal sealed class SessionWindow : WindowFrame
     {
         try
         {
-            var env = await CoreWebView2Environment.CreateAsync(userDataFolder: Profile.Folder());
+            var profile = Profile.Folder();
+            hasProfile = !Edition.Current.IsPrototype;
+            if (hasProfile) FeedbackDiagnostics.Current.Event("WINDOW_OPEN");
+            var env = await CoreWebView2Environment.CreateAsync(userDataFolder: profile);
             if (IsDisposed) return;
             await view.EnsureCoreWebView2Async(env);
             if (IsDisposed) return;
             var web = view.CoreWebView2;
+            if (!Edition.Current.IsPrototype)
+            {
+                FeedbackDiagnostics.Current.WebView2 = env.BrowserVersionString;
+                FeedbackDiagnostics.Current.Event("WEBVIEW_READY");
+            }
             web.ProcessFailed += (_, failure) =>
             {
                 if (!closing && !Edition.Current.IsPrototype &&
                     failure.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.BrowserProcessExited &&
                     failure.Reason is CoreWebView2ProcessFailedReason.Crashed or CoreWebView2ProcessFailedReason.OutOfMemory)
-                    CrashReport.Current.Record(Build.Current.Version);
+                    FeedbackDiagnostics.Current.Crash(webView: true);
             };
             web.Settings.AreDefaultContextMenusEnabled = false;
             web.Settings.AreDevToolsEnabled = false;
@@ -115,6 +125,7 @@ internal sealed class SessionWindow : WindowFrame
         catch (Exception error)
         {
             if (IsDisposed) return;
+            if (hasProfile) FeedbackDiagnostics.Current.Event("WEBVIEW_FAILED");
             Failure = error.Message;
             Close();
         }
@@ -156,6 +167,7 @@ internal sealed class SessionWindow : WindowFrame
             case "folderDialog": AnswerFromFolderDialog(message); break;
             case "exportFolder": AnswerFromExportFolder(message); break;
             case "locks": Post(new { type = "locks", id = message.GetProperty("id").GetInt64(), result = locks.Answer(message) }); break;
+            case "feedback" when !Edition.Current.IsPrototype: AnswerFeedback(message); break;
             case "outside":
                 var opened = WebPages.OpenOutside(message.GetProperty("url").GetString());
                 if (message.TryGetProperty("id", out var request))
@@ -178,6 +190,7 @@ internal sealed class SessionWindow : WindowFrame
         Post(new
         {
             type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = isReal,
+            feedback = isReal ? FeedbackDiagnostics.Current.State : null,
             crash, outside = isReal, pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;
@@ -187,6 +200,61 @@ internal sealed class SessionWindow : WindowFrame
     public void Post(object message)
     {
         if (ready && !IsDisposed) view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message));
+    }
+
+    async void AnswerFeedback(JsonElement message)
+    {
+        long id = message.GetProperty("id").GetInt64();
+        var diagnostics = FeedbackDiagnostics.Current;
+        object? result = null;
+        string? error = null;
+        try
+        {
+            switch (message.GetProperty("op").GetString())
+            {
+                case "event":
+                    diagnostics.Event(message.GetProperty("code").GetString() ?? "");
+                    break;
+                case "snapshot":
+                    result = diagnostics.Snapshot();
+                    break;
+                case "configure":
+                    if (message.TryGetProperty("dumps", out var dumps)) diagnostics.SetDumps(dumps.GetBoolean());
+                    else if (message.GetProperty("enabled").GetBoolean())
+                    {
+                        diagnostics.Configure(true, false);
+                        diagnostics.WebView2 = view.CoreWebView2.Environment.BrowserVersionString;
+                    }
+                    else diagnostics.Configure(false, false);
+                    break;
+                case "record":
+                    diagnostics.Record(message.GetProperty("recording").GetBoolean());
+                    break;
+                case "folder":
+                    Directory.CreateDirectory(diagnostics.Folder);
+                    using (System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(diagnostics.Folder) { UseShellExecute = true })) { }
+                    break;
+                case "save":
+                    result = await reports.Save(message);
+                    break;
+                case "show": reports.Show(); break;
+                case "drag":
+                    // A native drag runs its own message loop. Leave the WebView2 callback first.
+                    await Task.Yield();
+                    if (!IsDisposed && MouseButtons.HasFlag(MouseButtons.Left)) reports.Drag(this);
+                    break;
+                default: throw new InvalidOperationException();
+            }
+        }
+        catch (Exception)
+        {
+            // Neither paths nor exception messages belong in the page or its report.
+            error = "Could not complete the feedback request.";
+        }
+        if (message.GetProperty("op").GetString() is "configure" or "record")
+            foreach (var window in Application.OpenForms.OfType<SessionWindow>())
+                window.Post(new { type = "feedbackState", state = diagnostics.State });
+        Post(new { type = "feedback", id, result, error });
     }
 
     async void AnswerFromDatabase(JsonElement message)

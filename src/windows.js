@@ -220,6 +220,11 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(data.type==='folderDialog')runner.folderDialog?.receive(data);
     if(data.type==='exportFolder')runner.exportFolder?.receive(data);
     if(data.type==='locks')runner.locks?.receive(data);
+    if(data.type==='feedback')runner.feedback?.receive(data);
+    if(data.type==='feedbackState'&&runner.feedback){
+      runner.feedback.state=data.state;
+      runner.feedback.changed?.();
+    }
     if(data.type==='outside')runner.outside?.receive(data);
     if(data.type==='size'){
       runner.maximized=data.maximized;
@@ -242,6 +247,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
           return true;
         };
       }
+      if(data.feedback)runner.feedback={...connectService('feedback'),state:data.feedback};
       if(data.passwords)runner.passwords=connectService('passwords');
       if(data.databases)runner.databases=connectService('databases');
       if(data.folderDialog)runner.folderDialog=connectService('folderDialog');

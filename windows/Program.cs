@@ -40,7 +40,7 @@ internal sealed class Program : ApplicationContext
         if (!Edition.Current.IsPrototype)
             AppDomain.CurrentDomain.UnhandledException += (_, failure) =>
             {
-                if (failure.IsTerminating) CrashReport.Current.Record(Build.Current.Version);
+                if (failure.IsTerminating) FeedbackDiagnostics.Current.Crash(webView: false);
             };
 
         string? restartPlace;
@@ -108,7 +108,7 @@ internal sealed class Program : ApplicationContext
                     }
                     saved.TryGetValue(id, out var snapshot);
                     window.Start(id, snapshot.ValueKind == JsonValueKind.Object ? snapshot : null, simulate, open.Ids,
-                        isStart && !Edition.Current.IsPrototype ? CrashReport.Current.Take() : null);
+                        isStart && !Edition.Current.IsPrototype ? FeedbackDiagnostics.Current.TakeCrash() : null);
                     simulate = null;
                     open.Save();
                     Touch(id);

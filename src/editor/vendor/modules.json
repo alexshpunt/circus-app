@@ -233,24 +233,6 @@
   "clown-figure/chat": [
     "../../clown-figure/chat.js"
   ],
-  "clowns/built-in": [
-    "../../clowns/built-in.js"
-  ],
-  "clowns/client": [
-    "../../clowns/client.js"
-  ],
-  "clowns/face": [
-    "../../clowns/face.js"
-  ],
-  "clowns/routines": [
-    "../../clowns/routines.js"
-  ],
-  "clowns/schedule": [
-    "../../clowns/schedule.js"
-  ],
-  "clowns/samples": [
-    "../../clowns/samples.js"
-  ],
   "extension-lines/index": [
     "../../extension-lines/index.js"
   ],
@@ -700,6 +682,8 @@
     "../../sidebar/shared-parts.js",
     "../../sidebar/sharing.js",
     "../../sidebar/feedback.js",
+    "../../sidebar/feedback-diagnostics.js",
+    "../../sidebar/feedback-files.js",
     "../../sidebar/foot.js",
     "../../sidebar/move.js",
     "../../sidebar/drag.js",

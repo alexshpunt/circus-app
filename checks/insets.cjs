@@ -187,6 +187,22 @@ function ending(row) {
     await require('./lib/reading.cjs')(page,app);
     await at('.latest-head').waitFor();
     await look('latest-messages');
+    await require('./lib/native.cjs').openNative(page,{agents:true,pages:true,feedback:{enabled:true,dumps:false,recording:false}});
+    await page.evaluate(() => {
+      window.toHost = ({type,id,op}) => {
+        if (type !== 'feedback') return;
+        const result = op === 'snapshot' ? {system:{Windows:'11'},events:[]} : {name:'report.zip',bytes:420};
+        fromApp({type,id,result});
+      };
+    });
+    await tree.locator('#feedback').click();
+    await tree.locator('.feedback [value=bug]').click();
+    await tree.locator('.feedback-diagnostics summary').click();
+    await tree.locator('[name=Windows]').waitFor();
+    await look('diagnostics');
+    await tree.locator('[value=generate]').click();
+    await tree.locator('.zip-file').waitFor();
+    await look('feedback ZIP');
     assert.deepEqual(errors,[]);
     // A problem that several views share shows once, with the first of them.
     const seen = new Set();
