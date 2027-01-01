@@ -625,7 +625,7 @@ Circus, Light, Paper and the automatic accent keep the original warm paper and c
 
 The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. A change to Paper must not move the reference.
 
-Compare each layer with the surface directly behind it. The [file check](../checks/lib/file-contrast.cjs) samples the chat and an open file at the same height on the gradient. It checks the header, buttons, text, rules and code against their own backgrounds. The [sidebar check](../checks/lib/sidebar-contrast.cjs) reads the painted cards, including the tint of the parent.
+Compare each layer with the surface directly behind it. The [file check](../checks/lib/file-contrast.cjs) samples the chat and an open file at the same height on the gradient. It checks the header, buttons, text, rules and code against their own backgrounds. It also checks the message above the file and the draft field at the bottom, where the paper has almost the color of the sidebar. The [sidebar check](../checks/lib/sidebar-contrast.cjs) reads the painted cards, including the tint of the parent.
 
 The theme preview and the sidebar header use the same tent. The Circus tent has curved sides. The Minimal tent has straight sides. Both use a lighter shade of the edition color on dark backgrounds so the tent stays visible. The same rule applies to the costumes in the greeting, the wait and the chat. The eyes and the mouth stay dark against the light face. In Minimal the moving figure uses the outline of its chat icon and keeps the same movements.
 

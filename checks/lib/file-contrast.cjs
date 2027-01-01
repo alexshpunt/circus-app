@@ -27,6 +27,8 @@ order()
 
 // The file on Circus Paper Light. The gradient starts at 14% and ends at the sidebar color.
 const reference = {
+  'draft fill':1.05,'bubble fill':1.02,'bubble text':13.30,reply:12.34,action:1.59,
+  '#attach fill':1.04,'#attach':5.04,'#send fill':1.20,'#send':4.39,placeholder:5.26,
   'paper .embed-head':1.05,'paper h1':1.05,'paper td':1.05,'paper pre':1.05,
   '.embed-name':12.23,small:5.21,'header rule':1.25,'embed-grow':11.12,'embed-grow plate':1.10,
   h1:12.20,p:12.12,h2:12.11,li:12.01,th:11.92,td:11.89,blockquote:5.03,'.copy-table button':1.61,
@@ -69,6 +71,26 @@ async function measure(main,png) {
   const get = selector => box.querySelector(selector);
   const style = (selector,part) => getComputedStyle(get(selector),part);
   const {left,top} = main.getBoundingClientRect();
+  // Check the message, reply and composer on the same gradient as the file.
+  const part = selector => main.querySelector(selector);
+  const css = selector => getComputedStyle(part(selector));
+  const behind = selector => {
+    const rect = part(selector).getBoundingClientRect();
+    return pixel(16,rect.top-top+rect.height/2);
+  };
+  const draft = css('.draft-shell').backgroundColor, bubble = css('.bubble').backgroundColor;
+  compare('draft fill',draft,behind('.draft-shell'));
+  compare('bubble fill',bubble,behind('.bubble'));
+  compare('bubble text',css('.bubble').color,bubble);
+  compare('reply',css('.reply-wrap').color,behind('.reply-wrap'));
+  compare('action',css('.acts button').color,behind('.acts button'));
+  for (const selector of ['#attach','#send']) {
+    const {backgroundColor,color} = css(selector);
+    compare(selector+' fill',backgroundColor,draft);
+    compare(selector,color,draft,backgroundColor);
+  }
+  compare('placeholder',getComputedStyle(part('#input'),'::placeholder').color,draft);
+
   const x = box.getBoundingClientRect().left-left;
   const y = selector => get(selector).getBoundingClientRect().top-top+10;
   // Read empty pixels on both sides of the edge, at the same height on the gradient.

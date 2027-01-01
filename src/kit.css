@@ -94,6 +94,8 @@
   --composer-shadow: 0 2px 6px #0003, 0 6px 26px #0005;
   --shadow: 0 8px 28px rgba(0,0,0,.5), 0 0 0 1px rgba(255,255,255,.06);
 }
+/* The bottom of the gradient has the color of the sidebar. Keep the draft above it. */
+[data-theme=ink][data-style=Circus][data-palette=Paper] #main .draft-shell {--composer:#2d2b2a}
 [data-theme=ink]:is([data-palette=Mist],[data-palette=Sage]) {--card-limit:.397}
 /* Mist and Sage tint all surfaces from the page and the sidebar. Paper keeps the original colors. */
 [data-palette]:where(:not([data-palette=Paper])) {
