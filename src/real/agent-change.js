@@ -87,6 +87,7 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
     const entry = {id:choice.id ?? crypto.randomUUID(),value:waiting ? `${waiting}\n\n${text}` : text,mode:'steer',at:Date.now()};
     const {harness} = next.state,isOwn = !trial;
     try {
+      // No state: the button rests while an agent works, so this needs two messages at the same moment.
       if (trial || conversation.isBusy()) throw new Error(`${nameOf(state.harness)} still works`);
       await move(entry,choice);
     } catch (error) {
@@ -136,7 +137,7 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
     const {conversation} = now.chat,turn = conversation.turns.at(-1);
     const works = !!turn && ['tools','thoughts','responses'].some(kind => turn[kind].length);
     if (turn?.fault === 'login' && !works) {
-      const {entry,old} = trial,name = nameOf(state.harness),error = Object.assign(new Error(turn.reason ?? 'The login is missing'),{isLogin:true});
+      const {entry,old} = trial,name = nameOf(state.harness),error = Object.assign(new Error(turn.reason),{isLogin:true});
       goBack();
       old.chat.conversation.returned.unshift(entry);
       ui.changed();
@@ -151,6 +152,7 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
     leaving = trial = undefined;
     if (now !== old) show(old);
     old.chat.conversation.returned.push(...others);
+    // No state: only the console gets it.
     one?.chat.leave({closes:true}).catch(error => console.warn('The session of the new agent did not close:',error));
     if (isTaken) ui.agentChanged();
     ui.kept();
@@ -170,6 +172,7 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
     try {
       await link().request(harness,'session/close',{sessionId:session,_meta:{[GOES_ON_IN]:now.chat.session()}});
     } catch (error) {
+      // No state: only the console gets it.
       console.warn('The session of the former agent did not close:',error);
     }
     if (leaving?.session === session) leaving = undefined;

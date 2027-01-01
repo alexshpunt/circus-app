@@ -506,6 +506,7 @@ function showReal(){
   showRealCompaction(conversation.compaction);
   chooseAfterCompaction();
   // A chat keeps its name when it gets another agent.
+  // No state: the played agents tell no title, see checks/chat-name.test.mjs.
   if(conversation.title&&!cfg.real?.former?.length)chatName.hear(cfg,conversation.title);
   if(launch)return renderComposer();
   isBehind=isOutOfSight()&&st.running&&!!$('chat').childElementCount;
