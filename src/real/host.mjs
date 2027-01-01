@@ -55,6 +55,10 @@ export class AgentHost {
   #settings;
   /** The extensions of the last page, with its version. */
   #brought;
+  #bringing = Promise.resolve();
+  #onInstructions;
+  #shared;
+  #hasChats = false;
   #journal;
   #lastSeq = 0;
   /** The pages asked for nothing in this journal yet, so its past is only for the index. */
@@ -74,7 +78,8 @@ export class AgentHost {
    * core: the way to the host. machine: its name in Circus Core, or undefined for this computer.
    * programs: those of the user, only for this computer. describe: tells what the pages know about the extensions.
    */
-  constructor({core,machine,programs,describe = async () => []}) {
+  constructor({core,machine,programs,describe = async () => [],onInstructions}) {
+    this.#onInstructions = onInstructions;
     this.#core = core;
     this.#machine = machine;
     this.#files = createFiles({
@@ -159,7 +164,7 @@ export class AgentHost {
       else if (op === 'open_sessions') reply({op:'done',id,result:await this.#core.openSessions(agent,this.#machine)});
       else if (op === 'bring') {
         this.#brought = {extensions,version};
-        await this.#askAgain(() => this.#bring());
+        await this.#queueExtensions();
         reply({op:'done',id});
       }
       else if (op === 'entry') {
@@ -186,7 +191,7 @@ export class AgentHost {
       }
       else if (op === 'change_settings') {
         await this.#changeSettings(settings);
-        reply({op:'done',id});
+        reply({op:'done',id,result:this.#settings.settings});
       }
       else throw new Error(`Unknown request ${op}`);
     } catch (error) {
@@ -228,12 +233,31 @@ export class AgentHost {
     await this.#readDone();
     await this.#bringAgain();
   }
+  /** Only a machine with a chat gets the instructions. Looking at its files is not enough. */
+  shareInstructions(text) {
+    if (this.#shared === text) return;
+    this.#shared = text;
+    if (this.#hasChats && this.#brought) this.#queueExtensions();
+  }
+  /** A slow update must not overwrite a later one. The next session waits for the last update. */
+  #queueExtensions() {
+    this.#bringing = this.#bringing.catch(() => {}).then(() => this.#askAgain(() => this.#bring()));
+    const attempt = this.#bringing;
+    attempt.catch(() => {
+      // Retry at the next session, unless a newer update has already taken its place.
+      if (this.#bringing === attempt) this.#hasChats = false;
+    });
+    return this.#bringing;
+  }
   /** The host keeps those of the newest app that is connected. */
   async #bring() {
     const {extensions,version = 0} = this.#brought;
     // An older host would tell the agents the lines without the folder of the package.
     const known = await this.#askForList('/extensions',null) ? extensions : extensions.filter(({packages}) => !packages);
-    await this.#post(`/extensions?version=${version}`,known,'PUT');
+    // Send an empty value too, so a running Pi drops the previous text.
+    const shared = this.#hasChats && this.#shared !== undefined
+      ? [{name:'circus-shared-instructions',instructions:[this.#shared.trim() ? this.#shared : '']}] : [];
+    await this.#post(`/extensions?version=${version}`,[...shared,...known],'PUT');
   }
   /** The host knows only from this connection that the app is open. Meanwhile an older one can have brought its own. */
   async #bringAgain() {
@@ -338,6 +362,13 @@ export class AgentHost {
   /** The answer comes through the journal, so the journal has to be there first. */
   async #pass(agent, message, restarts) {
     await this.#past.promise;
+    if (this.#machine && this.#shared !== undefined && ['session/new','session/resume','session/fork'].includes(message.method)) {
+      if (!this.#hasChats) {
+        this.#hasChats = true;
+        if (this.#brought) this.#queueExtensions();
+      }
+      await this.#bringing;
+    }
     // The pages know that this message got lost, and the next host does not know its session yet.
     if (restarts !== this.#restarts) return;
     const params = message.params?.cwd ? {...message.params,cwd:shown(withHome(message.params.cwd,this.#home))} : message.params;
@@ -418,9 +449,12 @@ export class AgentHost {
   /** The settings of the machine, with the prompt that the host uses without one from the user. */
   async #readSettings() {
     this.#settings = await this.#connection.ask('/settings');
+    this.#onInstructions?.(this.#settings.settings?.instructions);
   }
   async #changeSettings(settings) {
-    await this.#post('/settings',settings,'PUT');
+    // An unrelated change from an older window must not write back its copy of the instructions.
+    const body = settings.instructions === this.#settings.settings.instructions ? {...settings,instructions:undefined} : settings;
+    await this.#post('/settings',body,'PUT');
     await this.#tellSettings();
   }
   async #tellSettings() {

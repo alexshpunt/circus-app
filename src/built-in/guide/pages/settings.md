@@ -12,6 +12,7 @@ Inside a section, **Back** or Esc goes back one step. To go farther, press a nam
 The user can also ask an agent in any chat: “Turn the archive off” or “Make the text in the terminals larger.” The chat shows the change with **Undo**. An agent can change the theme, the archive, the helpers and projects in the sidebar, the moving figure of a clown, the questions, the width of the text, the limits, the work summaries, the records that come with each message, the terminals and the extensions. The user changes all others, such as private projects, passwords and keys.
 
 - **All agents**: install agents, log in, and their options.
+- **Instructions**: write the rules for every agent and helper in Circus, including those on other machines. The field starts empty. Press **Save** and start a new chat. Pi also gets the change on its next turn. To remove the rules, clear the field and save. This does not change any `AGENTS.md` file.
 - **Archive**: turn the archive on or off.
 - **Helpers** and **Projects**: how they look in the sidebar.
 - **Questions**: which questions Circus asks.

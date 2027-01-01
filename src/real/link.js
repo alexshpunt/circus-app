@@ -292,8 +292,8 @@
         changing++;
         settings=changed;
         for(const watcher of watchers)watcher();
-        return ask({op:'change_settings',settings}).then(()=>{
-          told=changed;
+        return ask({op:'change_settings',settings}).then(saved=>{
+          told=saved??changed;
         }).finally(()=>{
           if(--changing)return;
           settings=told;

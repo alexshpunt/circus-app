@@ -145,6 +145,10 @@ function ending(row) {
     await look('changes');
     await at('#docChanges .files-toggle').click();
     await look('changes-tree');
+    await page.keyboard.press('Control+,');
+    await at('#sections button').filter({hasText:'Instructions'}).click();
+    await look('instructions');
+    assert.deepEqual(await at('.settings-page .settings-actions').evaluate(ending),[8,0,'Save'],'the instructions form');
 
     // A new page, because only the hash changes.
     await page.goto('about:blank');

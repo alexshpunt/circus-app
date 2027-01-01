@@ -189,6 +189,7 @@ class FakeHost {
   }
   #changeSettings(settings, response) {
     if (typeof settings.summaries?.enabled !== 'boolean') return response.writeHead(400).end('These are no settings');
+    if (settings.instructions === undefined && this.settings.instructions !== undefined) settings.instructions = this.settings.instructions;
     this.settings = settings;
     response.writeHead(204).end();
   }
@@ -672,6 +673,31 @@ test('the host of each machine learns the extensions of Circus and finds the blo
   far.say('a2','News');
   await until(() => heard.length);
   assert.deepEqual(heard,[{...place,machine:'far'}]);
+});
+
+test('only a machine with a chat gets the saved instructions and learns when the user clears them',async () => {
+  const here = await new FakeHost('local','Hi').listen(),far = await new FakeHost('remote','Hi').listen('far');
+  here.settings.instructions = 'Use the guide.';
+  far.settings.instructions = 'Local rules';
+  const agents = await openAgents(),extensions = [{name:'notes',instructions:['Write notes']}];
+  agents.bring(extensions);
+  const remote = agents.on('far');
+  await remote.opened;
+  await until(() => here.brought.length && far.brought.length);
+  assert.deepEqual(far.brought[0].extensions,extensions);
+  await remote.request('pi','session/resume',{sessionId:SESSION});
+  const shared = text => [{name:'circus-shared-instructions',instructions:[text]},...extensions];
+  assert.deepEqual(far.brought.at(-1).extensions,shared('Use the guide.'));
+  await assert.rejects(agents.changeSettings({instructions:'An unsaved draft'}));
+  await agents.changeSettings({...agents.settings(),instructions:''});
+  await until(() => far.brought.length >= 3);
+  assert.deepEqual(far.brought.map(item => item.extensions),[extensions,shared('Use the guide.'),shared('')]);
+  assert.equal(far.settings.instructions,'Local rules');
+  assert.deepEqual(here.brought,[{version:'7',extensions}]);
+  here.settings.instructions = 'Changed in another app';
+  await agents.changeSettings({...agents.settings(),provider_limits:false});
+  assert.equal(here.settings.instructions,'Changed in another app');
+  assert.equal(agents.settings().instructions,here.settings.instructions);
 });
 
 test('an extension stores data on the machine of the chat',async () => {

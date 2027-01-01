@@ -50,6 +50,7 @@ const scriptAgents=()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,nam
 const appSettings=require('settings/index')({
   pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
+    require('settings/instructions')({source:settingsSource}),
     require('settings/codemode')({source:settingsSource,agents:scriptAgents,stepHtml:callHtml,harnessIcon,esc,toast}),
     require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,

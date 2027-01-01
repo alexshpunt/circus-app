@@ -177,7 +177,7 @@ function playAgent() {
   const send = message => fromApp({type:'agents',message});
   const line = (direction, message) => send({op:'line',agent:'pi',session:'s1',line:{time:new Date().toISOString(),agent:'pi',direction,message}});
   const update = update => line('from_agent',{method:'session/update',params:{sessionId:'s1',update}});
-  let settings = {summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:{model:'small',effort:'low',prompt:null}}}};
+  let settings = {instructions:'',summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:{model:'small',effort:'low',prompt:null}}}};
   const ready = () => send({op:'ready',agents:[{id:'pi',name:'Pi',options:[]}],folders:['~'],settings,defaultPrompt:'Name the work'});
   window.nameWork = text => update({sessionUpdate:'tool_call_update',toolCallId:'c2',_meta:{'app.circus/workLine':text}});
   const call = (toolCallId, fields) => update({sessionUpdate:'tool_call_update',toolCallId,...fields});
@@ -193,6 +193,10 @@ function playAgent() {
     if (message.op === 'page') send({op:'done',id:message.id,result:{updates:[],before:null}});
     if (message.op === 'history') send({op:'history',agent:'pi',session:'s1',lines:[]});
     if (message.op === 'change_settings') {
+      if (window.delaySave) {
+        window.refuseSave = () => send({op:'error',id:message.id,message:'Disk full'});
+        return;
+      }
       savedSettings.push(settings = message.settings);
       ready();
       send({op:'done',id:message.id});
@@ -247,7 +251,37 @@ async function checkRealChat(browser) {
   await page.waitForFunction(() => savedSettings.length >= 2);
   assert.deepEqual(await page.evaluate(() => savedSettings.map(({summaries}) => summaries.enabled)),[false,true]);
   await checkParts(page,app,summarize);
+  await checkInstructions(page,app);
   await page.close();
+}
+async function checkInstructions(page, app) {
+  await page.keyboard.press('Control+,');
+  await app.locator('#sections button',{hasText:'Instructions'}).click();
+  const form = app.locator('.settings-page form'),field = form.locator('textarea'),save = form.locator('.mainbtn');
+  assert.equal(await field.inputValue(),'');
+  assert.ok(await save.isDisabled());
+  const rules = '# Checks\nRun the tests.\n';
+  await field.fill(rules);
+  await page.evaluate(() => {window.delaySave = true});
+  await save.click();
+  await page.waitForFunction(() => !!window.refuseSave);
+  assert.ok(await save.isDisabled());
+  assert.equal(await field.isEditable(),false);
+  await page.evaluate(() => {window.delaySave = false; refuseSave()});
+  await form.getByText('The instructions were not saved: Disk full').waitFor();
+  assert.equal(await field.inputValue(),rules);
+  await save.press('Enter');
+  await page.waitForFunction(text => savedSettings.at(-1)?.instructions === text,rules);
+  await form.locator('.mainbtn:disabled').waitFor();
+  await page.setViewportSize({width:420,height:800});
+  await field.fill('Discard this');
+  await form.getByText('Cancel').click();
+  assert.equal(await field.inputValue(),rules);
+  assert.ok(await form.evaluate(box => box.scrollWidth <= box.clientWidth));
+  await field.fill('');
+  await save.click();
+  await page.waitForFunction(() => savedSettings.at(-1).instructions === '');
+  assert.equal(await page.evaluate(() => savedSettings.at(-1).summaries.part_size),20);
 }
 // A setting that changes something in sight shows all its results, and a press on one of them chooses it.
 async function checkExamples({page,app}) {

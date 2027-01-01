@@ -125,6 +125,10 @@ A web page is a separate WebView2 above the page of the app. The scripts of a si
 
 An extension has full access to the interface. There is no sandbox, because an extension of an agent already runs with all rights of the user. The [calls](./extensions.md#the-interface-circus) record what an extension adds, so it can go off without a restart. Extensions of one project, with a question about trust for its folder, are planned.
 
+### Instructions for all agents
+
+The agent host on this computer keeps the text from **Settings → Instructions**. Before a chat starts or resumes on another machine, the watcher sends the saved text with the extensions of Circus. That host keeps a copy with the extensions, not in its own settings. File access alone does not send the text. An empty text removes the previous rules from a running Pi.
+
 ### The open microphone
 
 In a conversation the page itself finds where the user speaks, so no sound leaves the computer before that. [The detector](../src/speech/detector.js) is the model Silero VAD 6, in plain JavaScript with [its weights](../src/speech/detector-weights.js) as one byte for each number. The library with WebAssembly is 5.5 MB, and this is 0.3 MB. It gives the same answers within 0.07 and takes about 2 ms for 32 ms of sound. A new version of the model needs the weights in the same order.
