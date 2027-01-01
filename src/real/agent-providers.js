@@ -1,6 +1,6 @@
 // The providers of Pi and OpenCode on this computer and the login to one of them. Circus Core does the login with the
 // agent itself, see its providers module. The key of the user goes only there, and nothing here keeps it.
-const {open} = require('links');
+const {open} = require('links/index');
 const {REQUEST_CANCELLED} = require('real/login-ways');
 
 const HAVE_MANY = ['pi','opencode'];

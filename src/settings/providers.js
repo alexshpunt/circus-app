@@ -1,6 +1,6 @@
 // The providers of an agent that has many, on its page in the settings: which have a login, and the way to one more.
 const {fits} = require('find-text');
-const {open} = require('links');
+const {open} = require('links/index');
 const findIcon = require('find-icons').providers;
 const HOW = {subscription:'Subscription',key:'API key',config:'Key in its own settings file'};
 // A login of the user comes before what stands in a file or in the environment.

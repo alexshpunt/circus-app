@@ -94,7 +94,7 @@ const {agent_options:_,...OLD} = NEW;
   await busy.button('Log out').click();
   await busy.says('1 chat works with Codex now','“Shop”');
   await busy.shot('asks');
-  await busy.app.locator('#settings .page-back').click();
+  await busy.page.keyboard.press('Escape');
   await busy.says('Logged in','ada@example.com');
   await busy.box.locator('[data-do=logout]:focus').waitFor();
   assert.equal(await busy.page.evaluate(() => window.loginStatus.state),'authenticated');
@@ -109,7 +109,7 @@ const {agent_options:_,...OLD} = NEW;
     await out.show();
     await out.says('Not logged in');
     const head = out.app.locator('#settings .page-head'),back = head.locator('.page-back');
-    const tools = out.button('Tools'),agent = out.app.getByTitle('Settings of Codex');
+    const tools = out.button('Tools…'),agent = out.app.getByTitle('Settings of Codex');
     await tools.click();
     assert.equal(await head.locator('h1').innerText(),'Tools');
     assert.deepEqual(await head.locator('.breadcrumbs button[title^="Back to"]').evaluateAll(items => items.map(item => item.title)),['Back to All agents','Back to Codex']);
@@ -229,7 +229,9 @@ const {agent_options:_,...OLD} = NEW;
   // An agent without options of its own does not leave the page waiting.
   const plain = await open({id:'opencode',name:'OpenCode',status:null,options:[]});
   await plain.show();
-  await plain.says('OpenCode has no options of its own.');
+  // Without options, only the row of the scripts is there.
+  await plain.says('New chats','Which agents work with scripts');
+  assert.equal(await plain.box.locator('[data-option]').count(),0);
   await plain.page.close();
 
   // Pi writes the options into its own settings, and the page says so.
@@ -256,16 +258,12 @@ const {agent_options:_,...OLD} = NEW;
   const started = count => many.page.waitForFunction(count => window.logins.length === count,count);
   await many.show();
   await many.says('DeepSeek','API key');
-  await many.app.locator('body').evaluate(() => {
-    window.opened = [];
-    window.open = url => window.opened.push(url);
-  });
   await many.button('Add a provider…').click();
   await many.button('Log in').click();
   await started(1);
   await asked({type:'browser',url:'https://example.com/login'});
   await many.says('Waits for the login in your browser');
-  assert.deepEqual(await many.app.locator('body').evaluate(() => window.opened),['https://example.com/login']);
+  assert.deepEqual(await many.page.evaluate(() => messages.filter(({type}) => type === 'outside').map(({url}) => url)),['https://example.com/login']);
   await many.shot('provider-browser');
   await many.page.keyboard.press('Escape');
   await many.button('Use an API key…').click();

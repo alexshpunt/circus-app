@@ -98,6 +98,14 @@ module.exports = function createSetupList({source,icons,page,opened,started,copy
     event.preventDefault();
     source.login(event.target.closest('[data-row]').dataset.row,'send',event.target.elements.key.value.trim());
   });
+  // Esc leaves the login that unfolded in a row, and not the page.
+  box.addEventListener('keydown',event => {
+    const id = event.key === 'Escape' && event.target.closest('[data-row]')?.dataset.row;
+    if (!id || !source.list().find(agent => agent.id === id).loginStep) return;
+    event.stopPropagation();
+    source.login(id);
+    rowOf(id).querySelector('[data-setup=login]')?.focus({preventScroll:true});
+  });
   return {box,rows,paint,rowOf,hasFocus:id => !!rowOf(id)?.contains(document.activeElement)};
 };
 /** The next step after a press on the login card. */
