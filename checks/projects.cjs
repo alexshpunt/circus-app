@@ -139,12 +139,21 @@ async function check(browser, native) {
     const pick = name => tree.getByRole('radio',{name,exact:true});
     const card = name => projectRow(tree,name).locator('../..');
     const iconOf = place => place.locator('.project-icon image').getAttribute('href');
-    const neutral = await surface(row('Website').locator('..'));
+    // A card without a color still takes its tint from its parent.
+    const neutralAt = name => card(name).evaluate(node => {
+      const sibling = document.createElement('div');
+      sibling.className = 'project';
+      node.after(sibling);
+      const fill = getComputedStyle(sibling).backgroundColor;
+      sibling.remove();
+      return fill;
+    });
+    const neutral = await neutralAt('Development');
     const violet = await surface(card('Product launch'));
-    assert.notEqual(violet,neutral);
+    assert.notEqual(violet,await neutralAt('Product launch'));
     for (const fill of [neutral,violet]) assert.match(fill,/0\.5\)$/);
     const defaults = async name => {
-      assert.equal(await surface(card(name)),neutral);
+      assert.equal(await surface(card(name)),await neutralAt(name));
     };
     await defaults('Development');
     await defaults('Marketing');
@@ -245,12 +254,16 @@ async function check(browser, native) {
     assert.equal(await piece.count(),0,'a press elsewhere keeps the choice');
     const coral = await surface(settings.locator('../..'));
     assert.notEqual(neutral,coral);
-    const savedAppearance = async () => {
+    const tint = () => devCard.evaluate(el => el.style.getPropertyValue('--local-tint'));
+    const savedTint = await tint();
+    assert.ok(savedTint);
+    const savedAppearance = async (parentColor = violet) => {
       assert.equal(await pathOf(),star);
-      const card = settings.locator('../..');
-      assert.equal(await surface(card),coral);
-      assert.notEqual(await surface(projectRow(tree,'Product launch').locator('../..')),coral);
-      const bounds = await card.boundingBox();
+      assert.equal(await surface(card('Product launch')),parentColor);
+      assert.equal(await tint(),savedTint);
+      assert.notEqual(await surface(devCard),await neutralAt('Development'));
+      if (parentColor === violet) assert.equal(await surface(devCard),coral);
+      const bounds = await devCard.boundingBox();
       const last = await row('Backend').boundingBox();
       assert.ok(bounds.y + bounds.height > last.y + last.height);
     };
@@ -266,13 +279,11 @@ async function check(browser, native) {
     await pick('No color').check();
     await key('Enter');
     await defaults('Marketing');
-    assert.equal(await surface(card('Product launch')),neutral);
-    await savedAppearance();
+    await savedAppearance(await neutralAt('Product launch'));
     await change('Product launch','Change Color');
     await pick('Violet').check();
     await key('Enter');
     await defaults('Marketing');
-    assert.equal(await surface(card('Product launch')),violet);
     await savedAppearance();
     await at('#agent').click();
     await at('.pop.show').getByText('Antigravity',{exact:true}).click();
@@ -531,7 +542,7 @@ async function check(browser, native) {
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS+'/project-new-icons.png'});
     await pick('Olive').check();
     await key('Enter');
-    assert.notEqual(await surface(projectRow(tree,'Campaign').locator('../..')),neutral);
+    assert.notEqual(await surface(card('Campaign')),await neutralAt('Campaign'));
     await change('Campaign','Change Color');
     assert.ok(await pick('Olive').isChecked());
     await key('Escape');
@@ -588,7 +599,7 @@ async function check(browser, native) {
     await dialogColors.getByLabel('Color value').fill('#c026d3');
     if (process.env.SHOTS) await still('new-project-color');
     await tree.locator('#new-name').press('Enter');
-    assert.notEqual(await surface(card('Personal')),neutral,'a new project gets its custom color');
+    assert.notEqual(await surface(card('Personal')),await neutralAt('Personal'),'a new project gets its custom color');
     await projectRow(tree,'Personal').press('ArrowLeft');
     await key('ArrowLeft');
     assert.equal(await head.locator(':focus').getAttribute('title'),'New project');
