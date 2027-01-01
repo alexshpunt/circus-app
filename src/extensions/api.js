@@ -425,8 +425,9 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
        * attach(id, screen) shows the terminal itself. screen: {cols, rows, clear(), show(output), size({cols, rows}),
        * lost(isLost), ended(reason)}. clear() runs before the screen with its history comes, also after a lost connection.
        * show(output) gets the bytes that the program prints. size(): the terminal has another size now, because another
-       * window uses it. Returns {write(text, isAutomatic), resize(cols, rows), close()}. isAutomatic: an answer of the
-       * screen to the program, and not the hand of the user.
+       * window uses it. Returns {write(text, isAutomatic), resize(cols, rows), focus(isFocused), close()}. isAutomatic: an
+       * answer of the screen to the program, and not the hand of the user. focus(): the screen has the focus now or lost it.
+       * A program that wants to know it hears it from the core.
        */
       terminals:chat.terminals,
       /**

@@ -24,6 +24,8 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
   // The screens of the page that show a terminal: {ID of the screen: ID of the terminal}. And what they sent.
   const screens = new Map();
   window.keys = [];
+  /** Which terminal got the focus or lost it, in the order of time. */
+  window.focusNews = [];
   // The logins that the page began: {id, params}. endLogin({result or error}) ends the last one.
   window.logins = [];
   window.endLogin = (answer, id = window.logins.at(-1).id) => {
@@ -34,7 +36,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
   window.prompts = [];
   const showIn = (id, news) => fromApp({type:'agents',message:{op:'terminal',id,...news}});
   const toBytes = text => btoa(String.fromCharCode(...new TextEncoder().encode(text)));
-  function useTerminal({does,id,terminal,cols,rows,data,isAutomatic}) {
+  function useTerminal({does,id,terminal,cols,rows,data,isAutomatic,isFocused}) {
     if (does === 'attach') {
       if (window.outputs[terminal] === undefined) return showIn(id,{end:{reason:'gone'}});
       if (window.isBroken) return showIn(id,{end:{reason:'lost'}});
@@ -43,6 +45,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       showIn(id,{data:toBytes(window.outputs[terminal])});
     }
     if (does === 'type' && !isAutomatic) window.keys.push([screens.get(id),data]);
+    if (does === 'focus') window.focusNews.push([screens.get(id),isFocused]);
     if (does === 'detach') screens.delete(id);
   }
   window.print = (terminal, text) => {

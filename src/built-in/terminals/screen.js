@@ -3,9 +3,11 @@
 const {nameOf} = require('./text');
 const {WTerm,GhosttyCore} = require('./engine');
 
-// What the engine tells the program by itself: answers to its questions, and that the terminal has the focus or lost it.
+// What the engine tells the program by itself: answers to its questions.
 // A string has more after its first letter: Alt+Shift+P alone is a key.
-const AUTOMATIC = /^\x1b(?:[\]P_].|\[(?:[?>=].*|[\d;]*[nt]|[IO])$)/;
+const AUTOMATIC = /^\x1b(?:[\]P_].|\[(?:[?>=].*|[\d;]*[nt])$)/;
+// Circus Core tells the program about the focus. It knows all windows that show the terminal.
+const FOCUS = /^\x1b\[[IO]$/;
 // The mouse moved or its wheel turned. The program gets it, but the user changed nothing.
 const MOTION = /^\x1b\[<(?:3[2-9]|[4-9]\d|\d{3,});/;
 const NEW_SCREEN = '\x1bc\x1b[3J',HIDE_CURSOR = '\x1b[?25l';
@@ -70,6 +72,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused,searc
     if (isClosed) return;
     engine = new WTerm(host,{core,autoResize:true,
       onData(data) {
+        if (FOCUS.test(data)) return;
         if (isPrinting || AUTOMATIC.test(data)) return line?.write(data,true);
         const isMotion = MOTION.test(data);
         if (canType) line.write(data);
@@ -98,7 +101,12 @@ module.exports = function createScreen({terminal,attach,look,typed,refused,searc
         engine.resize(cols,rows);
         isTold = false;
       }});
-    host.addEventListener('focusin',() => engine.fit());
+    host.addEventListener('focusin',() => {
+      engine.fit();
+      line.focus(true);
+    });
+    // Also when the user goes to another window.
+    host.addEventListener('focusout',({relatedTarget}) => line.focus(host.contains(relatedTarget)));
     if (isEnded) engine.write(HIDE_CURSOR);
     isReady = true;
     // The user can be in another place by now, such as the field of a search.

@@ -134,7 +134,7 @@ module.exports = function createBackground({terminals,calls,callOf,commandOf,toC
       shown.set(own,text);
       screen.clear();
       screen.show(linesOf(text));
-      return {write() {},resize() {},close() { screens.get(own).delete(screen); }};
+      return {write() {},resize() {},focus() {},close() { screens.get(own).delete(screen); }};
     },
     /** The output, if the agent sent it. Undefined for a terminal whose output only the agent host can read. */
     outputOf(id) {
