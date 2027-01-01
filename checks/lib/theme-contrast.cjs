@@ -106,6 +106,15 @@ const change = (page,current) => page.evaluate(current => {
 },current);
 module.exports.change = change;
 
+// Each icon has one visible drawing, including after a change in another window.
+module.exports.drawings = async function drawings(locator,style,minimum = 1) {
+  const shown = await locator.evaluateAll(icons =>
+    icons.map(icon => [...icon.children].filter(part => getComputedStyle(part).display !== 'none')
+      .map(part => part.getAttribute('stroke') === 'currentColor' ? 'line' : 'color')));
+  assert.ok(shown.length >= minimum,`${locator}: found ${shown.length}, expected at least ${minimum}`);
+  for (const parts of shown) assert.deepEqual(parts,[style === 'Minimal' ? 'line' : 'color'],String(locator));
+};
+
 // Show both scenes in the same chat and switch the theme without remounting the chat.
 module.exports.mascots = async function checkMascots(page,app) {
   const wait = app.locator('#restarting');

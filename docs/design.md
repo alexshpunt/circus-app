@@ -329,7 +329,7 @@ A chat, a project and a mark on a picture take any color from one [picker](../sr
 
 ## Two sets of icons
 
-- **Interface icons follow the style.** Menus, panels and the sidebar use color drawings from Fluent System Icons in Circus and monochrome [line drawings](../src/minimal-icons.js) in Minimal. Both drawings share a name and a 16 px box. The palette changes the ink, not the drawing.
+- **Interface icons follow the style.** Menus, panels and the sidebar use color drawings from Fluent System Icons in Circus and monochrome [line drawings](../src/minimal-icons.js) in Minimal. Both drawings share a name and a 16 px box. The palette changes the ink, not the drawing. This includes the editor logos in Open with and the asset icons of Creative Studio. An extension that supplies its own SVG uses `--color-drawing` and `--line-drawing` to show one drawing at a time.
 - **Chats and projects take their icons from one library.** The picker, the sidebar and the chat header use the same pair of drawings. Changing the style does not change the stored choice or recolor an uploaded picture. The color of a chat or project belongs to its card.
 - **Agent marks and clown portraits follow the style too.** In Minimal, the shape of the hat identifies the clown without color. Emoji in the picker, reactions and annotations use Noto Emoji. The text of a message keeps its own emoji.
 - **The search over the library is in English and Russian**, as the one of the emoji. Each icon has [words](../src/sidebar/icon-words.js) of its own next to its name. The field has the focus when the panel opens. Enter takes the first icon, and the card stays open, because the row or the header already shows the choice.

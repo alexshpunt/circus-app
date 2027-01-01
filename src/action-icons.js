@@ -126,6 +126,8 @@ module.exports = name => {
   return pair(drawings[name],lines[name],'',`transform="${transform}"`);
 };
 
+module.exports.pair = pair;
+
 // The picker passes a slice of one sheet. Other places use the individual color image.
 module.exports.library = (name,url,kind = '',{offset = 0,width = 16} = {}) => {
   if (!url || !Object.hasOwn(lines.library,name)) return;

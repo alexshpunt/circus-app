@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {drawings} = require('./lib/theme-contrast.cjs');
 
 const {mkdtempSync,rmSync,readFileSync} = require('node:fs');
 const {join} = require('node:path');
@@ -105,11 +106,8 @@ async function check(profile) {
     await tree.locator('.harness:visible').first().waitFor();
     await tree.locator('#clowns .harness:visible').first().waitFor();
     assert.equal(await tree.locator('img.harness').count(),0);
-    const drawings = await shell.locator('svg:is(.project-icon,.harness):visible:has(image)').evaluateAll(icons =>
-      icons.map(icon => [...icon.children].filter(part => getComputedStyle(part).display !== 'none')
-        .map(part => part.getAttribute('stroke') === 'currentColor' ? 'line' : 'color')));
-    assert.ok(drawings.length > 1);
-    for (const shown of drawings) assert.deepEqual(shown,[style === 'Minimal' ? 'line' : 'color']);
+    await drawings(shell.locator('svg:is(.project-icon,.harness):visible:has(image)'),style,2);
+    await drawings(app.locator('.find-options > svg'),style);
     assert.equal(await projectPicture(),picture);
   }
   await require('./lib/theme-contrast.cjs')({app,pick,button});
@@ -164,8 +162,16 @@ async function check(profile) {
     await shot(style+'-'+mode+'-chat');
     if (mode === 'Dark') {
       await require('./lib/panel.cjs').openView(app,'Files');
-      await app.locator('#docFiles').waitFor();
+      const files = app.locator('#docFiles');
+      await files.waitFor();
       await shot(style+'-files');
+      if (!await files.locator('.file-tree').isVisible()) await files.locator('.files-toggle').click();
+      const assets = files.getByRole('button',{name:'Show only assets'});
+      await assets.click();
+      await files.getByText('parcel-drop',{exact:true}).first().waitFor();
+      await drawings(assets.locator('svg'),style);
+      await drawings(files.locator('.tree-row:not([aria-expanded]) > .ico > svg'),style,6);
+      await assets.click();
       await page.keyboard.press('Control+j');
       await app.locator('#panelHeader').waitFor({state:'hidden'});
     }
