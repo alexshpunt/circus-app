@@ -191,6 +191,22 @@ let circus;
     await page.waitForTimeout(6000);
     assert.equal(await files.locator('.card-empty').filter({visible:true}).count(),0,'Circus complains about a viewer that answers');
   });
+  await step('theme in an open viewer',async () => {
+    const frame = view.locator('iframe').contentFrame(),button = frame.locator('.cs-comment');
+    const opened = await button.evaluate(() => performance.timeOrigin);
+    const apply = theme => app.locator('html').evaluate((_,value) => window.demo.themes.apply(value),theme);
+    try {
+      await apply({style:'Minimal',mode:'Dark',palette:'Mist',radius:2});
+      await frame.locator('html[data-style=Minimal][data-theme=ink][data-palette=Mist]').waitFor();
+      assert.equal(await button.evaluate(el => getComputedStyle(el).borderRadius),'2px');
+      await shot('theme');
+    } finally {
+      await apply({style:'Circus'});
+    }
+    await frame.locator('html[data-style=Circus][data-theme=paper]').waitFor();
+    assert.equal(await button.evaluate(el => getComputedStyle(el).borderRadius),'5px');
+    assert.equal(await button.evaluate(() => performance.timeOrigin),opened);
+  });
   await step('folders above a work',async () => {
     await find('slip');
     await drawn(view);
