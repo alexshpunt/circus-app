@@ -9,8 +9,9 @@
 }
 :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate):is(:hover,:focus-visible,.open){color:var(--text)}
 
-[data-style=Minimal] :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
+:where([data-style=Minimal]) :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
   min-height:var(--flat-hit,33px);
+  color:color-mix(in srgb,var(--text) 72%,transparent);
   --raised-fill:transparent;
   --raised-edge:none;
   --raised-hover:var(--action-hover);

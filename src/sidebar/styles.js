@@ -273,7 +273,7 @@ ${require('folders/styles')}
   & nav:not(.dragging) .row:hover {background:var(--action-hover)}
   & nav:not(.dragging) .row:has(>.primary:active) {background:var(--action-down)}
   & .group .name {color:color-mix(in srgb,var(--local-tint,var(--ink)) 25%,var(--ink))}
-  & .row.current .name {color:var(--panel-accent);font-weight:600}
+  & .row.current .name {color:color-mix(in srgb,var(--panel-accent) 84%,var(--text));font-weight:600}
   & :is(#tree,#sections) .row:not(.current)>.light {background:none;box-shadow:none}
   & .row.s-needs:not(.current) .name {color:var(--call-ink)}
   & .row.s-failed:not(.current) .name {color:var(--fault-ink)}
