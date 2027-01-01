@@ -105,7 +105,10 @@ function build(read, {samples, kitOf, validate, version = 0}) {
     DEMO: demo,
     SESSION: read('sandbox/session.js'),
   });
-  const [before, script, after] = fill(session, {KIT: kitOf(session)}).split(/<script>([^]*)<\/script>/);
+  // The demo puts a short script of its own before the code of the chat.
+  const page = fill(session, {KIT: kitOf(session)}), scripts = [...page.matchAll(/<script>([^]*?)<\/script>/g)];
+  const {0: tag, 1: script, index} = scripts.reduce((longest, one) => one[0].length > longest[0].length ? one : longest);
+  const before = page.slice(0, index), after = page.slice(index + tag.length);
   const code = asciiOnly(script);
   const desktop = fill(withoutComments(read('desktop.html')), {
     NAME: read('edition.js').match(/exports\.name = '(.*)'/)[1],

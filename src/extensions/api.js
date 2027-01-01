@@ -183,6 +183,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
         if (typeof last === 'function') last();
       };
       undo(takeBack);
+      // The window outlives its chats.
+      window.addEventListener('pagehide',takeBack);
       followWindow(own,guard(value => {
         takeBack();
         back = run(value);

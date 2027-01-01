@@ -204,6 +204,12 @@ All chats of a window share one thread, and many agents can work at the same tim
 
 An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame.
 
+### Chats without a page
+
+Each open chat has a page of its own, which takes memory and time also while nobody looks at it. So the page goes when the agent sleeps and the chat was not on the screen for 10 minutes, see [unload.js](../src/sidebar/unload.js). Then the chat is like one that sleeps after a start of the window, and a press opens it from the history without its agent. The page stays while it has something that a new page would not show: a draft, a comment that was not sent, a running terminal, a tab of an extension, or a place further up in the chat. When another agent or a program wakes the agent, the page opens again, so the sidebar shows the work.
+
+The window outlives the pages of its chats. So what a page adds to the window, such as a watcher of the agents, goes away at `pagehide`, and the window copies each object that it takes from a page. One forgotten function or object keeps the whole page in the memory.
+
 ### Long chats
 
 A chat of 600 messages has about 150,000 elements. The browser must not look at all of them for each step of an agent, so two rules keep this fast:

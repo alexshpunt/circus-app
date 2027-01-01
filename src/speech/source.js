@@ -110,6 +110,12 @@ function sourceOf(host) {
 }
 /** chat(): the ID of the chat. forChat: who makes the text there, see chat-source.js. */
 module.exports = (host, chat) => {
-  const source = sourceOf(host);
+  const service = sourceOf(host);
+  // The service outlives the page of a chat.
+  const source = service && {...service,watch(run) {
+    const stop = service.watch(run);
+    window.addEventListener('pagehide',stop);
+    return stop;
+  }};
   return source && {...source,playChime:require('speech/chime'),forChat:require('speech/chat-source')({source,chat})};
 };

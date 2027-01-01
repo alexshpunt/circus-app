@@ -87,6 +87,7 @@ function playAgent() {
   await app.locator('#input').fill('A draft');
   const isOpening = () => app.locator('#opening').isVisible();
 
+  await page.clock.install();
   await page.addInitScript(playAgent);
   await page.evaluate(() => {
     const {captureSession} = window;
@@ -141,7 +142,35 @@ function playAgent() {
   await app.getByText('The session is damaged').waitFor();
   await app.getByRole('button',{name:'Try again'}).click();
   await app.locator('#chat .reply',{hasText:'Answer of Broken'}).first().waitFor();
+
+  // The page of a chat goes when its agent slept and nobody looked at it for a while. A draft and the chat on the screen stay.
+  const host = (session, text) => page.evaluate(([session,text]) =>
+    fromApp({type:'agents',message:{op:'line',agent:'pi',session,line:{time:new Date().toISOString(),agent:'pi',direction:'host',text}}}),[session,text]);
+  const pages = () => page.evaluate(() => [...document.querySelectorAll('iframe')].map(frame => frame.title).sort());
+  const count = async () => (await pages()).length,before = await count();
+  for (const name of ['First','Second','Last','Broken']) await host(name,'Exited: Circus Core stopped the terminal (session s1)');
+  await row('Second').and(page.locator('.asleep')).waitFor();
+  await page.clock.fastForward('00:31');
+  await page.clock.fastForward('05:00');
+  assert.equal(await count(),before,'a page went too early');
+  await page.clock.fastForward('06:00');
+  await page.waitForTimeout(300);
+  assert.equal(await count(),before - 2,'only the pages of Second and Last go');
+
+  // A press shows the chat again, and its agent sleeps on.
+  const starts = (await resumed()).length;
+  await row('Second').locator('.primary').click();
+  await app.locator('#chat .reply',{hasText:'Answer of Second'}).first().waitFor();
+  await page.waitForTimeout(300);
+  assert.equal((await resumed()).length,starts,'a look at the chat woke its agent');
+  // Another program wakes the agent of the chat without a page.
+  await page.evaluate(() => fromApp({type:'agents',message:{op:'line',agent:'pi',session:'Last',line:{time:new Date().toISOString(),agent:'pi',
+    direction:'from_agent',message:{method:'session/update',params:{sessionId:'Last',update:{sessionUpdate:'state_update',state:'running'}}}}}}));
+  await page.waitForFunction(count => resumed.length === count,starts + 1);
+  assert.equal((await resumed()).at(-1),'Last');
+  await row('First').locator('.primary').click();
+  assert.equal(await app.locator('#input').inputValue(),'A draft!');
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('Every awake chat outside the archive connects to its agent after a start of the window.');
+  console.log('Every awake chat outside the archive connects to its agent after a start of the window, and the page of a sleeping one goes.');
 })().catch(error => {console.error(error);process.exit(1)});

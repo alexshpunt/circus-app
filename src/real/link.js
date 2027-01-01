@@ -6,7 +6,7 @@
     // Those who want to know that something happened in a session, also in one that no chat follows.
     const sessionWatchers=new Set(),entryWatchers=new Set(),newsWatchers=new Set(),unread=new Set();
     const hearFrom=machine=>(agent,session,{message})=>{
-      for(const watcher of sessionWatchers)watcher({agent,session,machine});
+      for(const watcher of sessionWatchers)watcher({agent,session,machine,message});
       if(message?.method==='_app.circus/entries')for(const watcher of entryWatchers)watcher({agent,session,machine,entries:message.params.entries});
     };
     // isLast: the watcher knows it from before, so it is not new.
@@ -109,7 +109,7 @@
         return ()=>doneWatchers.delete(watcher);
       },
       watchMachines(watcher){watchers.add(watcher);return ()=>watchers.delete(watcher)},
-      // watcher gets {agent, session, machine} with each line of a session.
+      // watcher gets {agent, session, machine, message} with each line of a session.
       watchSessions(watcher){sessionWatchers.add(watcher);return ()=>sessionWatchers.delete(watcher)},
       // Watches what the agents tell about themselves and not about a session, such as 'quota/status_update'. watcher gets
       // {agent, machine, params, time} with each message of this method, at first the last one of each agent.
