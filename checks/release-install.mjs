@@ -13,12 +13,16 @@ import { promisify } from 'node:util';
 const START_MS = 90000,UPDATE_MS = 180000,INSTALL_MS = 300000;
 const [folder,before] = process.argv.slice(2);
 const app = join(process.env.LOCALAPPDATA,'Programs','Circus'),program = join(app,'Circus.exe');
-const core = join(process.env.LOCALAPPDATA,'Programs','herdr-core','herdr-core.exe'),CORE_PACKAGE = 'herdr-core-windows-x86_64.zip';
+const CORES = ['circus-core','herdr-core'].map(name => join(process.env.LOCALAPPDATA,'Programs',name,name + '.exe')),CORE_PACKAGE = 'herdr-core-windows-x86_64.zip';
 /** Where a package of Circus Core waits for the start of Circus. */
 const waiting = join(app,'wsl','core.zip');
 const readJson = path => JSON.parse(readFileSync(path,'utf8'));
 const targetOf = folder => readJson(join(folder,'manifest.json')).targets['windows-x86_64'];
-const installedCore = () => existsSync(core) ? execFileSync(core,['--version'],{encoding:'utf8'}).trim().split(' ').at(-1) : null;
+/** A core from before the name circus-core is at the second place until none of its terminals runs. */
+const installedCore = () => {
+  const core = CORES.find(path => existsSync(path));
+  return core ? execFileSync(core,['--version'],{encoding:'utf8'}).trim().split(' ').at(-1) : null;
+};
 const installed = () => existsSync(join(app,'version.json')) ? readJson(join(app,'version.json')).version : null;
 
 /**
@@ -75,7 +79,7 @@ const runs = async () => (await running()).length === 1;
 
 /** A computer without Circus and Circus Core. */
 async function checkNewInstallation(page) {
-  rmSync(core,{force:true});
+  for (const core of CORES) rmSync(core,{force:true});
   page.missing = CORE_PACKAGE;
   await assert.rejects(install(page),/Circus was not installed\. Circus Core could not be installed/);
   assert.deepEqual([installed(),installedCore()],[null,null],'nothing is installed without Circus Core');

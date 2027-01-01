@@ -32,7 +32,7 @@ function processesOf(home) {
 }
 /** Returns the folder of the studio when the agent host has downloaded it. It does so without a project or a chat. */
 async function findStudio(home) {
-  const folder = path.join(home,'state/herdr-core/check/agents/packages/creative-studio/studio/current');
+  const folder = path.join(home,'state/circus-core/check/agents/packages/creative-studio/studio/current');
   for (const end = Date.now() + DOWNLOAD_MS; Date.now() < end; await pause(250)) if (existsSync(folder)) return folder;
   throw new Error('Circus did not get the studio');
 }
