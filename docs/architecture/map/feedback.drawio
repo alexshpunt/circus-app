@@ -1,0 +1,73 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="feedback" name="Feedback">
+<mxGraphModel dx="1460" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1400" pageHeight="960" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="fb-title" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=24;" value="Feedback from Circus to GitHub" vertex="1">
+<mxGeometry height="44" width="730" x="40" y="24" as="geometry" />
+</mxCell>
+<mxCell id="fb-key0" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Exists" vertex="1">
+<mxGeometry height="34" width="125" x="830" y="30" as="geometry" />
+</mxCell>
+<mxCell id="fb-key1" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Decided" vertex="1">
+<mxGeometry height="34" width="125" x="965" y="30" as="geometry" />
+</mxCell>
+<mxCell id="fb-key2" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Proposed" vertex="1">
+<mxGeometry height="34" width="125" x="1100" y="30" as="geometry" />
+</mxCell>
+<mxCell id="fb-key3" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Alternative" vertex="1">
+<mxGeometry height="34" width="125" x="1235" y="30" as="geometry" />
+</mxCell>
+<mxCell id="fb-section1" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="1 · Start a report" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="88" as="geometry" />
+</mxCell>
+<mxCell id="fb-1A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1A · Sidebar today&lt;/b&gt;&lt;br&gt;&lt;br&gt;Settings stays at the bottom.&lt;br&gt;The list of chats scrolls above it." vertex="1">
+<mxGeometry height="138" width="400" x="40" y="135" as="geometry" />
+</mxCell>
+<mxCell id="fb-1B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1B · Give feedback at any time&lt;/b&gt;&lt;br&gt;&lt;br&gt;Press Feedback below Settings.&lt;br&gt;Choose Bug, Idea or Other feedback.&lt;br&gt;Example: “Pin a chat to the top.”" vertex="1">
+<mxGeometry height="138" width="400" x="510" y="135" as="geometry" />
+</mxCell>
+<mxCell id="fb-1A-1B" parent="1" source="fb-1A" target="fb-1B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="fb-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;1C · After an internal error&lt;/b&gt;&lt;br&gt;&lt;br&gt;“Search stopped working. Report a bug?”&lt;br&gt;After a crash, ask once at the next start.&lt;br&gt;Do not ask about failed commands or a lost connection." vertex="1">
+<mxGeometry height="138" width="390" x="980" y="135" as="geometry" />
+</mxCell>
+<mxCell id="fb-section2" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="2 · Check what leaves the computer" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="300" as="geometry" />
+</mxCell>
+<mxCell id="fb-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2A · Review in Circus&lt;/b&gt;&lt;br&gt;&lt;br&gt;Show the exact data for GitHub.&lt;br&gt;For a bug: app version, component and error code. No chat text, file paths, logs or stack traces.&lt;br&gt;For an idea: no diagnostics." vertex="1">
+<mxGeometry height="168" width="400" x="40" y="350" as="geometry" />
+</mxCell>
+<mxCell id="fb-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2B · Choose what to do&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open on GitHub sends the visible fields to GitHub and opens a form in the browser.&lt;br&gt;Copy report and Close work locally.&lt;br&gt;“Don’t show again” stops error prompts." vertex="1">
+<mxGeometry height="168" width="400" x="510" y="350" as="geometry" />
+</mxCell>
+<mxCell id="fb-2C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;2C · Publish on GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;Sign in if necessary. Add a description and check the title and details.&lt;br&gt;Only the author can submit this draft.&lt;br&gt;The post is public." vertex="1">
+<mxGeometry height="168" width="390" x="980" y="350" as="geometry" />
+</mxCell>
+<mxCell id="fb-2A-2B" parent="1" source="fb-2A" target="fb-2B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="fb-2B-2C" parent="1" source="fb-2B" target="fb-2C" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+<mxCell id="fb-section3" parent="1" style="text;align=left;fontStyle=1;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="3 · Where should the post go?" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="550" as="geometry" />
+</mxCell>
+<mxCell id="fb-3A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3A · One list: Issues&lt;/b&gt;&lt;br&gt;&lt;br&gt;[Bug] Search closes when I type&lt;br&gt;[Idea] Pin a chat to the top&lt;br&gt;[Feedback] I cannot find History&lt;br&gt;&lt;br&gt;Press Create issue for any of the three." vertex="1">
+<mxGeometry height="176" width="400" x="40" y="600" as="geometry" />
+</mxCell>
+<mxCell id="fb-3B" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3B · Circus App on GitHub&lt;/b&gt;&lt;br&gt;&lt;br&gt;Issues is open to the public.&lt;br&gt;People can search for an existing report, add a comment or react to it.&lt;br&gt;&lt;br&gt;Discussions is off." vertex="1">
+<mxGeometry height="176" width="400" x="510" y="600" as="geometry" />
+</mxCell>
+<mxCell id="fb-3C" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=15;" value="&lt;b&gt;3C · Two lists&lt;/b&gt;&lt;br&gt;&lt;br&gt;Send bugs to Issues. Start discussions for ideas and other feedback.&lt;br&gt;&lt;br&gt;People can vote on ideas. Maintainers must enable Discussions and watch both lists." vertex="1">
+<mxGeometry height="176" width="390" x="980" y="600" as="geometry" />
+</mxCell>
+<mxCell id="fb-3A-3B" parent="1" source="fb-3A" target="fb-3B" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#666666;endArrow=block;endFill=1;" edge="1">
+<mxGeometry relative="1" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>
