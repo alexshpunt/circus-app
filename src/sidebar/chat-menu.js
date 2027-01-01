@@ -13,6 +13,7 @@ function chatMenu(item) {
     {name:'Rename',id:'renameRow',key:require('shortcuts').key('renameRow'),icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
     {name:'Reset to Default Name',icon:actionIcon('resetName'),off:starts || !shell.isNamed(item),run:() => inChat(item,demo => demo.resetName())},
     {name:'Change Icon',icon:chatIcon(item),off:starts,run:() => changeChatIcon(item)},
+    {name:'Change Color',icon:actionIcon('palette'),off:starts,run:() => changeChatColor(item)},
     {name:'Copy Address',icon:actionIcon('address'),off:noAddress,...(!noAddress && {later:() => shell.addressOf(item)}),run:() => copyAddress(item)},
     {name:'Stop',icon:actionIcon('stop'),off:!busy,run:() => inChat(item,demo => demo.stop())},
     {name:'Sleep',icon:actionIcon('sleep'),off:noProcess,run:() => askToSleep(item)},
@@ -80,19 +81,46 @@ function setChatName(item, name) {
   render();
 }
 
-function changeChatIcon(item) {
+// One part of the look of a chat, changed at once. What it returns shows a look, and also the one from before.
+function lookChange(item) {
   const look = lookOf(item),before = look.get();
   const show = next => {
     look.set(next);
     render();
     if (shell.ready(item.id)) shell.frame(item.id).contentWindow.demo.showLook();
   };
+  return {look,before,show,undo:() => show(before)};
+}
+function changeChatIcon(item) {
+  const {look,before,show,undo} = lookChange(item);
   // The card is narrower than the panel of the chat, and its row stays one line.
   const picker = createIconPicker({quick:look.quick.slice(0,6),library:look.library,draw:look.draw,own:'Agent icon',upload:true,
     choose:icon => show({...look.get(),icon:icon || undefined}),toggled:() => placeAtRow(box,item)});
   picker.show(before.icon);
-  const box = openPiece(item,{label:'Change icon',content:picker.element,undo:() => show(before)});
+  const box = openPiece(item,{label:'Change icon',content:picker.element,undo});
   box.querySelector('input:checked').focus();
+}
+function changeChatColor(item) {
+  const {look,before,show,undo} = lookChange(item);
+  const choice = projectColorChoice({color:before.color,toggled:() => placeAtRow(box,item),
+    choose:color => show({...look.get(),color:color || undefined})});
+  const box = openPiece(item,{label:'Change color',content:choice.element,undo});
+  box.querySelector('input:checked,.custom-color.chosen').focus();
+}
+
+// The menu of the tab of a chat has the rows of its row in the tree and those of the tab. A card of a row opens at the tab.
+function tabBarMenu(item, tabRows, tab) {
+  const all = rowMenus.topic(item);
+  if (!all) return tabRows;
+  // A tab without an agent closes from its row and from its tab in the same way, so one Close is enough.
+  const own = (item.view ? all.slice(0,-2) : all).map(row => row.run ? {...row,run:() => atTab(tab,row.run)} : row);
+  // A chat alone has nothing to close.
+  if (!tabRows.some(({name,off}) => name && !off)) return own;
+  // What takes the chat away stays last.
+  const end = item.view ? own.length : own.findLastIndex(row => !row.name && !row.head);
+  // The rows of a menu all have an icon, or none has.
+  const drawn = tabRows.map(row => row.name ? {...row,icon:row.name.startsWith('Reopen') ? actionIcon('history') : require('cross').cross} : row);
+  return [...own.slice(0,end),{},...drawn,...own.slice(end)];
 }
 
 // The fork belongs to the user, so it is no helper, also when its chat is one.

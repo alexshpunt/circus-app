@@ -103,13 +103,6 @@ function clickTab(event) {
   // A press on its tab closes the card of the settings, and does nothing else.
   if (tab.classList.contains('open')) shell.frame(id).contentWindow.demo.look.toggle();
 }
-// The name, the icon and the color of a chat open at its tab.
-function openLook(id) {
-  if (id !== space.active) chats.select(id);
-  const toggle = () => shell.frame(id).contentWindow.demo.look.toggle();
-  if (shell.ready(id)) toggle();
-  else shell.open(id).addEventListener('load',toggle,{once:true});
-}
 // The new chat stands next to the others, as a new tab in a browser.
 function openTab() {
   const id = chats.fresh();
@@ -144,8 +137,7 @@ function listenToTabs() {
     select:chats.select,
     focus:id => tabOf(id).querySelector('[role=tab]').focus(),
     close,open:openTab,repaint:place,
-    // Nothing was sent from a new chat, so it has no settings yet.
-    rows:id => chats.describe(id).launcher ? [] : [{name:'Name, Icon and Color',run:() => openLook(id)},{}],
+    menu:(id,own) => chats.menu(id,own,tabOf(id)),
     canReopen:() => !!(closed.at() || panel()?.at()),
     reopen:() => (panel()?.at() ?? 0) > closed.at() ? panel().reopen() : reopenTab()});
 }

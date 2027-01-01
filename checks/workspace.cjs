@@ -98,7 +98,7 @@ async function group(browser) {
   await until(() => cards('current'),[website]);
   assert.equal(await field(notes).inputValue(),'Draft of the notes');
 
-  // The menu of the tab opens the name, the icon and the color. A press anywhere else closes them, also on the tab.
+  // A command opens the name, the icon and the color. A press anywhere else closes them, also on the tab.
   const look = page.frameLocator(`iframe[title^="${website}"]`).locator('#chatLook');
   await openLook(page);
   await look.waitFor();

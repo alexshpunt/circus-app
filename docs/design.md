@@ -118,7 +118,7 @@ Each agent has its own settings and its own login for a server, and its scripts 
 
 ### Settings of one chat
 
-The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. Another card has only the name, the icon and the color of the chat. It opens from [the menu of its tab](#tabs).
+The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The command **Rename Session** opens another card, only with the name, icon and color of the chat.
 
 - **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
@@ -311,7 +311,8 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - A row below its view hangs from it, as the sheets of a workbook do.
 - A choice moves nothing: each name keeps the room of its bold form.
 - A name is whole while the row has room. In a short row the long names of the other tabs get shorter, and then the one of the chosen tab. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
-- **The title of a chat is its tab, also when the chat is alone.** A press shows the chat and does nothing more. The name, the icon and the color are in the menu of the tab, under the right button. The user decided this on 2027-01-01: the title looked like a button, and it was not clear that it is a tab. A chat alone has no cross, because there is nothing to go back to.
+- **The title of a chat is its tab, also when the chat is alone.** A press shows the chat and does nothing more. The user decided this on 2027-01-01: the title looked like a button, and it was not clear that it is a tab. A chat alone has no cross, because there is nothing to go back to, and its name keeps the same room on both sides.
+- **The menu of the tab of a chat is the menu of its row in the sidebar,** so that the user does not go there for a rename or a restart. The rows of the tab, such as **Close**, stand before Archive and Delete, and a chat alone has them only when one of them works. A card or a question of the menu opens below the tab, also without a sidebar.
 
 ## Cursors
 

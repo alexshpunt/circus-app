@@ -61,13 +61,27 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   await tab('New tab').waitFor();
   await tree.getByTitle(/^Open Website( · |$)/).click();
   await tab('New tab').waitFor({state:'detached'});
-  // The name of the chat is its tab. A press on it does nothing more, and its menu has the name, icon and color.
-  await page.locator('.chat-tab.current [role=tab]').click();
+  // The name of the chat is its tab, with the same room on both sides. A press on it does nothing more, and its menu is
+  // that of the row in the tree. A card of the menu opens below the tab, also without the sidebar.
+  const current = page.locator('.chat-tab.current [role=tab]');
+  const [before,after] = await current.evaluate(el => {
+    const box = el.parentElement.getBoundingClientRect(),[icon,name] = ['.harness','bdi'].map(part => el.querySelector(part).getBoundingClientRect());
+    return [icon.left-box.left,box.right-name.right];
+  });
+  assert.equal(before,after);
+  await current.click();
   assert.ok(await at('#chatLook').isHidden());
-  await page.locator('.chat-tab.current [role=tab]').click({button:'right'});
-  await page.locator('.tab-menu').getByText('Name, Icon and Color').click();
-  await at('#chatLook').waitFor();
-  await shot('look');
+  await current.click({button:'right'});
+  await page.locator('.tab-menu').getByRole('menuitem',{name:/Change Color/}).click();
+  await page.locator('.tab-cards').getByRole('dialog').waitFor();
+  await shot('card');
+  await page.keyboard.press('Escape');
+  await page.locator('.tab-cards').getByRole('dialog').waitFor({state:'detached'});
+  await page.keyboard.press('Control+Alt+B');
+  await current.click({button:'right'});
+  await page.locator('.tab-menu').getByRole('menuitem',{name:/Delete/}).click();
+  await page.locator('.tab-cards').getByRole('dialog').waitFor();
+  await shot('question');
 
   assert.deepEqual(errors,[]);
   await browser.close();
