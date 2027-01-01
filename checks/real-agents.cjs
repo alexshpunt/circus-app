@@ -239,6 +239,54 @@ const scenarios = {
     if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-clown-two-agents.png'});
   },
 
+  async 'a chat becomes a clown and keeps its history'({page,app,chat,model,reload}) {
+    // The last request has the first message in it too, and the first answer that fits is the one that comes.
+    model.answer('And spoons?','There are thirty spoons.');
+    model.answer('Count the mugs','There are twelve mugs.');
+    const tree = app.locator('#projects'),dialog = tree.locator('dialog'),panel = tree.locator('#clowns');
+    const make = async (row, name) => {
+      await row.click({button:'right'});
+      await page.getByRole('menuitem',{name:'Make Clown',exact:true}).click();
+      await dialog.locator('#new-name').fill(name);
+      await dialog.getByRole('button',{name:'Make Clown',exact:true}).click();
+      await dialog.waitFor({state:'hidden'});
+    };
+    await panel.waitFor();
+    await chat.open();
+    await chat.send('Count the mugs');
+    await chat.answered('There are twelve mugs.');
+    await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Pip');
+    await panel.locator('.row.topic',{hasText:'Pip'}).waitFor();
+    await chat.answered('There are twelve mugs.');
+    await chat.send('And spoons?');
+    await chat.answered('There are thirty spoons.');
+    // Pi takes the instructions of a clown into its system prompt.
+    const told = model.systems.at(-1);
+    assert.ok(told.includes('Your name is Pip.') && told.includes('You work in the folder'),'the agent learns that it is a clown');
+    await reload();
+    await chat.answered('There are thirty spoons.');
+    assert.deepEqual(await chat.texts(),['Count the mugs','There are twelve mugs.','And spoons?','There are thirty spoons.']);
+    assert.equal(await tree.locator('.row.topic',{hasText:'Pip'}).count(),1);
+    assert.equal(await tree.locator('#list .row.topic',{hasText:'Count the mugs'}).count(),0);
+
+    // A chat of a project stays there.
+    const garden = tree.locator('.row.group',{hasText:'Garden'});
+    await tree.getByTitle('New project',{exact:true}).click();
+    await tree.locator('#new-name').fill('Garden');
+    await page.keyboard.press('Enter');
+    await garden.hover();
+    await tree.getByTitle('New chat in Garden',{exact:true}).click();
+    // Before that, the field of the chat on the screen would get the text.
+    await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
+    await chat.send('Count the mugs');
+    await chat.answered('There are twelve mugs.');
+    await make(tree.locator('#list .row.topic',{hasText:'Count the mugs'}),'Bob');
+    const bob = tree.locator('#list .row.topic',{hasText:'Bob'});
+    await bob.waitFor();
+    assert.equal(await bob.evaluate(row => row.closest('.project').querySelector('.row.group .name').textContent),'Garden');
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/real-make-clown.png'});
+  },
+
   async 'the user and an agent make clowns in a project'({page,app,chat,model,hc,hcIn,reload}) {
     model.answer('Count the mugs','There are twelve mugs.');
     model.answer('made you just now','I sweep the hall.');

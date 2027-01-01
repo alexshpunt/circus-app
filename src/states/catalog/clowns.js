@@ -13,6 +13,8 @@ const inChat = (own = clown('mail','Post clown'), former = [], more) => ({...wor
   pages:{first:[told(true,'u1','Which letters are important today?'),told(false,'a1','Two of them: the tax office wants the report by Friday, and the bank has a new card for you.')],
     mail:[told(true,'u2','Remind me of the report on Thursday.'),told(false,'a2','I will remind you on Thursday at nine.')]},
   talks:{mail:[{from_user:true,text:'Remind me of the report on Thursday.'},{from_user:false,text:'I will remind you on Thursday at nine.'}]},...more});
+/** A chat that had a conversation with its agent. */
+const talked = () => ({...world(),list:[newChat(),{...chat('retry','Payment retries'),saved:{real:{session:'retry'}}},...three()]});
 /** The clowns in the panel, with what Circus Core knows of them. */
 const world = (clowns = three(), more = {}, extra) => ({list:[newChat(),chat('retry','Payment retries'),chat('budget','Budget','claude'),...clowns],
   host:{answerCore:core({clowns:clowns.map(one => record(one)),...more}),told:{helpers:[],closed:[],done:[]}},...extra});
@@ -70,6 +72,14 @@ module.exports = {place:'Clowns',states:[
     await insist(stage,{mail:'works'},'#agent:disabled');
   },inChat),
   panel('Menu of a clown',stage => menu(stage,'Post clown')),
+  panel('Menu of a chat that can become a clown',async stage => {await stage.see(row('Post clown'));await menu(stage,'Payment retries');await stage.see(['.sidebar-menu.show button','Make Clown'])},talked),
+  panel('Make a chat a clown',async stage => {await stage.see(row('Post clown'));await choose(stage,'Payment retries','Make Clown');await stage.see('dialog[open] #new-name')},talked),
+  panel('Circus Core does not make a clown of a chat',async stage => {
+    await stage.see(row('Post clown'));
+    await choose(stage,'Payment retries','Make Clown');
+    await stage.press(['dialog button','Make Clown']);
+    await stage.see(['dialog #validation','The disk is full']);
+  },talked),
   panel('Clown got new colors',async stage => {await choose(stage,'Post clown','New Clown Colors');await stage.pause(300)}),
   panel('Clown went to the archive',async stage => {await choose(stage,'Garden','Archive');await stage.see(row('Archive'))},
     () => world([...three().slice(0,2),clown('garden','Garden','codex',{awake:false})])),

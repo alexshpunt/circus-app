@@ -92,14 +92,25 @@ function repairClowns(fresh) {
   const known = new Set(everyClown().map(({clown}) => clown)),lost = clowns.records().filter(({id}) => !known.has(id) && !get(id));
   if (!lost.length) return;
   operation('Find clowns');
-  for (const record of lost) addClown(record);
+  for (const record of lost) {
+    // The window ended between the record and the row of a chat that became a clown.
+    const chat = chatOfRecord(record);
+    if (chat) becomeClown(chat,record);
+    else addClown(record);
+  }
   render();
 }
+/** The chat that has the session of this record and is no clown yet. */
+const chatOfRecord = ({agent,session}) => {
+  const chat = session && withSession({agent,session});
+  return chat && !isClown(chat) && shell.sessionOf(chat)?.session === session ? chat : undefined;
+};
 function addClownsOfAgents(fresh) {
   for (const {id,project} of fresh) if (project) waitingClowns.add(id);
   const there = clowns.records().filter(record => waitingClowns.has(record.id) && projectOfRecord(record));
   for (const {id} of there) waitingClowns.delete(id);
-  const lost = there.filter(({id}) => !get(id));
+  // A chat that another window made a clown has its row. The list brings the rest of it.
+  const lost = there.filter(record => !get(record.id) && !everyClown().some(({clown}) => clown === record.id) && !chatOfRecord(record));
   if (!lost.length) return;
   // No state: only the name of a step for Undo, as after a clown of the user.
   operation('New clown');
@@ -193,34 +204,57 @@ function startClowns(agents) {
 }
 
 const FIRST_WORDS = 'Introduce yourself in a few words.';
+const nameFault = name => !name ? 'Enter a name.'
+  : everyClown().some(clown => clown.name.toLowerCase() === name.toLowerCase()) ? 'A clown with this name is here already.' : '';
+/** The faces that a new clown can have, with the mark of its agent. connect() and setAgent() work once the dialog shows html. */
+function lookPicker(agent) {
+  let faces = clownFaces.deal(FACES),chosen = 0;
+  const row = () => faces.map((look,n) => `<label title="${look.color}"><input type="radio" name="clown-face" value="${n}" ${n === chosen ? 'checked' : ''} aria-label="${look.color} clown">
+    <img alt="" draggable="false" src="${clownFaces.appearanceOf(agent,look).icon}"></label>`).join('');
+  const draw = () => {
+    chosen = +$('[name=clown-face]:checked').value;
+    $('.clown-faces').innerHTML = row();
+  };
+  return {html:`<div class="clown-look"><div class="clown-faces" role="radiogroup" aria-label="Look">${row()}</div>
+      <button type="button" class="clown-button" id="other-faces" value="faces" title="Show other hats and colors">Other colors</button></div>`,
+    get:() => clownFaces.appearanceOf(agent,faces[$('[name=clown-face]:checked').value]),
+    setAgent(next) {
+      agent = next;
+      draw();
+    },
+    connect() {
+      $('#other-faces').onclick = event => {
+        event.stopPropagation();
+        faces = clownFaces.deal(FACES);
+        draw();
+      };
+    }};
+}
 /** parent: the project of the clown, or the top level. */
 function createClown(parent = state.root) {
   const isAbove = parent === state.root;
-  let faces = clownFaces.deal(FACES),chosen = 0,isWaiting = false;
+  let isWaiting = false;
   const agents = clownAgents.list(),last = startOf(state.selected);
   const first = agents.find(({id}) => id === last.harness) ?? agents[0];
   let agent = first.id;
-  const faceRow = () => faces.map((look,n) => `<label title="${look.color}"><input type="radio" name="clown-face" value="${n}" ${n === chosen ? 'checked' : ''} aria-label="${look.color} clown">
-    <img alt="" draggable="false" src="${clownFaces.appearanceOf(agent,look).icon}"></label>`).join('');
+  const picker = lookPicker(agent);
   const away = isAbove ? clownsAway() : [];
   const awayRows = away.map(({record,clown},n) => `<div class="clown-away"><img alt="" draggable="false" src="${esc(record.icon ?? faceOfBuiltIn(clown,record.agent).icon)}">
     <span class="lines"><span>${esc(record.name)}</span><small>${esc(clown.about)}</small></span><button type="button" class="clown-button" data-away="${n}" value="back">Bring Back</button></div>`).join('');
   showDialog(creationLabel('New clown',parent),`${awayRows}<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80"></label>
-    <div class="clown-look"><div class="clown-faces" role="radiogroup" aria-label="Look">${faceRow()}</div>
-      <button type="button" class="clown-button" id="other-faces" value="faces" title="Show other hats and colors">Other colors</button></div>
+    ${picker.html}
     <div class="clown-agents" role="radiogroup" aria-label="Agent">${agents.map(({id,name}) => `<label><input type="radio" name="clown-agent" value="${id}" ${id === agent ? 'checked' : ''}>
       ${harnessIcon(id)}<span>${esc(name)}</span></label>`).join('')}</div>
     ${clownChoiceHtml()}
     <label class="clown-task"><span>Task <small>optional</small></span><textarea id="new-task" rows="3" placeholder="Look after my notes and remind me of what I promised"></textarea></label>
     ${formEnd('Create')}`,async pressed => {
     if (pressed || isWaiting) return;
-    const name = $('#new-name').value.trim(),task = $('#new-task').value.trim(),fault = !name ? 'Enter a name.'
-      : everyClown().some(clown => clown.name.toLowerCase() === name.toLowerCase()) ? 'A clown with this name is here already.' : '';
+    const name = $('#new-name').value.trim(),task = $('#new-task').value.trim(),fault = nameFault(name);
     if (fault) {
       $('#validation').textContent = fault;
       return $('#new-name').focus();
     }
-    const {model,level} = choice.get(),look = clownFaces.appearanceOf(agent,faces[$('[name=clown-face]:checked').value]);
+    const {model,level} = choice.get(),look = picker.get();
     isWaiting = true;
     try {
       const record = await clowns.create({name,agent,...look,...(task && {task}),...(model && {model}),...(level && {level}),
@@ -244,22 +278,71 @@ function createClown(parent = state.root) {
   };
   const choice = connectClownChoice(clownAgents);
   choice.set({agent,...(last.harness === agent && {model:last.model || undefined,level:last.level || undefined})});
-  function drawFaces() {
-    chosen = +$('[name=clown-face]:checked').value;
-    $('.clown-faces').innerHTML = faceRow();
-  }
   $('#new-name').oninput = () => {$('#validation').textContent = ''};
   $('.clown-agents').onchange = event => {
     agent = event.target.value;
     // The models of another agent are not the same.
     choice.set({agent});
-    drawFaces();
+    picker.setAgent(agent);
   };
-  $('#other-faces').onclick = event => {
-    event.stopPropagation();
-    faces = clownFaces.deal(FACES);
-    drawFaces();
-  };
+  picker.connect();
+}
+/**
+ * The chat of an agent becomes the chat of this clown. Its agent, its session, its place and its history stay. Circus Core tells the
+ * agent that it is a clown with the next message.
+ */
+function becomeClown(item, record) {
+  delete item.hidden;
+  Object.assign(item,{name:record.name,clown:record.id});
+  lookOf(item).set(lookOfRecord(record).appearance ?? {});
+  if (shell.agents) openAgain(item,storedChat({...shell.placeOf(item),name:record.name,harness:item.harness,clown:record.id,named:true}));
+}
+/** The user keeps the agent of a chat as a clown. */
+function makeClown(item) {
+  const picker = lookPicker(item.harness),isAbove = item.parent === state.root;
+  let isWaiting = false;
+  showDialog('Make clown',`<label>Name<input type="text" id="new-name" autofocus autocomplete="off" maxlength="80" value="${esc(item.name)}"></label>
+    ${picker.html}
+    ${formEnd('Make Clown')}`,async pressed => {
+    if (pressed || isWaiting) return;
+    const name = $('#new-name').value.trim(),fault = nameFault(name);
+    if (fault) {
+      $('#validation').textContent = fault;
+      return $('#new-name').focus();
+    }
+    const {folder,model,level,session} = shell.placeOf(item);
+    isWaiting = true;
+    try {
+      const record = await clowns.create({name,agent:item.harness,...picker.get(),works_in:folder,...(session && {session}),
+        ...(model && {model}),...(level && {level}),...(!isAbove && {project:coreIdOf(projectOf(item).id)})});
+      dialog.close();
+      operation('Make clown');
+      if (isAbove) delete state.root.clownsFolded;
+      // The process of the agent ends. The next one also gets the home of the clown as a folder of its own.
+      if (shell.agents) {
+        shell.sleep(item).catch(error => console.warn('The agent did not end:',error));
+        item.awake = true;
+      }
+      becomeClown(item,record);
+      render();
+    } catch (error) {
+      isWaiting = false;
+      $('#validation').textContent = `The clown was not made: ${error.message}`;
+    }
+  });
+  $('#new-name').oninput = () => {$('#validation').textContent = ''};
+  $('#new-name').select();
+  picker.connect();
+}
+/**
+ * The row in the menu of a chat. A helper belongs to its chat, and a clown works only on this computer. While the agent works, its
+ * process cannot end.
+ */
+const makeClownRow = item => {
+  if (!clowns?.canCreate() || isClown(item) || ownerOf(item) || !item.harness || item.parked) return [];
+  const session = shell.sessionOf(item),isFar = !!session?.machine;
+  return [{name:'Make Clown',icon:actionIcon('clown'),off:isFar || !!busyWith(item) || !!item.launching || !!shell.agents && !session,
+    title:isFar ? 'A clown works only on this computer' : 'Keep this agent as a clown, with its chat',run:() => makeClown(item)}];
 }
 const folderForClown = project => project.path || automaticFolder(project);
 /** The row in the menu of a project. */

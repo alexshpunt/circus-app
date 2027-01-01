@@ -8,6 +8,7 @@ function chatMenu(item) {
     {head:item.name,icon:chatIcon(item),note:stateWord(agentState(item),item.agent?.quiet),color:colorValue(item.appearance?.color)},
     {name:'Restart',icon:actionIcon('restart'),off:noProcess,run:() => askToRestart(item)},
     {name:'Fork',icon:actionIcon('branch'),off:busy || starts,run:() => forkChat(item)},
+    ...makeClownRow(item),
     {name:'Rename',key:'F2',icon:actionIcon('rename'),off:starts,run:() => renameChat(item)},
     {name:'Reset to Default Name',icon:actionIcon('resetName'),off:starts || !shell.isNamed(item),run:() => inChat(item,demo => demo.resetName())},
     {name:'Change Icon',icon:chatIcon(item),off:starts,run:() => changeChatIcon(item)},
