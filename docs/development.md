@@ -168,7 +168,7 @@ CI runs all of them on GitHub for each push to `develop`, for each pull request 
 
 ### The Windows program
 
-The nightly run also calls [release.yml](../.github/workflows/release.yml). It runs all checks on the commit of `main`, builds [a release for Windows](./architecture.md#a-release-for-windows), looks in it for [secrets, private paths and missing notices](../checks/release-content.mjs), and [installs it](../checks/release-install.mjs) with an update from the last release. Then it publishes the release and keeps the last 14. The variable `CIRCUS_RELEASES` of the repository must be `on` for this. For a test, start it by hand with another branch: it publishes only `main`, and the files are an artifact of the run.
+The nightly run also calls [release.yml](../.github/workflows/release.yml). It runs all checks on the commit of `main`, builds [a release for Windows](./architecture.md#a-release-for-windows), looks in it for [secrets, private paths and missing notices](../checks/release-content.mjs), and [installs it](../checks/release-install.mjs) with an update from the last release, also without Circus Core and over an older one. Then it publishes the release and keeps the last 14. The variable `CIRCUS_RELEASES` of the repository must be `on` for this. For a test, start it by hand with another branch: it publishes only `main`, and the files are an artifact of the run.
 
 [windows.yml](../.github/workflows/windows.yml) builds the Windows program and runs these checks when a file of the program changes. The nightly run has it only as a part of a release. You can also start each check by hand:
 

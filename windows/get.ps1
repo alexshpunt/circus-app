@@ -3,7 +3,7 @@
 #   irm https://github.com/alexshpunt/circus-app/releases/latest/download/install.ps1 | iex
 #
 # Circus goes into %LOCALAPPDATA%\Programs\Circus and Circus Core, which runs the agents, into a folder next to it.
-# Later Circus updates itself. To go back to an older release, close Circus and set its version first:
+# If a part of them does not download, nothing is installed. Later Circus updates itself and Circus Core. To go back to an older release, close Circus and set its version first:
 #
 #   $env:CIRCUS_VERSION = '0.2.1017'
 #
@@ -17,7 +17,6 @@ $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
 $releases = if ($env:CIRCUS_RELEASES) { $env:CIRCUS_RELEASES } else { 'https://github.com/alexshpunt/circus-app/releases' }
-$coreInstaller = 'https://github.com/alexshpunt/circus-core/releases/latest/download/fork-install.ps1'
 $programs = Join-Path $env:LOCALAPPDATA 'Programs'
 $app = Join-Path $programs 'Circus'
 $exe = Join-Path $app 'Circus.exe'
@@ -35,16 +34,48 @@ function Save-File([string]$Address, [string]$Name) {
     catch { throw "Circus was not installed. The download of $Address failed: $($_.Exception.Message)" }
 }
 
-function Expand-Package($Package, [string]$Folder) {
-    $name = 'package.tar.gz'
-    Save-File $Package.url $name
-    if ((Get-FileHash $name -Algorithm SHA256).Hash -ne $Package.sha256) {
+function Save-Package($Package, [string]$Name) {
+    Save-File $Package.url $Name
+    if ((Get-FileHash $Name -Algorithm SHA256).Hash -ne $Package.sha256) {
         throw 'Circus was not installed. The download is damaged. Run the command again.'
     }
+}
+
+function Expand-Package($Package, [string]$Folder) {
+    $name = 'package.tar.gz'
+    Save-Package $Package $name
     # The tar of Windows by its full path: another one can be first on PATH. It gets no path of the user, only names.
     & (Join-Path $env:SystemRoot 'System32\tar.exe') -xzf $name -C $Folder
     if ($LASTEXITCODE) { throw 'Circus was not installed. The package could not be unpacked.' }
     Remove-Item $name
+}
+
+function Test-Older([string]$Version, [string]$Other) {
+    # Numbers of the same length compare as text.
+    $padded = foreach ($one in $Version, $Other) { [regex]::Replace($one, '\d+', { $args[0].Value.PadLeft(10, '0') }) }
+    [string]::CompareOrdinal($padded[0], $padded[1]) -lt 0
+}
+
+function Install-Core($Release) {
+    # The one of the newest release, also for an older Circus. Each Circus works with a newer core.
+    $package = $Release.targets.'windows-x86_64'.core
+    if (Test-Path -LiteralPath $core) {
+        # It answers with its name and its version. A newer one stays.
+        $installed = "$(& $core --version)".Split(' ')[-1]
+        if (Test-Older $installed $package.version) {
+            # Circus updates it at its start, and the terminals work on. Core in core.mjs looks for this file.
+            Save-Package $package 'app\wsl\core.zip'
+        }
+        return
+    }
+    Write-Host "Installing Circus Core $($package.version)..."
+    $files = "$releases/download/v$($Release.version)"
+    Save-File "$files/fork-install.ps1" 'core.ps1'
+    $before = $env:HC_FORK_RELEASE_BASE
+    $env:HC_FORK_RELEASE_BASE = $files
+    try { & ([scriptblock]::Create((Get-Content 'core.ps1' -Raw -Encoding UTF8))) }
+    catch { throw "Circus was not installed. Circus Core could not be installed: $($_.Exception.Message)" }
+    finally { $env:HC_FORK_RELEASE_BASE = $before }
 }
 
 function Install-WebView {
@@ -116,6 +147,7 @@ try {
     New-Item 'app' -ItemType Directory | Out-Null
     Expand-Package $target 'app'
     Expand-Package $target.runtime 'app'
+    Install-Core $latest
     Install-Files
     if ($manifest.commit -ne $latest.commit) {
         # Circus would bring the newest release back at once. It takes the one after it.
@@ -129,10 +161,5 @@ finally {
     Remove-Item -LiteralPath $work -Recurse -Force
 }
 
-if (-not (Test-Path -LiteralPath $core)) {
-    Write-Host 'Installing Circus Core...'
-    try { & ([scriptblock]::Create([Text.Encoding]::UTF8.GetString((Invoke-WebRequest $coreInstaller -UseBasicParsing).RawContentStream.ToArray()))) }
-    catch { Write-Warning "Circus is installed, but Circus Core is not: $($_.Exception.Message) Run the command again." }
-}
 Write-Host "Circus $($manifest.version) is installed. Start it from the desktop or the Start menu."
 }

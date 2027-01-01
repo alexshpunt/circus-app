@@ -149,7 +149,7 @@ Circus needs 64-bit Windows on an Intel or AMD processor. It needs no administra
    irm https://github.com/alexshpunt/circus-app/releases/latest/download/install.ps1 | iex
    ```
 
-   This installs Circus and [Circus Core](https://github.com/alexshpunt/circus-core), and puts a shortcut on the desktop. If the WebView2 Runtime of Microsoft is missing, the command downloads it from Microsoft and installs it too. Windows 11 already has it. We did not test the command on a computer without it yet.
+   This installs Circus and [Circus Core](https://github.com/alexshpunt/circus-core), and puts a shortcut on the desktop. If one of them does not download, the command installs neither. If the WebView2 Runtime of Microsoft is missing, the command downloads it from Microsoft and installs it too. Windows 11 already has it. We did not test the command on a computer without it yet.
 2. Start Circus. Without an agent on the computer, a dialog offers Claude Code, Codex, Pi and OpenCode. Press **Install** next to one of them. Its own installer can ask you a question there.
 3. Log in. Claude Code and Codex have the button **Log in**. For Pi, run `pi` in a terminal and enter `/login`. For OpenCode, run `opencode auth login`.
 

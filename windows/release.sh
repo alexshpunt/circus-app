@@ -1,9 +1,13 @@
 #!/usr/bin/env bash
-# Builds the files of a release: the app with .NET in it, its manifest and the installer. It publishes nothing.
-# .NET is a file of its own, because it changes once a month and the app each night. See Updates.cs.
+# Builds the files of a release: the app with .NET in it, Circus Core, the manifest and the installer. It publishes nothing.
+# .NET and Circus Core are files of their own, because they change less often than the app. See Updates.cs.
 # Usage: release.sh <checkout> <commit> <address of the release files> <empty folder for the files>
 set -euo pipefail
 export LC_ALL=C
+
+readonly CORE_RELEASES=https://github.com/alexshpunt/circus-core/releases/download
+# fork-install.ps1 expects this name.
+readonly CORE=herdr-core-windows-x86_64.zip
 
 main() {
   local checkout=$1 commit=$2 address=$3 out=$4
@@ -27,11 +31,31 @@ main() {
   runtime="Circus-dotnet-$(hash_of "$work/runtime/runtime.json" | cut -c1-12)-windows-x86_64.tar.gz"
   pack "$work/app" "$out/$app"
   pack "$work/runtime" "$out/$runtime"
+  local core
+  core=$(core_version "$work/source")
+  download_core "$core" "$out"
   jq --arg url "$address/$app" --arg sha256 "$(hash_of "$out/$app")" \
     --arg runtimeUrl "$address/$runtime" --arg runtimeSha256 "$(hash_of "$out/$runtime")" --arg list "$(hash_of "$work/runtime/runtime.json")" \
-    '. + {targets: {"windows-x86_64": {url: $url, sha256: $sha256, runtime: {url: $runtimeUrl, sha256: $runtimeSha256, list: $list}}}}' \
+    --arg core "$core" --arg coreUrl "$address/$CORE" --arg coreSha256 "$(hash_of "$out/$CORE")" \
+    '. + {targets: {"windows-x86_64": {url: $url, sha256: $sha256, runtime: {url: $runtimeUrl, sha256: $runtimeSha256, list: $list},
+      core: {version: $core, url: $coreUrl, sha256: $coreSha256}}}}' \
     "$work/app/version.json" >"$out/manifest.json"
   cp "$work/source/windows/get.ps1" "$out/install.ps1"
+}
+
+# The version that this commit asks for.
+core_version() {
+  (cd "$1" && node --input-type=module -e "console.log((await import('./src/real/core.mjs')).VERSION)")
+}
+
+# The files stay as Circus Core published them. Its own installer, which get.ps1 runs, downloads the other two.
+download_core() {
+  local version=$1 out=$2 tag file
+  tag="fork-$(tr . - <<<"${version#*-fork.}")"
+  for file in "$CORE" "$CORE.sha256" fork-install.ps1; do
+    curl -fsSL --retry 3 -o "$out/$file" "$CORE_RELEASES/$tag/$file"
+  done
+  [[ "$(hash_of "$out/$CORE")" == "$(cut -d' ' -f1 "$out/$CORE.sha256")" ]] || { echo "The download of Circus Core $version is damaged." >&2; exit 1; }
 }
 
 # Microsoft wants its texts next to its files. Those of .NET go with the runtime, because they change together.

@@ -1,5 +1,3 @@
-using System.ComponentModel;
-using System.Diagnostics;
 using System.IO.Compression;
 using System.Security.Cryptography;
 
@@ -89,22 +87,6 @@ internal static class NodeProgram
         InstallFolder.DeleteFolder(folder);
     }
 
-    static Version? AskVersion(string program)
-    {
-        try
-        {
-            using var process = Process.Start(new ProcessStartInfo(program, "--version")
-            {
-                RedirectStandardOutput = true, UseShellExecute = false, CreateNoWindow = true
-            })!;
-            var output = process.StandardOutput.ReadToEndAsync();
-            if (!process.WaitForExit(ProbeLimit))
-            {
-                process.Kill();
-                return null;
-            }
-            return Version.TryParse(output.GetAwaiter().GetResult().Trim().TrimStart('v'), out var version) ? version : null;
-        }
-        catch (Win32Exception) { return null; }
-    }
+    static Version? AskVersion(string program) =>
+        Version.TryParse(ProgramVersion.Ask(program, ProbeLimit)?.TrimStart('v'), out var version) ? version : null;
 }
