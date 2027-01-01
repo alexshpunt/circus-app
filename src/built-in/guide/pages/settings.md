@@ -45,8 +45,8 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Tools**: scripts of the agents.
 - **MCP servers**: one list of servers for the scripts of all agents. See below.
 - **Voice messages** and **Spoken messages**: speech to text, and the voices of the agents.
-- **Themes**: the style, mode, palette and accent of all windows.
-- **Terminals**: the font and the colors.
+- **Themes**: the style, mode, palette and accent of all windows, and the colors of code and terminals.
+- **Terminals**: the font, the size and who types. Their colors are in **Themes**.
 - **Passwords**: the passwords of the built-in browser.
 - **GIFs** and **Web search**: the services and their keys.
 - **Workflow**: the kinds of helpers.
@@ -57,13 +57,15 @@ A setting that is only for one chat is under the three dots in the head of that 
 
 ## Themes
 
-In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and **Paper**, **Mist** or **Sage**. Circus has color icons, raised buttons and a background that changes gradually to the sidebar color in both modes. Minimal has line icons, monochrome emoji in the picker and reactions, and compact flat buttons. In the sidebar, rounded lines connect projects to their chats. The color of the name shows the current chat or the state of its agent. The icon style applies to chats, projects, agents and clowns. Your uploaded pictures and emoji in messages stay the same. Paper in Dark mode uses Gruvbox colors, also for code. Code has colors in each theme, in about 190 languages. The first accent choice uses the color of the palette. The rainbow opens a color picker. The two examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
+In **Settings → Themes**, choose **Circus** or **Minimal**, **Light** or **Dark**, and a palette. Circus has color icons, raised buttons and a background that changes gradually to the sidebar color in both modes. Minimal has line icons, monochrome emoji in the picker and reactions, and compact flat buttons. In the sidebar, rounded lines connect projects to their chats. The color of the name shows the current chat or the state of its agent. The icon style applies to chats, projects, agents and clowns. Your uploaded pictures and emoji in messages stay the same. Paper in Dark mode uses Gruvbox colors, also for code. Code has colors in each theme, in about 190 languages. The first accent choice uses the color of the palette. The rainbow opens a color picker. The examples show the changes. **Cancel** clears the preview. **Apply** changes all windows.
+
+**Palette** has **Paper**, **Mist** and **Sage** of Circus and popular palettes of code editors: Ayu, Catppuccin, Dracula, Everforest, GitHub, Graphite, Gruvbox, Kanagawa, Monokai Pro, Night Owl, Nord, One, Palenight, Rosé Pine, Solarized and Tokyo Night. Each one has a light and a dark side, and colors the window, the code and the terminals together. To give code or terminals another palette, choose it in **Code** or **Terminals**. **As the palette** makes them follow again. **Terminal mode** keeps the terminals light or dark, also when the window is not. Weak colors of a palette are a little stronger in the text and the code of Circus. The terminals have the original ones.
 
 To keep a combination, type a new name in **Save as** before you apply it. Choose it later under **Saved theme**. **Previous** previews the last choice. **Default** previews Circus, Light, Paper and the automatic accent. Press **Apply** to return to either one.
 
-**Export** saves the preview as a JSON file. **Import** previews a file. For example, `{"style":"Circus","radius":4,"mascots":"Minimal"}` changes only the corners, the tent icon, the two faces and the moving clown. A file needs a base `style`. It can also set `mode`, `palette`, `accent` (Auto or #rrggbb), `radius` (0 to 16 pixels), `mascots` (Circus or Minimal), `typography` (Classic or System), `spacing` (Regular or Compact), `success` and `error` (#rrggbb). Do not put CSS or scripts in a file.
+**Export** saves the preview as a JSON file. **Import** previews a file. For example, `{"style":"Circus","radius":4,"mascots":"Minimal"}` changes only the corners, the tent icon, the two faces and the moving clown. A file needs a base `style`. It can also set `mode`, `palette`, `accent` (Auto or #rrggbb), `code` and `terminals` (Auto or the name of a palette), `terminalMode` (Auto, Light or Dark), `radius` (0 to 16 pixels), `mascots` (Circus or Minimal), `typography` (Classic or System), `spacing` (Regular or Compact), `success` and `error` (#rrggbb). Do not put CSS or scripts in a file.
 
-An agent can use `circus settings set theme.mode Dark` for one change. To match a reference, read `circus settings theme.preset`, edit the fields and apply the result, for example `circus settings set theme.preset '{"style":"Minimal","palette":"Mist","accent":"#2573bc"}'`. A saved name also works in place of the JSON.
+An agent can use `circus settings set theme.mode Dark` for one change, and `theme.palette`, `theme.code`, `theme.terminals` and `theme.terminal-mode` in the same way. To match a reference, read `circus settings theme.preset`, edit the fields and apply the result, for example `circus settings set theme.preset '{"style":"Minimal","palette":"Mist","accent":"#2573bc"}'`. A saved name also works in place of the JSON.
 
 ## MCP servers
 

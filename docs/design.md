@@ -525,7 +525,7 @@ The styles are at the end of [styles.js](../src/settings/styles.js).
 **A setting shows its result.** When a setting changes anything in sight, its page shows how it looks before and after. The user compares with one look, and does not leave the settings for each value.
 
 - **A few fixed results stand next to each other,** such as the two looks of a folded chat. A press on an example chooses it, and a blue-gray edge marks the one in use. The examples take the place of a menu or a checkbox, so that one thing has one control. If another control has the choice, as in **Voice messages**, the examples say **In use now**.
-- **A result with many values has a live sample,** such as the font, the size and the themes of the terminals. It follows each choice at once.
+- **A result with many values has a live sample,** such as the font and the size of the terminals, or the theme. It follows each choice at once.
 - **A list of switches has an example at each switch,** as in **Questions** and **Extensions**. It fades when the switch is off. A built-in extension draws its own in `example.js`.
 - **An example has the markup and the styles of the product.** It does nothing itself and takes no focus. In code: [examples.js](../src/settings/examples.js) and [samples.js](../src/sidebar/samples.js).
 - **What nobody sees has no example:** passwords, the keys for GIFs and for the web search, the profiles of Workflow and the updates. A voice has **Listen**.
@@ -671,6 +671,17 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
 
+### Coding palettes
+
+Paper, Mist and Sage are palettes of Circus. The others come from popular themes of editors, such as Solarized, Dracula and Nord, and each has a light and a dark side. All are in [palettes.js](../src/themes/palettes.js).
+
+- **One palette colors the window, the code and the terminals.** The user can give the code and the terminals a palette of their own, and keep the terminals light or dark. All of this is one theme in **Settings → Themes**, so a saved theme and a theme file have it too. Before 2027-01-01 the terminals had their own themes on their own page. The first start after that moves the old choice into the theme.
+- **A color that is too weak gets the nearest legible shade.** Many of these palettes have comments and quiet text below 4.5:1, and here such text is small. Only the lightness moves, and only as far as needed. The terminals keep the original 16 colors, because programs choose their own pairs.
+- **The code keeps the surface of the window,** also with a palette of its own. So its colors become legible on the page of the window.
+- **The dark side has the structure of [Paper Dark](#paper-dark).** The surfaces between the page and the text are mixed from both, so a new palette needs no rules of its own in `kit.css`.
+- **The page and the sidebar are the original ones,** where the other project has both. Some are almost the same color, so the contrast check asks there only that a surface differs.
+- **What another project lacks is ours:** the light side of Nord comes from its light shades, and the light side of Palenight is Material Lighter. Graphite is a palette of Circus with the colors of an earlier theme of the terminals.
+
 ### Paper Dark
 
 Paper Dark has the structure of Paper Light in the colors of Gruvbox Dark Medium. The shades of a dark palette are close to each other and a shadow does not show on them, so four rules keep the parts apart:
@@ -680,13 +691,13 @@ Paper Dark has the structure of Paper Light in the colors of Gruvbox Dark Medium
 - **A color replaces the color below it more than in the light.** Violet and the warm brown of the paper, or olive in violet, cancel each other to a dirty gray. So a card takes a larger share of its own color, and its lightness comes only from its level.
 - **The pattern of the sidebar is almost invisible.** The cards let it through, and strong lines look like dirt there.
 
-Code has the roles of the Gruvbox theme of VS Code, in the steps, the files, the quotes and the code blocks of an answer: red words, green strings, purple numbers and constants, aqua calls, yellow types and orange properties. Red and the gray of comments are lighter than there, to stay legible on the lines of a diff. The other themes have two colors for the same roles. **Warm**, the dark theme of the terminals, has the same background and text.
+Code has the roles of the Gruvbox theme of VS Code, in the steps, the files, the quotes and the code blocks of an answer: red words, green strings, purple numbers and constants, aqua calls, yellow types and orange properties. Red and the gray of comments are lighter than there, to stay legible on the lines of a diff. Mist, Sage and Paper Light have two colors for the same roles.
 
 The main button has the blue of Gruvbox, because a button made from the cream of the text is a muddy green.
 
 The text is the cream of Gruvbox, `#ebdbb2`, and not a white. The second text, such as the name of a chat in the sidebar, is `#d5c4a1`, and the quiet text is `#bdae93`. A lighter cream had the contrast of Paper Light, but next to the other colors it looked white. So the contrast check asks less here: 7:1 for text, and 5.5:1 for a chat on the cards of the sidebar. The colors of projects and chats have the low saturation of Gruvbox too. It has no violet, so this one is ours.
 
-The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. Only the text of Paper Dark has a lower limit, as above. A change to Paper must not move the reference.
+The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Circus with Paper Light and its automatic accent. Each built-in combination must meet those ratios for the same text, fields, controls, icons and states. Only the text of Paper Dark and of the coding palettes has a lower limit, 7:1. A change to Paper must not move the reference. The check takes the palettes of Circus and three coding palettes. After a change of a surface or a palette, run it with `PALETTES=all`.
 
 Compare each layer with the surface directly behind it. The [file check](../checks/lib/file-contrast.cjs) samples the chat and an open file at the same height on the gradient. It checks the header, buttons, text, rules and code against their own backgrounds. It also checks the message above the file and the draft field at the bottom, where the paper has almost the color of the sidebar. The [sidebar check](../checks/lib/sidebar-contrast.cjs) reads the painted cards, including the tint of the parent.
 
@@ -700,4 +711,4 @@ The app that shows each commit has the name Circus Dev, a teal tent and teal hea
 
 **No panel is plain white.** Each large surface has the paper of the chat. In Circus, both Light and Dark use a fixed gradient. The first 14% has a touch of the chat color on the paper of the current mode. The rest changes to the sidebar color. Minimal keeps a flat background. This applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.
 
-A view paints nothing, or `var(--paper-fill,var(--bg))` when it must cover what lies below it, such as a bar over text that scrolls. The fill is fixed to the window, so such a bar does not show as a strip. [chat.css](../src/chat.css) defines it. `--bg` alone is for what is no panel: a menu, a dialog, a card or a field. A file that has a white page of its own, such as a sheet or a web page, keeps it, and so does a terminal with another theme than Paper.
+A view paints nothing, or `var(--paper-fill,var(--bg))` when it must cover what lies below it, such as a bar over text that scrolls. The fill is fixed to the window, so such a bar does not show as a strip. [chat.css](../src/chat.css) defines it. `--bg` alone is for what is no panel: a menu, a dialog, a card or a field. A file that has a white page of its own, such as a sheet or a web page, keeps it, and so does a terminal with other colors than the window.

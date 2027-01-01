@@ -77,12 +77,8 @@ const exportPage = (name, folder = {path:'C:\\Users\\ada\\Downloads',chosen:fals
   return folder;
 }}});
 
-const pickOf = (name, choice) => async ({press}) => {
-  await press(`.settings-page [data-pick=${name}]`);
-  await press(['.pop-row',choice]);
-};
 const terminals = (name, open) => page('Terminals',name,async stage => {
-  await stage.see('.term-pair');
+  await stage.see('.term-sample');
   await open?.(stage);
 });
 
@@ -181,13 +177,10 @@ module.exports = {place:'Settings',states:[
   page('Questions','all are on'),
   page('Questions','one is off',({press}) => press('.settings-page [data-question=sleep]')),
   terminals('as Circus'),
-  terminals('own theme and font size',async ({press,type,key}) => {
-    await press('.settings-page [data-follow]');
-    await pickOf('light','GitHub Light')({press});
+  terminals('own font size',async ({type,key}) => {
     await type('.settings-page .term-size input','16');
     await key('Enter','.settings-page .term-size input');
   }),
-  terminals('menu of the themes',({press}) => press('.settings-page [data-pick=dark]')),
   terminals('menu of the fonts',({press}) => press('.settings-page [data-pick=font]')),
   terminals('font is not on this computer',async ({press,type}) => {
     await press('.settings-page [data-pick=font]');
@@ -246,6 +239,17 @@ module.exports = {place:'Settings',states:[
   })),
   page('Themes','the current theme'),
   page('Themes','the palettes',({press}) => press('[data-theme-pick=palette]')),
+  page('Themes','the palettes of the terminals',({press}) => press('[data-theme-pick=terminals]')),
+  page('Themes','no palette with this name',async ({press,type}) => {
+    await press('[data-theme-pick=code]');
+    await type('.pop-filter:focus','Lantern');
+  }),
+  ...['Solarized','Dracula'].map(palette => page('Themes',`preview of ${palette}, code and terminals of other palettes`,async ({press}) => {
+    for (const [name,choice] of [['palette',palette],['code','Nord'],['terminals','Gruvbox'],['terminalMode','Dark']]) {
+      await press(`[data-theme-pick=${name}]`);
+      await press(['.pop-row',choice]);
+    }
+  })),
   page('Themes','a dark preview',async ({press,see}) => {
     for (const [field,value] of [['style','Minimal'],['mode','Dark'],['palette','Mist']]) {
       await press('[data-theme-pick='+field+']');

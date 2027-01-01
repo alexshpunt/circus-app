@@ -28,7 +28,7 @@ export default function framePage(thing){
       Object.assign(root.dataset,{theme,style,palette});
       root.toggleAttribute('data-accent',accent);
       // Only theme values, never arbitrary CSS from a page that embeds this viewer.
-      for(const key of ['bg','sidebar-paper','accent','ok','err']){
+      for(const key of ['bg','sidebar-paper','accent','ok','err','text','muted']){
         const value=values[key];
         root.style.setProperty('--'+key,/^#[a-f0-9]{6}$/i.test(value)?value:'');
       }

@@ -59,8 +59,8 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 :host-context([data-theme=ink]) #tree .s-failed:not(.current) .word {
   color:color-mix(in srgb,var(--fault-ink) 80%,var(--ink));
 }
-/* Gruvbox has the color of the text for names and its next darker shade for chats. */
-:host-context([data-theme=ink][data-palette=Paper]) #tree {
+/* A coding palette has the color of the text for names and its next darker shade for chats. */
+:host-context([data-theme=ink]:not([data-palette=Mist],[data-palette=Sage])) #tree {
   --ink:var(--text);--fg:var(--ink-secondary);--line:color-mix(in srgb,var(--side-line) 45%,var(--text));
 }
 /* On Sage the second violet card is too light even for white type. */

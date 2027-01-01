@@ -5,13 +5,13 @@
   border-radius:7px;
   background:var(--raised-fill);
   box-shadow:var(--raised-edge);
-  color:color-mix(in srgb,var(--text) 70%,transparent);
+  color:color-mix(in srgb,var(--text) var(--icon-share,70%),transparent);
 }
 :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate):is(:hover,:focus-visible,.open){color:var(--text)}
 
 :where([data-style=Minimal]) :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
   min-height:var(--flat-hit,33px);
-  color:color-mix(in srgb,var(--text) 72%,transparent);
+  color:color-mix(in srgb,var(--text) var(--icon-share,72%),transparent);
   --raised-fill:transparent;
   --raised-edge:none;
   --raised-hover:var(--action-hover);

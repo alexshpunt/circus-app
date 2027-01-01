@@ -81,7 +81,7 @@ const FOLDER = '/home/ada/shop';
   await page.locator('.shell[data-style=Circus][data-theme=paper]').waitFor();
 
   // The settings of an extension, of the workspace and of the host.
-  for (const [name,value] of [['terminals.size','18'],['terminals.theme','dark'],['text.width','narrow'],['summaries','on'],['extension.emoji','off']]) {
+  for (const [name,value] of [['terminals.size','18'],['theme.code','Nord'],['theme.terminals','Dracula'],['theme.terminal-mode','Dark'],['text.width','narrow'],['summaries','on'],['extension.emoji','off']]) {
     assert.equal((await set(name,value)).changed?.to,value,name);
     assert.equal(await valueOf(name),value,name);
   }

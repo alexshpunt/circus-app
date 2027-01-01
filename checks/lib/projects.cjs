@@ -11,8 +11,7 @@ async function chooseIn(row, name) {
 // Sample the flat part of the actual cards, away from text, edges and controls.
 async function checkNestedColors(tree) {
   const page = tree.page();
-  const look = require('node:fs').readFileSync(require.resolve('../../src/themes/look.js'),'utf8');
-  await page.addScriptTag({content:'{const module = {};'+look+';window.paintSample = paint;}'});
+  await page.addScriptTag({content:require('./palettes.cjs').painter});
   const website = tree.locator('.row.topic').filter({hasText:'Website'}).first();
   await website.waitFor();
   const group = name => tree.locator('.row.group').filter({has:page.getByText(name,{exact:true})});
@@ -38,7 +37,7 @@ async function checkNestedColors(tree) {
   };
   const assert = require('node:assert/strict');
   for (const palette of ['Mist','Paper','Sage']) {
-    await page.locator('.shell').evaluate((shell,palette) => window.paintSample(shell,
+    await page.locator('.shell').evaluate((shell,palette) => window.paintTheme(shell,
       {style:'Circus',mode:'Dark',palette,accent:'Auto'}),palette);
     const colors = await samples();
     for (const [level,child] of colors.entries()) {
@@ -57,7 +56,7 @@ async function checkNestedColors(tree) {
   const orange = await samples();
   assert.ok(orange[2][0] > violet[2][0] && orange[2][2] < violet[2][2],
     'A custom project color must reach a neutral chat inside a neutral folder');
-  await page.locator('.shell').evaluate(shell => window.paintSample(shell,
+  await page.locator('.shell').evaluate(shell => window.paintTheme(shell,
     {style:'Minimal',mode:'Dark',palette:'Sage',accent:'Auto'}));
   const flat = await samples();
   assert.deepEqual(flat,[flat[0],flat[0],flat[0]],'Minimal uses branches instead of tinted cards');

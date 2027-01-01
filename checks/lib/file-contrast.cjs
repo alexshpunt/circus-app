@@ -1,6 +1,6 @@
 // An open Markdown file has a fixed header, a transparent face and controls of its own.
 const assert = require('node:assert/strict');
-const {choices} = require('../../src/themes/model.js');
+const {choices,rootWith,isBorrowed} = require('./palettes.cjs');
 const {change,required} = require('./theme-contrast.cjs');
 const {appOf} = require('./app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./disk-app.cjs');
@@ -138,7 +138,7 @@ module.exports = async function fileContrast(page) {
   const failures = [];
   for (const style of choices.style) for (const palette of choices.palette) for (const mode of choices.mode) {
     await change(page,{style,palette,mode});
-    await app.locator('html[data-style='+style+'][data-palette='+palette+'][data-theme='+(mode === 'Light' ? 'paper' : 'ink')+']').waitFor();
+    await app.locator(rootWith({style,palette,mode})).waitFor();
     await main.locator('.reply-embed.is-open').evaluate(el => el.scrollIntoView({block:'center'}));
     const shot = await main.screenshot({animations:'disabled',scale:'css'});
     const values = await main.evaluate(measure,shot.toString('base64'));
@@ -154,7 +154,10 @@ module.exports = async function fileContrast(page) {
       assert.equal(await main.locator('#attach').evaluate(el => getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
     }
     for (const [part,least] of Object.entries(targets)) {
-      const min = required(least,palette,mode);
+      // A surface only has to differ where another project chose the page and the sidebar. Text and rules keep their limits.
+      // The button that sends has the limit of the contrast check for controls.
+      const min = !isBorrowed(palette) ? required(least,palette,mode)
+        : least < 1.15 ? 1.01 : part === '#send' ? 3.9 : required(least,palette,mode);
       if (!(values[part] >= min)) failures.push([style,palette,mode,part,values[part],'<',min].join(' '));
     }
   }

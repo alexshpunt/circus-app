@@ -24,6 +24,11 @@ module.exports = function createThemes(page,changed) {
     return state;
   }
   let state = read();
+  const former = require('themes/former-terminals')(page.localStorage,state.current.mode);
+  if (former) {
+    state.current = {...state.current,...former};
+    try {page.localStorage.setItem(KEY,JSON.stringify(state))} catch {}
+  }
   page.addEventListener('storage',({key}) => {
     if (key !== KEY && key !== null) return;
     state = read();
@@ -47,12 +52,15 @@ module.exports = function createThemes(page,changed) {
   }
   function settings() {
     const field = (key,title,about,values = choices[key],accepts) => ({
-      name:'theme.'+key,title,about,values,accepts,get:() => state.current[key],set:value => apply({...state.current,[key]:value})
+      name:'theme.'+key.replace(/[A-Z]/g,letter => '-'+letter.toLowerCase()),title,about,values,accepts,get:() => state.current[key],set:value => apply({...state.current,[key]:value})
     });
     return [
       field('style','Style','Change controls and default mascots. Keep the colors.'),
       field('mode','Mode','Choose the light or dark colors of the palette.'),
-      field('palette','Palette','Change the palette. Keep the style, mode and accent.'),
+      field('palette','Palette','Change the colors of the window, the code and the terminals. Keep the style, mode and accent.'),
+      field('code','Colors of code','Use the colors of another palette for code. Auto: the palette of the window.'),
+      field('terminals','Colors of the terminals','Use another palette in the terminals. Auto: the palette of the window.'),
+      field('terminalMode','Mode of the terminals','Keep the terminals light or dark. Auto: together with the window.'),
       field('accent','Accent','Use the palette accent or a hex color such as #3874bc.',['Auto'],isColor),
       {name:'theme.preset',title:'Theme',about:'Replace the whole theme with a base style, a saved name or JSON such as {"style":"Minimal","radius":4}. See circus guide settings.',
         values:[...choices.style,...state.saved.map(item => item.name)],accepts:value => value.trimStart().startsWith('{'),

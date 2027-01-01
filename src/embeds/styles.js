@@ -52,7 +52,7 @@ a.embed-name:not(:hover) {text-decoration:none}
 .embed-body:focus-visible {outline:1px solid var(--accent);outline-offset:-2px}
 .embed-text.md {padding:6px 12px}
 /* A code sample sits on the file, not on the chat paper. */
-[data-theme=paper]:is([data-palette=Mist],[data-palette=Sage]) .embed-text.md {--card-inner:color-mix(in srgb,var(--text) 5%,var(--chrome))}
+[data-theme=paper][data-palette]:not([data-palette=Paper]) .embed-text.md {--card-inner:color-mix(in srgb,var(--text) 5%,var(--chrome))}
 [data-theme=paper][data-style=Minimal] .embed-text.md {--bubble:var(--bg)}
 [data-theme=ink][data-style=Circus] .embed-text.md {--bubble:var(--raised-fill)}
 :is(#main,.window-page) .embed-text.code-rows {background:none}

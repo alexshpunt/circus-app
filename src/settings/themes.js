@@ -1,6 +1,7 @@
 // A draft changes only the two examples. Applying it changes the window and all its chats.
 const {defaults,choices,encode,parse} = require('themes/model');
-const {paint:showLook,palettes} = require('themes/look');
+const {paint:showLook,codeColors,terminalSide} = require('themes/look');
+const {own,colorsOf} = require('themes/palettes');
 const pick = require('settings/pick');
 const {createExample} = require('settings/examples');
 const {tree,chat} = require('sidebar/samples');
@@ -12,6 +13,32 @@ const row = (key,title) => `<div class="settings-row"><span>${title}</span><div>
   <button type="button" class="minibtn settings-pick" data-theme-pick="${key}" title="Choose ${title.toLowerCase()}"></button>
 </div></div>`;
 
+// How the values stand in the buttons and menus, where their name alone does not say it.
+const words = {code:{Auto:'As the palette'},terminals:{Auto:'As the palette'},terminalMode:{Auto:'As the window'}};
+const dots = colors => colors.map(color => `<span class="theme-swatch" style="background:${color}"></span>`).join('');
+/** The colors of a row in the menu of a palette, with the other choices of the draft. */
+const swatches = {
+  palette(palette,{mode}) {
+    const {page,sidebar,accent} = colorsOf(palette,mode);
+    return dots([page,sidebar,accent]);
+  },
+  code(code,draft) {
+    const [word,,,string,,call,,type] = codeColors({...draft,code});
+    return dots([word,string,call ?? 'currentColor',type ?? 'currentColor']);
+  },
+  terminals(terminals,draft) {
+    const side = terminalSide({...draft,terminals}),{page,terminal:{ansi}} = colorsOf(side.palette,side.mode);
+    return `<span class="theme-plate" style="background:${page}">${dots([1,3,2,6,4,5].map(at => ansi[at]))}</span>`;
+  }
+};
+const CODE = `<div class="reply md"><pre><code><span class="code-note">// A retry charges once.</span>
+<span class="k">const</span> order = <span class="k">await</span> <span class="code-call">find</span>(id);
+<span class="k">if</span> (order.total &gt; <span class="code-number">0</span>) <span class="code-call">charge</span>(<span class="s">'card'</span>);</code></pre></div>`;
+const ink = (at,text) => `<span style="color:var(--term-color-${at})">${text}</span>`;
+const TERMINAL = `<pre class="theme-terminal">${ink(2,'➜')} ${ink(6,'shop')} ${ink(4,'git:(')}${ink(1,'main')}${ink(4,')')} npm test
+${ink(2,'✓')} total.test.ts ${ink(8,'38ms')}
+${ink(1,'✗')} refuses a coupon ${ink(3,'6ms')}</pre>`;
+
 module.exports = function createThemeSettings({themes,Pop,esc}) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Themes</h2><p>Preview a theme here. Apply it to all windows and chats.</p>
@@ -19,6 +46,7 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
     <div class="settings-card">
       ${row('saved','Saved theme')}${row('style','Style')}${row('mode','Mode')}${row('palette','Palette')}
       <div class="settings-row"><span class="settings-what">Accent<small>No color uses the palette accent.</small></span><form class="theme-accent"></form></div>
+      ${row('code','Code')}${row('terminals','Terminals')}${row('terminalMode','Terminal mode')}
     </div>
     <div class="settings-card">
       <div class="settings-row"><label for="themeName">Save as</label><div class="settings-field"><input id="themeName" maxlength="48" placeholder="Optional name"></div></div>
@@ -48,7 +76,8 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
       group.className = 'theme-chat';
       group.innerHTML = `<div class="theme-logo">${logo}</div>`;
       group.append(sample);
-      preview.append(group);
+      preview.append(group,createExample('chat',CODE));
+      preview.insertAdjacentHTML('beforeend',TERMINAL);
     }
     showLook(preview,draft);
   }
@@ -64,14 +93,15 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
     const saved = themes().saved,match = saved.find(item => encode(item.theme) === encode(draft));
     for (const key of ['saved',...Object.keys(choices)]) {
       const anchor = control(key),list = key === 'saved' ? saved.map(item => item.name) : choices[key];
-      const now = key === 'saved' ? match?.name : draft[key];
+      const now = key === 'saved' ? match?.name : draft[key],nameOf = label => words[key]?.[label] ?? label;
       anchor.closest('.settings-row').hidden = !list.length;
-      anchor.innerHTML = pick(esc(now ?? 'Choose…'),list.map(esc));
-      anchor.onclick = () => Pop.open({anchor,width:220,items:list.map((label,i) => {
-        const swatches = key === 'palette' ? palettes[label].slice(draft.mode === 'Dark' ? 3 : 0).slice(0,3) : [];
-        const lead = swatches.map(color => `<span class="theme-swatch" style="background:${color}"></span>`).join('');
-        return {name:label,current:label === now,lead,run:() => key === 'saved' ? reset(saved[i].theme) : change({[key]:label})};
-      }),onPick:item => item.run()});
+      anchor.innerHTML = pick(esc(nameOf(now ?? 'Choose…')),list.map(label => esc(nameOf(label))));
+      const items = list.map((label,i) => ({name:nameOf(label),current:label === now,lead:swatches[key]?.(label,draft) ?? '',
+        run:() => key === 'saved' ? reset(saved[i].theme) : change({[key]:label})}));
+      // First the palettes of Circus, then those of other projects.
+      if (swatches[key]) items.splice(list.indexOf(own.at(-1))+1,0,{sep:true});
+      anchor.onclick = () => Pop.open({anchor,width:swatches[key] ? 260 : 220,items,onPick:item => item.run(),
+        ...swatches[key] && {filter:true,placeholder:'Find a palette…'}});
     }
     accent.show(Object.keys(colors).find(key => colors[key] === draft.accent) ?? (draft.accent === 'Auto' ? '' : draft.accent));
   }
@@ -127,9 +157,12 @@ module.exports.css = `
 .theme-preview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:12px;color:var(--text);font:var(--font-body)}
 .theme-preview .example {border-radius:var(--corner,8px)}
 .theme-chat {position:relative}
-.theme-preview .example.in-chat {padding-left:52px}
+.theme-chat .example.in-chat {padding-left:52px}
 .theme-logo {position:absolute;z-index:1;left:12px;top:12px;width:28px}
 .theme-swatch {width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 1px var(--divider)}
+.theme-plate {display:flex;align-items:center;gap:3px;height:18px;padding:0 5px;border-radius:4px;box-shadow:0 0 0 1px var(--divider)}
+.theme-plate .theme-swatch {width:6px;height:6px;box-shadow:none}
+.theme-terminal {margin:0;padding:12px;border-radius:var(--corner,8px);overflow:hidden;background:var(--term-bg);color:var(--term-fg);box-shadow:0 0 0 1px var(--divider);font:var(--font-code);font-variant-ligatures:none}
 .settings-row .theme-accent {width:280px}
 .theme-accent fieldset {width:100%}
 .theme-accent legend {display:none}

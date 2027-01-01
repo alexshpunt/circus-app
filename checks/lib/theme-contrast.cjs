@@ -1,14 +1,15 @@
 // Fixed reference: Circus, Paper Light, automatic accent. A change to Paper must not lower the bar.
 const assert = require('node:assert/strict');
-const {choices} = require('../../src/themes/model.js');
+const {choices,rootWith,isBorrowed} = require('./palettes.cjs');
 
 const reference = {
   text:13.09,secondary:7.83,muted:5.58,field:12.02,send:3.90,sidebar:11.62,composer:12.33,card:12.43,selection:7.30,
   message:13.30,success:4.97,error:5.09,focus:5.56,icon:5.04,primary:4.96
 };
 
-// Gruvbox has muted text on purpose. So in Paper Dark no text needs more than 7:1, the AAA level of WCAG.
-const required = (least,palette,mode,most = 7) => palette === 'Paper' && mode === 'Dark' ? Math.min(least,most) : least;
+// Coding palettes have muted text on purpose. So in them no text needs more than 7:1, the AAA level of WCAG. Paper Dark is Gruvbox.
+const isMuted = (palette,mode) => palette === 'Paper' ? mode === 'Dark' : isBorrowed(palette);
+const required = (least,palette,mode,most = 7) => isMuted(palette,mode) ? Math.min(least,most) : least;
 
 function measure(root,mascots) {
   // Canvas resolves color-mix, light-dark, OKLCH and alpha in the same sRGB space as hex colors.
@@ -80,7 +81,7 @@ module.exports = async function checkContrast({app,pick,button}) {
         if (await button('apply').isEnabled()) await button('apply').click();
         await app.locator('h2').filter({hasText:'Themes'}).hover();
         const theme = style+' '+palette+' '+mode;
-        const root = app.locator('html[data-style='+style+'][data-palette='+palette+'][data-theme='+(mode === 'Light' ? 'paper' : 'ink')+']');
+        const root = app.locator(rootWith({style,palette,mode}));
         const ratios = await root.evaluate(measure);
         const minimal = style === 'Minimal';
         const paper = await app.locator('#themeName').evaluate(el => {

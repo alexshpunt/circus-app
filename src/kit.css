@@ -114,7 +114,7 @@
 /* Gruvbox Dark Medium. As in Paper Light, the sidebar is the ground, each card on it is one step nearer to the light, and
    the page is lighter than the sidebar. The steps are those of Gruvbox: #1d2021, #282828, #32302f, #3c3836, #45403d. */
 [data-theme=ink][data-palette=Paper] {
-  --card-limit:.43; --card-step:.068; --card-top:.32; --tint-share:32%; --parent-share:58%; --card-hover:#5d544d;
+  --card-limit:.43; --card-top:.32; --card-hover:#5d544d;
   --side-sheet:#35302c; --side-grain:#222526; --side-base:#1d2021; --side-panel:#32302f;
   --dark-paper:#292929;
   /* White is colder and brighter than all colors of Gruvbox. Its brightest one is only for a name on a color. */
@@ -123,9 +123,6 @@
   /* The colors of projects and chats. Gruvbox has no violet, so this one only has its low saturation. */
   --tone-slate:#a89984; --tone-violet:#a98bb8; --tone-blue:#83a598; --tone-teal:#8ec07c;
   --tone-olive:#b8bb26; --tone-amber:#fabd2f; --tone-coral:#fe8019; --tone-rose:#d3869b;
-  /* As in the Gruvbox theme of VS Code. Red and gray are one shade lighter, to stay legible on the lines of a diff. */
-  --code-word:#fb7a68; --code-constant:#d3869b; --code-number:#d3869b; --code-string:#b8bb26; --code-key:#8ec07c;
-  --code-call:#8ec07c; --code-name:#8ec07c; --code-type:#fabd2f; --code-property:#fe8019; --code-note:#a89984;
 }
 /* The cream of the text makes a swampy button. Another accent brings its own tone. */
 [data-theme=ink][data-palette=Paper]:not([data-accent]) {--main-tone:#458588; --send-lightness:.66}
@@ -148,6 +145,28 @@
   --lift: #10182720; --dent: #10182720; --ambient: #1018270c;
   --composer-shadow: 0 2px 6px var(--lift);
 }
+/* A dark coding palette has the structure of Paper Dark: the sidebar is the ground, the page is one step lighter, and the
+   cards on both are mixed from the text. themes/look.js sets its text, its states and the colors of its projects. */
+[data-theme=ink][data-palette]:not([data-palette=Mist],[data-palette=Sage]) {--card-step:.068; --tint-share:32%; --parent-share:58%}
+[data-theme=ink][data-palette]:not([data-palette=Paper],[data-palette=Mist],[data-palette=Sage]) {
+  --ground-light:.24; --card-top:calc(var(--ground-light) + .08); --card-limit:calc(var(--ground-light) + .18);
+  --card-hover:color-mix(in srgb,var(--text) 16%,var(--bg));
+  --card:color-mix(in srgb,var(--text) 4%,var(--bg)); --card-inner:color-mix(in srgb,var(--text) 8%,var(--bg));
+  --code:color-mix(in srgb,var(--text) 6%,var(--bg)); --hover:color-mix(in srgb,var(--text) 11%,var(--bg));
+  --bubble:color-mix(in srgb,var(--bg) 45%,var(--chrome)); --strip-in:color-mix(in srgb,var(--bg) 50%,var(--chrome));
+  --hairline:color-mix(in srgb,var(--text) 24%,var(--bg)); --input:color-mix(in srgb,var(--text) 50%,var(--bg));
+  --side-sheet:color-mix(in srgb,var(--text) 7%,var(--bg)); --side-grain:color-mix(in srgb,var(--text) 3%,var(--chrome));
+  --side-base:var(--chrome); --side-panel:color-mix(in srgb,var(--text) 5%,var(--bg));
+  --dark-paper:var(--bg); --strong-ink:color-mix(in srgb,var(--text) 50%,white); --progress:var(--ok);
+  --lift:#0005; --dent:#0007; --ambient:#0002; --composer-shadow:0 2px 6px #0003,0 6px 26px #0005;
+}
+[data-palette]:not([data-palette=Paper],[data-palette=Mist],[data-palette=Sage]) {
+  --main-tone:var(--accent); --main-ink:color-mix(in srgb,light-dark(var(--bg),var(--text)) 20%,white);
+  --button-lightness:.485; --send-lightness:.53; --icon-share:84%; --tool-ink:color-mix(in srgb,var(--text) 90%,var(--bg));
+  --icon:color-mix(in srgb,var(--text) 30%,transparent); --sidebar-rule:color-mix(in srgb,var(--text) 20%,var(--sidebar-paper));
+  --chosen:color-mix(in srgb,var(--accent) 16%,var(--bg)); --chosen-ink:light-dark(color-mix(in srgb,var(--accent) 6%,var(--text)),var(--strong-ink));
+}
+[data-theme=ink][data-palette]:not([data-palette=Paper],[data-palette=Mist],[data-palette=Sage]) {--send-lightness:.7}
 [data-accent] {
   --panel-accent: color-mix(in srgb,var(--accent) 62%,var(--text)); --row-focus: var(--panel-accent);
   --chosen: color-mix(in srgb,var(--accent) 21%,var(--bg)); --selected: var(--chosen);

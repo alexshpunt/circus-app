@@ -20,7 +20,7 @@ function createView({comments,kit},file,{need,show,isShown,into,review}) {
   const page = document.documentElement;
   function sendTheme() {
     const {theme,style,palette} = page.dataset;
-    const tokens = ['corner','control-gap','ui-face','ok','err','bg','sidebar-paper','accent'];
+    const tokens = ['corner','control-gap','ui-face','ok','err','bg','sidebar-paper','accent','text','muted'];
     const values = Object.fromEntries(tokens.map(key => [key,page.style.getPropertyValue('--'+key)]));
     frame.contentWindow?.postMessage({annotations:1,type:'theme',theme,style,palette,accent:page.hasAttribute('data-accent'),values},address);
   }

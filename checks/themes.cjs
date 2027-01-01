@@ -22,9 +22,9 @@ async function checkViewer(page) {
     </script>`}));
   await page.goto('https://chat.test/');
   await page.addScriptTag({content:'const module = {};'+source('viewer.js')});
-  await page.addScriptTag({path:join(__dirname,'../src/themes/look.js')});
+  await page.addScriptTag({content:require('./lib/palettes.cjs').painter});
   await page.evaluate(address => {
-    paint(document.documentElement,{style:'Minimal',mode:'Dark',palette:'Mist',accent:'#188275',radius:2});
+    paintTheme(document.documentElement,{style:'Minimal',mode:'Dark',palette:'Mist',accent:'#188275',radius:2});
     const view = createView({},{name:'sample'},{review:{annotations:[]},need(run) {run(address);return () => {}}});
     document.body.append(view.root);
   },studio);
@@ -36,11 +36,11 @@ async function checkViewer(page) {
   const colors = () => button.evaluate(el => ['--bg','--accent'].map(key => getComputedStyle(el).getPropertyValue(key).trim()));
   assert.deepEqual(await colors(),['#161b25','#188275']);
   const before = await button.evaluate(() => performance.timeOrigin);
-  await page.evaluate(() => paint(document.documentElement,{style:'Circus',mode:'Dark',palette:'Paper',accent:'Auto'}));
+  await page.evaluate(() => paintTheme(document.documentElement,{style:'Circus',mode:'Dark',palette:'Paper',accent:'Auto'}));
   await viewer.locator('html[data-style=Circus][data-theme=ink]:not([data-accent])').waitFor();
   assert.deepEqual(await colors(),['#282828','#d8a657']);
   assert.ok(await button.evaluate(el => getComputedStyle(el).getPropertyValue('--panel-accent').trim()));
-  await page.evaluate(() => paint(document.documentElement,{style:'Circus',mode:'Light',palette:'Paper',accent:'Auto'}));
+  await page.evaluate(() => paintTheme(document.documentElement,{style:'Circus',mode:'Light',palette:'Paper',accent:'Auto'}));
   await viewer.locator('html[data-theme=paper]').waitFor();
   assert.equal(await button.evaluate(el => getComputedStyle(el).borderRadius),'6px');
   assert.equal(await button.evaluate(() => performance.timeOrigin),before);
@@ -123,7 +123,7 @@ async function check(profile) {
   }
   await require('./lib/theme-contrast.cjs')({app,pick,button});
   assert.equal(await projectPicture(),picture);
-  assert.ok(await preview.locator('.in-chat').evaluate(el =>
+  assert.ok(await preview.locator('.theme-chat .in-chat').evaluate(el =>
     parseFloat(getComputedStyle(el).paddingLeft) > el.previousElementSibling.offsetLeft + el.previousElementSibling.offsetWidth));
   await picker('style').focus();
   for (const key of ['Enter','ArrowDown','Enter']) await page.keyboard.press(key);
@@ -231,6 +231,23 @@ async function check(profile) {
   await button('apply').click();
   await verify('Circus','paper','Paper');
   assert.equal(await shell.getAttribute('data-mascots'),'Circus');
+  // Code and terminals follow the palette, until they get one of their own.
+  const token = key => shell.evaluate((el,name) => getComputedStyle(el).getPropertyValue(name).trim(),'--'+key);
+  await pick('palette','Dracula');
+  await pick('mode','Dark');
+  await button('apply').click();
+  await verify('Circus','ink','Dracula');
+  assert.equal(await token('term-bg'),'#282a36');
+  assert.equal(await token('code-word'),'#ff79c6');
+  await picker('terminals').click();
+  await page.keyboard.type('solar');
+  await page.keyboard.press('Enter');
+  await pick('code','Nord');
+  await button('apply').click();
+  await verify('Circus','ink','Dracula');
+  assert.equal(await token('term-bg'),'#002b36');
+  assert.notEqual(await token('code-word'),'#ff79c6');
+  await shot('Dracula');
   await checkViewer(page);
   assert.deepEqual(errors,[]);
   console.log('Both styles and modes, preview, saved choices, restart, file retry, export and restore.');

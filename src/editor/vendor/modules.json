@@ -940,6 +940,12 @@
   "terminal-samples/index": [
     "../../terminal-samples/index.js"
   ],
+  "themes/palettes": [
+    "../../themes/palettes.js"
+  ],
+  "themes/former-terminals": [
+    "../../themes/former-terminals.js"
+  ],
   "themes/model": [
     "../../themes/model.js"
   ],

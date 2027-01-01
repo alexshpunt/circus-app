@@ -1,7 +1,9 @@
 // Files, saved choices and agent input all use the same format. Never accept CSS or markup.
-const defaults = {style:'Circus',mode:'Light',palette:'Paper',accent:'Auto'};
+const {names} = require('themes/palettes');
+// Auto: the accent, the code and the terminals follow the palette, and the terminals also its mode.
+const defaults = {style:'Circus',mode:'Light',palette:'Paper',accent:'Auto',code:'Auto',terminals:'Auto',terminalMode:'Auto'};
 const styles = ['Circus','Minimal'];
-const choices = {style:styles,mode:['Light','Dark'],palette:['Paper','Mist','Sage']};
+const choices = {style:styles,mode:['Light','Dark'],palette:names,code:['Auto',...names],terminals:['Auto',...names],terminalMode:['Auto','Light','Dark']};
 const isColor = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value);
 const options = {...choices,mascots:styles,typography:['Classic','System'],spacing:['Regular','Compact']};
 

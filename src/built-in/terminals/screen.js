@@ -32,7 +32,6 @@ module.exports = function createScreen({terminal,attach,look,typed,refused,searc
   const life = new AbortController();
 
   function dress(now) {
-    Object.assign(box.dataset,look.themesOf(now));
     const {family,size,row} = look.fontOf(now);
     for (const [name,value] of Object.entries({'font-family':family,'font-size':size,'row-height':row,'line-height':row})) box.style.setProperty('--term-' + name,value);
     // The engine keeps the first height of a row on its own element.

@@ -617,6 +617,28 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+## Palettes
+
+The themes have the colors of these projects, some in a more legible shade. Circus contains no other part of them. Each palette belongs to its author.
+
+| Palette | Project |
+| --- | --- |
+| Ayu | https://github.com/ayu-theme/ayu-colors |
+| Catppuccin | https://github.com/catppuccin/catppuccin |
+| Dracula and Alucard | https://github.com/dracula/dracula-theme |
+| Everforest | https://github.com/sainnhe/everforest |
+| GitHub | https://github.com/primer/github-vscode-theme |
+| Gruvbox | https://github.com/morhetz/gruvbox |
+| Kanagawa | https://github.com/rebelot/kanagawa.nvim |
+| Monokai Pro | https://monokai.pro |
+| Night Owl | https://github.com/sdras/night-owl-vscode-theme |
+| Nord | https://github.com/nordtheme/nord |
+| One | https://github.com/atom/atom |
+| Palenight and Material Lighter | https://github.com/material-theme/vsc-material-theme |
+| Rosé Pine | https://github.com/rose-pine/rose-pine-theme |
+| Solarized | https://github.com/altercation/solarized |
+| Tokyo Night | https://github.com/folke/tokyonight.nvim |
+
 ## Terminals
 
 The tab Terminals draws with wterm. Circus has it as one file with two changes: text on a color of the program keeps a contrast of 4, and a new terminal does not take the focus. It has the Apache License 2.0, see the text under [DOMPurify](#dompurify).
@@ -626,7 +648,7 @@ The tab Terminals draws with wterm. Circus has it as one file with two changes: 
 Copyright 2025 Vercel, Inc.
 ```
 
-wterm contains libghostty-vt. Most themes of the terminals come from iTerm2 Color Schemes. Each theme belongs to its author.
+wterm contains libghostty-vt. Most colors of the terminals come from iTerm2 Color Schemes, see also [Palettes](#palettes).
 
 ```text
 Ghostty, https://github.com/ghostty-org/ghostty

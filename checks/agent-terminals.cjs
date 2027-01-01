@@ -350,22 +350,22 @@ let failed;
   await tell(runs('running','tests'));
 
   // The settings are those of all chats and stay after a restart.
-  const pick = async (name, choice) => {
-    await find(`[data-pick=${name}]`).click();
-    await menu.getByText(choice,{exact:true}).first().click();
-  };
   const colorOf = () => screen.first().evaluate(node => getComputedStyle(node).backgroundColor);
   await names.getByRole('tab',{name:'npm test'}).click();
-  // The theme Paper has the paper of the panels.
+  // In the colors of the window it has the paper of the panels.
   assert.match(await screen.first().evaluate(node => getComputedStyle(node).backgroundImage),/^linear-gradient/);
   await find('body').evaluate(() => window.demo.openSettings('terminals-terminals'));
-  await find('.term-pair').waitFor();
+  await find('.term-sample').waitFor();
   await looks('settings');
-  await pick('light','GitHub Light');
   await find('#settings').getByRole('radio',{name:'After Take over'}).check();
   const size = find('.term-size input');
   await size.fill('16');
   await size.press('Enter');
+  // The colors are a part of the theme of the window.
+  await find('body').evaluate(() => window.demo.openSettings('themes'));
+  await find('[data-theme-pick=terminals]').click();
+  await menu.getByText('GitHub',{exact:true}).first().click();
+  await find('[data-theme-action=apply]').click();
   await find('body').evaluate(() => window.demo.pages.close());
   assert.equal(await colorOf(),'rgb(255, 255, 255)');
   // Now a key needs Take over. The mouse over a program that follows it is no key.

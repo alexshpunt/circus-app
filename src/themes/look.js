@@ -1,17 +1,36 @@
 // The same scope can be the window, a chat or a preview inside a chat.
 // Each scope sets its own values, even when it previews Circus inside Minimal.
-const palettes = {
-  Paper:['#fffdf9','#f5efe4','#3b82f6','#282828','#1d2021','#d8a657'],
-  Mist:['#fbfcff','#e9eff8','#356cc7','#161b25','#212a39','#93baff'],
-  Sage:['#fbfdf9','#e7efe6','#247664','#151e1c','#23312b','#80d7b6']
-};
+const {own,colorsOf,lightness,readable} = require('themes/palettes');
+const roles = ['word','constant','number','string','key','call','name','type','property','note'];
+
+/** The side of the palette that the terminals have: {palette, mode}. */
+function terminalSide({mode,palette,terminals = 'Auto',terminalMode = 'Auto'}) {
+  return {palette:terminals === 'Auto' ? palette : terminals,mode:terminalMode === 'Auto' ? mode : terminalMode};
+}
+/** The colors of code, one for each role. They stay legible on the page of the window, also those of another palette. */
+function codeColors({mode,palette,code = 'Auto'}) {
+  const {page} = colorsOf(palette,mode);
+  return colorsOf(code === 'Auto' ? palette : code,mode).code.map(color => color && readable(color,[page],4.5));
+}
+// The names of text, states and projects. Paper, Mist and Sage have theirs in kit.css.
+function inks({palette,mode,accent}) {
+  const {page,sidebar,text,muted,code,terminal:{ansi},accent:automatic} = colorsOf(palette,mode),grounds = [page,sidebar];
+  const [,red,green,yellow,blue,violet,teal] = ansi,ink = (color,least) => readable(color,grounds,least);
+  const values = {
+    text:ink(text,8.6),'ink-secondary':ink(text,7.6),muted:ink(muted,6.4),'panel-accent':ink(accent === 'Auto' ? automatic : accent,mode === 'Dark' ? 7.4 : 5.7),
+    ok:ink(green,5.1),err:ink(red,5.4),'call-ink':ink(yellow,7.5),'fault-ink':ink(red,6.8),
+    'tone-slate':muted,'tone-violet':violet,'tone-blue':blue,'tone-teal':teal,
+    'tone-olive':green,'tone-amber':yellow,'tone-coral':code[1],'tone-rose':red
+  };
+  return own.includes(palette) ? Object.fromEntries(Object.keys(values).map(key => [key,null])) : values;
+}
 
 function paint(root,theme) {
   const {style,mode,palette,accent,mascots = style} = theme;
   const minimal = style === 'Minimal',dark = mode === 'Dark';
   const compact = (theme.spacing ?? (minimal ? 'Compact' : 'Regular')) === 'Compact';
   const system = (theme.typography ?? (minimal ? 'System' : 'Classic')) === 'System';
-  const [paper,rail,automatic] = palettes[palette].slice(dark ? 3 : 0);
+  const {page,sidebar,accent:automatic} = colorsOf(palette,mode);
   root.dataset.theme = dark ? 'ink' : 'paper';
   root.dataset.style = style;
   root.dataset.palette = palette;
@@ -20,13 +39,24 @@ function paint(root,theme) {
   set('corner',theme.radius !== undefined ? theme.radius+'px' : minimal ? '4px' : 'initial');
   set('control-gap',compact ? '6px' : '8px');
   set('ui-face',system ? 'system-ui, sans-serif' : "'Segoe UI', system-ui, sans-serif");
-  set('ok',theme.success);
-  set('err',theme.error);
+  for (const [key,value] of Object.entries(inks(theme))) set(key,value);
+  if (theme.success) set('ok',theme.success);
+  if (theme.error) set('err',theme.error);
   const tinted = palette !== 'Paper';
-  set('bg',tinted ? paper : null);
-  set('sidebar-paper',tinted ? rail : null);
+  set('ground-light',lightness(sidebar).toFixed(3));
+  set('bg',tinted ? page : null);
+  set('sidebar-paper',tinted ? sidebar : null);
   set('accent',accent !== 'Auto' ? accent : tinted ? automatic : null);
   root.toggleAttribute('data-accent',accent !== 'Auto' || tinted);
+  for (const [i,color] of codeColors(theme).entries()) set('code-'+roles[i],color ?? 'currentColor');
+  const side = terminalSide(theme),{page:ground,terminal:{ink,cursor,ansi}} = colorsOf(side.palette,side.mode);
+  // A terminal in the colors of the window has the paper of the panels.
+  root.dataset.terminals = side.palette === palette && side.mode === mode ? 'panel' : side.palette+' '+side.mode;
+  set('term-bg',ground);
+  set('term-fg',ink);
+  set('term-cursor',cursor);
+  set('term-selection-bg',`color-mix(in srgb,${ink} 22%,${ground})`);
+  for (const [i,color] of ansi.entries()) set('term-color-'+i,color);
 }
 
-module.exports = {paint,palettes};
+module.exports = {paint,codeColors,terminalSide};

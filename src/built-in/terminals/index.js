@@ -4,7 +4,6 @@ const createTab = require('./tab');
 
 module.exports = function showTerminals(circus) {
   circus.addStyles(require('./engine-styles'));
-  circus.addStyles(require('./colors').styles);
   circus.addStyles(require('./styles'));
   const look = require('./look')();
   circus.addSettings(require('./settings')({look,kit:circus.kit}));

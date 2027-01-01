@@ -61,8 +61,6 @@ module.exports = function createNames({kit,act}) {
   followRow(names);
   return {
     bar,names,
-    /** themes: the ids of the colors. The tab in use has those of its terminal. */
-    dress(themes) { Object.assign(names.dataset,themes); },
     focus:() => (names.querySelector('[aria-selected=true]') ?? add).focus(),
     // An ended one stands in the bar only while it shows. The others are in the menu, so that the bar stays short.
     draw(list, current, isStarting) {

@@ -1,8 +1,8 @@
 // The choices for the look of all terminals, in the storage of the window.
 const KEY = 'circus.terminals.look';
 // Without a choice the text is that of the code in the chat: the same font and the same size.
-// follows: light or dark together with Circus. Else 'always' says which of the two themes it is.
-const NORMAL = {follows:true,always:'light',light:'paper',dark:'warm',font:'chat',size:'chat',typing:'free'};
+// The colors belong to the theme of Circus.
+const NORMAL = {font:'chat',size:'chat',typing:'free'};
 
 function read() {
   try { return {...NORMAL,...JSON.parse(localStorage.getItem(KEY))}; } catch { return NORMAL; }
