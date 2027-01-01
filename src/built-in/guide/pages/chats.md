@@ -1,7 +1,9 @@
-<!-- Describes: src/sidebar/chat-menu.js, src/sidebar/index.js, src/chat-find.js, src/chat-options.js -->
+<!-- Describes: src/sidebar/chat-menu.js, src/sidebar/index.js, src/chat-find.js, src/chat-text-menu.js, src/chat-options.js -->
 # Chats
 
 Rename, fork, stop, sleep, hide, archive, delete and search chats, and what the colors mean.
+
+Right-click a word in a message or a passage that you selected. **Copy** puts the text on the clipboard. **Select all** selects the messages that are loaded in this chat. **Find in this chat** starts a search with the selected text if it fits on one line. Double-click a word to comment on it or quote it.
 
 The right button on a chat in the sidebar opens its menu:
 

@@ -25,6 +25,10 @@ The lists with a search and the compact menus of the caption and the panels have
 
 A closed menu is empty. The gradients of the color icons have fixed names, and an icon elsewhere would take its color from the hidden menu and disappear.
 
+## Text in a chat
+
+A right-click inside a selection keeps it and replaces the comment tools with the [text menu](../src/chat-text-menu.js). Outside the selection it selects the word under the pointer. In empty space **Copy** is off, so the user cannot copy a word from the nearest line by mistake. **Select all** stays inside the loaded conversation. Links, files and pictures keep their own menus.
+
 ## Choice of a folder
 
 A new chat, the default folder of a project and the window for a new project use the same menu, [folders/index.js](../src/folders/index.js).

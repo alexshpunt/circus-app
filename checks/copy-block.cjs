@@ -1,4 +1,4 @@
-// Copy of a code block and of a table: what the clipboard gets, in the chat and in Files.
+// Copy of text, code blocks and tables: what the clipboard gets, in the chat and in Files.
 const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
@@ -34,7 +34,7 @@ const indent = (text,by) => text.replace(/^(?=.)/gm,by);
 
   // Every kind of block in an answer.
   await page.goto('about:blank');
-  const reply = ['```js',CODE,'```','','Indented:','',indent(CODE,'    '),'',TABLE,'','1. In a list:','',indent('```\n' + CODE + '\n```','   '),'',indent(TABLE,'   '),'',indent(TABLE,'> ')].join('\n');
+  const reply = ['**Harbor** *plan*.','','```js',CODE,'```','','Indented:','',indent(CODE,'    '),'',TABLE,'','1. In a list:','',indent('```\n' + CODE + '\n```','   '),'',indent(TABLE,'   '),'',indent(TABLE,'> ')].join('\n');
   const app = await openWithExtensions(page,{extensions:{},entries:[],reply}),at = selector => app.locator(selector);
   await at('#chat .response .copy-block').first().waitFor();
   const buttons = at('#chat .response .copy-block'),got = [];
@@ -55,9 +55,54 @@ const indent = (text,by) => text.replace(/^(?=.)/gm,by);
   // The button adds no words, so comments and the Copy of the whole answer stay as they were.
   assert.equal(await at('#chat .response pre').first().evaluate(pre => pre.textContent),CODE + '\n');
 
+  const word = at('#chat .response strong').first(),menu = at('.chat-text-menu');
+  const item = name => menu.locator('button').filter({hasText:name});
+  const right = () => word.click({button:'right'});
+  await right();
+  await menu.waitFor();
+  await menu.evaluate(node => Promise.all(node.getAnimations().map(animation => animation.finished)));
+  await shot('menu');
+  assert.equal(await copied(item('Copy')),'Harbor');
+
+  // Drag across two styles. The comment tools must give the menu the whole selection.
+  await word.click();
+  const first = await word.boundingBox(),last = await at('#chat .response em').first().boundingBox();
+  const y = first.y + first.height / 2;
+  await page.mouse.move(first.x + 1,y);
+  await page.mouse.down();
+  await page.mouse.move(last.x + last.width - 1,y,{steps:10});
+  await page.mouse.up();
+  assert.equal(await word.evaluate(() => String(getSelection())),'Harbor plan');
+  const tools = at('.feedback-popup');
+  await tools.waitFor();
+  await right();
+  await tools.waitFor({state:'hidden'});
+  assert.equal(await copied(item('Copy')),'Harbor plan');
+
+  await page.setViewportSize({width:680,height:720});
+  await word.dblclick();
+  await tools.waitFor();
+  await right();
+  await page.keyboard.press('Escape');
+  await menu.waitFor({state:'hidden'});
+  await page.keyboard.press('Shift+F10');
+  await menu.waitFor();
+  await page.keyboard.press('ArrowUp');
+  await page.keyboard.press('Enter');
+  assert.equal(await at('#chatFind input[type=text]').inputValue(),'Harbor');
+  await page.keyboard.press('Escape');
+  await right();
+  await item('Select all').click();
+  const selection = await at('#chat').evaluate(chat => {
+    const s = getSelection();
+    return {inside:chat.contains(s.anchorNode) && chat.contains(s.focusNode),text:String(s)};
+  });
+  assert.ok(selection.inside);
+  assert.match(selection.text,/Question[\s\S]*Harbor plan[\s\S]*Brass/);
+
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('Code blocks and tables give the clipboard what was written.');
+  console.log('Copy works for words, selections, code blocks and tables.');
 })().catch(error => {
   console.error(error);
   process.exit(1);

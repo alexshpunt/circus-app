@@ -2,6 +2,12 @@
   "limits/source": [
     "../../limits/source.js"
   ],
+  "limits/meters": [
+    "../../limits/meters.js"
+  ],
+  "limits/used-up": [
+    "../../limits/used-up.js"
+  ],
   "real/screens": [
     "../../real/screens.js"
   ],
