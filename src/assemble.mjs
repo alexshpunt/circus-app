@@ -84,7 +84,7 @@ function build(read, {samples, kitOf, validate, version = 0}) {
       'document-review/review.js'].map(read).join('\n'),
   });
   const session = fill(read('frame.html'), {
-    KIT_CSS: ['kit.css', 'choice-menu.css', 'models/models.css', 'titlebar/bar.css'].map(read).join('\n'),
+    KIT_CSS: ['kit.css', 'emoji-font.css', 'choice-menu.css', 'models/models.css', 'titlebar/bar.css'].map(read).join('\n'),
     TITLE_BAR: read('titlebar/bar.html'),
     PANELS_HTML: read('panels/panels.html'),
     PANELS_CSS: ['panels/panels.css', 'document-review/review.css', 'document-review/pricing.css', 'document-review/picture.css', 'document-review/player.css'].map(read).join('\n'),

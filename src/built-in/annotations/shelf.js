@@ -17,7 +17,10 @@ module.exports = function createShelf({composerIcon,chevron,marks,jump,remove,st
     row.innerHTML = `<button class="jump-note" title="Go to annotation"><span></span><bdi></bdi><bdi></bdi></button>
       <button class="remove-note" title="Remove annotation" aria-label="Remove annotation">${composerIcon('close')}</button>`;
     const [go,away] = row.querySelectorAll('button'),[sign,quote,comment] = go.children;
-    if (mark.reaction) sign.textContent = mark.reaction;
+    if (mark.reaction) {
+      sign.className = 'ui-emoji';
+      sign.textContent = mark.reaction;
+    }
     else sign.innerHTML = composerIcon('comment');
     quote.textContent = `“${mark.passage || mark.quote}”`;
     const all = mark.attachments ?? [],voices = all.filter(voice.isVoice).length,files = all.length - voices;

@@ -422,7 +422,7 @@ The sidebar answers three questions at a glance: who needs me, who works and who
 - **A decoration has no frame.** With `<img frame="none">` the agent puts a picture into the text as a part of it: no header, no buttons, and a press does not enlarge it. The words of the agent show under the pointer. It is for a GIF, which in a frame looked like an attached file. A picture that the user must examine keeps its frame, because without it there is no Open, Copy or comment.
 - A quote in the text has only Copy next to it, as a table.
 - **HTML with styles, scripts or forms runs in a frame of its own**, without the network and without access to Circus or the chat. The agent writes it, and its text can come from a file or a web page that nobody checked. Plain tags such as `<details>` stay in the text, after a filter.
-- An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run.
+- An ordinary `html` block shows its source. Only `html live` and HTML outside of a block run. The root of a page in the answer follows the light or dark mode of the chat. The browser uses that root for the canvas, even when the page sets its text color on the body. A page can set its own colors.
 - **A form in a page fills the message field and sends nothing.** The user sees what goes to the agent and sends it.
 - Pictures from the web are links. To load one tells its server that the user reads the chat.
 - **Every link shows its full address under the pointer**, also in a page and in a document. The site or the file stands out. The text and the title of a link come from its writer, so they do not count. A foreign letter in the name of a site shows as a code.

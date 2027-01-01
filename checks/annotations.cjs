@@ -122,9 +122,19 @@ async function check(page) {
   assert.ok(tall.top >= 5 && tall.bottom >= 5 && tall.save && !tall.scroll, JSON.stringify(tall));
   await field.fill('More detail');
   assert.equal(await height(), twoLines);
+  const previous = await at('html').evaluate(root => {
+    const style = root.dataset.style;
+    root.dataset.style = 'Minimal';
+    return style;
+  });
+  const thumb = popup.locator('[data-act="👍"] .reaction-icon');
+  assert.equal(await thumb.locator('img').isVisible(), false);
+  assert.match(await thumb.evaluate(el => getComputedStyle(el, '::before').fontFamily), /Noto Emoji/);
   await press('👍');
   await key('Enter');
   await tags.waitFor();
+  assert.match(await tags.evaluate(el => getComputedStyle(el, '::before').fontFamily), /Noto Emoji/);
+  await at('html').evaluate((root, style) => { root.dataset.style = style; }, previous);
   // Mark an earlier word second: reply order follows the user, not the source.
   await select(page, reply, 'again');
   await press('👎');

@@ -5,9 +5,13 @@ const pathFrom = require('links/path');
 const LEAST = 24,MOST = 720,FIRST = 120;
 const MOST_STEPS = 8,STEPS_MS = 1000; // a page that is always higher than its frame stops to grow
 const START_MS = 1500; // a script that hangs does not hide its page
-// A part of a page has no look of its own, so it gets the one of the text around it. Styles of the page win.
-// A picture of it for the pen has the color --ground (snapshots/still.js), because the page itself is clear.
-const LOOK = 'html{color-scheme:light;--ground:#f7f2e9}body{margin:0;font:13.2px/18.7px "Segoe UI",system-ui,sans-serif;color:#33312e}';
+// The root selects the canvas, not the body. Both must follow the chat even when only the body sets its scheme.
+// --ground is the paper for a snapshot of a transparent page (snapshots/still.js).
+const LOOK = `
+  :where(html){color-scheme:light dark;--ground:#f7f2e9;fill:currentColor}
+  @media (prefers-color-scheme:dark){:where(html){--ground:#1d2021}}
+  :where(body){margin:0;font:13.2px/18.7px "Segoe UI",system-ui,sans-serif;color:light-dark(#33312e,#fbf1c7)}
+`;
 
 /** The file of an address in a page of the answer. Such a page lies nowhere, and its addresses begin in the project. */
 const OWN = '/answer.html';

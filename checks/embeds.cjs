@@ -37,7 +37,7 @@ A list is Vec<String>. Press <kbd>Enter</kbd><img src=x onerror="top.hacked=1">,
 <script>try{parent.document.body.dataset.hacked=1}catch{document.write('<p id=safe>safe</p>')}</script>
 
 \`\`\`html live
-<style>button{color:red}</style>
+<style>body{color-scheme:light dark;color:light-dark(#222936,#e2e6ee)}button{color:red}</style>
 <form><input name="size" value="42"><button>Order</button></form>
 
 <p><a id="far" href="https://one.example/" onmousedown="if(window.swap)this.href='https://two.example/'">One</a></p><p id="count">0</p><button id="more" onclick="count.textContent=+count.textContent+1">More</button><img src="docs/round.png">
@@ -66,7 +66,11 @@ Context: docs/round.png
 
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-  const page = await browser.newPage({viewport:{width:1400,height:900}}),errors = [];
+  const page = await browser.newPage({colorScheme:null,viewport:{width:1400,height:900}}),errors = [];
+  // Start dark: the browser chooses the canvas of the frame when the page loads.
+  await page.addInitScript(() => {
+    if (window === top) localStorage.setItem('circus.themes',JSON.stringify({current:{style:'Circus',mode:'Dark'}}));
+  });
   page.setDefaultTimeout(8000);
   page.on('pageerror',error => errors.push(error.message));
   const files = {'docs/round.png':PNG,'docs/plan.md':'# The plan\n','src/pay.js':Array.from({length:20},(_,i) => 'line' + (i + 1) + '();').join('\n'),
@@ -120,7 +124,20 @@ Context: docs/round.png
   // The browser draws no frame that is off the screen, so the frame itself comes first.
   await see(await live.frameElement());
   await live.locator('#more').click();
-  assert.equal(await live.locator('#count').innerText(),'1');
+  // The root chooses the canvas, the body chooses the labels. They must agree, also after a switch.
+  const root = app.locator('html');
+  assert.equal(await root.getAttribute('data-theme'),'ink');
+  for (const [theme,ink] of [['ink','rgb(226, 230, 238)'],['paper','rgb(34, 41, 54)']]) {
+    await root.evaluate((el,theme) => el.dataset.theme = theme,theme);
+    await live.waitForFunction(color => getComputedStyle(document.body).color === color,ink);
+    const canvas = await live.evaluate(() => {
+      const root = document.documentElement;
+      root.style.color = 'light-dark(#222936,#e2e6ee)';
+      return getComputedStyle(root).color;
+    });
+    assert.equal(canvas,ink,theme+' canvas and text');
+    assert.equal(await live.locator('#count').innerText(),'1');
+  }
   assert.match(await live.locator('img').getAttribute('src'),/^data:image\/png/);
   const height = await (await live.frameElement()).evaluate(frame => frame.offsetHeight);
   assert.ok(height > 380 && height < 480,'the page is not as high as its content: ' + height);

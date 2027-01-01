@@ -621,6 +621,14 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
+[Noto Emoji 3.002](https://github.com/google/fonts/tree/main/ofl/notoemoji)
+provides the monochrome emoji in Minimal. We used FontTools to set the
+weight to 400 and save the font as WOFF2. We added default mappings for
+the emoji presentation selector U+FE0F in the picker (cmap format 14).
+
+Copyright 2013 Google LLC
+
+Both Noto Emoji and JetBrains Mono use the license below.
 The font JetBrains Mono comes with only the characters that a terminal needs.
 
 ```text

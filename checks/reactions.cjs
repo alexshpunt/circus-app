@@ -44,6 +44,15 @@ async function offCenter(page, plate) {
   const app = appOf(page),at = selector => app.locator(selector),popup = at('.emoji-picker'),field = popup.locator('.find-field input');
   const answer = at('#chat .acts.left').first(),question = at('#chat .acts:not(.left)').first();
   const react = answer.getByRole('button',{name:'React',exact:true}),own = answer.locator('.reaction'),theirs = question.locator('.reaction');
+  const style = value => at('html').evaluate((root,value) => {root.dataset.style = value},value);
+  async function checkEmoji(sign) {
+    const face = await sign.evaluate(async element => {
+      const {fontFamily,filter} = getComputedStyle(element);
+      const loaded = await document.fonts.load('22px ' + fontFamily,element.textContent);
+      return {family:loaded[0]?.family.replace(/['"]/g,''),filter};
+    });
+    assert.deepEqual(face,{family:'Noto Emoji',filter:'grayscale(1)'});
+  }
   const prompts = () => page.evaluate(() => window.prompts);
   const entries = () => page.evaluate(() => (JSON.parse(sessionStorage.getItem('entries'))?.talk ?? []).map(({data}) => data));
   const isFocused = locator => locator.evaluate(element => element === document.activeElement);
@@ -68,6 +77,14 @@ async function offCenter(page, plate) {
     const box = await popup.boundingBox(),{height} = page.viewportSize();
     assert.ok(box.x >= 0 && box.y >= 0 && box.x + box.width <= width && box.y + box.height <= height,`the popup leaves the window at ${width}px: ${JSON.stringify(box)}`);
     assert.equal(await popup.getByRole('tab').count(),0,'the reactions have GIFs');
+    if (width === 380) {
+      const sign = popup.locator('[data-sign="😀"] .ui-emoji').first();
+      await style('Minimal');
+      await checkEmoji(sign);
+      await shot('minimal-picker');
+      await style('Circus');
+      assert.doesNotMatch(await sign.evaluate(el => getComputedStyle(el).fontFamily),/Noto Emoji/);
+    }
     await shot('open-' + width);
     await page.keyboard.press('Escape');
     await popup.waitFor({state:'hidden'});
@@ -131,6 +148,11 @@ async function offCenter(page, plate) {
   await shot('both');
   await page.setViewportSize({width:380,height:560});
   await shot('both-380');
+  await style('Minimal');
+  for (const plate of [own,theirs]) await checkEmoji(plate.locator('.centered-sign'));
+  assert.equal(await theirs.locator('.centered-sign').textContent(),'🎉');
+  await shot('minimal-reactions');
+  await style('Circus');
   await page.setViewportSize({width:1200,height:800});
   await page.waitForTimeout(NOTICE_MS + 500);
   assert.equal((await prompts()).length,1,'this window told the agent of a reaction in another one');

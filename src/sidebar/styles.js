@@ -53,14 +53,14 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 /* The scrollbar stands in the gap of the panel, so the cards end where those of a project end. */
 #clowns>.entry>.children {overflow:auto;scrollbar-gutter:stable;padding-right:calc(var(--gap) - 4px)}
 .clown-away {display:flex;align-items:center;gap:var(--step);padding-bottom:var(--step);border-bottom:1px solid var(--rule)}
-.clown-away img {width:36px;height:36px}
+.clown-away .harness {width:36px;height:36px}
 .clown-look {display:flex;align-items:center;gap:var(--step)}
 .clown-button {display:flex;align-items:center;gap:6px;min-width:0;height:32px;padding:0 12px;border-radius:var(--radius);background:var(--raised-fill);box-shadow:var(--raised-edge);white-space:nowrap}
 .clown-button:hover {background:var(--raised-hover)}
 .clown-button:is(:active,[aria-expanded=true]) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 .clown-faces {display:flex;flex:1;gap:4px}
 .clown-faces label {position:relative;display:grid;place-items:center;width:40px;min-height:40px;border-radius:var(--radius)}
-.clown-faces img {width:36px;height:36px}
+.clown-faces .harness {width:36px;height:36px}
 .clown-faces input,.clown-agents input {position:absolute;opacity:0;pointer-events:none}
 .clown-faces label:hover,.clown-agents label:hover {background:var(--raised-hover)}
 .clown-faces label:has(:checked),.clown-agents label:has(:checked) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
