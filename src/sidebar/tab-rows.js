@@ -3,7 +3,7 @@
 const NO_VIEW = {of:'',icon:'window'},NO_NAME = 'New tab';
 function openNewTab(parent) {
   // One empty tab is enough.
-  const tab = parent.children.find(child => child.view && !child.view.of && !child.parked && !shell.isNamed(child))
+  const tab = parent.children.find(child => isEmptyTab(child) && !child.parked && !shell.isNamed(child))
     ?? attach(parent,topic(NO_NAME,parent.path,{view:{...NO_VIEW}}));
   tab.fresh = true;
   selectTopic(tab);

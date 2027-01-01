@@ -5,10 +5,11 @@ const atPointer = require('at-pointer');
 
 /**
  * area: the element around the rows. root: the place of the menu. selector and strip: a tab and its row.
- * rowOf(id) and current() give {tabs,active}. order() gives the tabs of all panes.
+ * rowOf(id) and current() give {tabs,active}. order() gives the tabs of all panes. rows(id): the menu rows of a tab
+ * before those of all tabs.
  */
 module.exports = function createTabs({area,root,page = window,selector,strip,idOf,rowOf,current,order,
-  closable = () => true,select,focus,close,open,repaint,reopen,canReopen}) {
+  closable = () => true,select,focus,close,open,repaint,reopen,canReopen,rows}) {
   const menu = createRowMenu({root,name:'tab-menu'});
   const tabAt = event => event.target.closest?.(selector);
   const shut = id => {if (closable(id)) close(id)};
@@ -46,6 +47,7 @@ module.exports = function createTabs({area,root,page = window,selector,strip,idO
     event.preventDefault();
     const id = idOf(tab),{tabs} = rowOf(id),others = tabs.filter(other => other !== id),right = tabs.slice(tabs.indexOf(id) + 1);
     const items = [
+      ...rows?.(id) ?? [],
       {name:'Close',key:require('shortcuts').key('closeTab'),off:!closable(id),run:() => shut(id)},
       {name:'Close Others',off:!others.length,run:() => closeAll(others,id)},
       {name:'Close to the Right',off:!right.length,run:() => closeAll(right,id)},

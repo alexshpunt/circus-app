@@ -14,7 +14,7 @@ import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 
 /** The first Circus Core with the agent host that Circus needs. */
-export const VERSION = '0.1.23-fork.1577.4658';
+export const VERSION = '0.1.23-fork.1588.4853';
 /** The Circus Core that came with a release of Circus: see Updates.cs and get.ps1. It is there until the core is up to date. */
 const BUNDLE = fileURLToPath(new URL('../../core.zip',import.meta.url));
 /** A core with an agent host names it among its features. */
@@ -25,6 +25,8 @@ const SESSION_LABELS = {pi:'herdr.pi'};
 const PATIENCE_MS = 10000;
 /** An older core has no limit for a download that hangs. */
 const LIMIT_MS = 10 * 60 * 1000;
+/** A program tells in this time what it is. */
+const PROBE_MS = 10000;
 /** The pause before the next try of a failed update. Each one is twice as long as the one before, up to the last one. */
 const REPEAT_MS = 60 * 1000,LAST_REPEAT_MS = 30 * 60 * 1000;
 /** The core gives at most 8 MB of an output, and Base64 makes it longer. */
@@ -37,6 +39,8 @@ const run = promisify(execFile);
 
 export class Core {
   #program;
+  /** Where the core was last. */
+  #found;
   #version;
   #bundle;
   #ready;
@@ -135,44 +139,51 @@ export class Core {
     if (error) throw error;
   }
 
-  #prepare() {
+  /** Returns the program of the core. */
+  async #prepare() {
     this.#ready ??= this.#start().catch(error => {
       this.#ready = undefined;
       throw error;
     });
-    return this.#ready;
+    await this.#ready;
+    return this.#find();
+  }
+  /** An older core moves to its own name when none of its terminals runs, so the program can have another path later. */
+  async #find() {
+    if (this.#program) return this.#program;
+    if (!this.#found || !await exists(this.#found)) this.#found = await findProgram();
+    return this.#found;
   }
   /** Without an update the core that is there is enough, if it has the agent host. */
   async #start() {
-    const program = this.#program ?? await findProgram();
-    if (!this.#version) return program;
-    const update = this.#update(program);
+    await this.#find();
+    if (!this.#version) return;
+    const update = this.#update();
     const isLate = await Promise.race([update.then(() => false),pause(this.#patience,true,{ref:false})]);
-    if (!isLate && !await update) return program;
-    if (!await hasAgents(program)) {
+    if (!isLate && !await update) return;
+    if (!await hasAgents(await this.#find())) {
       const problem = await update;
       if (problem) throw new Error(problem);
-      return program;
+      return;
     }
-    this.#finishUpdate(program,update);
-    return program;
+    this.#finishUpdate(update);
   }
   /** Returns why the update failed, or undefined. The terminals and agents work on meanwhile. */
-  #update(program) {
-    this.#updating ??= this.#bringVersion(program).then(() => {},error =>
+  #update() {
+    this.#updating ??= this.#bringVersion().then(() => {},error =>
       error.killed ? 'The download did not end in time' : reasonOf(error.stderr) || error.message
     ).finally(() => {this.#updating = undefined;});
     return this.#updating;
   }
-  async #bringVersion(program) {
+  async #bringVersion() {
     // It can be damaged or older than the core. Circus Core refuses both, and the download decides then.
-    if (await exists(this.#bundle)) await updateFrom(program,this.#bundle).catch(() => {});
-    await run(program,['update','--version',this.#version],{timeout:LIMIT_MS});
+    if (await exists(this.#bundle)) await updateFrom(await this.#find(),this.#bundle).catch(() => {});
+    await run(await this.#find(),['update','--version',this.#version],{timeout:LIMIT_MS});
     await rm(this.#bundle,{force:true});
   }
   /** Tries until the update works. update: the first try. */
-  async #finishUpdate(program, update) {
-    for (let wait = this.#repeat;; wait = Math.min(wait * 2,LAST_REPEAT_MS),update = this.#update(program)) {
+  async #finishUpdate(update) {
+    for (let wait = this.#repeat;; wait = Math.min(wait * 2,LAST_REPEAT_MS),update = this.#update()) {
       const problem = await update;
       this.#tellProblem(problem);
       if (!problem) return;
@@ -203,7 +214,7 @@ async function updateFrom(program, archive) {
     // The tar of Windows does not find each path of a user, so it gets only a name. Another tar can be first on PATH.
     await copyFile(archive,join(folder,'core.zip'));
     await run(IS_WINDOWS ? join(process.env.SystemRoot,'System32','tar.exe') : 'tar',['-xf','core.zip'],{cwd:folder});
-    await run(program,['update','--from',join(folder,PROGRAM)],{timeout:LIMIT_MS});
+    await run(program,['update','--from',join(folder,FORMER)],{timeout:LIMIT_MS});
   } finally {
     // A virus scanner can hold a new program for a moment.
     await rm(folder,{recursive:true,force:true,maxRetries:10});
@@ -227,29 +238,37 @@ function relay(program, words, socket) {
   return command;
 }
 
-/** The file keeps its name when the core updates. Its command was `hc` before it was `circus`. */
-const PROGRAM = IS_WINDOWS ? 'herdr-core.exe' : 'herdr-core';
+const ENDING = IS_WINDOWS ? '.exe' : '',PROGRAM = 'circus-core' + ENDING;
+/** An older core has this file until it moves, and the archives of all cores have it. An original Herdr Core has the same. */
+const FORMER = 'herdr-core' + ENDING;
 const MISSING = 'Circus needs Circus Core. It is not on this computer.';
 
-/** Its installer puts it into the first folder. A new PATH reaches only the programs that start after it. */
-async function findOnWindows() {
-  const folders = [join(process.env.LOCALAPPDATA,'Programs','herdr-core'),...process.env.PATH.split(delimiter).filter(Boolean)];
-  for (const folder of folders) {
-    const path = join(folder,PROGRAM);
-    if (await exists(path)) return path;
-  }
+async function isCircusCore(path) {
+  if (!await exists(path)) return false;
+  if (basename(path) === PROGRAM) return true;
+  const ask = word => run(path,[word],{timeout:PROBE_MS}).then(({stdout}) => stdout,() => '');
+  return (await ask('--version')).includes('-fork.') || (await ask('__is-circus-core')).trim() === 'circus-core';
+}
+async function firstCore(paths) {
+  for (const path of paths) if (await isCircusCore(path)) return path;
   throw new Error(MISSING);
+}
+
+/** Its installer puts it into the first folder. A new PATH reaches only the programs that start after it. */
+function findOnWindows() {
+  const folders = process.env.PATH.split(delimiter).filter(Boolean);
+  return firstCore([PROGRAM,FORMER].flatMap(name =>
+    [join(process.env.LOCALAPPDATA,'Programs',basename(name,ENDING)),...folders].map(folder => join(folder,name))));
 }
 
 /** The Windows app starts this without the profile of the user. The profile can print a greeting first. */
 async function findProgram() {
   if (IS_WINDOWS) return findOnWindows();
   // An interactive shell takes the terminal of this program and stops it. In a session of its own it has no terminal.
-  const shell = spawn(process.env.SHELL ?? '/bin/bash',['-lic',`echo; command -v ${PROGRAM}`],{detached:true,stdio:['ignore','pipe','ignore']});
+  const shell = spawn(process.env.SHELL ?? '/bin/bash',['-lic',`echo; command -v ${PROGRAM}; command -v ${FORMER}`],{detached:true,stdio:['ignore','pipe','ignore']});
   const [output] = await Promise.all([text(shell.stdout),once(shell,'close')]);
-  const path = output.trimEnd().split('\n').at(-1);
-  if (!path.startsWith('/')) throw new Error(MISSING);
-  return path;
+  const paths = output.trimEnd().split('\n').slice(-2);
+  return firstCore(paths.filter(path => path.startsWith('/')));
 }
 
 /** Circus Core tells an error as JSON or as text. */

@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {chooseIn} = require('./lib/projects.cjs');
+const {openLook} = require('./lib/app.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 
 async function run(browser, native) {
@@ -97,14 +98,16 @@ async function group(browser) {
   await until(() => cards('current'),[website]);
   assert.equal(await field(notes).inputValue(),'Draft of the notes');
 
-  // The tab in use opens the name, the icon and the color. A press anywhere else closes them.
+  // The menu of the tab opens the name, the icon and the color. A press anywhere else closes them, also on the tab.
   const look = page.frameLocator(`iframe[title^="${website}"]`).locator('#chatLook');
-  await tab(website).locator('[role=tab]').click();
+  await openLook(page);
   await look.waitFor();
   await shot('look');
   await tab(website).locator('[role=tab]').click();
   await look.waitFor({state:'hidden'});
   await tab(website).locator('[role=tab]').click();
+  assert.ok(await look.isHidden(),'a press on the tab in use opens nothing');
+  await openLook(page);
   await look.waitFor();
   await tab(research).locator('[role=tab]').click();
   await look.waitFor({state:'hidden'});

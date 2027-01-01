@@ -168,7 +168,7 @@ Circus needs 64-bit Windows on an Intel or AMD processor. It needs no administra
 
 If your projects and agents are in WSL, build Circus there. It then starts the agents in WSL.
 
-1. Install [Circus Core](https://github.com/alexshpunt/circus-core) in WSL. Its program `herdr-core` must be on the `PATH` of your login shell.
+1. Install [Circus Core](https://github.com/alexshpunt/circus-core) in WSL. Its program `circus-core` must be on the `PATH` of your login shell.
 
    ```sh
    curl -fsSL https://github.com/alexshpunt/circus-core/releases/latest/download/fork-install.sh | sh

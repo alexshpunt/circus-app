@@ -41,6 +41,8 @@ function descendants(item) {
 function isLauncher(item) {
   return item.type === 'topic' && !item.harness && !item.view;
 }
+// A tab without an agent that opened no view. Like an empty chat, its row is there only while it is on the screen.
+const isEmptyTab = item => !!item.view && !item.view.of;
 // Nothing was sent from this chat. A reload breaks off a launch, and that chat keeps its row until the user opens it.
 function isDraft(item) {
   return isLauncher(item) && !item.launching;
