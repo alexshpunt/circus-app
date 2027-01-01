@@ -19,6 +19,8 @@ module.exports = {place:'Questions',states:[
   asks('Question without options',[FREE]),
   asks('Question that does not stop the work',[LATER]),
   asks('Urgent question',[SOON]),
+  asks('Open questions listed above the message field',[PAY,PLANS,FREE],({press}) => press('.ask-call summary')),
+  asks('A question is closed with its cross',[PAY],({press}) => press('.ask .ask-close')),
   asks('An option is chosen',[PAY],({press}) => press(['label,button,[role=radio]','Webhook'])),
   asks('Own answer is typed',[FREE],({type}) => type('#chat textarea, #chat input[type=text]','The Oven')),
   {name:'Questions are answered',world:{talks:{retry:[said(5,true,'Plan the payments'),said(4,false,'There are two ways.\n\n' + PAY),said(3,true,'**Which way to pay?** Ledger'),said(2,false,'Then I take the ledger.')]}}},
