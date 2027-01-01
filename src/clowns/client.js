@@ -86,8 +86,10 @@ module.exports = function createClownClient({ask,rows:shownRows,show,isChosen,de
       showLook(record);
       row = {...row,icon:record.icon,color:record.color};
     }
-    // A row does not know its session and its model before its chat starts.
-    const own = OWN.filter(key => row[key] !== undefined && key in record && !isOutdated(row,key) && isOther(row,record,key));
+    // A row does not know its session and its model before its chat starts. A clown that left its project never goes
+    // back, so a row that still stands there is an old one.
+    const isGone = key => key === 'project' && record.project === null;
+    const own = OWN.filter(key => row[key] !== undefined && key in record && !isGone(key) && !isOutdated(row,key) && isOther(row,record,key));
     const changes = Object.fromEntries([...own,...LOOK.filter(key => isOther(row,record,key))].map(key => [key,row[key] ?? null]));
     return 'icon' in changes ? {...changes,chosen:!!row.icon && isChosen(row.icon)} : changes;
   }
