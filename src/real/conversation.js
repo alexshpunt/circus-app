@@ -8,7 +8,7 @@ const {withoutAddress,comparable} = require('speech/voice-text');
 // What the chat reads from the reader that it shows.
 const SHOWN = ['queue','paused','returned','lined','options','commands','audio','title','usage','spent','compaction','request','suggestions','closing','exited','lost','heard','whole','before','first','cursors','plans'];
 // The state of the last turn. It ends with the connection.
-const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','limit','login','quiet','starting'];
+const RUN_STATE = ['working','streaming','thinking','waits','fault','failure','reason','limit','login','quiet','pauses','starting'];
 // How a turn began.
 const FIXED = ['user','t','at','started','receipt'];
 const KINDS = ['tools','thoughts','responses','messages'];

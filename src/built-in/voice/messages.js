@@ -7,6 +7,7 @@ const MESSAGE = 'speech',STATE = 'speech-state';
 const NEAR = '300px';
 // Such a message has no state yet when the speaker still decides about it.
 const NEW_MS = 60_000;
+const UNSAID = new Set(['early','idle']);
 
 /** Returns {meet(speaker, speech)}: both come from the half in the window. */
 module.exports = function addSpokenMessages(circus) {
@@ -70,9 +71,11 @@ module.exports = function addSpokenMessages(circus) {
     if (press) press.onclick = () => speaker.play({id,chat:chat.id,text,hasFailed});
     if (hadFocus) (press ?? player)?.focus();
   },{shows({time,data:{id}}) {
-    // An answer that came too early would part the pieces of a thought, and the agent answers again.
+    // An answer that came too early would part the pieces of a thought, and one outside of a conversation was no message.
+    // The agent answers both again.
     const state = speaker?.message(id)?.state ?? lastStates().get(id)?.state;
-    return state ? state !== 'early' : !page?.isYielding() || Date.now() - time > NEW_MS;
+    // A new message without a state is still open. Only a conversation shows it then, so that no other one gets a sound.
+    return state ? !UNSAID.has(state) : page?.isTalking() && !page.isYielding() || Date.now() - time > NEW_MS;
   }});
   circus.on('entries',view.update);
 

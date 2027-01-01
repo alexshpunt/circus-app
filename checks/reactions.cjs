@@ -68,9 +68,9 @@ async function offCenter(page, plate) {
   assert.equal(await question.getByRole('button',{name:'React',exact:true}).count(),0,'the user can react to an own message');
   for (const width of [1200,560,380]) {
     await page.setViewportSize({width,height:width < 500 ? 560 : 800});
-    const [copy,fork,button,more] = await Promise.all([answer.getByRole('button',{name:'Copy'}),answer.locator('[data-fork]'),react,answer.locator('[data-more]')].map(one => one.boundingBox()));
+    const [copy,fork,button,read,more] = await Promise.all([answer.getByRole('button',{name:'Copy'}),answer.locator('[data-fork]'),react,answer.getByRole('button',{name:'Read aloud'}),answer.locator('[data-more]')].map(one => one.boundingBox()));
     assert.deepEqual([button.width,button.height],[copy.width,copy.height],`another size than Copy at ${width}px`);
-    for (const [left,right] of [[copy,fork],[fork,button],[button,more]]) {
+    for (const [left,right] of [[copy,fork],[fork,button],[button,read],[read,more]]) {
       assert.ok(Math.abs(right.y - left.y) < 1 && Math.abs(right.x - left.x - left.width) < 6,`not in line with the other buttons at ${width}px`);
     }
     await react.click();

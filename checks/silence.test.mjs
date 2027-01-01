@@ -33,7 +33,7 @@ function chat() {
   one.update('user_message',{messageId:'u1',content:text('Work')});
   return one;
 }
-const WORKS = ['working','','At work'];
+const WORKS = ['working','','At work'],WAITS = ['waiting','','At work'];
 const silent = minutes => ['frozen',`Silent ${minutes} min`,`No response from the model for ${minutes} min`];
 const command = (toolCallId, line, more) => ({toolCallId,name:'bash',kind:'execute',status:'in_progress',rawInput:{command:line},...more});
 
@@ -118,12 +118,15 @@ test('a wait that the agent told is not silence',() => {
 
   const sleep = chat();
   sleep.update('tool_call_update',command('c1','sleep 10m && make'));
-  assert.deepEqual(sleep.after(600).look(),WORKS);
+  assert.deepEqual(sleep.after(599).look(),WAITS);
+  assert.deepEqual(sleep.after(1).look(),WORKS,'the pause is over, and make runs');
   assert.deepEqual(sleep.after(180).look(),['frozen','Silent 3 min','Running sleep 10m && make · 13 min, no output for 3 min']);
 
   const helper = chat();
   helper.update('tool_call_update',{toolCallId:'c1',name:'wait_agent',status:'in_progress',rawInput:{}});
-  assert.deepEqual(helper.after(3600).look(),WORKS);
+  assert.deepEqual(helper.after(3600).look(),WAITS);
+  helper.update('tool_call_update',{toolCallId:'c1',status:'completed'});
+  assert.deepEqual(helper.look(),WORKS);
 
   const compaction = chat();
   compaction.update('compaction_update',{compactionId:'k1',status:'in_progress'});

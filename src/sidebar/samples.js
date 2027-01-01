@@ -7,8 +7,8 @@ const {cross} = require('cross');
 
 // agent is what the chat tells of its agent. Nothing marks a chat that waits for a message.
 // icon: the markup of an icon in place of the one of the agent.
-const chat = (name, agent, {current,icon,tint,state,quiet,unread,awake = true,parked} = {}) => {
-  const mark = shown({state:state ?? 'idle',quiet},{unread,awake}),label = word(mark,quiet);
+const chat = (name, agent, {current,icon,tint,state,quiet,wait,unread,awake = true,parked} = {}) => {
+  const mark = shown({state:state ?? 'idle',quiet,wait},{unread,awake}),label = word(mark,quiet);
   const classes = [current && 'current',mark && 's-'+mark,unread && 'unread',!awake && 'asleep'].filter(Boolean).join(' ');
   const rests = !['working','needs'].includes(state),button = parked ? ['Delete',actionIcon('trash')] : rests && ['Archive',cross];
   return `<div class="entry"><div class="row topic ${classes}" style="${tint ? `background-image:linear-gradient(color-mix(in srgb,${tint} 12%,transparent),color-mix(in srgb,${tint} 12%,transparent))` : ''}">

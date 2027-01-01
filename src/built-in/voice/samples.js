@@ -15,7 +15,7 @@ const CREDIT = [
   {id:'openrouter',text:'$12.40 left.',page:'https://openrouter.ai/settings/credits'},
   {id:'openai',text:'OpenAI shows the balance only on its website.',page:'https://platform.openai.com/settings/organization/billing'}
 ];
-const settings = {isOn:false,speed:1,chats:'open',file:'~/.circus/voice.json'};
+const settings = {isOn:false,speed:1,file:'~/.circus/voice.json'};
 
 function state() {
   const models = [['here',HERE.filter(({isReady}) => isReady)],...Object.entries(VOICES).filter(([id]) => ready[id])].flatMap(([service,models]) =>

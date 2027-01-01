@@ -2,16 +2,20 @@
 // while the user records. An agent hears what became of its message through an entry in the history of its chat.
 // It speaks sentence by sentence, and begins while the agent still writes the command, see early-speech.js.
 const createEarlySpeech = require('./early-speech');
+const createReading = require('./reading');
 const readWrittenSpeech = require('./written-speech');
 const {split} = readWrittenSpeech;
 
-const MESSAGE = 'speech',STATE = 'speech-state',MUTED = 'muted',VOICES = 'voices',TURN = 'circus.speech';
+const MESSAGE = 'speech',STATE = 'speech-state',VOICES = 'voices',TURN = 'circus.speech';
 // A message that comes later is an old one that the host told again. Clocks of machines can differ a little.
 const LATE_MS = 5*60_000,PAUSE_MS = 500;
 // Of several windows, the one that shows the chat takes the message.
 const YIELD_MS = 300;
 // The message comes while its command runs. After that the same words are a new message.
 const EXPECTED_MS = 10_000;
+
+/** A short name for the kept sound of some words: 64 bits of FNV-1a. */
+const nameOf = words => [...words].reduce((hash, letter) => BigInt.asUintN(64,(hash ^ BigInt(letter.codePointAt(0))) * 0x100000001b3n),0xcbf29ce484222325n).toString(16);
 
 /** Resolves when the player can go to a time in its sound. A broken one tells its fault when it plays. */
 const opened = player => player.readyState ? undefined : new Promise(resolve => {
@@ -27,25 +31,23 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   // All that came, sounded or was on the screen since the window opened. isHeard: the speaker decided about it. isAsked: the
   // user wants to hear it. isTaken: the user pressed play in its player. isMissing: load() got no sound. toldSaid, toldState:
   // what is in the history. early: its sentences, if it has several or the page saw the command.
+  // An answer that the user reads aloud is not in here and has no id: {chat, reading, isAsked, early, failed}, see read().
   const messages = new Map(),pages = new Set(),recording = new Set(),queue = [];
   // The same for what agents write now: {command/number: message}. isDraft: the message itself did not come yet, so it has no
   // id and no text. isStarted: it speaks without waiting for the message. isElsewhere: another window does that.
   const written = new Map();
   // The message that has the turn, with the player that sounds and leave(), which gives the turn away.
   let now;
+  const readingWatchers = new Set();
+  const readingsChanged = () => {for (const run of [...readingWatchers]) run()};
 
   const voices = () => storage.get(VOICES) ?? {};
-  // All windows and apps of this computer share data with such a name. Otherwise the other app speaks for a silent chat.
-  const mutedKey = chat => JSON.stringify([MUTED,chat]),isMuted = chat => !!storage.get(mutedKey(chat));
-  storage.watch(key => {
-    const [kind,chat] = JSON.parse(key);
-    if (kind === MUTED && isMuted(chat)) stop(chat);
-  });
   const pageOf = chat => [...pages].findLast(page => page.chat() === chat);
   const tell = id => {for (const page of [...pages]) if (page.chat() === messages.get(id).chat) page.changed(id)};
   function setState(message, state, more = {}) {
     Object.assign(message,{state,reason:undefined,...more});
-    if (message.isDraft) return;
+    // No agent wrote a reading, so no history and no player hear of it.
+    if (message.isDraft || message.reading) return;
     tell(message.id);
     // The history does not get longer when the user hears an old message again.
     const {id,reason,said} = message;
@@ -56,8 +58,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   }
   /** Why the user does not hear this message, or nothing. */
   function silence({chat}) {
-    const {isOn,chats:where} = speech.state() ?? {};
-    return !isOn ? 'off' : isMuted(chat) && !pageOf(chat)?.isTalking ? 'muted' : where === 'open' && !chats.isShown(chat) ? 'closed' : undefined;
+    return !speech.state()?.isOn ? 'off' : !pageOf(chat)?.isTalking ? 'idle' : undefined;
   }
   /** The user speaks in this chat, so an answer that nobody heard yet must not begin. */
   const isYielding = ({chat,isAsked,isTaken,hasBegun}) => !isAsked && !isTaken && !hasBegun && !!pageOf(chat)?.isUserSpeaking;
@@ -79,7 +80,9 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     message.sound = undefined;
     unqueue(message);
     setState(message,'failed',{reason:error.message});
+    message.failed?.(error.message);
     leave(message);
+    readingsChanged();
   }
 
   const createSentences = chat => createEarlySpeech((text, id) => make(chat,text,{id}));
@@ -271,11 +274,18 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     player?.pause();
     chats.mark(message.chat);
     resolve();
+    readingsChanged();
     if (pause) setTimeout(next,pause); else next();
   }
   function stop(chat) {
     for (const message of queue.filter(message => message.chat === chat)) unqueue(message);
     if (now && now.message.chat === chat) leave(now.message);
+    readingsChanged();
+  }
+  function stopReading(id) {
+    for (const message of queue.filter(message => message.reading === id)) unqueue(message);
+    if (now && now.message.reading === id) leave(now.message);
+    readingsChanged();
   }
   function record(page, isRecording) {
     if (isRecording) recording.add(page); else recording.delete(page);
@@ -321,7 +331,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     /**
      * A chat with a page. chat(): its ID, which a new chat gets later. player(id) gives the audio element of a message
      * there. changed(id) runs after each change of a message in this chat. Returns {write(calls), record(isRecording), talk(isTalking),
-     * yield(isUserSpeaking), overtake(), stop(), sounding(), leave()}. During a talk the user hears also a muted chat. While
+     * yield(isUserSpeaking), isTalking(), overtake(), stop(), sounding(), leave()}. Agents speak only during a talk. While
      * the user speaks no answer begins, and overtake() drops those that waited: new words of the user went. stop() drops all that waits, and
      * sounding() gives the player that the user hears now.
      */
@@ -336,6 +346,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
           if (!isTalking) yieldTo(page,false);
         },
         yield:isUserSpeaking => yieldTo(page,isUserSpeaking),
+        isTalking:() => !!page.isTalking,
         isYielding:() => !!page.isUserSpeaking,
         overtake:() => overtake(chat()),
         stop:() => stop(chat()),
@@ -390,6 +401,29 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       makeSound(message).catch(error => fail(message,error));
       if (now) leave(now.message,0); else next();
     },
+    /**
+     * The user wants to hear an answer that no agent said aloud. id: of its last message. text: the words to say, see
+     * spoken-words.js. failed(reason): nobody spoke. It takes the place of another answer that sounds or waits.
+     */
+    read({id,chat,text,failed}) {
+      const who = voices()[chat],{model,voice} = who ?? speech.state();
+      // The words of the same voice are paid once.
+      const early = createReading(text,words => speech.make(words,{id:`read-${nameOf(JSON.stringify([model,voice,words]))}`,who}));
+      const message = {chat,reading:id,early,failed,isAsked:true};
+      for (const other of queue.filter(other => other.reading)) unqueue(other);
+      early.begin();
+      queue.unshift(message);
+      if (now) leave(now.message,0); else next();
+      readingsChanged();
+    },
+    /** Whether the user hears this answer now or soon. */
+    isReading:id => now?.message.reading === id || queue.some(message => message.reading === id),
+    stopReading,
+    /** run() after each start and end of a reading. Returns the way back. */
+    watchReadings(run) {
+      readingWatchers.add(run);
+      return () => readingWatchers.delete(run);
+    },
     /** The user pressed play in the player of a message. It takes the turn, and the player goes on. */
     took(id, player) {
       if (now?.player === player) return;
@@ -406,12 +440,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     check() {
       if (now && !now.message.isAsked && speech.state()?.isOn === false) leave(now.message);
     },
-    isMuted,
-    mute(chat, isSilent) {
-      storage.set(mutedKey(chat),isSilent || undefined);
-      if (isSilent) stop(chat);
-    },
-    /** The own voice of a chat, {model, voice}, or undefined for the one of the settings. A silent chat keeps it. */
+    /** The own voice of a chat, {model, voice}, or undefined for the one of the settings. */
     voiceOf:chat => voices()[chat],
     setVoice(chat, who) {
       const {[chat]:_,...others} = voices();

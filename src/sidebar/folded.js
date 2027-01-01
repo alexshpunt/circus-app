@@ -22,7 +22,7 @@ function signOf(item) {
 }
 const signsOf = place => crewOf(place).map(signOf);
 // An icon must not go away under the pointer when the user opens its chat, so the open one comes right after the calls.
-const ORDER = ['needs','failed','open','done','frozen','working','','asleep'];
+const ORDER = ['needs','failed','open','done','frozen','working','waiting','','asleep'];
 const urgency = ({mark,isOpen,isAsleep}) => ORDER.indexOf(isOpen && !['needs','failed'].includes(mark) ? 'open' : isAsleep ? 'asleep' : mark);
 const mostUrgentOf = (signs, count) => signs.toSorted((a,b) => urgency(a) - urgency(b)).slice(0,count);
 const signClasses = ({mark,source,isAsleep}) => [stateMark(source.id,mark).classes,isAsleep && 'asleep'].filter(Boolean).join(' ');

@@ -45,15 +45,174 @@ async function manual(page) {
       await press(button('back'));
       await press(button(kind));
       assert.equal((await requests(page)).length,before);
+      const title = 'Title & #1',description = 'Line 1\nLine 2 + ?';
+      if (keys) {
+        await dialog.locator('[name=title]').fill(title);
+        await dialog.locator('[name=description]').fill(description);
+        if (kind === 'bug') await dialog.locator('[name=steps]').fill('Press /');
+      }
       await press(button('open'));
       const sent = await requests(page);
       assert.equal(sent.length,before+1);
       const request = sent.at(-1);
-      assert.equal(request.url,url);
+      if (keys) {
+        const expected = new URL(url),actual = new URL(request.url);
+        expected.searchParams.set('title',title);
+        expected.searchParams.set('body',kind === 'bug' ? description+'\n\nSteps to reproduce:\nPress /\n\n'+report : description);
+        assert.equal(actual.pathname,expected.pathname);
+        assert.equal(actual.origin,expected.origin);
+        actual.searchParams.sort();
+        expected.searchParams.sort();
+        assert.deepEqual([...actual.searchParams],[...expected.searchParams]);
+      } else assert.equal(request.url,url);
       assert.ok(await button('open').isDisabled());
       await answer(page,request.id,true);
+      await dialog.locator('[value=open]:enabled').waitFor();
+      await press(button('cancel'));
       await dialog.waitFor({state:'hidden'});
     }
+  }
+}
+
+async function attachments(context) {
+  const page = await start(context,{feedback:{enabled:true,dumps:false,recording:false}});
+  const form = page.locator('.feedback'),get = selector => form.locator(selector);
+  const last = op => page.evaluate(op => messages.findLast(m => m.type === 'feedback' && m.op === op),op);
+  const reply = async (op,result,error) => page.evaluate(data => fromApp(data),{id:(await last(op)).id,type:'feedback',result,error});
+  const state = state => page.evaluate(state => fromApp({type:'feedbackState',state}),state);
+  const source = {events:[{time:'10:11',component:'Chat',code:'JS_CHAT',stack:'private'}],
+    system:{Windows:'11',Architecture:'X64',RAM:'8192 MB',WebView2:'130.0',Circus:'1.2.3',Computer:'private'}};
+  await page.locator('#feedback').click();
+  await get('[value=bug]').click();
+  await get('[name=description]').fill('Search closed');
+  await get('.feedback-diagnostics summary').press('Enter');
+  await page.waitForFunction(() => messages.some(m => m.op === 'snapshot'));
+  await reply('snapshot',source);
+  await get('[name=time]').waitFor();
+  assert.equal(await get('input:checked').count(),0);
+  assert.doesNotMatch(await form.innerText(),/private/);
+  for (const name of ['time','component','code','Windows','RAM','Architecture','WebView2','Circus']) await get('[name='+name+']').check();
+  await get('[name=RAM]').uncheck();
+  const events = await get('.feedback-selection .feedback-preview').innerText();
+  assert.equal(events,'10:11 Chat JS_CHAT');
+  source.events.push({time:'10:12',component:'App',code:'JS_APP'});
+  await page.evaluate(() => dispatchEvent(new ErrorEvent('error',{error:new Error('private')})));
+  assert.equal((await last('event')).code,'JS_APP');
+  await get('.record').click();
+  assert.equal((await last('record')).recording,true);
+  await state({enabled:true,recording:true,dumps:false});
+  await reply('record');
+  await get('.record').filter({hasText:'Stop recording'}).waitFor();
+  await get('.folder').click();
+  await reply('folder');
+  await get('[name=dumps]').check();
+  assert.equal((await last('configure')).dumps,true);
+  await state({enabled:true,recording:true,dumps:true});
+  await reply('configure');
+  const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=','base64');
+  const picture = {name:'private.png',mimeType:'image/png',buffer:Buffer.concat([png,Buffer.from('private')])};
+  await get('input[type=file]').setInputFiles([picture,picture]);
+  await get('.pictures img').nth(1).waitFor();
+  const preview = await get('.pictures img').first().getAttribute('src');
+  picture.buffer.fill(0);
+  assert.ok(!Buffer.from(preview.split(',')[1],'base64').includes('private'));
+  const save = async () => {
+    await get('[value=generate]').click();
+    const saved = await last('save');
+    assert.equal(saved.events,events);
+    assert.equal(saved.system,'Windows: 11\nArchitecture: X64\nCircus: 1.2.3\nWebView2: 130.0');
+    assert.equal(saved.report,'Search closed\n\n'+report);
+    assert.equal(saved.report,await get('.feedback-fields .feedback-preview').textContent());
+    return saved;
+  };
+  assert.deepEqual((await save()).pictures,[preview,preview]);
+  await reply('save',{bytes:28000000,name:null});
+  await get('.feedback-files [role=alert]').filter({hasText:'25 MB'}).waitFor();
+  await get('.pictures button').first().click();
+  const data = await save();
+  assert.deepEqual(data.pictures,[preview]);
+  await reply('save',null,'private error');
+  await get('.feedback-files [role=alert]').filter({hasText:'Could not save'}).waitFor();
+  await save();
+  const zip = process.env.FEEDBACK_WRITER ? await writeReport(data) : {name:'report.zip',bytes:829};
+  await reply('save',{name:zip.name,bytes:zip.bytes});
+  await get('.zip-file').waitFor();
+  assert.match(await form.innerText(),/Anyone with the link/);
+  await get('[value=open]').click();
+  const request = (await requests(page)).at(-1);
+  assert.equal(request.url,issue(data.report));
+  await answer(page,request.id,true);
+  await get('.show').press('Enter');
+  await reply('show');
+  await get('.zip-file').hover();
+  const box = await get('.zip-file').boundingBox();
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width/2+12,box.y+box.height/2);
+  await page.mouse.up();
+  await reply('drag');
+  if (zip.path) await dropReport(context,zip);
+  await get('.refresh').click();
+  await reply('snapshot',{...source,events:source.events.slice(0,1)});
+  await get('.refresh:enabled').waitFor();
+  assert.ok(await get('.zip-file').isVisible(), 'The same preview must keep the saved ZIP.');
+  await get('.refresh').click();
+  await reply('snapshot',source);
+  await get('.refresh:enabled').waitFor();
+  assert.ok(!await get('.zip-file').isVisible(), 'A changed selection must hide the old ZIP.');
+  await get('[value=generate]').click();
+  assert.equal((await last('save')).events,events+'\n10:12 App JS_APP');
+  await reply('save',{name:zip.name,bytes:zip.bytes});
+  await get('.zip-file').waitFor();
+  await state({enabled:false,recording:false,dumps:false});
+  await get('.zip-file').waitFor({state:'hidden'});
+  assert.equal(await get('.feedback-fields .feedback-preview').textContent(),'Search closed');
+  await get('[value=generate]').click();
+  const plain = await last('save');
+  assert.deepEqual([plain.report,plain.system,plain.events,plain.pictures],['Search closed','','',[preview]]);
+  await get('[name=description]').fill('New description');
+  await reply('save',{name:'old.zip',bytes:200});
+  await get('[value=generate]:enabled').waitFor();
+  assert.ok(!await get('.zip-file').isVisible());
+  await page.keyboard.press('Escape');
+  await page.close();
+}
+
+// With the native writer, give Chromium an actual local ZIP instead of a simulated drop event.
+async function writeReport(message) {
+  const {mkdtempSync,statSync} = require('node:fs'),path = require('node:path');
+  const folder = mkdtempSync(path.join(require('node:os').tmpdir(),'report-'));
+  const result = require('node:child_process').execFileSync(process.env.FEEDBACK_WRITER,['--report',folder],{input:JSON.stringify(message)});
+  const {bytes,name} = JSON.parse(result),file = path.join(folder,name);
+  assert.equal(statSync(file).size,bytes);
+  const contents = require('node:child_process').execFileSync('python3',['-c',`
+import base64, json, sys, zipfile
+with zipfile.ZipFile(sys.argv[1]) as archive:
+    print(json.dumps([[name, base64.b64encode(archive.read(name)).decode()] for name in archive.namelist()]))
+`,file]);
+  const text = value => Buffer.from(value).toString('base64');
+  assert.deepEqual(JSON.parse(contents),[
+    ['report.txt',text(message.report)],['events.log',text(message.events)],['system.txt',text(message.system)],
+    ['picture-1.png',message.pictures[0].split(',')[1]]
+  ]);
+  return {bytes,name,path:file,folder};
+}
+async function dropReport(context,zip) {
+  const target = await context.newPage();
+  try {
+    await target.setContent('<form><input type="file" style="width:400px;height:120px"></form>');
+    const browser = await context.newCDPSession(target);
+    for (const type of ['dragEnter','dragOver','drop']) await browser.send('Input.dispatchDragEvent',{
+      type,x:30,y:30,data:{items:[],files:[zip.path],dragOperationsMask:1}
+    });
+    const file = await target.locator('input').evaluate(async input => {
+      const [file] = input.files;
+      return [file.name,file.size,await file.slice(0,2).text()];
+    });
+    assert.deepEqual(file,[zip.name,zip.bytes,'PK']);
+    console.log('Chromium received the generated ZIP in a local form.');
+  } finally {
+    await target.close();
+    require('node:fs').rmSync(zip.folder,{recursive:true});
   }
 }
 
@@ -100,6 +259,8 @@ async function incidents(page) {
   assert.equal(sent.length,3);
   assert.equal(sent.at(-1).url,second.url);
   await answer(page,sent.at(-1).id,true);
+  await dialog.locator('[value=open]:enabled').waitFor();
+  await page.keyboard.press('Escape');
   await dialog.waitFor({state:'hidden'});
   await fail();
   await dialog.getByRole('checkbox').check();
@@ -136,8 +297,9 @@ async function restart(context) {
   await normal.locator('#feedback').click();
   await normal.locator('.feedback [value=idea]').click();
   await normal.locator('.feedback [value=open]').click();
-  await normal.locator('.feedback').waitFor({state:'hidden'});
+  await normal.locator('.feedback [value=open]:enabled').waitFor();
   assert.deepEqual(await requests(normal),[{type:'outside',url:forms.idea}]);
+  await normal.close();
 }
 
 (async () => {
@@ -152,6 +314,7 @@ async function restart(context) {
     await page.locator('#sidebarToggle').click();
     await manual(page);
     await page.close();
+    await attachments(context);
     const failed = await start(context);
     await incidents(failed);
     await failed.close();

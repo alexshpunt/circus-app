@@ -1,13 +1,23 @@
-<!-- Describes: src/sidebar/feedback.js, src/settings, src/themes, src/mcp, src/built-in -->
+<!-- Describes: src/sidebar/feedback.js, src/sidebar/feedback-diagnostics.js, src/sidebar/feedback-files.js, src/settings, src/themes, src/mcp, src/built-in -->
 # Settings
 
 Which page of the settings has what.
 
 **Settings** is above **Feedback** at the bottom of the sidebar. Ctrl+, opens it too. A change applies at once unless the form has a **Save** or **Apply** button.
 
-**Feedback** opens three choices. **Report a bug** shows the text for a GitHub issue. **Suggest an idea** and **Share other feedback** open GitHub Discussions without diagnostics. **Open on GitHub** opens the form in your browser. Sign in, add your own text and check it before you post. Posts are public. **Copy report** and **Close** do not open GitHub.
+**Feedback** opens three choices. Enter a title and description. **Report a bug** also has steps to reproduce the problem and a preview. **Copy report** copies the text. **Open on GitHub** opens a public issue draft in your browser. **Suggest an idea** and **Share other feedback** open Discussions without diagnostics. Check the draft and post it yourself. Circus keeps Feedback open.
 
-After an internal error or at the first start after a recorded crash, Circus can offer a report. It shows the version, the part of Circus and an error code, not your chat or logs. If the browser does not open, press **Try again** or copy the report.
+After an internal error or at the first start after a recorded crash, Circus can offer a report. It shows a version, component and error code, not your chat or the exception text. If the browser does not open, press **Try again** or copy the report.
+
+In **Report a bug**, open **Local diagnostics**. By default, Circus keeps a short local log and saves recent events on an error. **Start recording** starts a separate log. Repeat the problem, then press **Stop recording**. **Open log folder** shows the local files. **Save local crash dumps** is off by default. A dump of the Windows app can contain secrets. It stays local and is never part of a report.
+
+**Turn off all telemetry** stops collection in every window, also after a restart. This stops recording, system details, crash notes and dumps. Existing files stay on this computer. You can still write a report and add pictures.
+
+To attach files to an issue:
+
+1. Select the event fields and system details you want to share. None are selected at first. **Refresh preview** brings in later events. **Add pictures** accepts PNG, JPEG and WebP files. Check each picture for private text.
+2. **Generate report** saves the reviewed text, selected details and pictures as a ZIP in Downloads. If it exceeds 25 MB, remove items and generate it again.
+3. **Open on GitHub** passes only the text. Drag the ZIP from Feedback into the issue or use **Show in folder** and drag it from there. GitHub uploads it on drop. Anyone with the link can read it before you post. Closing the draft does not undo the upload.
 
 **Search settings…** over the sections finds a section, a heading, a field or words of a page. Ctrl+F goes there. The list keeps the sections that have the words, with up to five places below each. A press on a place opens its page, scrolls to it and marks it for a moment. Enter opens the first place, and Esc clears the field.
 

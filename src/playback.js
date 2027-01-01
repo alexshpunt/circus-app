@@ -71,7 +71,7 @@ function currentAgent(){
   const turn=turns.at(-1);
   if(launch?.phase==='failed')return {state:'failed',fault:'Could not connect to '+MACHINES.find(m=>m.id===st.machine).name};
   if(!turn)return agentTurn.agentOf();
-  return agentTurn.agentOf(turn,{running:st.running||replayIndex>=0||!!launch||connecting,step:currentStep(turn),task:currentTask(turn)});
+  return agentTurn.agentOf(turn,{running:st.running||replayIndex>=0||!!launch||connecting,step:currentStep(turn),task:currentTask(turn),wait:real?.waitsFor()});
 }
 function streamWords(value,batch,append,done){
   const words=value.match(/\s*\S+|\s+$/gu)||[];

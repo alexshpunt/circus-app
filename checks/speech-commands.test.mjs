@@ -91,8 +91,8 @@ test('the user chooses the model, the voice, the speed and the chats',async () =
   await connect();
   assert.equal((await run('speech')).isOn,false);
   await run('speech',{on:true});
-  const {isOn,model,voice,speed,chats} = await run('speech',{voice:'onyx',speed:'1.75',chats:'all'});
-  assert.deepEqual({isOn,model,voice,speed,chats},{isOn:true,model:'tts',voice:'onyx',speed:1.75,chats:'all'});
+  const {isOn,model,voice,speed} = await run('speech',{voice:'onyx',speed:'1.75'});
+  assert.deepEqual({isOn,model,voice,speed},{isOn:true,model:'tts',voice:'onyx',speed:1.75});
   await assert.rejects(run('speech',{voice:'marin'}),{kind:'not_found'});
   await assert.rejects(run('speech',{speed:'fast'}),{kind:'usage'});
   await run('forget',{source:'server'});
@@ -114,7 +114,7 @@ test('a service from before is offered, and it speaks only after the user turns 
 
 test('a mistake in the file of the settings is told',async () => {
   mkdirSync(join(home,'.circus'));
-  for (const speech of [{speed:'fast'},{speed:9},{chats:'some'}]) {
+  for (const speech of [{speed:'fast'},{speed:9}]) {
     writeFileSync(join(home,'.circus','voice.json'),JSON.stringify({speech}));
     await assert.rejects(run('speech'),{kind:'bad_settings'});
   }
@@ -150,7 +150,7 @@ test('a failure of the service leaves no sound',async () => {
 });
 
 test('the agent learns what became of its message',async () => {
-  for (const state of [{state:'speaking'},{state:'waits'},{state:'off'},{state:'muted'},{state:'closed'},{state:'early'},{state:'failed',reason:'No credit.'}]) {
+  for (const state of [{state:'speaking'},{state:'waits'},{state:'off'},{state:'idle'},{state:'early'},{state:'failed',reason:'No credit.'}]) {
     answer = ({id}) => entries.push({type:'speech-state',data:{id:'another',state:'waits'}},{type:'speech-state',data:{id,...state}});
     const told = await run('say',{text:' Done. '});
     assert.equal(told.state,state.state);

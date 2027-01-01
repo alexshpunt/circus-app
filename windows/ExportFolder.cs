@@ -16,8 +16,10 @@ internal sealed partial class ExportFolder(string store)
 
     public string? Chosen => File.Exists(store) && File.ReadAllText(store).Trim() is { Length: > 0 } path ? path : null;
 
+    internal static string Downloads => SHGetKnownFolderPath(DownloadsId, 0, 0);
+
     /// <summary>What the page shows.</summary>
-    public object State => new { path = Chosen ?? SHGetKnownFolderPath(DownloadsId, 0, 0), chosen = Chosen != null };
+    public object State => new { path = Chosen ?? Downloads, chosen = Chosen != null };
 
     /// <param name="path">Null for the folder for downloads.</param>
     public void Choose(string? path)

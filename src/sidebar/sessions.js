@@ -239,6 +239,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
   attachSearch();
   const extensions = connectExtensions(extensionSwitches);
   if (shell.openFeedback) watchErrors(shell.page);
+  if (shell.feedback) shell.feedback.changed = () => $('.feedback-diagnostics')?.sync();
   return {main,extensions,watchErrors,offerCrashReport,clowns:routineParts,lookOf,show:showSession,update:updateSession,snapshot,chat:id => get(id),
     loaded(item) {
       workspace.loaded(item.id);

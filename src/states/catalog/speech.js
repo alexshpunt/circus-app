@@ -1,4 +1,5 @@
 const {hostWith,openPage,FULL} = require('catalog/settings').parts;
+const {minutesAgo} = require('world');
 const never = () => new Promise(() => {});
 const wrong = error => () => ({error});
 
@@ -20,7 +21,7 @@ const voices = (...names) => names.map(name => ({id:name.toLowerCase(),name}));
 const HERE = [{id:'local',name:'Local 3',about:'31 languages. Can put the stress on a wrong syllable.',megabytes:515,isReady:false}];
 const TURBO = {id:'turbo',service:'openrouter',name:'Turbo v4',minute:.03,voices:voices('Nikolay','Marina','Sarah','Jessica','George','Liam','Ann','Bob')};
 const OWN = {id:'local',service:'here',name:'Local 3',about:'Many languages.',voices:voices('Male 1','Female 1','Female 2')};
-const speech = more => ({isOn:false,speed:1,chats:'open',models:[],here:HERE,services:SERVICES.map(({id,name,keyPage}) => ({id,name,keyPage,isReady:false})),...more});
+const speech = more => ({isOn:false,speed:1,models:[],here:HERE,services:SERVICES.map(({id,name,keyPage}) => ({id,name,keyPage,isReady:false})),...more});
 const SPEAKS = speech({isOn:true,model:'turbo',voice:'nikolay',models:[OWN,TURBO],here:[{...HERE[0],isReady:true}],
   services:SERVICES.map(({id,name,keyPage}) => ({id,name,keyPage,isReady:id === 'openrouter'}))});
 const JUDGES = [{id:'typesafe',name:'TypeSafe',isReady:false},{id:'openrouter',name:'OpenRouter',isReady:true}];
@@ -61,17 +62,13 @@ const whenWords = then(({pause}) => pause(600),press('.voice [data-talk=judge]')
 const down = list => list.scrollIntoView({block:'end'});
 
 // The messages of an agent in the chat.
-const said = (name, text, {state,more,...given} = {}, open) => ({name:'Spoken in the chat: ' + name,world:{host:{runCommand:hc({speech:SPEAKS,...given})}},async open(stage) {
-  stage.host.addEntry('retry','speech',{id:'m1',text});
-  if (state) stage.host.addEntry('retry','speech-state',{id:'m1',state,...more});
+// Some time ago: a new message outside of a conversation is not in the chat.
+const said = (name, text, {state,more,...given} = {}, open) => ({name:'Spoken in the chat: ' + name,world:{host:{runCommand:hc({speech:SPEAKS,...given}),keptEntries:{retry:[
+  {id:'e1',timestamp:minutesAgo(30),customType:'speech',data:{id:'m1',text}},
+  ...state ? [{id:'s1',timestamp:minutesAgo(30),customType:'speech-state',data:{id:'m1',state,...more}}] : []]}}},async open(stage) {
   await stage.see('.spoken');
   await open?.(stage);
 }});
-const speechMenu = words => async ({pressRight,until,find,pause}) => {
-  await pause(500);
-  await pressRight(['.row .primary','Payment retries']);
-  await until(() => find('.sidebar-menu.show button').some(one => one.textContent.includes(words)),words);
-};
 /** The settings of one chat, behind the three dots. */
 const card = (name, given, open) => ({name:'Voice of one chat: ' + name,world:{host:{runCommand:hc({speech:SPEAKS,show:ALL,...given})}},async open(stage) {
   await stage.press('#chatOptions');
@@ -101,12 +98,11 @@ module.exports = {place:'Speech',states:[
   spoken('nothing is set up',undefined,sees('To let them speak')),
   spoken('agents can speak',{speech:SPEAKS},sees('Each spoken text goes to')),
   spoken('agents only write',{speech:{...SPEAKS,isOn:false}},sees('Agents only write.')),
-  spoken('voice of this computer',{speech:{...SPEAKS,model:'local',voice:'male 1',speed:1.5,chats:'all'}},sees('The sound is made on this computer.')),
+  spoken('voice of this computer',{speech:{...SPEAKS,model:'local',voice:'male 1',speed:1.5}},sees('The sound is made on this computer.')),
   spoken('model downloads',{speech:speech({here:[{...HERE[0],loaded:200}]})},({see}) => see('.voice progress')),
   spoken('choice of the model',{speech:SPEAKS},pick('model')),
   spoken('choice of the voice',{speech:SPEAKS},pick('voice')),
   spoken('choice of the speed',{speech:SPEAKS},pick('speed')),
-  spoken('choice of the chats',{speech:SPEAKS},pick('chats')),
   spoken('sample comes',{speech:SPEAKS,speak:never},then(press('.voice [data-listen]'),({see}) => see(['.voice [data-listen]','Stop']))),
   spoken('sample did not come',{speech:SPEAKS,speak:{error:'The service has no money left.'}},then(press('.voice [data-listen]'),sees('no money left'))),
   spoken('settings did not come',{speech:{error:'voice.json is not valid JSON.'}},sees('voice.json is not valid JSON.')),
@@ -117,14 +113,12 @@ module.exports = {place:'Speech',states:[
   spoken('choice of when the words go',{speech:SPEAKS},whenWords),
   spoken('choice of the sound when the words go',{speech:SPEAKS},press('.voice [data-talk=chime]')),
   spoken('form for the service that hears the end',{speech:SPEAKS},then(whenWords,press(['.pop-row','TypeSafe']))),
-  said('agent speaks','The tests passed.',{},({see}) => see(['.spoken','The tests passed.'])),
+  said('message of the agent','The tests passed.',{},({see}) => see(['.spoken','The tests passed.'])),
   said('player at rest','The tests passed.',{state:'spoken',speech:{...SPEAKS,isOn:false}},({see}) => see('.spoken audio')),
   said('voice is off','The tests passed.',{state:'off',speech:{...SPEAKS,isOn:false},speak:{error:'this computer has no sound of this message'}},({see}) => see(['.spoken button','Listen'])),
-  said('it was not spoken','The tests passed.',{speak:{error:'The service has no money left.'}},({see}) => see(['.spoken-problem','no money left'])),
+  said('it was not spoken','The tests passed.',{state:'failed',more:{reason:'The service has no money left.'},speak:{error:'The service has no money left.'}},({see}) => see(['.spoken-problem','no money left'])),
   said('voice used other words','I fix it in ten minutes.',{speak:{data:TONE,mimeType:'audio/wav',said:'I fix it in a couple of minutes.'}},({see}) => see(['.spoken','The voice used other words'])),
   said('very long message','The orders of the shop are all paid, and the update is ready. '.repeat(12)),
-  {name:'Speech of one chat: menu',world:{host:{runCommand:hc({speech:SPEAKS})}},open:speechMenu('Turn Off Speech')},
-  {name:'Speech of one chat: menu when it is off',world:{host:{runCommand:hc({speech:SPEAKS})}},open:then(speechMenu('Turn Off Speech'),press(['.sidebar-menu.show button','Turn Off Speech']),speechMenu('Turn On Speech'))},
   card('as in the settings'),
   card('speech is off',{speech:{...SPEAKS,isOn:false}},({see}) => see(['.chat-voice','Turn on in Settings…'])),
   card('nobody writes the text',{show:texts()},({see}) => see(['.chat-voice','Set up in Settings…'])),

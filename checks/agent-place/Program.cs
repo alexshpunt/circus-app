@@ -2,6 +2,15 @@
 // empty list of chats.
 using Circus;
 
+// The browser check supplies the reviewed text and pictures and drops this ZIP into a local file field.
+if (args is ["--report", var destination])
+{
+    using var message = System.Text.Json.JsonDocument.Parse(Console.OpenStandardInput());
+    var result = await new FeedbackFiles(destination).Save(message.RootElement);
+    Console.WriteLine(System.Text.Json.JsonSerializer.Serialize(result));
+    return 0;
+}
+
 var wsl = new AgentPlace.Wsl("Ubuntu 26", "/home/mira/my circus");
 var other = new AgentPlace.Wsl("Debian", "/srv/circus");
 var folder = Directory.CreateTempSubdirectory("circus-place-").FullName;
@@ -44,6 +53,8 @@ try
     Same(null, crash.Take(), "a damaged crash note");
     Same(false, File.Exists(marker), "a damaged note is gone");
     Console.WriteLine("Only the first restart gets the version of a crashed build.");
+    FeedbackDiagnosticsCheck.Run(folder);
+    await FeedbackFilesCheck.Run();
     return 0;
 }
 catch (Exception error)

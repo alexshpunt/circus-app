@@ -1,11 +1,11 @@
-// Settings → Spoken messages: who speaks for the agents, with which voice, how fast and in which chats, and the conversation
-// without buttons.
+// Settings → Spoken messages: who speaks for the agents, with which voice and how fast, and the conversation without
+// buttons.
 const createEditor = require('./editor');
 const createCredit = require('./credit');
 const createRows = require('./source-list'),{drawList,unfold,fold} = createRows;
 const createSample = require('./sample');
 const createConversationRows = require('./conversation-rows');
-const HERE = 'Only the open chat',EVERYWHERE = 'All chats',SPEEDS = [1,1.25,1.5,1.75,2];
+const SPEEDS = [1,1.25,1.5,1.75,2];
 const ABOUT = {
   openrouter:'Voices of ElevenLabs, Google, Qwen and others.',
   openai:'Sounds natural, but can say a text in other words. The chat shows then what it said.',
@@ -20,10 +20,10 @@ module.exports = function createSpokenPage({kit,transcription}) {
   box.className = 'voice';
   const pick = (what, name) => `<div class="settings-row" data-row="${what}"><span id="say-${what}">${name}</span><div>${what === 'voice' ? '<button class="minibtn" data-listen></button>' : ''}<button class="minibtn settings-pick" data-pick="${what}" aria-labelledby="say-${what}" title="${name}"></button></div></div>`;
   box.innerHTML = `<h2>Spoken messages</h2>
-    <p>An agent can say a short message aloud, for example that the tests passed. The agent decides what to say. The message stays in the chat with its text.</p>
-    <div class="voice-sources"><div class="settings-card"><div class="settings-block"><div data-place="on"></div></div>${pick('model','Voice model')}${pick('voice','Voice')}${pick('speed','Speed')}${pick('chats','Agents speak in')}</div>
+    <p>In a conversation the agent answers aloud. Each spoken message stays in the chat with its text.</p>
+    <div class="voice-sources"><div class="settings-card"><div class="settings-block"><div data-place="on"></div></div>${pick('model','Voice model')}${pick('voice','Voice')}${pick('speed','Speed')}</div>
       <p class="settings-foot" data-note></p><p class="settings-error" role="alert"></p>
-      <p class="settings-foot" data-quiet>To keep one agent silent, press the right button on its chat and choose <b>Turn Off Speech</b>. Another voice for one chat is behind the three dots at its top.</p>
+      <p class="settings-foot" data-quiet>Another voice for one chat is behind the three dots at its top.</p>
       <div data-place="conversation"></div>
       <h3>On this computer</h3><p>Free. The text stays here.</p><ul class="settings-agents" data-list="here"></ul>
       <h3>Services</h3><p>With the same keys as for <b>Voice messages</b>. Each spoken text goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
@@ -89,7 +89,7 @@ module.exports = function createSpokenPage({kit,transcription}) {
     for (const {form} of [editor,judgeEditor]) form.hidden = !edited || !form.childElementCount;
     if (conversation) conversation.box.hidden = true;
     if (!state()) return say(speech?.problem() ?? '');
-    const {isOn,models,voice,speed,chats,here,services} = state(),chosen = model(),speaks = isOn && !!chosen;
+    const {isOn,models,voice,speed,here,services} = state(),chosen = model(),speaks = isOn && !!chosen;
     choices.show(speaks,!chosen);
     if (conversation) conversation.box.hidden = !speaks;
     find('[data-note]').textContent = describe(chosen);
@@ -100,7 +100,6 @@ module.exports = function createSpokenPage({kit,transcription}) {
       show('model',chosen.name,models.map(({name}) => name));
       show('voice',name,chosen.voices.map(({name}) => name));
       show('speed',speedName(speed),SPEEDS.map(speedName));
-      show('chats',chats === 'all' ? EVERYWHERE : HERE,[EVERYWHERE,HERE]);
       const listen = find('[data-listen]');
       listen.textContent = sample.playing() ? 'Stop' : 'Listen';
       listen.title = sample.playing() ? 'Stop the sample' : 'Hear a sample of this voice';
@@ -127,8 +126,7 @@ module.exports = function createSpokenPage({kit,transcription}) {
   const menus = {
     model:() => state().models.map(one => ({name:one.name,lead:icon(serviceOf(one) ? 'browser' : 'machine'),value:serviceOf(one)?.name,current:one.id === state().model,options:{model:one.id}})),
     voice:() => model().voices.map(({id,name}) => ({name,current:id === state().voice,options:{voice:id},isHeard:true})),
-    speed:() => SPEEDS.map(speed => ({name:speedName(speed),current:speed === state().speed,options:{speed},isHeard:true})),
-    chats:() => [[HERE,'open'],[EVERYWHERE,'all']].map(([name,chats]) => ({name,current:chats === state().chats,options:{chats}}))
+    speed:() => SPEEDS.map(speed => ({name:speedName(speed),current:speed === state().speed,options:{speed},isHeard:true}))
   };
   box.onclick = ({target}) => {
     const button = target.closest('.voice-sources button');

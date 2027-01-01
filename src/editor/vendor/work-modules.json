@@ -1,4 +1,22 @@
 {
+  "clowns/built-in": [
+    "../../clowns/built-in.js"
+  ],
+  "clowns/client": [
+    "../../clowns/client.js"
+  ],
+  "clowns/face": [
+    "../../clowns/face.js"
+  ],
+  "clowns/routines": [
+    "../../clowns/routines.js"
+  ],
+  "clowns/schedule": [
+    "../../clowns/schedule.js"
+  ],
+  "clowns/samples": [
+    "../../clowns/samples.js"
+  ],
   "mcp/settings": [
     "../../mcp/settings.js"
   ],

@@ -25,10 +25,10 @@ module.exports = function createFooters({fail}) {
         for (const box of boxes()) for (const part of [...box.children]) if (part.dataset.footerOf === own.extension.name) part.remove();
       }};
     },
-    /** The HTML of the place below an answer. ids: of the texts in it. */
-    markup(ids, text) {
+    /** The HTML of the place below an answer. ids: of the texts in it. last: the words of its last message, once it is there. */
+    markup(ids, text, last) {
       const key = encodeURIComponent(ids.join(' '));
-      answers.set(key,{ids,isUser:false,text});
+      answers.set(key,{ids,isUser:false,text,last});
       return ids.length ? `<span class="message-footer" data-message="${key}"></span>` : '';
     },
     /** Draws the places in the row of a turn. ids: of the message of the user, once the agent has it. text: its words. */
