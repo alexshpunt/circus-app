@@ -1,7 +1,6 @@
-// One chat with a real agent. The conversation follows the journal of its session, and this part sends
+// One chat with a real agent, see real/agent-change.js for a change of the agent. The conversation follows the journal of its session, and this part sends
 // what the user does: messages, answers, choices of a model, a stop and a restart.
 const attachTo = require('real/screens');
-const createOwnTerminals = require('real/own-terminals');
 const createConversation = require('real/conversation');
 const createFeed = require('real/feed');
 const createSubagents = require('real/subagents');
@@ -50,9 +49,10 @@ const ATTACHMENTS = /!\[[^\]]*\]\(attachment:[^)]+\)\s*/g;
 // A chat without a page that draws them.
 const noTranscripts = () => require('speech/transcripts')({source:null,assets:new Map(),keep:async () => {},changed() {}});
 // Circus Core adds what a clown knows about itself to its session.
-// It also gives a new agent what the agents before it talked about.
-const clownOf = ({clown}, former) => clown && {_meta:{'app.circus/clown':clown,
-  ...(former.length && {'app.circus/follows':former.map(({harness,session}) => ({agent:harness,session}))})}};
+const clownOf = ({clown}) => clown && {'app.circus/clown':clown};
+// It also gives an agent what the agents before it talked about, or what it missed since it left.
+const pastOf = former => former.length && {'app.circus/follows':former.map(({harness,session,until}) => ({agent:harness,session,until}))};
+const metaOf = (...parts) => parts.some(Boolean) && {_meta:Object.assign({},...parts)};
 const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
 
 /**
@@ -60,23 +60,21 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * saved, unsent: what save() returned in the page before this one: the session, and the messages that no host had.
  * offered: what the page before this one kept about the texts of extensions for the message field, see real/offered-text.
  * fork: the place in the session of another chat where this chat goes on, see forkPlace(). The first message makes the session.
- * former: the sessions of the agents that this chat had before, the oldest first, see real/feed.js.
+ * former: the sessions of the agents that this chat had before, the oldest first, and loaded: what is here of them, see real/feed.js.
+ * comesBack: the saved session is one of them, and its agent has to hear what came after it.
  * children: the subagents of the agent that save() returned, see subagents.js.
  * state: the choices of the chat, shared with the composer.
- * terminals: {get(), set(value)}, what the chat keeps about the terminals of the user, see real/own-terminals.
+ * own: the terminals of the user, see real/own-terminals.
  * pictures: turns the pictures of a message into content for the agent, and back.
  * transcripts: those of the voice messages, see speech/transcripts.js.
  * limits: those of the agent, see limits/source. Nothing in a test without them.
  * ui: {changed(), terminals(), stored(), kept(), failed(text), unprepared(text), connected(error), moved(), place(text), offered()}. place and offered: see real/offered-text. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. kept: what save() returns changed. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,fork,former = [],offered,unsent = [],children,state,terminals,clock,pictures,transcripts = noTranscripts(),limits,ui}) {
-  // The clock of another machine can go ahead, but nothing that it tells is in the future.
-  const toClock = at => clock.now() - Math.max(0,Date.now() - at);
-  const own = createOwnTerminals({links,kept:terminals,place:() => state,toClock,changed:ui.terminals});
+module.exports = function createRealChat({links,saved,fork,former = [],loaded,comesBack,offered,unsent = [],children,state,own,toClock,pictures,transcripts = noTranscripts(),limits,ui}) {
   const reading = {folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
     placeWords:transcripts.place,recordingKept:transcripts.heard};
   const conversation = createConversation(reading);
-  const feed = createFeed({own:conversation,agent:() => state.harness,former,options:reading,
+  const feed = createFeed({own:conversation,agent:() => state.harness,session:() => shownSession(),former,options:reading,loaded,
     loadPart:({harness,session}, before) => loadPartOf(harness,session,before)});
   const subagents = createSubagents({saved:children,conversation,options:reading,changed:() => changed(),kept:ui.kept,link:{
     follow:(id, take) => link().follow(state.harness,id,take),page:(id, before) => link().page(state.harness,id,before),
@@ -94,7 +92,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
   // The model and the level that the next session gets, and the choices that the chat started with.
   const wanted = {};
   let usual = {};
-  let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch,behind = 0;
+  let session = saved,place = (saved || fork) && placeOf(state),opening,connecting,closing,unfollow,drawing,loading,meeting,arrived,watched,unwatch,isLeft = false,behind = 0;
   // The last message that waits to go to the agent. The next one goes after it.
   let lastPost = Promise.resolve(),lastLearn;
 
@@ -134,6 +132,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
   const ask = (method, params) => link().request(state.harness,method,{sessionId:session,...params});
 
   function changed() {
+    if (isLeft) return;
     feed.sync();
     drawing ??= setTimeout(() => {
       drawing = undefined;
@@ -193,6 +192,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     ui.moved();
   }
   function follow() {
+    if (isLeft) return;
     watchHost();
     unfollow?.();
     unfollow = link().follow(state.harness,session,line => {
@@ -279,14 +279,17 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     if (isKnown) {
       if (fork) await makeFork(setup);
       // Without the start of the conversation the agent tells all of it.
-      await ask('session/resume',{...setup,...(!conversation.whole && {replayFrom:{type:'start'}})});
+      await ask('session/resume',{...setup,...(!conversation.whole && {replayFrom:{type:'start'}}),...metaOf(comesBack && pastOf(former))}).catch(error => {
+        throw comesBack && !isLoginError(error) ? Object.assign(error,{isGone:true}) : error;
+      });
+      comesBack = false;
       await meet();
     } else {
       // The session starts with what the user sees, also when the agent has another default by now or does not offer the
       // choice of the last launch any more. Before the agent told its options the chat shows nothing, and the choice stays.
       wanted.model = state.model || wanted.model;
       wanted.level = state.level || wanted.level;
-      const result = await link().request(harness,'session/new',{...setup,...clownOf(state,former)});
+      const result = await link().request(harness,'session/new',{...setup,...metaOf(clownOf(state),pastOf(former))});
       // Meanwhile the user chose another agent or folder.
       if (target !== placeOf(state)) return open();
       await enter(result.sessionId);
@@ -321,7 +324,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
   async function beginAgain() {
     for (const {id,isKept} of conversation.queue) if (isKept) cancelPrompt(id);
     const {harness,folder,model,level} = state,old = session;
-    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[],...clownOf(state,former)});
+    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[],...metaOf(clownOf(state),pastOf(former))});
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
     const text = conversation.turns.at(-1)?.user;
@@ -335,8 +338,10 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
   async function makeFork(setup) {
     const params = {...setup,sessionId:fork.session,cursorId:fork.cursor};
     const result = await link().request(state.harness,'session/fork',params);
+    const source = fork.session;
     session = result.sessionId;
     fork = undefined;
+    feed.becomeCopy(source);
     conversation.becomeCopy();
     prompts.forget();
     follow();
@@ -418,8 +423,8 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
   }
   async function loadOlder() {
     if (!feed.before) return false;
-    const {before} = conversation;
-    loading ??= (before ? loadPart(before).then(part => conversation.addOlder(part,before)) : loadFormer()).then(() => {
+    const {before} = feed;
+    loading ??= (typeof before === 'string' ? loadPart(before).then(part => conversation.addOlder(part,before)) : loadFormer()).then(() => {
       changed();
       return true;
     }).catch(error => {
@@ -461,9 +466,10 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     }});
   // returns: a message that did not arrive goes back to the composer. Otherwise send() fails.
   // before: the ID of the waiting message that comes after it.
+  // isTry: after any failure the chat goes back to the agent before, so send() only fails.
   // told: the user did not write the text, see real/reader. Then a message that did not arrive is gone, and send() fails.
   // sent(): runs when the agent has the message, long before its answer.
-  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true,told,sent,before} = {}) {
+  async function send(text, {id = crypto.randomUUID(),later = false,turn,returns = true,isTry,told,sent,before} = {}) {
     // The message before it still waits for the login. The agent gets both as one.
     const waiting = !told && !turn && conversation.takeWaiting();
     if (waiting) text = `${waiting}\n\n${text}`;
@@ -483,6 +489,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
       queue.arrived(id);
     } catch (error) {
       delete current?.starting;
+      if (isTry) throw error;
       // The user took the message out of the queue. Whoever sent it hears that only when it cannot come back.
       const outcome = await queue.outcomeOf(id);
       if (outcome?.isGone && !returns) throw Object.assign(new Error('The message was taken back'),{isWithdrawn:true});
@@ -523,8 +530,11 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     const {cursor,problem} = editPlace(turn);
     if (problem) throw new Error(problem);
     if (cursor) {
+      const isAfterOther = !!feed.newAgentAt(turn);
       await connected();
       await ask('session/rewind',{cursorId:cursor});
+      // This message had brought the agent what the others said before it.
+      if (isAfterOther) await ask('session/resume',{cwd:state.folder,mcpServers:[],...metaOf(pastOf(former))});
     } else await beginAgain();
     send(text);
   }
@@ -533,7 +543,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
    * is the start of the session, and no agent needs to mark that.
    */
   function editPlace(turn) {
-    if (feed.formerOf(turn)) return {problem:'Another agent has this message, so the chat cannot go back to it'};
+    if (feed.formerOf(turn)) return {problem:'Another agent went on after this message, so the chat cannot go back to it'};
     if (!session) return {problem:'Edit is possible after the first message of this chat'};
     if (!turn.messageId) return {problem:'Edit is possible when the agent has the message'};
     const cursor = findRewindPlace(conversation,turn);
@@ -549,10 +559,10 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     const arrived = new Set(lines.map(({direction,message}) => direction === 'to_agent' && message?.id));
     const left = unsent.filter(({id}) => !arrived.has(id));
     unsent = [];
-    for (const {id,value,mode,at} of left) {
+    for (const {id,value,mode,at,goesBack} of left) {
       // The files went with the page before. A journal that begins later cannot tell whether the agent has the message.
       const text = value.replace(ATTACHMENTS,'').trim(),isKnown = Date.parse(since) <= at;
-      if (isKnown && text === value.trim()) send(value,{id,later:mode === 'follow-up'});
+      if (isKnown && text === value.trim() && !goesBack) send(value,{id,later:mode === 'follow-up'});
       else if (text) conversation.returned.push({id,value:text,mode,at});
     }
     changed();
@@ -582,8 +592,8 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     });
     const prompt = await content;
     await connected();
-    // The user stopped before the agent was there.
-    if (!conversation.isLocal(id)) return {};
+    // The user stopped before the agent was there, or another agent has the chat.
+    if (isLeft || !conversation.isLocal(id)) return {};
     // After a restart of the host the same message goes again.
     if (!told) wrap(prompt,choice.lines ??= ui.linesAround?.(text) ?? {});
     if (!prompt.some(({type}) => type === 'audio')) await transcripts.tell(id,text);
@@ -620,6 +630,18 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     showOptions();
     learn().catch(error => ui.unprepared(error.message));
     await loadOlder();
+  }
+
+  // Another agent has the chat from here on. closes: nobody needs this session.
+  async function leave({closes}) {
+    isLeft = true;
+    clearTimeout(drawing);
+    unfollow?.();
+    unwatch?.();
+    subagents.forget();
+    // A session that still starts closes as soon as it is there.
+    await opening?.catch(() => {});
+    if (closes && session && !conversation.exited) await ask('session/close');
   }
 
   // The user did not write it, so it stands in the chat as a message of another agent does.
@@ -663,7 +685,16 @@ module.exports = function createRealChat({links,saved,fork,former = [],offered,u
     }});
 
   return {
-    conversation:feed,open,send,edit,editPlace,login,
+    conversation:feed,open,send,edit,editPlace,login,leave,
+    /** Takes back what still waits for this agent, for the message field. */
+    takeQueue() {
+      const waiting = [...conversation.queue];
+      for (const {id,isKept} of waiting) if (isKept) cancelPrompt(id);
+      return waiting;
+    },
+    session:() => session,
+    /** The time of the host. */
+    hostTime:() => new Date(Date.now() - behind).toISOString(),
     goOn:() => goOn(),
     /**
      * The place behind an answer for the `fork` of a new chat, or {problem}: why it cannot go on there, see real/fork-place.
