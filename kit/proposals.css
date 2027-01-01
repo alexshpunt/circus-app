@@ -13,7 +13,7 @@
 .ui-btn.danger:active:enabled {background:color-mix(in srgb,var(--err) 70%,black);box-shadow:none}
 .ui-btn.small {height:26px;padding:0 8px}
 .ui-btn .ico {width:14px;height:14px}
-:is(.ui-btn,.ui-select):focus-visible {outline:2px solid var(--row-focus);outline-offset:2px}
+:is(.ui-btn,.ui-select):focus-visible {outline:1px solid var(--row-focus);outline-offset:2px}
 
 .ui-field {display:grid;gap:4px;width:min(320px,100%)}
 .ui-field>span:first-child {color:var(--ink-secondary)}
@@ -37,7 +37,7 @@ textarea.ui-input {height:auto;padding:6px 8px;resize:vertical}
 .ui-check {display:flex;align-items:center;gap:8px;min-height:32px;width:fit-content;cursor:pointer}
 .ui-check input {appearance:none;flex:none;width:16px;height:16px;margin:0;border:1px solid #a69e90;border-radius:4px;background:var(--bg) center/12px no-repeat;cursor:pointer;outline-offset:2px}
 .ui-check input[type=radio] {border-radius:50%}
-.ui-check input:focus-visible {outline:2px solid var(--row-focus)}
+.ui-check input:focus-visible {outline:1px solid var(--row-focus)}
 .ui-check:hover input:enabled {border-color:var(--ink-secondary)}
 .ui-check input:is(:checked,:indeterminate) {border-color:var(--chosen-ink);background-color:var(--chosen-ink)}
 .ui-check input[type=checkbox]:checked {background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23fffdf9' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 6.3 2.4 2.4 4.6-5'/%3E%3C/svg%3E")}

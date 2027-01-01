@@ -12,7 +12,7 @@ module.exports = `
 .folder-list button + button {margin-top:2px}
 .folder-list button:is(:hover,:focus-visible) {background:var(--raised-hover);box-shadow:var(--raised-edge)}
 .folder-list button:active {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-.folder-list button:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.folder-list button:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px}
 .folder-list svg {flex:none;width:16px;height:16px}
 .folder-list span {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .folder-list p {margin:0;padding:6px 8px;color:var(--muted)}

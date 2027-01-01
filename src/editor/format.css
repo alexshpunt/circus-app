@@ -42,8 +42,8 @@
   border-radius:inherit;
 }
 .tab-focus :is(#main,.window-page) .draft-shell:has(:is(#input,.answer-input,.ProseMirror):focus)::after{
-  outline:2px solid var(--row-focus);
-  outline-offset:-2px;
+  outline:1px solid var(--row-focus);
+  outline-offset:-1px;
 }
 /* The comments go into this answer, also while the cursor is away. */
 .draft-shell.gets-comments::after{outline:var(--field-mark);outline-offset:-1px}

@@ -33,5 +33,5 @@ module.exports = {create,css:`
   overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;
 }
 .suggestions .minibtn {max-width:100%;overflow:hidden;text-overflow:ellipsis;color:var(--text)}
-.suggestions .minibtn:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
+.suggestions .minibtn:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-1px}
 `};

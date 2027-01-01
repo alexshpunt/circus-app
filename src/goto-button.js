@@ -13,7 +13,7 @@ const gotoButton = (title, press, key) => {
 const css = `
 .goto-button.goto-button {--plate-x:0px;--plate-y:0px;color:var(--icon);opacity:0}
 .goto-button.goto-button.goto-button.goto-button:hover {background:var(--hover);color:var(--icon-hover)}
-.goto-button.goto-button.goto-button:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
+.goto-button.goto-button.goto-button:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-1px}
 :is(:hover,:focus-within)>.goto-button.goto-button {opacity:1}
 @media (hover:none) {
   .goto-button.goto-button {opacity:1}

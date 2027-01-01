@@ -26,7 +26,7 @@ const css = `
 .tip-gain {color:var(--ink-secondary)}
 .tip-buttons {display:flex;justify-content:flex-end;gap:6px;margin-top:6px}
 .tip .minibtn {height:26px;white-space:nowrap}
-.tip .minibtn:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
+.tip .minibtn:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-1px}
 /* The caps look like the keys on the desk: the lower edge is thicker. */
 .key-caps {white-space:nowrap}
 .key-caps kbd {display:inline-block;margin:0 2px;padding:0 6px;border:1px solid color-mix(in srgb,var(--text) 28%,var(--bg));border-bottom-width:2px;border-radius:5px;background:var(--bg);color:var(--text);font:var(--font-code)}

@@ -60,7 +60,7 @@ exports.css = `
 .tab>.dismiss svg {opacity:.4}
 .tab:is(:hover,:focus-within,${chosen})>.dismiss svg {opacity:.75}
 .tab>.dismiss:hover svg {opacity:1}
-.tab.tab>button:focus-visible {outline:2px solid var(--row-focus);outline-offset:-3px;border-radius:7px}
+.tab.tab>button:focus-visible {outline:1px solid var(--row-focus);outline-offset:-3px;border-radius:7px}
 .tab.dragged {opacity:.45}
 
 .tab-bar.tab-bar {

@@ -128,7 +128,7 @@ module.exports.css = `
 .row-menu .pop-row:focus {background:var(--raised-hover);box-shadow:var(--raised-edge)}
 .row-menu .pop-row:is(:active:enabled,[aria-checked=true]) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 .row-menu .pop-row[aria-checked=true] {font-weight:600}
-.row-menu .pop-row[aria-checked=true]:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.row-menu .pop-row[aria-checked=true]:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px}
 .row-menu .pop-row.off {color:var(--muted);cursor:default}
 .row-menu .pop-row.danger:enabled {color:var(--err)}
 .row-menu .value {max-width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted)}

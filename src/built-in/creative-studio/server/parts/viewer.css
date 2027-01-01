@@ -9,7 +9,7 @@
 body { font: inherit; color: inherit; scrollbar-color: color-mix(in srgb, var(--muted) 35%, transparent) transparent; }
 button, input, select { font: inherit; color: inherit; }
 button { white-space: nowrap; }
-:focus-visible { outline: 2px solid var(--row-focus); outline-offset: -2px; }
+:focus-visible { outline: 1px solid var(--row-focus); outline-offset: -2px; }
 h1, h2 { font: inherit; font-weight: 600; }
 input[type=checkbox] { width: 16px; height: 16px; flex: none; margin: 0; accent-color: var(--chosen-ink); }
 

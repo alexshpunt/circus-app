@@ -3,7 +3,7 @@ module.exports=`
 .model-page:not([hidden]){display:flex;flex-direction:column;padding:12px 16px 10px;box-sizing:border-box;height:100%;user-select:none}
 .model-view{position:relative;flex:1;min-height:0;border-radius:6px;box-shadow:0 0 0 1px var(--rule);overflow:clip}
 .model-page:focus-visible{outline:none}
-.model-page:focus-visible .model-view{box-shadow:0 0 0 2px var(--row-focus)}
+.model-page:focus-visible .model-view{box-shadow:0 0 0 1px var(--row-focus)}
 .model-view canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
 .model-view canvas:active{cursor:grabbing}
 .model-view p{position:absolute;inset:0;display:grid;place-content:center;margin:0;color:var(--muted)}

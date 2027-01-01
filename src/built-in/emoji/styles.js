@@ -3,7 +3,7 @@ module.exports = `
 .emoji-box {display:grid;gap:8px}
 .emoji-box .find-field>.ico {flex:none;width:16px;height:16px}
 .emoji-bar {margin:-8px -8px 0;padding-inline:6px;border-bottom:1px solid var(--sidebar-rule);--tab-under:var(--composer)}
-.gif-columns button:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.gif-columns button:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px}
 .emoji-content>div {height:min(320px,calc(100vh - 220px));min-height:120px}
 .gif-list,.emoji-scroll {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 35%,transparent) transparent}
 .emoji-list {--look-columns:9;display:grid;grid-template-rows:auto minmax(0,1fr);gap:6px}
@@ -48,5 +48,5 @@ ${require('./centered-sign').css}
 .reaction-who>* {display:block;width:13px;height:13px}
 button.reaction {background:color-mix(in srgb,var(--panel-accent) 16%,transparent);cursor:pointer}
 button.reaction:hover {background:color-mix(in srgb,var(--panel-accent) 26%,transparent)}
-button.reaction:focus-visible {outline:2px solid var(--row-focus);outline-offset:1px;border-radius:99px}
+button.reaction:focus-visible {outline:1px solid var(--row-focus);outline-offset:1px;border-radius:99px}
 `;

@@ -15,7 +15,7 @@ const css = done.css + `
 .plan-task>.ico,.plan-task>.ico>* {display:block;width:16px;height:16px}
 .plan-task>small,#plans .plan-here {color:var(--ink-secondary)}
 #plans .plan-task>.plan-task-title {flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis}
-.plan-task:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
+.plan-task:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-1px}
 #plans .plan-here {margin-left:8px}
 /* The step needs the room. The tooltip has the title. */
 @container (max-width:560px) {#plans .plan-task>.plan-task-title {display:none}}

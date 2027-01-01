@@ -18,7 +18,7 @@ input[type=text],textarea {cursor:var(--cursor-text)}
 button {background:transparent;border:none;padding:0;min-height:var(--hit)}
 button:disabled {cursor:default;opacity:.65}
 button:hover:not(:disabled),label:has([type=radio]):hover {background:var(--hover)}
-:focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
+:focus-visible {outline:1px solid var(--focus);outline-offset:-2px}
 :host>nav {--card-parent:var(--paper);border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
 #sidebarEdge {
   position:absolute;z-index:3;inset:0 -4px 0 auto;width:8px;
@@ -83,7 +83,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .clown-faces input,.clown-agents input {position:absolute;opacity:0;pointer-events:none}
 .clown-faces label:hover,.clown-agents label:hover {background:var(--raised-hover)}
 .clown-faces label:has(:checked),.clown-agents label:has(:checked) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-.clown-faces label:has(:focus-visible),.clown-agents label:has(:focus-visible) {outline:2px solid var(--row-focus)}
+.clown-faces label:has(:focus-visible),.clown-agents label:has(:focus-visible) {outline:1px solid var(--row-focus)}
 .clown-agents {display:flex;flex-wrap:wrap;gap:4px}
 .clown-agents label {position:relative;gap:6px;min-height:32px;padding:0 10px;border-radius:var(--radius)}
 .clown-choice {display:flex;gap:var(--step)}
@@ -147,7 +147,7 @@ nav:where(:not(.dragging)) :where(#tree,#sections,#foot) .row:hover {background:
 nav .row.current {background:var(--select);color:var(--on-select)}
 nav .row.beside {background-color:color-mix(in srgb,var(--select) 45%,var(--sheet))}
 .row.current :is(.status,svg) {color:inherit}
-.row:has(.primary:focus-visible) {outline:2px solid var(--focus);outline-offset:-2px}
+.row:has(.primary:focus-visible) {outline:1px solid var(--focus);outline-offset:-2px}
 .row .primary:focus-visible {outline:none}
 .back>svg {stroke-width:1.8}
 .name {font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

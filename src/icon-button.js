@@ -39,11 +39,11 @@ ${raised}:is(:active,.open,[aria-expanded=true]:not(#sidebarToggle,#actToggle,#c
 }
 .circus-brand.circus-brand {cursor:default}
 .head-name.head-name:focus-visible {outline:none}
-.head-name.head-name:focus-visible::before {outline:2px solid var(--focus,var(--accent))}
+.head-name.head-name:focus-visible::before {outline:1px solid var(--focus,var(--accent))}
 :is(.head-name.head-name,.circus-brand.circus-brand)>svg {width:16px;height:16px;color:inherit}
 /* The ring goes around the plate and leaves half of the gap to the next button. */
 .icon-button.icon-button:focus-visible {outline:none}
-.icon-button.icon-button:focus-visible::before {outline:2px solid var(--focus,var(--accent))}
+.icon-button.icon-button:focus-visible::before {outline:1px solid var(--focus,var(--accent))}
 /* Without its relief the button still keeps its place. */
 .icon-button.icon-button:disabled {cursor:default;opacity:1}
 .icon-button.icon-button:disabled>* {opacity:.35}

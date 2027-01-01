@@ -149,7 +149,7 @@
   --field-mark: 1px solid color-mix(in srgb,var(--row-focus) 45%,transparent);
   --field-outline: var(--field-mark);
 }
-.tab-focus, .tab-focus :is([data-theme],[data-accent]) { --field-outline: 2px solid var(--row-focus); }
+.tab-focus, .tab-focus :is([data-theme],[data-accent]) { --field-outline: 1px solid var(--row-focus); }
 [data-theme=ink], [data-accent] { --button-lightness: .53; }
 [data-mascots=Circus] { --circus-tent: inline; --minimal-tent: none; }
 [data-mascots=Minimal] { --circus-tent: none; --minimal-tent: inline; }
@@ -197,7 +197,7 @@ small { font-size: inherit; }
 button:disabled .color-icon { opacity: .45; filter: grayscale(1); }
 .ico svg [stroke="black"], .ico svg[stroke="black"] { stroke: currentColor; }
 button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
-button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; border-radius: var(--corner,6px); }
+button:focus-visible, [tabindex]:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; border-radius: var(--corner,6px); }
 /* The browser shows its own cursor over a text, and a picture cannot take its place there. So each text to read or to
    select names it. Any other rule wins, and a text in a control keeps the pointer of the control. */
 :where(input:not([type=checkbox], [type=radio], [type=range], [type=color], [type=file], [type=button], [type=submit]), textarea):enabled,
@@ -250,7 +250,7 @@ button:focus-visible, [tabindex]:focus-visible { outline: 2px solid var(--accent
   background: linear-gradient(90deg, color-mix(in srgb, var(--chat-accent, var(--main-tone)) 70%, transparent) var(--at, 50%), transparent 0), var(--sunken-fill); }
 .slider::-webkit-slider-thumb { appearance: none; width: 16px; height: 16px; margin-top: -5px; border-radius: 50%; background: var(--composer);
   box-shadow: var(--raised-edge), 0 1px 4px var(--lift); }
-.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 2px var(--row-focus); }
+.slider:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--row-focus); }
 
 .harness-logo { width: 16px; height: 16px; flex: none; }
 

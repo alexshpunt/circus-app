@@ -41,7 +41,7 @@ exports.css = `
 .fold-card {border-radius:6px;background-color:var(--raised-fill);box-shadow:var(--raised-edge)}
 .fold-card>summary {display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px;border-radius:6px;list-style:none;cursor:pointer}
 .fold-card>summary:hover {background:var(--raised-hover)}
-.fold-card>summary:focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.fold-card>summary:focus-visible {outline:1px solid var(--accent);outline-offset:-2px}
 .fold-card>summary>.card-name {min-width:0;white-space:pre-line;overflow-wrap:anywhere}
 .fold-card>summary>.chevron {margin-left:-2px}
 .fold-card>summary>small {flex:1;min-width:64px;overflow:hidden;color:var(--ink-secondary);text-align:right;text-overflow:ellipsis;white-space:nowrap}

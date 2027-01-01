@@ -69,5 +69,5 @@ module.exports.css = `
 #updateButton svg {flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
 #updateButton:disabled {cursor:default;opacity:.7}
 #updateButton:focus-visible {outline:none}
-#updateButton:focus-visible::before {outline:2px solid var(--focus,var(--accent))}
+#updateButton:focus-visible::before {outline:1px solid var(--focus,var(--accent))}
 `;

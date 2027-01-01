@@ -7,7 +7,7 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .tasks-bar {display:flex;flex:none;align-items:center;gap:8px;padding:8px}
 .tasks-bar .button-plate>button {height:32px;padding:0 12px}
 .tasks-bar .button-plate>[aria-checked=true] {font-weight:600}
-.tasks-bar .button-plate>button:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-2px;border-radius:6px}
+.tasks-bar .button-plate>button:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-2px;border-radius:6px}
 .tasks-filter {position:relative;display:grid;flex:none;grid-template-columns:minmax(0,1fr);gap:8px;padding:0 8px 8px}
 .tasks-filter .find-field>.ico,.tasks-filter .find-field>.ico>svg {display:block;flex:none;width:16px;height:16px}
 .tasks-filter .find-settings:not([hidden]) {top:38px;right:8px;width:min(320px,100% - 16px);max-height:min(420px,60vh);box-sizing:border-box;overflow:auto}
@@ -24,7 +24,7 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .tasks-view .minibtn {display:inline-flex;align-items:center;gap:6px;max-width:100%;color:var(--text)}
 .tasks-view .minibtn>span:not(.ico,.chevron) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .tasks-view .minibtn .ico,.tasks-view .minibtn .color-icon {display:block;flex:none;width:16px;height:16px}
-.tasks-view :is(.minibtn,.view-row):focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:-1px}
+.tasks-view :is(.minibtn,.view-row):focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-1px}
 .tasks-page {display:grid;flex:1;grid-template-columns:minmax(0,1fr);align-content:start;gap:8px;min-height:0;padding:0 8px 16px;overflow:auto}
 /* One size for all text but the title. The icons and the texts of a card stand in the same two columns as those of its head. */
 .tasks-page :is(small,.view-row,.view-row>span) {font:var(--font-body)}
@@ -170,7 +170,7 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .graph-end {white-space:nowrap}
 .graph-task {position:relative;z-index:2;display:grid;grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;box-sizing:border-box;width:100%;min-height:72px;padding:8px 10px;border:0;border-radius:8px;background:var(--panel,var(--bg));box-shadow:var(--quiet-edge),0 1px 2px var(--flat-shade,#0002);color:var(--text);font:var(--font-body);text-align:left;cursor:pointer}
 .graph-task:hover,.graph-task.lit {box-shadow:0 0 0 1.5px var(--accent)}
-.graph-task:focus-visible {outline:2px solid var(--focus,var(--accent));outline-offset:1px}
+.graph-task:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:1px}
 .graph-top {display:flex;align-items:center;gap:6px;min-width:0;min-height:20px;color:var(--ink-secondary);white-space:nowrap}
 .graph-top>:is(.ico,.color-icon,svg),.graph-top>.ico>svg {display:block;flex:none;width:16px;height:16px}
 .graph-top>.work-bar {flex:0 1 48px}

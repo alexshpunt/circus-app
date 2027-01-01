@@ -157,7 +157,7 @@ module.exports.css = `
 .icon-picker .icon-none {margin:24px 16px;text-align:center;overflow-wrap:anywhere}
 .icon-picker .icon-upload {justify-self:start;height:32px;padding:0 8px;border-radius:6px;color:var(--ink-secondary);cursor:pointer}
 .icon-picker .icon-upload:hover {background:var(--hover)}
-.icon-picker .icon-upload:focus-visible {outline:2px solid var(--row-focus);outline-offset:-2px}
+.icon-picker .icon-upload:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px}
 .icon-picker [role=alert] {margin:0;color:var(--error,#a62626)}
 .icon-picker [role=alert]:empty {display:none}
 `;
