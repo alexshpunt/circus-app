@@ -4,12 +4,13 @@ const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openChat,openWithDisks} = require('./lib/disk-app.cjs');
 const watchVoiceAnswers = require('./lib/voice-answers.cjs');
+const giveVoice = require('./lib/user-voice.cjs');
 const {wav} = require('./lib/wav.cjs');
 const FOLDER = '/home/ada/shop',WAV = wav(5).toString('base64');
 
 function createVoice() {
   const voices = names => names.map(name => ({id:name.toLowerCase(),name}));
-  const speech = {isOn:true,model:'turbo',voice:'nikolay',speed:1,chats:'all',file:'voice.json',here:[{id:'local',name:'Local 3',about:'Many languages.',megabytes:9,isReady:true}],
+  const speech = {isOn:true,model:'turbo',voice:'nikolay',speed:1,file:'voice.json',here:[{id:'local',name:'Local 3',about:'Many languages.',megabytes:9,isReady:true}],
     models:[{id:'local',service:'here',name:'Local 3',about:'Many languages.',voices:voices(['Male 1','Female 1','Female 2'])},
       {id:'turbo',service:'openrouter',name:'ElevenLabs v4 Turbo',minute:.03,voices:voices(['Nikolay','Marina','Sarah','Jessica','George','Liam','Ann','Bob'])}],
     services:[{id:'openrouter',name:'OpenRouter',isReady:true},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]};
@@ -70,12 +71,22 @@ function createVoice() {
   const row = name => rows.filter({has:page.locator('.name',{hasText:new RegExp(`^${name}$`)})});
   const tab = name => menu.locator('.tabs').getByText(name,{exact:true});
   let count = 0;
-  /** An agent says it, and Circus makes the sound with this voice. */
+  /** An agent says it in a conversation, and Circus makes the sound with this voice. */
   const saysWith = async (session, ...who) => {
-    const text = `Message ${++count}.`;
+    const text = `Message ${++count}.`,wasOpen = await card.isVisible();
+    if (wasOpen) {
+      await page.keyboard.press('Escape');
+      await card.waitFor({state:'hidden'});
+    }
+    await giveVoice(app);
+    await at('#send[data-action=wave]').click();
+    await at('#call').waitFor();
     await page.evaluate(([session,data]) => window.addEntry(session,'speech',data),[session,{id:`m${count}`,text}]);
     await until(`${text} has no sound`,() => voice.made.some(([made]) => made === text));
     assert.deepEqual(voice.made.find(([made]) => made === text).slice(1),who);
+    await page.keyboard.press('Escape');
+    await at('#call').waitFor({state:'hidden'});
+    if (wasOpen) await dots.click();
   };
   const open = async name => {
     await side.locator('.row.topic').filter({hasText:name}).locator('.primary').click();
@@ -136,24 +147,19 @@ function createVoice() {
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.press('Backspace');
   await page.keyboard.press('ArrowLeft');
-  for (let n = 0; n < 3; n++) await page.keyboard.press('ArrowDown');
+  for (let n = 0; n < 2; n++) await page.keyboard.press('ArrowDown');
   await page.keyboard.press('Enter');
   await menu.waitFor({state:'hidden'});
   await shows('Voice','Female 1','Only this chat · free');
   assert.ok(await field('Voice').evaluate(node => node === node.getRootNode().activeElement));
   await shot('own');
-  await saysWith('shop','local','female 1');
-  await saysWith('news',undefined,undefined);
-
-  // A silent chat, here and in its menu at the side. The voice comes back with the speech.
-  await field('Voice').click();
-  await row('Nobody speaks').click();
-  await shows('Voice','Nobody speaks','Only this chat');
   await page.keyboard.press('Escape');
   await card.waitFor({state:'hidden'});
   assert.ok(await dots.evaluate(node => node === node.getRootNode().activeElement));
-  await side.locator('.row.topic').filter({hasText:'Shop'}).locator('.primary').click({button:'right'});
-  await page.getByRole('menuitem',{name:'Turn On Speech'}).click();
+  await saysWith('shop','local','female 1');
+  await open('News');
+  await saysWith('news',undefined,undefined);
+  await open('Shop');
   await dots.click();
   await shows('Voice','Female 1','Only this chat · free');
 

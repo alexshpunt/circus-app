@@ -1,4 +1,4 @@
-// Who speaks in one chat: src/built-in/voice/speaker.js.
+// Who speaks and when: src/built-in/voice/speaker.js.
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
 import test, {mock} from 'node:test';
@@ -22,7 +22,7 @@ function setup(kept = new Map()) {
     },
     storage:{get:key => kept.get(key),set:(key, value) => kept.set(key,value),watch(run) {changedOutside = run}},
     speech:{
-      state:() => ({isOn:true,chats:'all',speed:1}),problem:() => '',read:async () => {},
+      state:() => ({isOn:true,speed:1}),problem:() => '',read:async () => {},
       async make(text, {who}) {
         made.push([text,who]);
         return {src:text};
@@ -33,8 +33,14 @@ function setup(kept = new Map()) {
     clock:{now:() => NOW}
   });
   let count = 0;
+  /** The user talks with the agents of these chats. */
+  const talk = (...ids) => ids.map(id => {
+    const page = speaker.join(() => id,{player() {},changed() {}});
+    page.talk(true);
+    return page;
+  });
   return {
-    speaker,kept,made,states,marks,
+    speaker,kept,made,states,marks,talk,
     /** The other app of this computer changed what both share. */
     change(key, value) {
       kept.set(key,value);
@@ -61,17 +67,20 @@ function setup(kept = new Map()) {
 test('an own voice speaks only in its chat, also after a restart', {timeout:5000}, async () => {
   const first = setup();
   first.speaker.setVoice('shop',MARINA);
-  const {speaker,say,made} = setup(first.kept);
+  const {speaker,say,made,talk} = setup(first.kept);
+  talk('shop');
   assert.deepEqual(speaker.voiceOf('shop'),MARINA);
   await say('shop');
   assert.deepEqual(made,[['shop',MARINA]]);
   const other = setup(first.kept);
+  other.talk('news');
   await other.say('news');
   assert.deepEqual(other.made,[['news',undefined]]);
 });
 
 test('each sentence of a message has the voice of its chat', {timeout:5000}, async () => {
-  const {speaker,say,made} = setup();
+  const {speaker,say,made,talk} = setup();
+  talk('shop');
   speaker.setVoice('shop',MARINA);
   await say('shop','The build is ready. The tests passed.');
   assert.deepEqual(made.slice(0,2),[['The build is ready.',MARINA],['The tests passed.',MARINA]]);
@@ -86,33 +95,20 @@ test('a chat that follows the settings again leaves the others as they are', () 
   assert.deepEqual(speaker.voiceOf('news'),MARINA);
 });
 
-test('a silent chat makes no sound, and it keeps its voice', {timeout:5000}, async () => {
-  const {speaker,say,made} = setup();
-  speaker.setVoice('shop',MARINA);
-  speaker.mute('shop',true);
-  assert.equal(await say('shop'),'muted');
+test('an agent speaks only in a conversation', {timeout:5000}, async () => {
+  const {say,made,marks,talk} = setup();
+  assert.equal(await say('shop'),'idle');
   assert.deepEqual(made,[]);
-  speaker.mute('shop',false);
-  assert.equal(await say('shop'),'speaking');
-  assert.deepEqual(made,[['shop',MARINA]]);
-});
-
-test('a chat that the user silences in the other app stops at once, and stays silent', {timeout:5000}, async () => {
-  const {speaker,say,change,states,marks} = setup(),key = JSON.stringify(['muted','shop']);
+  const [page] = talk('shop');
   assert.equal(await say('shop','The build is ready.'),'speaking');
   assert.equal(marks.shop,'Speaking');
-  change(key,true);
-  assert.equal(marks.shop,undefined);
-  assert.equal(await say('shop','The tests passed.'),'muted');
-  assert.equal(await say('news'),'speaking');
-  change(key,undefined);
-  assert.equal(speaker.isMuted('shop'),false);
-  assert.deepEqual(states.map(([,state]) => state),['speaking','muted','speaking']);
+  assert.equal(await say('news'),'idle');
+  page.talk(false);
+  assert.equal(await say('shop','The tests passed.'),'idle');
 });
 
 test('an answer does not begin while the user speaks, and new words of the user make it too early', {timeout:5000}, async () => {
-  const {speaker,send,states} = setup(),page = speaker.join(() => 'shop',{player() {},changed() {}});
-  page.talk(true);
+  const {send,states,talk} = setup(),[page] = talk('shop','news');
   page.yield(true);
   await send('shop','Too early.');
   assert.deepEqual(states,[]);

@@ -5,14 +5,15 @@ const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const {reload} = require('./lib/native.cjs');
 const {wav} = require('./lib/wav.cjs');
+const giveVoice = require('./lib/user-voice.cjs');
 const FOLDER = '/home/ada/shop';
 const TURBO = 'elevenlabs/eleven-v4-turbo';
 
 /** `circus voice` with one service that speaks. */
 function createVoice() {
   const local = {id:'supertonic-3',name:'Supertonic 3',about:'31 languages.',megabytes:515,isReady:false};
-  const voice = {local,isOn:false,speed:1,chats:'open',isReady:false,model:TURBO,voice:'nikolay',made:[],credit:[],kept:new Set(),connected:[],seconds:3,turns:{judge:'agent',chime:true},judges:[{id:'typesafe',name:'TypeSafe',isReady:false}]};
-  const state = () => ({settings:{turns:voice.turns},...(voice.isReady || local.isReady) && {model:voice.model,voice:voice.voice},isOn:voice.isOn && (voice.isReady || local.isReady),speed:voice.speed,chats:voice.chats,
+  const voice = {local,isOn:false,speed:1,isReady:false,model:TURBO,voice:'nikolay',made:[],credit:[],kept:new Set(),connected:[],seconds:3,turns:{judge:'agent',chime:true},judges:[{id:'typesafe',name:'TypeSafe',isReady:false}]};
+  const state = () => ({settings:{turns:voice.turns},...(voice.isReady || local.isReady) && {model:voice.model,voice:voice.voice},isOn:voice.isOn && (voice.isReady || local.isReady),speed:voice.speed,
     here:[{...local}],models:[...local.isReady ? [{id:local.id,service:'here',name:local.name,voices:[{id:'M1',name:'Male 1'}]}] : [],...voice.isReady ? [{id:TURBO,service:'openrouter',name:'ElevenLabs v4 Turbo',minute:.03,voices:[{id:'nikolay',name:'Nikolay'},{id:'sarah',name:'Sarah'}]}] : []],
     services:[{id:'openrouter',name:'OpenRouter',keyPage:'openrouter.ai/keys',isReady:voice.isReady},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]});
   voice.run = argv => {
@@ -82,6 +83,13 @@ function createVoice() {
   const card = name => side.locator('.row.topic').filter({hasText:name}),stop = name => card(name).getByRole('button',{name:'Stop speaking'});
   const spoken = text => at('.spoken').filter({hasText:text}),player = text => spoken(text).locator('audio');
   let count = 0;
+  /** The user begins a conversation in Shop. Nobody says a word into its microphone. */
+  const converse = async () => {
+    await page.evaluate(() => tell('shop',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':true}}));
+    await giveVoice(app);
+    await at('#send[data-action=wave]').click();
+    await at('#call').waitFor();
+  };
   const say = async (session, text) => {
     const id = `m${++count}`;
     await page.evaluate(([session,data]) => window.addEntry(session,'speech',data),[session,{id,text}]);
@@ -197,7 +205,14 @@ function createVoice() {
   await choose('judge','At once, in pieces');
   await page.keyboard.press('Escape');
 
-  // The open chat speaks in the player of its message, and its card shows that. The button on the card stops it.
+  // Outside of a conversation an agent says nothing, and its message is not in the chat.
+  id = await say('shop','Nobody talks with you.');
+  await became('shop',id,['idle']);
+  assert.equal(await spoken('Nobody talks with you.').count(),0);
+  assert.ok(!voice.made.includes('Nobody talks with you.'));
+
+  // In a conversation the chat speaks in the player of its message, and its card shows that. The button on the card stops it.
+  await converse();
   id = await say('shop','The tests passed.');
   await plays('The tests passed.',true);
   await became('shop',id,['speaking']);
@@ -209,10 +224,10 @@ function createVoice() {
   await plays('The tests passed.',false);
   await stop('Shop').waitFor({state:'detached'});
 
-  // One after the other. A chat that is not open stays silent.
+  // One after the other. A chat without a conversation stays silent.
   voice.seconds = 2;
   const [first,second,far] = [await say('shop','First one.'),await say('shop','Second one.'),await say('news','Nobody looks here.')];
-  await became('news',far,['closed']);
+  await became('news',far,['idle']);
   assert.ok(!voice.made.includes('Nobody looks here.'),'a chat that nobody opened gets a sound');
   await plays('First one.',true);
   await plays('Second one.',true);
@@ -236,24 +251,17 @@ function createVoice() {
   await spoken('Who reads the settings?').getByText('not valid JSON').waitFor();
   voice.isBroken = false;
 
-  // The user records: the agent stops and goes on after that.
   voice.seconds = 6;
   await say('shop','A long report.');
   await plays('A long report.',true);
-  await page.evaluate(() => tell('shop',{sessionUpdate:'session_info_update',_meta:{'app.circus/audio':true}}));
-  await at('#dictate').click();
-  await plays('A long report.',false);
-  await stop('Shop').waitFor();
-  const next = await say('shop','After the recording.');
+  const next = await say('shop','After the report.');
   await became('shop',next,['waits']);
-  await at('#dropTake').click();
-  await plays('A long report.',true);
   // A press of the user on the player gives the turn to the next one.
   await player('A long report.').evaluate(audio => audio.pause());
-  await plays('After the recording.',true);
+  await plays('After the report.',true);
   // An old message takes the turn.
   await player('A long report.').evaluate(audio => audio.play());
-  await plays('After the recording.',false);
+  await plays('After the report.',false);
   await stop('Shop').click();
 
   // A message that waits and that the user plays does not come a second time.
@@ -284,28 +292,6 @@ function createVoice() {
   assert.equal(await spoken('This one fails.').getByRole('alert').count(),0);
   await stop('Shop').waitFor({state:'detached'});
 
-  // The menu of the chat makes it silent, at once and later.
-  voice.seconds = 6;
-  await say('shop','Too long for me.');
-  await plays('Too long for me.',true);
-  await card('Shop').click({button:'right'});
-  await app.locator('.sidebar-menu.show').getByRole('menuitem',{name:'Turn Off Speech'}).click();
-  await plays('Too long for me.',false);
-  id = await say('shop','Muted.');
-  await became('shop',id,['muted']);
-  // It has its player at once, and the user can still hear it.
-  await ready('Muted.');
-  assert.equal(await spoken('Muted.').getByRole('button').count(),0);
-  await plays('Muted.',false);
-  await player('Muted.').evaluate(audio => audio.play());
-  await plays('Muted.',true);
-  await became('shop',id,['muted']);
-  await stop('Shop').click();
-  // Other words that come with a silent message stay in the history.
-  id = await say('shop','I look at it for ten minutes.');
-  await spoken('I look at it').getByText('a couple of minutes').waitFor();
-  await became('shop',id,['muted']);
-
   // After a new start the messages are there, and nothing speaks by itself.
   await reload(page);
   await openChat(page,{title:'Shop',session:'shop',folder:FOLDER});
@@ -320,9 +306,8 @@ function createVoice() {
   await spoken('Nobody hears this.').getByRole('button',{name:'Listen'}).click();
   await plays('Nobody hears this.',true);
   await stop('Shop').click();
-  await spoken('I look at it').getByText('a couple of minutes').waitFor();
-  // Nobody pressed anything in this page, and the agent still speaks.
   await letSpeak();
+  await converse();
   voice.seconds = 2;
   id = await say('shop','The build is ready.');
   await plays('The build is ready.',true);

@@ -389,25 +389,6 @@ const scenarios = {
     assert.equal(await typed(circus),'');
   },
 
-  async 'a chat that is silent in one app is silent in the other too'(circus) {
-    await startChat(circus,'Mugs');
-    const other = await circus.openApp();
-    await isSame(circus,other);
-    // As the menu of the chat does it. The menu itself needs a model that speaks, see speaker.test.mjs.
-    const change = ({page}, value) => page.evaluate(value => {
-      const list = [...frames.keys()].find(frame => frame.projects),{id} = list.projects.rows().find(({fields}) => fields.name === 'Mugs');
-      list.contentWindow.eval('require')('extensions/stored').set('voice',JSON.stringify(['muted',id]),value);
-    },value);
-    const isSilent = ({page}) => page.evaluate(() => {
-      const {id} = [...frames.keys()].find(frame => frame.projects).projects.rows().find(({fields}) => fields.name === 'Mugs');
-      return localStorage.getItem(`circus.extension.voice/${JSON.stringify(['muted',id])}`) === 'true';
-    });
-    await change(circus,true);
-    await becomes(() => isSilent(other),true,'the silence');
-    await change(other,undefined);
-    await becomes(() => isSilent(circus),false,'the end of the silence');
-  },
-
   'comments and drafts stay when a chat gets another session':circus => getAnotherSession(circus,false),
   'comments and drafts stay when the first chat of a window gets another session':circus => getAnotherSession(circus,true),
 

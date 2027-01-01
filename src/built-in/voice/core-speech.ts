@@ -23,8 +23,8 @@ const LOOK_MS = 200;
 const MOST_LETTERS = 1000;
 const TYPES = { mp3: "audio/mpeg", wav: "audio/wav" };
 
-type State = { id: string; state: "speaking" | "waits" | "off" | "muted" | "closed" | "early" | "failed"; reason?: string };
-type Changes = { on?: boolean; off?: boolean; model?: string; voice?: string; speed?: string; chats?: string };
+type State = { id: string; state: "speaking" | "waits" | "off" | "idle" | "early" | "failed"; reason?: string };
+type Changes = { on?: boolean; off?: boolean; model?: string; voice?: string; speed?: string; };
 
 const NOBODY = `get a model with \`circus voice download ${SPEAKERS[0].id}\`, or set up a service with \`circus voice connect\``;
 const IN_CHAT = "The text is in the chat.";
@@ -33,8 +33,7 @@ const RESULTS: Record<State["state"], (state: State) => string> = {
   speaking: () => "Spoken. It is in the chat too, so do not write it again.",
   waits: () => "Waits: another agent speaks, or the user records.",
   off: () => `Not spoken: the user turned off speech. ${IN_CHAT}`,
-  muted: () => `Not spoken: the user turned off speech for this chat. ${IN_CHAT}`,
-  closed: () => "In the chat with a player. The user hears only the chat that is open.",
+  idle: () => "Not spoken: there is no voice conversation, and the text is not in the chat. Write it in your answer. Do not run `circus voice say` again until the user begins a conversation.",
   early: () => "Not spoken: the user spoke on before the first word, so this answer came too early. It is not in the chat either. The next words of the user come to you now. Answer everything together, when the thought is complete.",
   failed: ({ reason }) => `Not spoken: ${reason} ${IN_CHAT}`,
 };
@@ -50,12 +49,12 @@ function readText(text: string) {
 
 /** What the user chose, as far as it is there. Another model never speaks in place of the chosen one, it is only offered. */
 async function speechOf(settings: Settings) {
-  const { isOn = false, model: wanted, voice, speed = 1, chats = "open" } = settings.speech ?? {};
+  const { isOn = false, model: wanted, voice, speed = 1 } = settings.speech ?? {};
   const models = await listModels(settings);
   const chosen = models.find(({ id }) => id === wanted);
   const model = chosen ?? models[0];
   const isKnown = model && voice && (model.isOpen || model.voices.some(({ id }) => id === voice));
-  return { isOn: Boolean(isOn && chosen), model: model?.id, voice: isKnown ? voice : model?.voices[0].id, speed, chats, models };
+  return { isOn: Boolean(isOn && chosen), model: model?.id, voice: isKnown ? voice : model?.voices[0].id, speed, models };
 }
 
 function findModel(models: VoiceModel[], id: string) {
@@ -70,10 +69,9 @@ function checkVoice({ name, voices, isOpen }: VoiceModel, voice: string) {
   throw refusal("not_found", `${name} has no voice ${voice}`, `choose one of ${voices.map(({ id }) => id).join(", ")}`);
 }
 
-async function readChanges({ on, off, model: wanted, voice, speed, chats }: Changes, settings: Settings): Promise<Partial<Speech>> {
+async function readChanges({ on, off, model: wanted, voice, speed }: Changes, settings: Settings): Promise<Partial<Speech>> {
   const known = await speechOf(settings);
   if (on && off) throw refusal("usage", "--on and --off exclude each other");
-  if (chats && chats !== "open" && chats !== "all") throw refusal("usage", "--chats is open or all");
   if (speed && !isSpeed(Number(speed))) {
     throw refusal("usage", `--speed is a number from ${SLOWEST} to ${FASTEST}`);
   }
@@ -86,7 +84,6 @@ async function readChanges({ on, off, model: wanted, voice, speed, chats }: Chan
     ...(model && { model: model.id, voice: voice ? checkVoice(model, voice) : model.id === known.model ? known.voice : model.voices[0].id }),
     ...((on || off) && { isOn: Boolean(on) }),
     ...(speed && { speed: Number(speed) }),
-    ...(chats && { chats: chats as Speech["chats"] }),
   };
 }
 
@@ -108,7 +105,7 @@ async function show() {
   ]);
   const text = [
     `Agents ${speech.isOn ? "can speak" : "only write"}.`,
-    `Speed: ${speech.speed}. Chats: ${speech.chats === "open" ? "only the open one" : "all"}.`,
+    `Speed: ${speech.speed}.`,
     rows.length ? `\nModels and voices:\n${rows.join("\n")}` : `\nNobody can speak yet: ${NOBODY}.`,
     `\nSettings: ${FILE}`,
   ].join("\n");
@@ -159,7 +156,7 @@ export default function addSpeech(core: Core) {
   }
 
   core.addCommand("voice say <text>", {
-    description: "Say one or two sentences aloud to the user of this chat, such as that the work is done, failed or needs an answer. The text stays in the chat",
+    description: "Say one or two sentences aloud to the user of this chat, only during a voice conversation. Outside of one it does nothing",
     run: say,
   });
   core.addCommand("voice speech", {
@@ -170,7 +167,6 @@ export default function addSpeech(core: Core) {
       model: { value: "MODEL", description: "The model that speaks" },
       voice: { value: "VOICE", description: "One of its voices" },
       speed: { value: "NUMBER", description: "1 is the usual speed" },
-      chats: { value: "WHICH", description: "`open` for the chat that the user looks at, or `all`" },
     },
     async run(changes: Changes) {
       if (Object.values(changes).some((value) => value !== undefined && value !== false)) {

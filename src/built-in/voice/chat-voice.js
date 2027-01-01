@@ -4,7 +4,7 @@ const createSample = require('./sample');
 const NOBODY = 'nobody',SETTINGS = 'settings',HERE = 'This computer';
 // So many rows need a search.
 const MANY = 10;
-const HINTS = {voice:'Agents only write in this chat.',text:'Voice messages of this chat stay without text.'};
+const NOBODY_HINT = 'Voice messages of this chat stay without text.';
 
 const dollars = (price, unit) => price && `$${price < .1 ? price : price.toFixed(2)} per ${unit}`;
 
@@ -23,7 +23,7 @@ module.exports = function addChatVoice(circus, openPage) {
   // Each kind of choice: its groups of rows, the row of the settings, and the one that the user chose for this chat.
   const kinds = {
     voice:{
-      nobody:'Nobody speaks',search:'Search voices and models',
+      search:'Search voices and models',
       groups() {
         return speech.state().models.map(model => ({name:model.name,rows:model.voices.map(voice => this.rowOf(model,voice))}));
       },
@@ -39,15 +39,12 @@ module.exports = function addChatVoice(circus, openPage) {
         const {model,voice} = speech.state();
         return {model,voice};
       },
-      own:() => speaker.isMuted(chat.id) ? NOBODY : speaker.voiceOf(chat.id),
+      own:() => speaker.voiceOf(chat.id),
       idOf:({model,voice}) => `${model} ${voice}`,
       nameOf:({voice}) => voice,
       // Without speech in the settings the agents do not hear of it, so no single chat can have it.
       isClosed:() => !speech.state().isOn,closed:'Turn on in Settings…',
-      choose(who) {
-        speaker.mute(chat.id,who === NOBODY);
-        if (who !== NOBODY) speaker.setVoice(chat.id,who);
-      }
+      choose:who => speaker.setVoice(chat.id,who)
     },
     text:{
       nobody:'Nobody',
@@ -112,9 +109,9 @@ module.exports = function addChatVoice(circus, openPage) {
       anchor,name:`chat-${what}s`,label:anchor.title,groups,
       current:!own ? SETTINGS : own === NOBODY ? NOBODY : kind.idOf(own),
       start:groups.find(({rows}) => rows.some(({id}) => id === usedId))?.name,
-      general:[{id:SETTINGS,name:'As in Settings',note:general.name},{id:NOBODY,name:kind.nobody}],
+      general:[{id:SETTINGS,name:'As in Settings',note:general.name},...kind.nobody ? [{id:NOBODY,name:kind.nobody}] : []],
       search:rowsOf(kind).length > MANY ? kind.search : undefined,
-      facts:row => row.id === SETTINGS ? general.place ? factsOf(general) : '' : row.id === NOBODY ? `<b>${HINTS[what]}</b>` : factsOf(row),
+      facts:row => row.id === SETTINGS ? general.place ? factsOf(general) : '' : row.id === NOBODY ? `<b>${NOBODY_HINT}</b>` : factsOf(row),
       more:{name:'Add…',title:'Set up more in Settings',run:leave(openPage[what])},
       sound:{playing:sample.playing,listen({id,who}) {
         if (sample.playing() !== id) return sample.play(id,who);

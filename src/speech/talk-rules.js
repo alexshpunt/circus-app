@@ -9,6 +9,6 @@ const RULES = [
   '- Circus speaks an answer only while the user is quiet. If the user spoke on before it began, `circus voice say` tells you that it was too early: nobody heard or saw it. Then do not repeat it, but wait for the rest and answer everything.',
   '- While you work, silence sounds as if you forgot the user. So say more than usual: before each larger step what you will do and why, and after it what you found.'
 ].join('\n');
-const ENDED = 'The user ended the voice conversation and reads the chat again. Write your answers there as usual. Speak only the short messages that you say outside a conversation.';
+const ENDED = 'The user ended the voice conversation and reads the chat again. Write your answers there as usual. Do not run `circus voice say` again until the next conversation begins.';
 
 module.exports = {RULES,ENDED};

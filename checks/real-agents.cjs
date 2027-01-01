@@ -8,6 +8,7 @@ const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const playScenarios = require('./lib/scenarios.cjs');
 const {startSpeech} = require('./lib/speech-server.cjs');
+const giveVoice = require('./lib/user-voice.cjs');
 const {phrase,silence,microphone} = require('./lib/wav.cjs');
 
 const QUESTION = 'Which color do the mugs get?';
@@ -384,7 +385,14 @@ const scenarios = {
 
   async 'an agent speaks, and the sound stays in the chat'({page,app,chat,model,hc,hcIn,reload,agent}) {
     // The first message must still sound when the second one comes, also on a slow machine. So its sound is long.
-    const speech = await startSpeech('',{'The mugs are packed.':60});
+    const speech = await startSpeech('Look at the mugs',{'The mugs are packed.':60});
+    /** The user begins a conversation. Returns say(): words into its microphone. */
+    const converse = async () => {
+      const speak = await giveVoice(app);
+      await app.locator('#send[data-action=wave]').click();
+      await app.locator('#call .note').getByText('Listening').waitFor({state:'attached'});
+      return speak;
+    };
     try {
       model.answer('How many mugs?','There are twelve mugs.');
       await chat.open();
@@ -395,9 +403,13 @@ const scenarios = {
       const spoken = text => app.locator('#chat .spoken',{hasText:text});
       assert.equal(await say('Nobody asked me.'),'off');
       assert.deepEqual(speech.asked,[],'a text left the computer without a choice of the user');
-      await hc('voice','connect','server','--address',speech.address,'--speech-model','tts','--voices','ada');
+      await hc('voice','connect','server','--address',speech.address,'--model','stt','--speech-model','tts','--voices','ada');
+      await hc('voice','use','server');
       await hc('voice','speech','--on','--speed','1.75');
       // The window looks for changed settings with each message.
+      assert.equal(await say('Nobody talks with me.'),'idle');
+      await page.context().grantPermissions(['microphone']);
+      await converse();
       assert.equal(await say('The mugs are packed.'),'speaking');
       assert.deepEqual(speech.asked,['The mugs are packed.']);
       assert.equal(await spoken('The mugs are packed.').locator('audio').evaluate(audio => audio.playbackRate),1.75);
@@ -414,7 +426,8 @@ const scenarios = {
       // The voice begins before the agent has written the end of its command.
       const end = Promise.withResolvers(),before = speech.asked.length;
       model.answer('Look at the mugs',{run:['circus voice say "I look at them. ','One mug',end.promise]});
-      await chat.send('Look at the mugs');
+      const speak = await converse();
+      await speak();
       await app.locator('#chat').getByText('I look at them.').first().waitFor();
       for (let tries = 0; speech.asked.length === before && tries < 50; tries++) await page.waitForTimeout(100);
       assert.deepEqual(speech.asked.slice(before),['I look at them.'],'the voice waits for the end of the command');

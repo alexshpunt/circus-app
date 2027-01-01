@@ -28,8 +28,6 @@ export type Speech = {
   voice: string;
   /** 1 is the usual speed. */
   speed: number;
-  /** Where agents speak: in the chat that the user looks at, or in all. */
-  chats: "open" | "all";
 };
 export type Settings = {
   /** `nobody`, a model or a service. */

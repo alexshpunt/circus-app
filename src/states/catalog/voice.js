@@ -8,7 +8,7 @@ const NO_CREDIT = 'OpenRouter has no credit left. Add credit on its website or c
 const voicesOf = names => names.map(name => ({id:name.toLowerCase(),name}));
 const TEXTS = {used:'openai',settings:{turns:{judge:'agent',chime:false}},models:[{id:'small',name:'Small model',about:'Many languages.',megabytes:255,isReady:true}],
   services:[{id:'openai',name:'OpenAI',about:'With your key.',keyPage:'example.com',model:'gpt',models:[{id:'gpt',name:'GPT Transcribe',hour:.27}],isReady:true},{id:'server',name:'Own server',about:'Yours.',isReady:false}]};
-const SPEECH = {isOn:true,model:'turbo',voice:'nikolay',speed:1,chats:'all',settings:TEXTS.settings,file:'voice.json',here:[{id:'local',name:'Local 3',about:'31 languages.',megabytes:515,isReady:true}],
+const SPEECH = {isOn:true,model:'turbo',voice:'nikolay',speed:1,settings:TEXTS.settings,file:'voice.json',here:[{id:'local',name:'Local 3',about:'31 languages.',megabytes:515,isReady:true}],
   models:[{id:'local',service:'here',name:'Local 3',about:'31 languages.',voices:voicesOf(['Male 1','Female 1','Female 2'])},
     {id:'turbo',service:'openrouter',name:'Eleven v4 Turbo',minute:.03,voices:voicesOf(['Nikolay','Marina','Sarah','Jessica','George','Liam','Ann','Bob'])}],
   services:[{id:'openrouter',name:'OpenRouter',keyPage:'example.com',isReady:true},{id:'openai',name:'OpenAI',isReady:false},{id:'server',name:'Own server',isReady:false}]};
@@ -65,14 +65,6 @@ const spoken = (name, list, {voice,about,last} = {}) => ({name,about,world:{host
   await last?.(stage);
 }});
 const say = ({host}, ...list) => {for (const [index,words] of list.entries()) host.addEntry('retry','speech',{id:'n' + index,text:words})};
-/** The agent speaks these messages now. */
-const speaks = (name, list, {voice,about,last} = {}) => ({name,about,world:{host:useVoice(voice)},async open(stage) {
-  silencePlayers(window);
-  silencePlayers(await chatFrame(stage.see));
-  say(stage,...list);
-  await stage.see(['#chat .spoken',list[0]]);
-  await last?.(stage);
-}});
 /** A conversation by voice. */
 const talk = (name, {microphone,voice,about,last,world} = {}) => ({name,about,world:kit => ({disks:withRecordings(kit),host:useVoice(voice),...world}),async open(stage) {
   silencePlayers(window);
@@ -80,6 +72,13 @@ const talk = (name, {microphone,voice,about,last,world} = {}) => ({name,about,wo
   const given = await openMicrophone(stage,{isSpeaking:false,...microphone});
   await stage.press(['button','Voice conversation']);
   await last?.(stage,given);
+}});
+/** The agent speaks these messages now, in a conversation. */
+const speaks = (name, list, {voice,about,last} = {}) => talk(name,{voice,about,last:async stage => {
+  await stage.see(['#call','Listening']);
+  say(stage,...list);
+  await stage.see(['#chat .spoken',list[0]]);
+  await last?.(stage);
 }});
 /** The user selected words of the answer and comments them by voice. */
 const comment = (name, {voice,microphone,last} = {}) => ({name,world:kit => ({disks:withRecordings(kit),host:useVoice(voice)}),async open(stage) {
@@ -189,7 +188,7 @@ module.exports = {place:'Voice',states:[
   speaks('Voice of a message is not ready yet',['The tests passed. I look at the bank now.'],{voice:{speak:never()},last:({pause}) => pause(600)}),
   speaks('Message was not spoken',['The tests passed.'],{voice:{speak:{error:NO_CREDIT}},last:({see}) => see(['#chat .spoken','no credit left'])}),
   spoken('Agent speaks, but speech is off',[['The tests passed.',{state:'off'}]],{voice:NOBODY}),
-  spoken('Old spoken messages',[['The tests passed.',{state:'speaking'}],[LONG,{state:'speaking'}],['I need your answer.',{state:'muted'}]]),
+  spoken('Old spoken messages',[['The tests passed.',{state:'speaking'}],[LONG,{state:'speaking'}],['I need your answer.',{state:'waits'}]]),
   spoken('Voice used other words',[['I fix it in ten minutes.',{state:'speaking',said:'I fix it in a couple of minutes.'}]]),
   spoken('Old message was not spoken',[['The tests passed.',{state:'failed',reason:NO_CREDIT}],['I need your answer.',{state:'failed'}]]),
   spoken('Sound of an old message is gone',[['The tests passed.',{state:'speaking'}]],{voice:{speak:{error:'this computer has no sound of this message'}},last:({see}) => see(['#chat .spoken button','Listen'])}),
@@ -205,11 +204,6 @@ module.exports = {place:'Voice',states:[
     await hover(['.pop.show .pop-row','Marina']);
     await press(['.pop.show button','Listen to Marina']);
     await see(['.pop.show .foot','no credit left']);
-  }}),
-  card('Nobody speaks in this chat',{last:async ({press,see}) => {
-    await press(['.chat-options button','Voice']);
-    await press(['.pop.show .pop-row','Nobody speaks']);
-    await see(['.chat-options','Only this chat']);
   }}),
   card('Choice of the transcriber',{last:pressField('Transcribed by')}),
   {name:'Voice in an old Circus Core',about:'Circus Core does not know the commands of the voice.',world:{host:{runCommand:() => ({error:'Circus Core is too old for this.'})}},async open({press,see}) {
