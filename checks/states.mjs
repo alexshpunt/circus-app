@@ -45,6 +45,10 @@ async function openStates() {
   const first = await newPage();
   first.on('pageerror',({stack}) => console.error('The list of the states does not open: ' + stack));
   await first.goto('https://runner.invalid/');
+  if (!await first.locator('#states .find-field svg').count()) {
+    await browser.close();
+    throw new Error('The state catalog did not load its search icon.');
+  }
   const all = await first.evaluate(() => [...document.querySelectorAll('#list button')].map(({dataset}) => dataset.id));
   await first.close();
   const [part,parts] = values.part.split('/').map(Number);
