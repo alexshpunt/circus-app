@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="184" height="48" viewBox="0 0 184 48">
+  <title>Try Circus</title>
+  <rect x="1" y="1" width="182" height="46" rx="23" fill="#ffcf80" stroke="#282049" stroke-width="2"/>
+  <path fill="#282049" d="M32 15v18l15-9z"/>
+  <text x="105" y="30" text-anchor="middle" fill="#282049" font-family="system-ui, sans-serif" font-size="18" font-weight="700">Try Circus</text>
+</svg>

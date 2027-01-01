@@ -9,29 +9,11 @@
 
 **Give one agent a bug, another the tests, and a third the review.** Circus brings Codex, Claude Code, Pi and OpenCode into one Windows app. Follow their work side by side, answer questions in one Inbox, and close the window without stopping the agents.
 
-## Try the demo
+<p align="center">
+  <a href="https://alexshpunt.github.io/circus-app/"><img src="./docs/try-circus.svg" width="184" alt="Try Circus in your browser"></a>
+</p>
 
-A customer clicks **Pay** twice. Will the shop charge them twice? Pick a scene to find out.
-
-<details name="circus-shop">
-<summary><strong>See how Pi splits the work among eight helpers</strong></summary>
-
-![Pi delegates tests to Claude Code and review to Codex. Each helper has a chat under Payment retries.](./docs/shop-team.png)
-
-</details>
-
-<details name="circus-shop">
-<summary><strong>Open src/pay.js and ask about line 5</strong></summary>
-
-![In Files, line 5 is selected. The comment asks why the function returns early.](./docs/shop-comment.png)
-
-<details>
-<summary><strong>Send now</strong> · See the sample reply</summary>
-
-> Line 5 skips the charge if the order is already marked as paid. But what if both clicks arrive before the first payment finishes? Test two simultaneous requests. If the bank supports idempotency keys, use the same key for both.
-
-</details>
-</details>
+**A customer clicks Pay twice. Does the shop charge them twice?** Watch the agents investigate, or take control at any time. Answer Pi’s question, open the test or ask about a lost receipt. The demo runs in your browser with sample files and scripted replies. No installation or account needed.
 
 **Make Circus your own.** The comment tool is a JavaScript extension. Turn it off in **Settings → Extensions**, or write your own without rebuilding Circus.
 
