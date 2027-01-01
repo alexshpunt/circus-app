@@ -198,9 +198,10 @@ function ending(row) {
     await tree.locator('#feedback').click();
     await tree.locator('.feedback [value=bug]').click();
     await tree.locator('.feedback-diagnostics summary').click();
+    await tree.locator('.feedback-selection summary').click();
     await tree.locator('[name=Windows]').waitFor();
     await look('diagnostics');
-    await tree.locator('[value=generate]').click();
+    await tree.locator('[value=open]').click();
     await tree.locator('.zip-file').waitFor();
     await look('feedback ZIP');
     assert.deepEqual(errors,[]);

@@ -122,3 +122,7 @@ body:not(.home) #caption {visibility:hidden}
 /* A tab of the tree without an agent has no chat, see alone.js. */
 .alone #main :is(#actToggle,#closePane,#expandPanel,#chatOptions,#findChat,#restoreChat,#chatOrigin,#giveBack),.alone .dockwrap {display:none!important}
 .alone #main :is(#chat,#jump) {visibility:hidden}
+/* Its tabs name the page. The name stays only next to other chats, where a press on it brings this tab back. */
+.alone:not(.grouped) #paneTitle {display:none}
+/* A view that took the focus would draw its ring around the whole page. */
+.alone #documents>section:focus-visible {outline:0}

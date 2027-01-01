@@ -14,23 +14,83 @@ async function feedbackPicture(file) {
   } finally {bitmap.close()}
 }
 
-function feedbackFiles(form,selection) {
-  const {create} = require('embeds/insert'),{sizeText} = require('files/formats');
-  const service = shell.feedback,generate = form.querySelector('[value=generate]');
+// Keep the report's pictures out of the chat and its draft store.
+let feedbackViewer;
+function feedbackMessage(form,changed,paint) {
+  const assets = new Map();
+  const placeholder = 'Describe the problem. Paste or drop pictures here.';
+  const error = form.querySelector('.feedback-picture-error');
+  let next = 0,reading = 0;
+  function preview(image) {
+    if (!feedbackViewer) {
+      feedbackViewer = require('editor/image-viewer')({opening:() => {}});
+      workspace.body.append(feedbackViewer.element);
+    }
+    feedbackViewer.open(image);
+  }
+  function attachmentShelf(options) {
+    return require('editor/attachment-shelf')({...options,assets,chevron,preview,assetView(id) {
+      const {url,name} = assets.get(id);
+      return Object.assign(document.createElement('img'),{src:url,alt:name,draggable:false});
+    }});
+  }
+  const editor = require('editor/answer-field')({
+    draftEditor:{attachmentShelf},composerIcon:window.demo.composerIcon,receiveFiles,
+    changed({files}) {
+      if (files.length !== assets.size) {
+        for (const id of assets.keys()) if (!files.includes(id)) assets.delete(id);
+        show();
+        editor.focus();
+      }
+      changed();
+    }
+  });
+  const input = editor.element.querySelector('textarea');
+  input.rows = 8;
+  editor.element.querySelector('input').accept = 'image/png,image/jpeg,image/webp';
+  editor.element.querySelector('.attach').classList.add('icon-button');
+  form.querySelector('textarea').replaceWith(editor.element);
+  function show() {
+    editor.paint({text:input.value,files:[...assets.keys()],placeholder});
+    for (const button of editor.element.querySelectorAll('.remove-image')) button.classList.add('icon-button');
+  }
+  async function receiveFiles(files) {
+    if (!files.length) return;
+    reading++;
+    changed();
+    error.hidden = true;
+    for (const file of files) {
+      try {
+        const url = await feedbackPicture(file);
+        if (!form.isConnected || !form.closest('dialog[open]')) return;
+        const id = ++next;
+        assets.set(id,{url,name:'Picture '+id});
+        show();
+      } catch {
+        error.hidden = false;
+        reveal(error);
+      }
+    }
+    reading--;
+    paint();
+  }
+  show();
+  return {busy:() => reading > 0,pictures:() => [...assets.values()].map(item => item.url)};
+}
+
+function feedbackFiles(form) {
+  const {sizeText} = require('files/formats');
+  const service = shell.feedback;
   const area = form.querySelector('.feedback-files'),get = selector => area.querySelector(selector);
   area.innerHTML = `
-    <input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
-    <div class="card-actions"><button type="button" class="add" title="Choose PNG, JPEG or WebP pictures for the ZIP">Add pictures</button></div>
-    <div class="pictures"></div>
     <p class="feedback-error" role="alert" hidden></p>
     <div class="feedback-zip" hidden>
-      <p>GitHub uploads the ZIP as soon as you drop it. Anyone with the link can read it, even if you close the draft without posting.</p>
+      <p>Drag the ZIP into the issue to attach it. GitHub uploads it on drop. Anyone with the link can read it, even if you never post.</p>
       <div class="zip-file" title="Drag the ZIP into the GitHub issue">${actionIcon('document')}<span></span></div>
       <div class="card-actions"><button type="button" class="show" title="Select the ZIP in File Explorer">Show in folder</button></div>
     </div>`;
-  const input = get('input'),add = get('.add'),pictures = get('.pictures');
   const saved = get('.feedback-zip'),file = get('.zip-file'),error = get('[role=alert]');
-  let revision = 0,saving = false;
+  let revision = 0;
   function alert(message) {
     error.textContent = message;
     error.hidden = !message;
@@ -40,65 +100,31 @@ function feedbackFiles(form,selection) {
     revision++;
     saved.hidden = true;
     alert('');
-    const {report,events,system} = selection();
-    generate.disabled = saving || add.disabled || !(report || events || system || pictures.childElementCount);
   }
-  add.onclick = () => input.click();
-  input.onchange = async () => {
-    const chosen = [...input.files];
-    input.value = '';
-    if (!chosen.length) return;
-    add.disabled = true;
-    invalidate();
-    let failed = false;
-    for (const picture of chosen) {
-      try {
-        const png = await feedbackPicture(picture);
-        if (!form.isConnected) return;
-        const image = create('img',{src:png,alt:'Picture for the report',draggable:false});
-        const remove = create('button',{type:'button',title:'Remove this picture from the ZIP',textContent:'Remove'});
-        const row = create('div',{className:'feedback-picture'},image,create('div',{className:'card-actions'},remove));
-        remove.onclick = () => {
-          row.remove();
-          invalidate();
-          add.focus();
-        };
-        pictures.append(row);
-      } catch {failed = true}
-    }
-    add.disabled = false;
-    invalidate();
-    if (failed) alert('Could not read a picture. Choose a PNG, JPEG or WebP file.');
-    else reveal(pictures);
-  };
-  async function save() {
-    if (generate.disabled) return;
+  async function save({report,events,system},pictures,message) {
+    if (!saved.hidden || !(report || events || system || pictures.length)) return true;
     const generation = revision;
-    saving = generate.disabled = true;
-    generate.textContent = 'Saving…';
-    saved.hidden = true;
     alert('');
     try {
-      const result = await service.ask('save',{...selection(),pictures:[...pictures.querySelectorAll('img')].map(img => img.src)});
-      if (revision !== generation || !form.isConnected) return;
+      const result = await service.ask('save',{report:[message,report].filter(Boolean).join('\n\n'),events,system,pictures});
+      if (revision !== generation || !form.isConnected || !form.closest('dialog[open]')) return false;
       // The upload limit counts decimal bytes, not multiples of 1024.
       const size = result.bytes < 1_000_000 ? sizeText(result.bytes) : (Math.ceil(result.bytes / 100_000) / 10) + ' MB';
-      if (!result.name) return alert(`The ZIP is ${size} and exceeds 25 MB. Remove items and generate it again.`);
+      if (!result.name) return alert(`The ZIP is ${size} and exceeds 25 MB. Remove items and try again.`);
       file.querySelector('span').textContent = `Drag ${result.name} · ${size}`;
       saved.hidden = false;
       reveal(saved,form.querySelector('.actions'));
+      return true;
     } catch {
-      if (revision === generation) alert('Could not save the ZIP in Downloads. Try Generate report again.');
-    } finally {
-      saving = generate.disabled = false;
-      generate.textContent = 'Generate report';
-      if (revision !== generation) invalidate();
+      if (revision === generation) alert('Could not save the ZIP in Downloads. Try again.');
     }
   }
   function use(op) {
     const generation = revision;
     service.ask(op).catch(() => {
-      if (generation === revision) alert('Could not use the ZIP. Generate it again.');
+      if (generation !== revision) return;
+      invalidate();
+      alert('Could not use the ZIP. Press Open on GitHub to save it again.');
     });
   }
   get('.show').onclick = () => use('show');
@@ -115,5 +141,5 @@ function feedbackFiles(form,selection) {
     };
   };
   file.onlostpointercapture = () => {file.onpointermove = null};
-  return {invalidate,generate:save};
+  return {invalidate,save};
 }

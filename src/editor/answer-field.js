@@ -1,7 +1,7 @@
 // The message field for an answer inside another block, such as a question of the agent. It has the shell, the shelf, the
 // plus and the text of the message field, and takes files in the same ways. It keeps nothing: `changed` gets what the
 // user typed or attached, and `paint` shows it.
-module.exports = function createAnswerField({draftEditor,composerIcon,autoGrow,changed}) {
+module.exports = function createAnswerField({draftEditor,composerIcon,autoGrow,changed,receiveFiles}) {
   const field = Object.assign(document.createElement('textarea'),{className:'answer-input',rows:1});
   const upload = Object.assign(document.createElement('input'),{type:'file',multiple:true,hidden:true});
   const plus = Object.assign(document.createElement('button'),{type:'button',className:'iconbtn attach',title:'Add file',innerHTML:composerIcon('plus')});
@@ -21,7 +21,9 @@ module.exports = function createAnswerField({draftEditor,composerIcon,autoGrow,c
   element.append(shelf.element,composer);
 
   function receive(list) {
-    report([...files,...[...list].map(draftEditor.attachFile)]);
+    // A report decodes pictures locally instead of putting them in the chat.
+    if (receiveFiles) receiveFiles([...list]);
+    else report([...files,...[...list].map(draftEditor.attachFile)]);
     field.focus({preventScroll:true});
   }
   function take(event, data) {
@@ -51,7 +53,7 @@ module.exports = function createAnswerField({draftEditor,composerIcon,autoGrow,c
     take(event,event.dataTransfer);
   });
   // A field has no height before it is on the page.
-  new ResizeObserver(() => autoGrow(field)).observe(element);
+  if (autoGrow) new ResizeObserver(() => autoGrow(field)).observe(element);
 
   return {
     element,focus:() => field.focus({preventScroll:true}),
@@ -67,7 +69,7 @@ module.exports = function createAnswerField({draftEditor,composerIcon,autoGrow,c
       const words = JSON.stringify([text,placeholder]);
       if (words === measured) return;
       measured = words;
-      autoGrow(field);
+      autoGrow?.(field);
     }
   };
 };

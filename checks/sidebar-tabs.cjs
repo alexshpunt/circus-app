@@ -29,6 +29,8 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   await tab('Tasks').waitFor();
   assert.deepEqual(await at('.tasks-bar [role=radio]').allInnerTexts(),['Milestones','All tasks','Graph']);
   await at('.tasks-bar [data-key=view-graph]').click();
+  // A tab alone in the window has no name above its tabs.
+  assert.equal(await page.locator('.chat-tab:visible').count(),0);
   await shot('graph');
 
   // Another chat and back, then a restart.
