@@ -118,7 +118,7 @@ Each agent has its own settings and its own login for a server, and its scripts 
 
 ### Settings of one chat
 
-The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. The name of the chat opens another card, only with its name, icon and color.
+The three dots in the header of a chat open a card with the settings that can differ there. Its heading says for each part if it applies to **this chat** or to **all chats**. Above the settings stand the buttons that do something in this chat: those of extensions, and **Export…**. They are raised, as everything that the user can press: a flat row belongs only into a menu, and in a card it looks like a heading. Another card has only the name, the icon and the color of the chat. It opens from [the menu of its tab](#tabs).
 
 - **As in Settings** is the normal state. The chat keeps only what differs, so a new choice in the settings moves all chats without an own choice.
 - An own choice is bold and has **Only this chat** below it. Nobody must open a menu to see why a chat sounds different.
@@ -311,7 +311,7 @@ Every row of tabs has one look, in the header of the window and in a view alike:
 - A row below its view hangs from it, as the sheets of a workbook do.
 - A choice moves nothing: each name keeps the room of its bold form.
 - A name is whole while the row has room. In a short row the long names of the other tabs get shorter, and then the one of the chosen tab. Then the row scrolls, fades at the end where more tabs are, and keeps the chosen tab in view.
-- A chat alone has only its name, as a button for its settings, because there is nothing to choose.
+- **The title of a chat is its tab, also when the chat is alone.** A press shows the chat and does nothing more. The name, the icon and the color are in the menu of the tab, under the right button. The user decided this on 2027-01-01: the title looked like a button, and it was not clear that it is a tab. A chat alone has no cross, because there is nothing to go back to.
 
 ## Cursors
 
@@ -472,7 +472,7 @@ In Minimal, rounded branches connect a project to its children instead of nested
 ## The workspace
 
 - A window shows several chats as tabs and next to each other. A click on a chat in the sidebar opens its space, or the group that it belongs to.
-- **A tab without an agent is a row of the tree**, because the user looks at the tasks or a web page of a project without a chat. **New tab** stands next to New project and New chat. Its page is only the side panel: alone in the window it has no name above its tabs, and next to other chats the name stays, to switch and to close. The panel is without the views that belong to an agent: History, Changes, Resources and Routines. It takes the name of its first view, unless the user named it. Closing it keeps nothing in the archive, and it asks only when terminals of the user run in it.
+- **A tab without an agent is a row of the tree**, because the user looks at the tasks or a web page of a project without a chat. **New tab** stands next to New project and New chat. Its page is only the side panel: alone in the window it has no name above its tabs, and next to other chats the name stays, to switch and to close. The panel is without the views that belong to an agent: History, Changes, Resources and Routines. It takes the name of its first view, unless the user named it. A tab in which the user opened no view goes when the user leaves it, as an empty new chat, so that it makes no rows of its own. Closing a tab keeps nothing in the archive, and it asks only when terminals of the user run in it.
 - **A closed tab stops no agent.** × on a tab closes the view. Only the sidebar closes a chat: its menu, the menu of its project, or × on a chat [that rests](#archive).
 - The tabs of the chats and of the side panel take the mouse and the keys of a browser. They share [one module](../src/tabs/index.js), and a new row of tabs must use it. The [look](#tabs) is shared by all tabs.
 - **The user arranges Circus once.** The window stores each change of the layout after one second, so all is there again after a restart, an update or a crash: the tabs, panes and width of the side panel of each chat, the groups of chats, and the windows with their places. A web page loads again when the user comes to its tab. A layout that comes back takes no focus.

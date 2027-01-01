@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {openView,openFile} = require('./lib/panel.cjs');
 const {chromium} = require('./lib/browser.cjs');
-const {appOf} = require('./lib/app.cjs');
+const {appOf,openLook} = require('./lib/app.cjs');
 const {chooseIn} = require('./lib/projects.cjs');
 const uneven = require('./lib/gaps.cjs');
 
@@ -115,7 +115,7 @@ function ending(row) {
     await look('close-chat');
     assert.deepEqual(await tree.locator('.confirm div').evaluate(ending),[8,0,'Stop and archive'],'the end of the question');
     await page.keyboard.press('Escape');
-    await at('#paneTitle').click();
+    await openLook(page);
     await look('chat-look');
     assert.deepEqual(await at('#chatLook .actions').evaluate(ending),[8,0,'Apply'],'the end of the card');
     await at('#chatLook').getByRole('button',{name:'More icons'}).click();

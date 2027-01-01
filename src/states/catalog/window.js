@@ -38,6 +38,21 @@ module.exports = {place:'Window',states:[
     host.fromApp({type:'size',maximized:true});
     await see(['button','Restore']);
   }},
+  {name:'Menu of the tab of a chat',async open({pressRight,see}) {
+    await pressRight('.chat-tab.current [role=tab]');
+    await see(['.tab-menu','Name, Icon and Color']);
+  }},
+  {name:'Name, icon and color from the tab of a chat',async open({press,pressRight,see}) {
+    const look = async () => {
+      await pressRight('.chat-tab.current [role=tab]');
+      await press(['.tab-menu button','Name, Icon and Color']);
+      await see('#chatLook');
+    };
+    await look();
+    // A press on the tab closes the card.
+    await press('.chat-tab.current [role=tab]');
+    await look();
+  }},
   {name:'Very long name of the chat',world:({list}) => ({list:list().map(item => item.name === 'Shop' ? {...item,children:item.children.map(chat => chat.id === 'retry' ? {...chat,name:'Payment retries that must never charge a customer twice, also when the bank answers late and the user presses the button again'} : chat)} : item)})},
   zoomed('Larger text',4,'Control+='),
   zoomed('Largest text',7,'Control+='),

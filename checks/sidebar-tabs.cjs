@@ -56,9 +56,18 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   await tab('New tab').locator('[data-action=park]').click();
   await tab('New tab').waitFor({state:'detached'});
 
-  // The same at the top of the tree.
+  // The same at the top of the tree. An empty tab goes when the user leaves it, as an empty chat.
   await at('.sidebar-head [data-action=tab]').click();
   await tab('New tab').waitFor();
+  await tree.getByTitle(/^Open Website( · |$)/).click();
+  await tab('New tab').waitFor({state:'detached'});
+  // The name of the chat is its tab. A press on it does nothing more, and its menu has the name, icon and color.
+  await page.locator('.chat-tab.current [role=tab]').click();
+  assert.ok(await at('#chatLook').isHidden());
+  await page.locator('.chat-tab.current [role=tab]').click({button:'right'});
+  await page.locator('.tab-menu').getByText('Name, Icon and Color').click();
+  await at('#chatLook').waitFor();
+  await shot('look');
 
   assert.deepEqual(errors,[]);
   await browser.close();
