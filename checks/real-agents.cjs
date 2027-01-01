@@ -408,6 +408,9 @@ const scenarios = {
       await hc('voice','speech','--on','--speed','1.75');
       // The window looks for changed settings with each message.
       assert.equal(await say('Nobody talks with me.'),'idle');
+      // The wave needs both services, and a new page reads them.
+      await reload();
+      await chat.answered('There are twelve mugs.');
       await page.context().grantPermissions(['microphone']);
       await converse();
       assert.equal(await say('The mugs are packed.'),'speaking');
