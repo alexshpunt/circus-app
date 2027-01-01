@@ -129,8 +129,8 @@ function revive(saved) {
 // A page asks for many chats at once, so the list serves until the end of its work.
 let bySession;
 const sessionKey = ({agent,session,machine}) => JSON.stringify([agent,session,machine]);
-/** All sessions that the chat shows, the newest first: that of its agent, and those of the agents that a clown had before. */
-const sessionsOf = chat => [shell.sessionOf(chat),...shell.formerOf(chat).toReversed()].filter(Boolean);
+/** All sessions that the chat shows, the newest first: that of its agent, and those of the agents that it had before. */
+const sessionsOf = chat => [...Map.groupBy([shell.sessionOf(chat),...shell.formerOf(chat).toReversed()].filter(Boolean),sessionKey).values()].map(([first]) => first);
 /** The chat with this session of an agent, also in the archives. */
 function withSession(session) {
   if (!bySession) {

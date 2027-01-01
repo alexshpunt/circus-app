@@ -147,7 +147,7 @@ function connectChat(){
     dismiss(){chat.offered.drop();draftEditor.focus()}});
   const showOffered=()=>offeredRow.show(chat.offered.waiting());
   document.querySelector('.compose-stack>.draft-shell').before(offeredRow.element);
-  const chat=require('real/chat')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,former:cfg.real?.former,offered:cfg.real?.offered,unsent:cfg.real?.unsent,children:cfg.real?.children,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,limits:agentLimits,ui:{
+  const chat=require('real/agent-change')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,former:cfg.real?.former,leaving:cfg.real?.leaving,offered:cfg.real?.offered,unsent:cfg.real?.unsent,children:cfg.real?.children,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,limits:agentLimits,ui:{
     changed:showReal,
     stored(){extensions.emit('entries');host.changed(window)},
     kept:()=>save(),
@@ -156,7 +156,8 @@ function connectChat(){
     failed:text=>toast(text),
     openAgent:id=>appSettings.open('agent-'+id),
     // An agent that is not on this computer tells no models. The window offers to install it.
-    async unprepared(text){if(!await agentSetup?.lacks(st.machine,st.harness))toast(text)},
+    async unprepared(text,agent){if(!await agentSetup?.lacks(st.machine,agent))toast(text)},
+    agentChanged,notMoved:agentNotMoved,
     linesAround:linesOfTalk,talkOf,
     place:placeOffered,offered(){showOffered();save();host.changed(window)},
     moved(){renderSessionInfo();gitBranch.look();save()},
@@ -164,7 +165,7 @@ function connectChat(){
   }});
   showOffered();
   modelCatalog.list=agent=>agent.entries;
-  modelCatalog.find=key=>HH().entries?.find(model=>model.key===key)??{key,id:key};
+  modelCatalog.find=key=>pickedAgent().entries?.find(model=>model.key===key)??{key,id:key};
   modelCatalog.recent=({id,entries=[]})=>require('models/recent').recent(id,entries);
   meetHost(start);
   // The chat shows whole minutes of silence.
@@ -489,18 +490,21 @@ function showRealAgents(){
   const agents=real.harnesses();
   HARNESSES[st.machine].splice(0,Infinity,...agents);
   require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:agents});
-  $('agent').textContent=HH().name;
+  $('agent').textContent=pickedAgent().name;
   $('folder').querySelector('.path').textContent=st.folder;
   renderComposer();
 }
 function showReal(){
   const {conversation}=real;
+  // Another agent shows its own list.
+  ({turns}=conversation);
   st.queue=conversation.queue;
   st.paused=conversation.paused;
   st.running=conversation.isBusy();
   showRealCompaction(conversation.compaction);
   chooseAfterCompaction();
-  if(conversation.title)chatName.hear(cfg,conversation.title);
+  // A chat keeps its name when it gets another agent.
+  if(conversation.title&&!cfg.real?.former?.length)chatName.hear(cfg,conversation.title);
   if(launch)return renderComposer();
   isBehind=isOutOfSight()&&st.running&&!!$('chat').childElementCount;
   if(!isBehind)drawReal(conversation);
@@ -565,7 +569,7 @@ const lastCompaction=from=>turns.slice(turns.indexOf(from)).findLast(({compactio
 function compactRealFor(model){
   const turn=turns.at(-1),own=modelAfter={model,from:st.model,turn,before:lastCompaction(turn)};
   // The agent answers the command before it compacts, so only a failure to send it counts here.
-  real.send('/compact',{returns:false}).catch(error=>{
+  real.compact({returns:false}).catch(error=>{
     if(modelAfter===own)modelAfter=undefined;
     toast(error.message);
   });
@@ -635,7 +639,7 @@ function saveReal(){
   if(own)cfg.real={...cfg.real,...own};
   // The agent keeps the turns, so only the comments on files and pages are here. A sent one stays sent.
   cfg.annotations=messageParts.snapshot([],[])?.filter(mark=>mark.artifact)??cfg.annotations;
-  cfg.state={...cfg.state,model:st.model,harness:st.harness,folder:st.folder,machine:st.machine,level:st.level};
+  cfg.state={...cfg.state,...real.agent(),folder:st.folder,machine:st.machine,next:st.next};
   host.save(window,cfg);
   // The session can be new.
   chatTasks?.moved();chatMemory?.moved();

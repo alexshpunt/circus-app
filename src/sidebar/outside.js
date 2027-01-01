@@ -109,7 +109,7 @@ function setRow(item, fields) {
 const storedChat = ({name,harness,folder,machine,model,level,session,fork,former,choice,named,terminals,clown}) => ({
   title:chatNameOf(name),named,terminals,
   state:{harness,folder:folder ?? '~',model,level,...(machine && {machine}),...(clown && {clown})},
-  // former: the sessions of the agents that a clown had before, see real/feed.js.
+  // former: the sessions of the agents that it had before, see real/feed.js.
   ...((session || fork || former?.length) && {real:{session,fork,former,choice}})
 });
 // An open page hears the folder, the model and the title of its agent from the session itself.

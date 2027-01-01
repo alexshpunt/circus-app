@@ -28,7 +28,7 @@ function settleCompaction(op,result){
 
 function compact(reason='manual',outcome){
   if(!sessionIdle())return;
-  if(real)return real.send('/compact');
+  if(real)return real.compact();
   const last=turns.at(-1);
   if(outcome==='skip')return startCompaction(reason,null);
   if(outcome==='fail')return startCompaction(reason,{error:'400 prompt is too long'});

@@ -164,11 +164,10 @@ module.exports = function createChat({state,former = [],leaving,saved,fork,offer
     ui.kept();
     closeLeft();
   }
-  // The row of the chat has the new session by now. Otherwise the core would free the task of the chat.
+  // It has to come after the change of the row in the list. Otherwise the core would free the task of the chat.
   async function closeLeft() {
     const {harness,session} = leaving;
     try {
-      await ui.rowStored?.();
       await link().request(harness,'session/close',{sessionId:session,_meta:{[GOES_ON_IN]:now.chat.session()}});
     } catch (error) {
       console.warn('The session of the former agent did not close:',error);
