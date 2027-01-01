@@ -52,7 +52,7 @@ module.exports = `${require('settings/examples').css}${require('find-field')}
 .settings-page .settings-error {color:var(--err);white-space:pre-line;overflow-wrap:anywhere;user-select:text}
 .settings-page p:empty {display:none}
 .settings-agents>li {display:grid;gap:8px}
-.settings-codemode label.settings-agent {min-height:32px}
+.settings-page .settings-codemode label.settings-agent {min-height:32px}
 .settings-agent {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
 .settings-agent .who {display:flex;align-items:center;gap:8px;flex:1 1 120px;min-width:0;font-weight:600}
 .settings-agent .minibtn {display:inline-flex;align-items:center;gap:6px;max-width:100%}
