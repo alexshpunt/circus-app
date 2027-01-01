@@ -793,6 +793,11 @@ const scenarios = {
     const second = await holder();
     assert.notEqual(second.address,first.address);
     assert.equal(second.task.state,'Nine plates so far.');
+    await hcIn(second.address,'tasks','leave');
+    const taken = await hcIn(second.address,'work','--task',number);
+    assert.deepEqual([taken.task,taken.whole_task?.state],[number,'Nine plates so far.'],'the agent reads all of its task');
+    await hcIn(second.address,'work','done','--verification','I counted them twice');
+    assert.equal((await hcIn(second.address,'tasks','show',number)).status,'done');
   },
 
   async 'a reload of the window during a turn loses nothing'({app,chat,model,reload}) {
