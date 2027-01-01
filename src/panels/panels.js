@@ -109,7 +109,8 @@ function createPanels(){
   }
   function focusAlone(){
     if(currentPane()==='docNew')newTab.show();
-    else panelTabs.get(currentPane())?.button.focus({preventScroll:true});
+    // The view and not its tab: a focus that the program moves draws a ring around a button.
+    else panelTabs.get(currentPane())?.view.focus({preventScroll:true});
   }
   // These tabs open by their key alone.
   const views={

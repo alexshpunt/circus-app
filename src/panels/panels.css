@@ -139,4 +139,4 @@ body:not(.home) #caption {visibility:hidden}
 .alone:not(.grouped) #main #panelHeader {padding-left:calc(2 * var(--edge-gap))}
 .alone.room-left:not(.grouped) #main #panelHeader {padding-left:calc(var(--edge-gap) + 28px)}
 /* A view that took the focus would draw its ring around the whole page. */
-.alone #documents>section:focus-visible {outline:0}
+.alone #documents>:focus-visible {outline:0}

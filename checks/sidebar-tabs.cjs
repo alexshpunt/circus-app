@@ -40,6 +40,8 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   await at('#input').waitFor();
   await tab('Tasks').locator('.primary').click();
   await at('.tasks-bar [data-key=view-graph][aria-checked=true]').waitFor();
+  // The view takes the keys, so no ring stands around the name of its tab.
+  await at('#documents>:focus').waitFor();
   // The samples live in the chat that reads them first, so a chat that stays is on the screen at the restart.
   await tree.getByTitle(/^Open Website( · |$)/).click();
   await reloadNative(page);
