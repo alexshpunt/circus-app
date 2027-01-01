@@ -85,8 +85,8 @@ function createCore() {
   await row('Serper').getByRole('button',{name:'Edit'}).click();
   assert.equal(await key.getAttribute('placeholder'),'Saved. Type a new one to replace it.');
   await key.fill('discard');
-  await app.locator('#settings .page-back').click();
-  assert.equal(await at.locator('input').count(),0);
+  await at.getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await at.locator('input:visible').count(),0);
   await row('Serper').getByRole('button',{name:'Remove'}).click();
   await at.getByText('Exa finds no pictures.').waitFor();
   assert.deepEqual([...core.keys.keys()],['exa']);

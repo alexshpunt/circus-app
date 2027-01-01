@@ -50,7 +50,7 @@ const linear = (name, copies, last, refuses) => ({name:'Settings of Linear: ' + 
   await stage.pause(300);
   await stage.key('Control+,');
   await stage.press(['#sections button','Linear']);
-  await stage.see('.settings-linear dl dt');
+  await stage.see('.settings-linear .linear-state .settings-row');
   await last?.(stage);
 }});
 const sendNow = ({press}) => press('.settings-linear [data-do=send]');

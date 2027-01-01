@@ -89,7 +89,7 @@ module.exports = {place:'MCP servers',states:[
   }),
   page('New server',{},async stage => {
     await press('Add a server…')(stage);
-    await stage.see(['.page-head h1','New server']);
+    await stage.see('.mcp-form [name=address]');
   }),
   page('New server without an address',{},async stage => {
     await fill({})(stage);
