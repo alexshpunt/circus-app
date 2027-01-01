@@ -228,7 +228,7 @@ An agent tells with [`circus work`](../src/built-in/work/core.ts) what its chat 
 - **Circus finds a wait by itself** where it can: a question to the user, a helper at work, and a program that started since the last stop. A program that ran at an earlier stop can be a server, so it does not count.
 - **A voice conversation gets no reminder.** The agent ends its turn there without a word while the user still speaks, and a reminder would part the sentence. Only the window knows of the conversation, so [its half](../src/built-in/work/index.js) stores the begin and the end in the history. If the window closes during a conversation, the end is missing, and the chat gets no reminder until the next conversation ends.
 - **A chat with only a name gets no reminder.** If the user asks for work there later and the agent sets no goal, nobody notices. A reminder after each answer of a talk would be worse.
-- **The earlier commands are gone**: `circus agents rename`, `circus agents done`, `circus tasks take`, and `circus tasks done` without a number. Two ways to do the same only confused the agents. An agent that still knows an old command gets an error that names the new one.
+- **The earlier commands are gone**: `circus agents rename`, `circus agents done`, `circus tasks take` and `circus tasks done`. Two ways to do the same only confused the agents. An agent that still knows an old command gets an error that names the new one.
 - **`circus work --task` shows the whole task**, because the agent takes it to begin with it. The text comes from `circus tasks show`, so the two cannot differ.
 
 ### Spoken messages
