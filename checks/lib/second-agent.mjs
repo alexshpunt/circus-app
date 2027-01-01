@@ -21,7 +21,10 @@ const answers = {
     return {configOptions:[]};
   },
   'session/prompt'({sessionId,prompt}) {
-    const text = prompt.map(({text = ''}) => text).join('\n'),answer = text.includes('There are twelve mugs.') ? 'I know of the twelve mugs.' : 'I know nothing of before.';
+    const text = prompt.map(({text = ''}) => text).join('\n');
+    // A reminder of `circus work` can come at any moment after an answer.
+    if (text.startsWith('<circus from="Work">')) return {stopReason:'end_turn'};
+    const answer = text.includes('There are twelve mugs.') ? 'I know of the twelve mugs.' : 'I know nothing of before.';
     talks.get(sessionId)?.push(['user',text],['agent',answer]);
     say(sessionId,'agent',answer);
     return {stopReason:'end_turn'};

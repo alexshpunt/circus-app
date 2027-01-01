@@ -50,7 +50,7 @@ async function goThroughAgents({page,app,chat,model,home,reload,killHost}, begin
   if (needsLogin) {
     await chat.send('What do you know?');
     await app.locator('#status',{hasText:'OpenCode did not start'}).waitFor();
-    await app.locator('#input',{hasText:'What do you know?'}).waitFor();
+    await untilThere(async () => assert.equal(await app.locator('#input').inputValue(),'What do you know?'));
     assert.deepEqual(await chat.texts(),asked);
     rmSync(noLogin);
     await page.keyboard.press('Control+A');
@@ -63,8 +63,7 @@ async function goThroughAgents({page,app,chat,model,home,reload,killHost}, begin
   // A change with only the session would open the former agent with it in the other windows.
   const moves = () => page.evaluate(() => messages.flatMap(({message}) => message?.op === 'list' ? message.request.body?.changes ?? [] : [])
     .filter(({op,fields}) => op === 'set' && fields.former).map(({fields}) => fields.harness));
-  await untilThere(async () => (await moves()).length);
-  assert.deepEqual(await moves(),['opencode'],'the list gets the agent and its session together');
+  await untilThere(async () => assert.deepEqual(await moves(),['opencode'],'the list gets the agent and its session together'));
 
   // Pi goes on in its own session and gets only what it missed.
   await choose('Pi');
@@ -72,7 +71,7 @@ async function goThroughAgents({page,app,chat,model,home,reload,killHost}, begin
   await chat.answered('There are thirty spoons.');
   const last = JSON.stringify(model.asked.at(-1));
   assert.ok(last.includes('I know of the twelve mugs.'),'the first agent hears what the other one said');
-  assert.equal(last.split('There are twelve mugs.').length - 1,1,'and nothing that it knows already');
+  assert.ok(!last.includes('There are twelve mugs.'),'and nothing that it knows already');
   const all = [...both,'And spoons?','There are thirty spoons.'];
   assert.deepEqual(await chat.texts(),all);
   await reload();

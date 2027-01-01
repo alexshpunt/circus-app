@@ -89,7 +89,7 @@ module.exports = function createChat({state,former:stays = [],leaving,saved,fork
     const entry = {id:choice.id ?? crypto.randomUUID(),value:waiting ? `${waiting}\n\n${text}` : text,mode:'steer',at:Date.now()};
     const {harness} = next.state,isOwn = !trial;
     try {
-      // No state: the button rests while an agent works, so this needs two messages at the same moment.
+      // The button rests while an agent works, but a helper can wake the agent after the choice.
       if (trial || conversation.isBusy()) throw new Error(`${nameOf(state.harness)} still works`);
       await move(entry,choice);
     } catch (error) {

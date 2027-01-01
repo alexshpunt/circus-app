@@ -6,10 +6,13 @@ const choose = async ({press,see}, name = 'Codex') => {
   await press(['.pop-row',name]);
   await see(['#agent',name]);
 };
-const send = async stage => {
-  await choose(stage);
+const sendNow = async stage => {
   await stage.type('#input','Check it with a test');
   await stage.key('Enter','#input');
+};
+const send = async stage => {
+  await choose(stage);
+  await sendNow(stage);
 };
 const cameBack = async (stage, words) => {
   await stage.see(['#status',words]);
@@ -52,6 +55,13 @@ module.exports = {place:'Another agent in a chat',states:[
     await stage.until(() => stage.host.prompts.length,'the message at the agent');
     stage.host.tell('empty',{sessionUpdate:'state_update',state:'idle',stopReason:'error',error:{code:-32000,message:'Authentication required'}});
     await cameBack(stage,'Log in');
+  }},
+  {name:'Former agent works again before the message',about:'A helper woke it after the choice. The message stays in the field.',async open(stage) {
+    await choose(stage);
+    stage.work('retry','Find the slow query');
+    await stage.see(['#chat','Find the slow query']);
+    await sendNow(stage);
+    await cameBack(stage,'still works');
   }},
   {name:'Agent cannot change during the work',async open({work,hover,see}) {
     work('retry','Find the slow query');
