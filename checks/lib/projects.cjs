@@ -8,4 +8,57 @@ async function chooseIn(row, name) {
   await row.page().locator('.shell .sidebar-menu.show').getByRole('menuitem',{name,exact:true}).click();
 }
 
-module.exports = {projectRow,chooseIn};
+// Sample the flat part of the actual cards, away from text, edges and controls.
+async function checkNestedColors(tree) {
+  const page = tree.page();
+  const look = require('node:fs').readFileSync(require.resolve('../../src/themes/look.js'),'utf8');
+  await page.addScriptTag({content:'{const module = {};'+look+';window.paintSample = paint;}'});
+  const website = tree.locator('.row.topic').filter({hasText:'Website'}).first();
+  await website.waitFor();
+  const group = name => tree.locator('.row.group').filter({has:page.getByText(name,{exact:true})});
+  const rows = [group('Product launch'),group('Development'),website];
+  const samples = async () => {
+    const points = [];
+    for (const row of rows) {
+      const {x,y,width,height} = await row.boundingBox();
+      points.push([Math.floor(x+width-12),Math.floor(y+height/2)]);
+    }
+    const png = await page.screenshot();
+    return page.evaluate(async ({png,points}) => {
+      const image = new Image();
+      image.src = 'data:image/png;base64,'+png;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.width;
+      canvas.height = image.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image,0,0);
+      return points.map(([x,y]) => [...ctx.getImageData(x,y,1,1).data].slice(0,3));
+    },{png:png.toString('base64'),points});
+  };
+  const assert = require('node:assert/strict');
+  for (const palette of ['Mist','Paper','Sage']) {
+    await page.locator('.shell').evaluate((shell,palette) => window.paintSample(shell,
+      {style:'Minimal',mode:'Dark',palette,accent:'Auto'}),palette);
+    const colors = await samples();
+    for (const [level,child] of colors.entries()) {
+      if (!level) continue;
+      const parent = colors[level-1];
+      assert.ok(child.every((channel,i) => channel > parent[i]),palette+': '+JSON.stringify(colors));
+      assert.ok(child[2] > child[1],palette+' lost the violet tint: '+child);
+    }
+  }
+  // A deep tree must pass down a computed color, not an ever larger CSS expression.
+  assert.ok(await website.evaluate(el => CSS.supports('color',getComputedStyle(el).getPropertyValue('--card-parent'))
+    && !getComputedStyle(el).getPropertyValue('--card-parent').includes('color-mix')));
+  const project = rows[0].locator('..');
+  const violet = await samples();
+  await project.evaluate(el => el.style.setProperty('--local-tint','#ff5500'));
+  const orange = await samples();
+  assert.ok(orange[2][0] > violet[2][0] && orange[2][2] < violet[2][2],
+    'A custom project color must reach a neutral chat inside a neutral folder');
+  await page.reload();
+  await tree.waitFor();
+}
+
+module.exports = {projectRow,chooseIn,checkNestedColors};

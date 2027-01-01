@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf,putGuideAway} = require('./lib/app.cjs');
-const {projectRow,chooseIn} = require('./lib/projects.cjs');
+const {projectRow,chooseIn,checkNestedColors} = require('./lib/projects.cjs');
 const {openNative,reloadNative} = require('./lib/native.cjs');
 const {followOperations,checkOperations} = require('./lib/operations.cjs');
 
@@ -34,6 +34,7 @@ async function check(browser, native) {
       await openNative(page);
     } else await page.goto(pathToFileURL('prototype.html').href+'#projects');
     await tree.waitFor();
+    if (!native) await checkNestedColors(tree);
     await followOperations(page);
     await putGuideAway(app);
     const bar = at('#titlebar');

@@ -29,6 +29,14 @@ exports.createCard = function createCard({name,lead,actions = [],isCarrier = fal
   }};
 };
 
+// Mix only the color axes. A half-transparent layer moves the face toward the limit.
+exports.nested = `
+  --card-source:color-mix(in oklab,var(--card-parent) 76%,var(--local-tint,var(--card-parent)));
+  --surface:oklab(from var(--card-source) var(--card-limit) a b);
+  --card-face:color-mix(in srgb,var(--surface) 50%,var(--card-parent));
+  background-color:color-mix(in srgb,var(--surface) 50%,transparent);
+`;
+
 exports.css = `
 .fold-card {border-radius:6px;background-color:var(--raised-fill);box-shadow:var(--raised-edge)}
 .fold-card>summary {display:flex;align-items:center;gap:8px;min-height:36px;padding:4px 12px;border-radius:6px;list-style:none;cursor:pointer}
@@ -38,7 +46,13 @@ exports.css = `
 .fold-card>summary>.chevron {margin-left:-2px}
 .fold-card>summary>small {flex:1;min-width:64px;overflow:hidden;color:var(--ink-secondary);text-align:right;text-overflow:ellipsis;white-space:nowrap}
 .fold-card>.card-body {padding:4px 12px 12px}
-.fold-card.carrier {background-color:color-mix(in srgb,var(--card-tint,var(--chrome)) var(--card-share,50%),var(--bg));${exports.carrier('36px')}}
+.fold-card.carrier {
+  --card-face:color-mix(in srgb,var(--card-tint,var(--chrome)) var(--card-share,50%),var(--bg));
+  background-color:var(--card-face);
+  ${exports.carrier('36px')}
+}
+.fold-card.carrier>.card-body {--card-parent:var(--card-face)}
+.fold-card.carrier>.card-body>:is(.fold-card,.card-empty) {${exports.nested}}
 .fold-card.carrier>summary {padding-inline:8px}
 .fold-card.carrier>summary>.card-name {font-weight:600}
 .fold-card.carrier>.card-body {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;padding:0 4px 4px 30px}

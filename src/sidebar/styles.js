@@ -19,7 +19,7 @@ button {background:transparent;border:none;padding:0;min-height:var(--hit)}
 button:disabled {cursor:default;opacity:.65}
 button:hover:not(:disabled),label:has([type=radio]):hover {background:var(--hover)}
 :focus-visible {outline:2px solid var(--focus);outline-offset:-2px}
-:host>nav {border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
+:host>nav {--card-parent:var(--paper);border-right:1px solid var(--rule);background:var(--paper);color:var(--fg);display:flex;flex-direction:column;height:100%;min-height:0;container-type:inline-size}
 #sidebarEdge {
   position:absolute;z-index:3;inset:0 -4px 0 auto;width:8px;
   cursor:var(--cursor-column);touch-action:none;user-select:none;outline:none;
@@ -107,12 +107,21 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .row {min-height:var(--row);position:relative;gap:0}
 :is(#tree,#sections,#foot) .row,.empty {border-radius:var(--radius)}
 :where(.project,.row.topic,.row.history,.row.section,.empty) {
+  --local-tint:initial;
   --surface:var(--sheet);
+  --card-face:color-mix(in srgb,var(--surface) 50%,var(--card-parent));
   background-color:color-mix(in srgb,var(--surface) 50%,transparent);
   &:not(.empty) {
     box-shadow:var(--raised-edge);
   }
 }
+:where(.project) {--surface:color-mix(in srgb,var(--local-tint,var(--sheet)) 14%,var(--sheet))}
+.project>.children {--card-parent:var(--card-face)}
+.project :where(.project,.row.topic,.row.history,.row.section,.empty) {
+  ${require('cards').nested}
+  --hover:color-mix(in srgb,var(--card-face) 60%,var(--side-hover));
+}
+.project .row.topic:not(.current,.beside) {--chat-layer:none}
 .primary {flex:1;align-self:stretch;gap:calc(var(--indent) - var(--glyph));padding:0 var(--step);text-align:left;overflow:hidden;user-select:none}
 .primary:hover:not(:disabled) {background:transparent}
 nav:where(:not(.dragging)) :where(#tree,#sections,#foot) .row:hover {background:var(--hover)}
