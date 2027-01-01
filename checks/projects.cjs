@@ -437,9 +437,16 @@ async function check(browser, native) {
     await tree.getByText('Moved Website to Marketing').waitFor();
     await tree.getByText('Undo',{exact:true}).click();
     // Below the last row, a chat goes to the end of the top level.
+    const viewport = page.viewportSize();
+    const extra = await tree.locator('#list').evaluate(el => el.scrollHeight - el.clientHeight);
+    await page.setViewportSize({...viewport,height:viewport.height + extra + 64});
     const toEnd = async name => {
-      const {width,height} = await tree.locator('#list').boundingBox();
-      await row(name).dragTo(tree.locator('#list'),{targetPosition:{x:width/2,y:height-8}});
+      const list = tree.locator('#list');
+      const targetPosition = await list.evaluate(el => {
+        const bottom = el.lastElementChild.getBoundingClientRect().bottom - el.getBoundingClientRect().top;
+        return {x:el.clientWidth/2,y:(bottom + el.clientHeight)/2};
+      });
+      await row(name).dragTo(list,{targetPosition});
     };
     await toEnd('Website');
     await tree.getByText('Moved Website to top level').waitFor();
@@ -455,6 +462,7 @@ async function check(browser, native) {
       assert.ok(await notice.isVisible());
       await notice.waitFor({state:'hidden',timeout:2000});
     }
+    await page.setViewportSize(viewport);
     await projectRow(tree,'Development').hover();
     await named('New chat in Development').click();
     await at('body.home').waitFor();
