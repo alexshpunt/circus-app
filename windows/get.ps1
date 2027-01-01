@@ -21,7 +21,9 @@ $releases = if ($env:CIRCUS_RELEASES) { $env:CIRCUS_RELEASES } else { 'https://g
 $programs = Join-Path $env:LOCALAPPDATA 'Programs'
 $app = Join-Path $programs 'Circus'
 $exe = Join-Path $app 'Circus.exe'
-$core = Join-Path $programs 'herdr-core\herdr-core.exe'
+$core = Join-Path $programs 'circus-core\circus-core.exe'
+# An older core is there until it moves itself. An original Herdr Core has the same path.
+$formerCore = Join-Path $programs 'herdr-core\herdr-core.exe'
 $work = Join-Path $programs "Circus.install-$PID"
 
 function Get-Manifest([string]$Path) {
@@ -57,12 +59,21 @@ function Test-Older([string]$Version, [string]$Other) {
     [string]::CompareOrdinal($padded[0], $padded[1]) -lt 0
 }
 
+function Get-CoreVersion {
+    # It answers with its name and its version.
+    if (Test-Path -LiteralPath $core) { return "$(& $core --version)".Split(' ')[-1] }
+    if (Test-Path -LiteralPath $formerCore) {
+        $version = "$(& $formerCore --version)".Split(' ')[-1]
+        if ($version -like '*-fork.*') { return $version }
+    }
+}
+
 function Install-Core($Release) {
     # The one of the newest release, also for an older Circus. Each Circus works with a newer core.
     $package = $Release.targets.'windows-x86_64'.core
-    if (Test-Path -LiteralPath $core) {
-        # It answers with its name and its version. A newer one stays.
-        $installed = "$(& $core --version)".Split(' ')[-1]
+    $installed = Get-CoreVersion
+    if ($installed) {
+        # A newer one stays.
         if (Test-Older $installed $package.version) {
             # Circus updates it at its start, and the terminals work on. Core in core.mjs looks for this file.
             Save-Package $package 'app\wsl\core.zip'

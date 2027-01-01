@@ -18,11 +18,12 @@ async function createHome(model, own, {core,variables} = {}) {
   const {hc:program,pi} = await getTools(core);
   const home = mkdtempSync('/tmp/circus-real-'),bin = path.join(home,'bin'),settings = path.join(home,'.pi/agent'),folder = path.join(home,'shop');
   for (const each of [bin,settings,folder,path.join(home,'run')]) mkdirSync(each,{recursive:true,mode:0o700});
-  const hc = path.join(bin,'herdr-core');
+  // An older core has the former name. It keeps it while its terminals run.
+  const name = core ? 'herdr-core' : 'circus-core',hc = path.join(bin,name);
   // An update replaces the program, and the one of the cache must stay.
   if (core) copyFileSync(program,hc);
   else symlinkSync(program,hc);
-  symlinkSync('herdr-core',path.join(bin,'circus'));
+  symlinkSync(name,path.join(bin,'circus'));
   symlinkSync(pi,path.join(bin,'pi'));
   // The watcher and the core find the programs as on the computer of a user: through the login shell.
   writeFileSync(path.join(home,'.profile'),`PATH='${bin}:${path.dirname(process.execPath)}':"$PATH"\n`);
@@ -186,7 +187,7 @@ async function startApp(browser, settings, other) {
     /** What Circus Core knows, to tell after a failure what became of the agents and of their entries. */
     async diagnosis() {
       const terminals = await run(hc,['ls','--all'],{env}).then(({stdout}) => stdout.trim(),error => error.message);
-      const log = path.join(env.XDG_STATE_HOME,'herdr-core',env.HC_SESSION,'agents.log');
+      const log = path.join(env.XDG_STATE_HOME,path.basename(hc),env.HC_SESSION,'agents.log');
       let tail;
       try { tail = readFileSync(log,'utf8').slice(-3000); } catch (error) { tail = error.message; }
       return `Terminals: ${terminals}\nThe log of the agents:\n${tail}`;

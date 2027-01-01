@@ -87,7 +87,7 @@ module.exports = function createTerminalSamples({title,clock,changed}) {
   return {
     async start(id) {
       await new Promise(done => setTimeout(done,300));
-      if (scene === 'fault') throw new Error('Herdr Core does not run.');
+      if (scene === 'fault') throw new Error('Circus Core does not run.');
       if (find(id)) return;
       add(freeName(),'',shell);
       Object.assign(all.at(-1),{id,isOwn:true});
