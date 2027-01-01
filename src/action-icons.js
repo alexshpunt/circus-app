@@ -112,10 +112,10 @@ const ink = {
 const lines = require('minimal-icons');
 // Keep both drawings in the same box. The style can change in a preview or a shadow tree without a redraw.
 function pair(color,line,classes = '',transform = '') {
-  return `<svg class="color-icon${classes}" viewBox="0 0 16 16" aria-hidden="true">
-    <g style="display:var(--color-drawing,inline)" fill="none" stroke="none" ${transform}>${color}</g>
-    <g style="display:var(--line-drawing,none)" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${line}</g>
-  </svg>`;
+  return `<svg class="color-icon${classes}" viewBox="0 0 16 16" aria-hidden="true">` +
+    `<g style="display:var(--color-drawing,inline)" fill="none" stroke="none" ${transform}>${color}</g>` +
+    `<g style="display:var(--line-drawing,none)" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">${line}</g>` +
+    `</svg>`;
 }
 module.exports = name => {
   // A package can bring its own SVG.
