@@ -1,14 +1,22 @@
-/* The buttons in the composer and the settings below it belong to the interface, not to the text. So they are
-   raised plates, and a plate needs no chevron to look pressable. */
+/* Keep the same tools in both styles. Only raised buttons need space for a plate. */
 :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
-  width:33px;
-  height:33px;
+  width:var(--flat-hit,33px);
+  height:var(--flat-hit,33px);
   border-radius:7px;
   background:var(--raised-fill);
   box-shadow:var(--raised-edge);
   color:color-mix(in srgb,var(--text) 70%,transparent);
 }
 :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate):is(:hover,:focus-visible,.open){color:var(--text)}
+
+[data-style=Minimal] :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
+  min-height:var(--flat-hit,33px);
+  --raised-fill:transparent;
+  --raised-edge:none;
+  --raised-hover:var(--action-hover);
+  --sunken-fill:var(--action-down);
+  --sunken-edge:none;
+}
 
 /* The settings are used less often. Their plates let more of the paper through. Neighbors form one plate:
    a line divides them, only the outer corners are round, and only the part under the pointer reacts. */

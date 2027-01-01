@@ -1,5 +1,5 @@
 // The one button with an icon: in the headers, on the cards of the sidebar and in the bars of the panel.
-// The plate is 26px, the icon box 16px, and the icon is in the center. A place sets only the room around
+// The raised plate is 26px, the icon box 16px, and the icon is in the center. A place sets only the room around
 // the plate, with --plate-x and --plate-y, never the size of the plate or of the icon.
 
 // Buttons that hold more than an icon have the same plate, but a width of their own. A button inside a field is flat, and so is the one that goes to a place, see goto-button.js.
@@ -9,7 +9,7 @@ const raised=':is(.icon-button:not(.goto-button),#updateButton,#menuBtn,#paneTit
 exports.css=`
 .icon-button.icon-button {
   box-sizing:border-box;flex:none;display:grid;place-items:center;
-  width:calc(26px + 2*var(--plate-x,2px));height:calc(26px + 2*var(--plate-y,3px));min-height:0;
+  width:var(--tool-slot,calc(26px + 2*var(--plate-x,2px)));height:var(--tool-slot,calc(26px + 2*var(--plate-y,3px)));min-height:0;
   padding:0;border:0;border-radius:var(--corner,6px);color:var(--text);cursor:pointer;
 }
 .icon-button.icon-button:is(:hover,:active) {background:none}
@@ -18,6 +18,14 @@ ${raised} {position:relative;isolation:isolate}
 ${raised}::before {
   content:'';position:absolute;inset:var(--plate-y,3px) var(--plate-x,2px);z-index:-1;border-radius:var(--corner,6px);
   background:var(--raised-fill);box-shadow:var(--raised-edge);
+}
+/* File headers use a separate surface and its contrast colors. */
+:is([data-style=Minimal],:host-context([data-style=Minimal])) .icon-button:not(.embed-head *,.goto-button) {
+  --plate-x:2px;--plate-y:2px;
+  --raised-fill:transparent;--raised-edge:none;--raised-hover:var(--action-hover);
+  --sunken-fill:var(--chosen);--sunken-edge:none;
+  &:not(:hover,:active,:focus-visible) {color:var(--tool-ink)}
+  &:active {--sunken-fill:var(--action-down)}
 }
 ${raised}:hover::before {background:var(--raised-hover)}
 ${raised}:is(:active,.open,[aria-expanded=true]:not(#sidebarToggle,#actToggle,#closePane),[aria-pressed=true])::before {

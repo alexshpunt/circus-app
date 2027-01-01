@@ -61,7 +61,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 }
 /* On Sage the second violet card is too light even for white type. */
 :host-context([data-theme=ink][data-palette=Sage]) #tree {--card-limit:.39}
-:host-context([data-theme=ink]) #tree .row.s-needs:not(.current)>.light {
+:host-context([data-theme=ink]:not([data-style=Minimal])) #tree .row.s-needs:not(.current)>.light {
   background:color-mix(in srgb,var(--call) 8%,transparent);
 }
 #clowns:not([hidden]) {flex:none;display:flex;max-height:45%;box-sizing:border-box;padding:var(--edge-gap);border-bottom:1px solid var(--rule)}
@@ -254,4 +254,45 @@ ${require('folders/styles')}
 .guide::before {content:'';position:absolute;left:0;top:-3px;border-radius:50%;height:8px;width:8px;background:inherit}
 .dragging.invalid,.dragging.invalid * {cursor:not-allowed!important}
 #validation:empty {display:none}
+
+/* In Minimal the branches show the groups. Ink shows the state, not the card face. */
+:host-context([data-style=Minimal]) {
+  & :is(#tree,#sections,#foot) :is(.project,.row.topic,.row.history,.row.section,.empty) {
+    background-color:transparent;
+    box-shadow:none;
+  }
+  & :is(.group .project-icon,.row.topic .harness) {
+    color:color-mix(in srgb,var(--local-tint,var(--line)) 68%,var(--text));
+  }
+  & .row.current .harness, & .icon-button:is([data-action=chat],[data-action=project]) {color:var(--panel-accent)}
+  & :is(.row,.dot).s-working .harness {color:var(--ok)}
+  & :is(.row,.dot).s-needs .harness {color:var(--call-ink)}
+  & :is(.row,.dot).s-failed .harness {color:var(--fault-ink)}
+  & .row .icon-button + .icon-button {margin-left:0}
+  & nav .row:is(.current,.beside) {background:none;color:var(--panel-accent)}
+  & nav:not(.dragging) .row:hover {background:var(--action-hover)}
+  & nav:not(.dragging) .row:has(>.primary:active) {background:var(--action-down)}
+  & .group .name {color:color-mix(in srgb,var(--local-tint,var(--ink)) 25%,var(--ink))}
+  & .row.current .name {color:var(--panel-accent);font-weight:600}
+  & :is(#tree,#sections) .row:not(.current)>.light {background:none;box-shadow:none}
+  & .row.s-needs:not(.current) .name {color:var(--call-ink)}
+  & .row.s-failed:not(.current) .name {color:var(--fault-ink)}
+  & .row.s-done:not(.current) .name {color:color-mix(in srgb,var(--ok) 75%,var(--text))}
+  & .row.s-needs .word {color:var(--call-ink)}
+  & .row.s-failed .word {color:var(--fault-ink)}
+  & .children {
+    --axis:calc(var(--step) + var(--glyph)/2);
+    --guide:color-mix(in srgb,var(--local-tint,var(--text)) 28%,var(--paper));
+  }
+  /* End the last branch at the middle of the first line. Continue the others past any descendants. */
+  & .children>.entry::before, & .children>.entry:not(:last-child)::after {
+    content:'';position:absolute;left:calc(var(--axis) - var(--indent));top:0;
+    pointer-events:none;border-left:1px solid var(--guide);
+  }
+  & .children>.entry::before {
+    width:calc(var(--indent) - var(--axis) + var(--gap));
+    height:calc(var(--row)/2);border-bottom:1px solid var(--guide);border-bottom-left-radius:var(--step);
+  }
+  & .children>.entry::after {bottom:calc(-1*var(--gap))}
+}
 `;

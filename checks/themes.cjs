@@ -96,6 +96,15 @@ async function check(profile) {
   await require('./lib/theme-contrast.cjs').mascots(page,app);
   await app.locator('#projects').getByTitle(/^Open Website( · |$)/).click();
   await app.locator('#chat').getByText(/pricing page/).first().waitFor();
+  const composer = () => app.locator('#composer').evaluate(el => {
+    const size = selector => {
+      const button = el.querySelector(selector);
+      return [button.offsetWidth,button.offsetHeight];
+    };
+    return {input:el.querySelector('#input').offsetWidth,attach:size('#attach'),send:size('#send')};
+  });
+  const raised = await composer();
+  assert.deepEqual(raised.attach,[33,33]);
   await open();
   await verify('Circus','paper','Paper');
   await shot('default');
@@ -125,6 +134,16 @@ async function check(profile) {
   await button('apply').click();
   await page.keyboard.press('Escape');
   await checkIcons('Minimal');
+  const compact = await composer();
+  assert.deepEqual(compact.attach,[24,24]);
+  assert.deepEqual(compact.send,raised.send);
+  assert.ok(compact.input > raised.input,'The field gets the space from the flat buttons');
+  const menu = app.locator('#chatOptions');
+  assert.deepEqual(await menu.evaluate(el =>
+    [el.offsetWidth,el.offsetHeight,getComputedStyle(el,'::before').backgroundColor]),[28,28,'rgba(0, 0, 0, 0)']);
+  const current = app.locator('#projects #list .row.current');
+  assert.deepEqual(await current.evaluate(el =>
+    [getComputedStyle(el).backgroundColor,getComputedStyle(el.querySelector('.name')).fontWeight]),['rgba(0, 0, 0, 0)','600']);
   await app.locator('#chatOptions').click();
   const options = app.locator('.chat-options');
   await options.waitFor();
