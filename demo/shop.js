@@ -53,21 +53,25 @@ async function open({see,find,press,pause}) {
     const control = await see(place);
     if (tour.playing) await press(control);
   };
+  // The owner link in the header turns into a menu when space is short.
+  const openChat = async name => {
+    if (!find(row(name)).length) {
+      await click(['button','Show sidebar']);
+      await pause(1000);
+    }
+    if (tour.playing) await click(row(name));
+  };
   await see('#chat .ask');
   if (!tour.playing) return;
   tour.caption('Pi has a question. Click anywhere in Circus to take over.');
   await pause(4500);
   if (!tour.playing) return;
   tour.caption('Open the test that Claude Code wrote for Pi.');
-  if (!find(row('Write the test')).length) {
-    await click(['button','Show sidebar']);
-    await pause(1000);
-  }
-  await click(row('Write the test'));
+  await openChat('Write the test');
   await pause(4200);
   if (!tour.playing) return;
   tour.caption('Return to Pi and choose a failure to reproduce.');
-  await click(['#chatOrigin button','Payment retries']);
+  await openChat('Payment retries');
   await pause(2500);
   if (!tour.playing) return;
   await click(['#chat [role=radio]','Double click']);

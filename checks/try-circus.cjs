@@ -7,8 +7,9 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 
-async function check(browser,url) {
-  const page = await browser.newPage({viewport:{width:1200,height:800}});
+async function check(browser,url,viewport) {
+  const page = await browser.newPage({viewport});
+  console.log('Viewport:',viewport.width);
   const errors = [],requests = [];
   page.on('pageerror',error => {errors.push(error.message);console.error(error.message.slice(0,200))});
   page.on('console',message => {
@@ -29,7 +30,7 @@ async function check(browser,url) {
   const desktop = page.frameLocator('iframe'), chat = desktop.frameLocator('iframe:visible');
   await page.waitForFunction(() => document.getElementById('caption').textContent.startsWith('Pi'),null,{timeout:10000});
   const shot = async name => {
-    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/' + name + '.png'});
+    if (process.env.SHOTS) await page.screenshot({path:process.env.SHOTS + '/' + viewport.width + '-' + name + '.png'});
   };
   page.setDefaultTimeout(15000);
   try {
@@ -41,7 +42,6 @@ async function check(browser,url) {
     await chat.locator('#docFiles .review-page').waitFor();
     await shot('code');
     console.log('Autoplay opened the helper, sent an answer and opened the file.');
-    await page.setViewportSize({width:390,height:780});
     await page.locator('#restart').press('Enter');
     await chat.getByRole('radio',{name:/Lost receipt/}).click();
     await page.locator('#take').waitFor({state:'hidden'});
@@ -63,7 +63,7 @@ async function check(browser,url) {
     await shot('problem');
     for (const frame of page.frames()) console.error(await frame.locator('body').innerText({timeout:1000}).then(text => text.slice(0,500)).catch(() => 'No body'));
     throw error;
-  }
+  } finally {await page.close()}
 }
 (async () => {
   const folder = mkdtempSync(join(tmpdir(),'try-circus-'));
@@ -71,6 +71,10 @@ async function check(browser,url) {
     const path = join(folder,'index.html');
     if (!process.argv[2]) execFileSync(process.execPath,['demo/build.mjs',path]);
     const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH});
-    try {await check(browser,process.argv[2] ?? pathToFileURL(path).href)} finally {await browser.close()}
+    try {
+      const url = process.argv[2] ?? pathToFileURL(path).href;
+      await check(browser,url,{width:390,height:780});
+      await check(browser,url,{width:1200,height:800});
+    } finally {await browser.close()}
   } finally {rmSync(folder,{recursive:true,force:true})}
 })();
