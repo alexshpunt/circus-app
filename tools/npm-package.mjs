@@ -9,7 +9,7 @@ import { appPreview } from '../src/live.mjs';
 import { filesOf } from './program-files.mjs';
 
 const ROOT = fileURLToPath(new URL('../',import.meta.url)),PROGRAM = 'src/server.mjs';
-const FILES = [...filesOf(PROGRAM),'src/server/icon.svg','src/server/icon.ico','LICENSE','THIRD-PARTY-NOTICES.md'];
+const FILES = [...filesOf(PROGRAM),'src/server/icon.svg','src/server/icon.ico','src/server/icon.png','LICENSE','THIRD-PARTY-NOTICES.md'];
 // The same number as the release of the app from this commit, see release.yml.
 const [folder,version = `0.2.${git('rev-list','--count','HEAD')}`] = process.argv.slice(2);
 if (!folder) throw new Error('Give the folder for the package.');

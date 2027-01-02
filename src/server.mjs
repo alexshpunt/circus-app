@@ -7,9 +7,11 @@ import { prepareCore } from './server/install-core.mjs';
 import { keep, readKept } from './server/kept.mjs';
 import { openTab, openWindow } from './server/open-browser.mjs';
 import { COMMAND, isNewer, VERSION } from './server/release.mjs';
-import { askRunning, startInBackground, stopRunning } from './server/running.mjs';
-import { createShortcut, NAME, PLACE, removeShortcut, renewCopy } from './server/shortcut.mjs';
+import { askRunning, closeOutside, openOutside, startInBackground, stopRunning } from './server/running.mjs';
+import { drawCode } from './server/qr.mjs';
+import { createShortcut, NAME, PLACE, removeShortcut, renewCopy, startAtLogin, stopAtLogin } from './server/shortcut.mjs';
 import { createSite } from './server/site.mjs';
+import { closeAddress, openAddress } from './server/tailscale.mjs';
 
 const HELP = `Shows Circus in your browser. The agents work on when it stops.
 
@@ -18,6 +20,8 @@ Usage: ${COMMAND} [COMMAND] [OPTIONS]
 Commands:
   shortcut           Make a shortcut that opens Circus in a window, also when it does not run yet
   shortcut --remove  Remove the shortcut
+  phone              Let a phone or another device in your Tailscale network open Circus, and start it at each login
+  phone --off        Take this access away from all devices
   stop               Stop the Circus that runs in the background
 
 Options:
@@ -32,7 +36,7 @@ function readWords() {
   try {
     const {values,positionals} = parseArgs({allowNegative:true,allowPositionals:true,options:{
       window:{type:'boolean'},background:{type:'boolean'},open:{type:'boolean',default:true},port:{type:'string'},
-      remove:{type:'boolean'},version:{type:'boolean'},help:{type:'boolean'}
+      remove:{type:'boolean'},off:{type:'boolean'},version:{type:'boolean'},help:{type:'boolean'}
     }});
     const [command = 'open',...rest] = positionals;
     if (!Object.hasOwn(COMMANDS,command) || rest.length) throw new Error(`Unknown command: ${positionals.join(' ')}`);
@@ -56,11 +60,16 @@ async function show({key,port},ticket) {
 }
 function serve(kept) {
   const servers = createServers(),stop = () => process.exit();
-  const site = createSite({key:kept.key,agents:new AgentHosts({servers}),openOutside:openTab,stop});
+  let own = kept;
+  const keepOutside = outside => {
+    own = {...own,outside};
+    keep(own);
+  };
+  const site = createSite({...kept,keepOutside,agents:new AgentHosts({servers}),openOutside:openTab,stop});
   site.on('error',error => fail(error.code === 'EADDRINUSE' ? `Another program has the port ${kept.port}. Choose one with --port.` : error.message));
   site.listen(kept.port,'127.0.0.1',async () => {
     // The port 0 takes a free one.
-    const own = {...kept,port:site.address().port};
+    own = {...own,port:site.address().port};
     keep(own);
     await show(own,(await askRunning(own)).ticket);
     console.log('Stop it with Ctrl+C. The agents work on.');
@@ -93,12 +102,32 @@ async function shortcut() {
   if (!await createShortcut()) fail('The shortcut could not be made on this computer.');
   console.log(`The shortcut "${NAME}" is ${PLACE}.`);
 }
+async function phone() {
+  let kept = readKept();
+  if (options.off) {
+    if (kept.outside) await closeAddress(kept.outside.address);
+    // Without a server only the stored access is there.
+    if (!await closeOutside(kept)) keep({...kept,outside:undefined});
+    await stopAtLogin();
+    return console.log('No other device can open Circus now.');
+  }
+  const problem = await prepareCore();
+  if (problem) fail(problem);
+  if (!await askRunning(kept)) kept = (await startInBackground(process.argv[1],[]))?.kept ?? fail('Circus did not start.');
+  const address = await openAddress(kept.port),code = await openOutside(kept,address),link = `${address}/#ticket=${code}`;
+  if (!await startAtLogin()) console.log('Circus could not be set to start at login. Start it yourself after a restart of the computer.');
+  console.log(`${drawCode(link) ?? link}
+
+Scan this with a phone that is in your Tailscale network, or open ${address} there and type the code ${code}.
+The code works once and for 10 minutes. Then add the page to the home screen: Circus starts from there like an app.
+The address stays the same. Run this again for each other device.`);
+}
 async function stop() {
   console.log(await stopRunning(readKept()) ? 'Circus stopped. The agents work on.' : 'Circus does not run.');
 }
 
-const COMMANDS = {open,shortcut,stop};
+const COMMANDS = {open,shortcut,phone,stop};
 const {command,options} = readWords();
 if (options.help) console.log(HELP);
 else if (options.version) console.log(VERSION ?? 'A checkout has no version');
-else await COMMANDS[command]();
+else await COMMANDS[command]().catch(error => fail(error.message));

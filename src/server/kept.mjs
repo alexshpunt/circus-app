@@ -7,11 +7,11 @@ const FOLDER = join(process.env.XDG_STATE_HOME ?? join(homedir(),'.local','state
 /** The browser keeps the windows by the address, so the server must have the same port each time. */
 const PORT = 41780;
 
-/** What the server keeps for its next start: {key, port}. A page that is still open goes on after it. */
+/** What the server keeps for its next start: {key, port, outside}, see access.mjs. A page that is still open goes on after it. */
 export function readKept() {
   try {
-    const {key,port} = JSON.parse(readFileSync(FILE,'utf8'));
-    if (key && port) return {key,port};
+    const {key,port,outside} = JSON.parse(readFileSync(FILE,'utf8'));
+    if (key && port) return {key,port,outside};
   } catch (error) {
     // A broken file gets a new key.
     if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error;

@@ -11,8 +11,14 @@ export function sendLivePage(res, page) {
   res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(page.replace('<script',() => FLAG + '<script'));
 }
 
-/** Returns a function that answers a request and tells whether the request was for the live page. */
-export function createLiveRoutes(agents = new AgentHosts()) {
+// Another site must not start agents: a browser sends its origin, and JSON needs a permission first.
+const isSameOrigin = ({headers:{host,origin}}) => origin === 'http://' + host;
+
+/**
+ * Returns a function that answers a request and tells whether the request was for the live page. isOwnPage(req): whether the page of
+ * this server sent it.
+ */
+export function createLiveRoutes(agents = new AgentHosts(), isOwnPage = isSameOrigin) {
   const pages = new Set();
   setInterval(() => pages.forEach(page => page.write(': alive\n\n')),KEEP_ALIVE_MS).unref();
 
@@ -40,10 +46,8 @@ export function createLiveRoutes(agents = new AgentHosts()) {
     res.on('close',() => pages.delete(res));
     res.on('close',agents.open(writeTo(res)));
   }
-  // Another site must not start agents: a browser sends its origin, and JSON needs a permission first.
   async function takeMessage(req, res) {
-    const own = req.headers.origin === `http://${req.headers.host}`;
-    if (!own || req.headers['content-type'] !== 'application/json') return res.writeHead(403).end();
+    if (!isOwnPage(req) || req.headers['content-type'] !== 'application/json') return res.writeHead(403).end();
     let body = '';
     for await (const part of req.setEncoding('utf8')) body += part;
     res.writeHead(202).end();
