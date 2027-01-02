@@ -96,7 +96,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-page h3 {margin-top:8px}
 .settings-page ${CARDS} {display:block;margin:0;padding:0;list-style:none;border-radius:var(--corner,8px);background:var(--raised-fill);box-shadow:var(--raised-edge)}
 .settings-page ${CARDS}:not(:has(>${ROW})) {display:none}
-[data-style=Minimal] .settings-page ${CARDS} {border-radius:0;background:none;box-shadow:none;border-block:1px solid var(--divider)}
+[data-flat] .settings-page ${CARDS} {border-radius:0;background:none;box-shadow:none;border-block:1px solid var(--divider)}
 .settings-page ${CARDS}>${ROW} {box-sizing:border-box;min-height:48px;padding:var(--control-gap,8px) 12px}
 .settings-page ${CARDS}>${ROW}~${ROW} {border-top:1px solid var(--divider)}
 .settings-page p.settings-foot {margin-top:-4px;color:var(--muted)}

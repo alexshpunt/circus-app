@@ -9,7 +9,7 @@
 }
 :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate):is(:hover,:focus-visible,.open){color:var(--text)}
 
-:where([data-style=Minimal]) :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
+:where([data-flat]) :is(#main,.window-page) :is(#composer,.answer-field) :is(#attach,.attach,#dictate,.plate){
   min-height:var(--flat-hit,33px);
   color:color-mix(in srgb,var(--text) var(--icon-share,72%),transparent);
   --raised-fill:transparent;
@@ -35,8 +35,8 @@
 /* An agent that did not tell its models or levels yet has no plate for them. */
 #main .options .chip[hidden]{display:none}
 /* Settings under the field are words until the pointer comes. */
-[data-style=Minimal] #main .options .chip:not(:hover,:active,.open){background:none;box-shadow:none}
-[data-style=Minimal] #main .options .chip{border-radius:var(--corner,6px)}
+[data-flat] #main .options .chip:not(:hover,:active,.open){background:none;box-shadow:none}
+[data-flat] #main .options .chip{border-radius:var(--corner,6px)}
 #main .options #agent:has(~#modelChip[hidden]):has(~#levelChip[hidden]){border-radius:6px}
 #main .options #modelChip:has(+#levelChip[hidden]){border-start-end-radius:6px;border-end-end-radius:6px}
 

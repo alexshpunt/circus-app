@@ -22,8 +22,13 @@ async function measure(nav,{png,states}) {
   }
   const grounds = ['.row.topic:not(.current)','.row.current'].map(row => {
     const {x,y,height} = nav.querySelector(row+' .primary').getBoundingClientRect();
-    return pixel(x+5,y+height/2);
+    return pixel(x+5,y+height/4);
   });
+  /** A sign is a shape in the color of its ground, or in Terminal a letter without a ground. */
+  function inkOf(sign) {
+    const {backgroundColor,color} = getComputedStyle(sign);
+    return backgroundColor === 'rgba(0, 0, 0, 0)' ? color : backgroundColor;
+  }
   const ratios = {};
   ['.row.topic:not(.current)','.row.current'].forEach((selector,i) => {
     const row = nav.querySelector(selector),before = row.className;
@@ -31,7 +36,7 @@ async function measure(nav,{png,states}) {
     const word = row.appendChild(Object.assign(document.createElement('span'),{className:'word'}));
     for (const state of states) {
       row.className = before.replace(/\bs-\w+/g,'')+' s-'+state;
-      for (const [part,color] of [['sign',getComputedStyle(lamp).backgroundColor],['word',getComputedStyle(word).color]]) {
+      for (const [part,color] of [['sign',inkOf(lamp)],['word',getComputedStyle(word).color]]) {
         for (const fill of ['rgb('+grounds[i]+')',color]) {
           ctx.fillStyle = fill;
           ctx.fillRect(0,0,1,1);
@@ -46,18 +51,18 @@ async function measure(nav,{png,states}) {
   return ratios;
 }
 
-/** The signs of Minimal have 3:1, the limit of WCAG for graphics, and their words 4.5:1. */
+/** The signs of the styles without relief have 3:1, the limit of WCAG for graphics, and their words 4.5:1. */
 module.exports = async function signContrast(page) {
   const nav = page.locator('.shell #projects nav'),failures = [];
   await nav.locator('.row.current .primary').waitFor();
   await page.mouse.move(900,400);
-  for (const palette of choices.palette) for (const mode of choices.mode) {
-    await change(page,{style:'Minimal',palette,mode});
+  for (const style of ['Minimal','Terminal']) for (const palette of choices.palette) for (const mode of choices.mode) {
+    await change(page,{style,palette,mode});
     const png = (await page.screenshot({animations:'disabled'})).toString('base64');
     const ratios = await nav.evaluate(measure,{png,states:['working','waiting','frozen','needs','failed','done']});
     for (const [part,ratio] of Object.entries(ratios)) {
       const min = part.startsWith('word') ? 4.5 : 3;
-      if (!(ratio >= min)) failures.push([palette,mode,part,ratio,'<',min].join(' '));
+      if (!(ratio >= min)) failures.push([style,palette,mode,part,ratio,'<',min].join(' '));
     }
   }
   await change(page,null);

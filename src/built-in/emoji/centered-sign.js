@@ -11,4 +11,4 @@ module.exports = function centeredSign(sign) {
   return `<span class="centered-sign ui-emoji" style="--native-offset:${(top - bottom - above + below) / 2}px">${sign}</span>`;
 };
 module.exports.css = `.centered-sign {display:block;font:${SIZE}px/20px ${FAMILY};translate:0 var(--native-offset)}
-[data-style=Minimal] .centered-sign {translate:none}`;
+[data-flat] .centered-sign {translate:none}`;

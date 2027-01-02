@@ -21,6 +21,19 @@ function minimalFace(busy) {
   return `<svg class="minimal-face" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="var(--main-tone,currentColor)" stroke-width="2" stroke-linecap="round">
     <rect x="3" y="7" width="26" height="20" rx="8" fill="var(--face-fill,none)"/><path d="M16 7V3m-2 0h4"/><path d="${eyes}"/></svg>`;
 }
+// A tent and a clown of letters. The cursor blinks as in a console.
+const tentText = String.raw`      |>
+      /\
+     /  \
+    / || \
+   /  ||  \
+  /___||___\
+`.trimEnd();
+const clownText = String.raw`   .---.
+  ( o o )
+ o(  *  )o
+   '-v-'`;
+const terminalFace = busy => `<pre class="terminal-face minimal-face" aria-hidden="true">${busy ? clownText : tentText}</pre>`;
 // The name is no button, so it is flat, and it moves the window like the rest of the header.
 exports.brand = `<span class="circus-brand">${logo}<span>${require('edition').name}</span></span>`;
 
@@ -206,6 +219,10 @@ function play(holder, draw, createPainter) {
   let visible = false, stop = () => {};
   function update() {
     stop();
+    if (document.documentElement.dataset.mascots === 'Terminal') {
+      holder.innerHTML = terminalFace(draw !== circusStage);
+      return;
+    }
     if (document.documentElement.dataset.mascots === 'Minimal') {
       holder.innerHTML = minimalFace(draw !== circusStage);
       return;

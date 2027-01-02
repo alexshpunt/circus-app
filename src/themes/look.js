@@ -33,24 +33,27 @@ function addLightFace({fonts,defaultView}) {
   if ([...fonts].some(({family}) => family.includes('Segoe Names'))) return;
   fonts.add(new defaultView.FontFace('Segoe Names',"local('Segoe UI Variable Text')",{weight:'300 700'}));
 }
-const faces = {Classic:"'Segoe UI', system-ui, sans-serif",System:'system-ui, sans-serif',Light:"'Segoe Names', system-ui, sans-serif"};
+const faces = {Classic:"'Segoe UI', system-ui, sans-serif",System:'system-ui, sans-serif',Light:"'Segoe Names', system-ui, sans-serif",
+  Mono:"'FiraCode NFM','Fira Code','Cascadia Mono',Consolas,'DejaVu Sans Mono',monospace"};
 
 function paint(root,theme) {
   const {style,mode,palette,accent,mascots = style} = theme;
-  const minimal = style === 'Minimal',dark = mode === 'Dark';
-  const compact = (theme.spacing ?? (minimal ? 'Compact' : 'Regular')) === 'Compact';
-  const typography = theme.typography ?? (minimal ? 'Light' : 'Classic');
+  const flat = style !== 'Circus',terminal = style === 'Terminal',dark = mode === 'Dark';
+  const compact = (theme.spacing ?? (flat ? 'Compact' : 'Regular')) === 'Compact';
+  const typography = theme.typography ?? (terminal ? 'Mono' : flat ? 'Light' : 'Classic');
   const {page,sidebar,accent:automatic} = colorsOf(palette,mode);
   root.dataset.theme = dark ? 'ink' : 'paper';
   root.dataset.style = style;
+  root.toggleAttribute('data-flat',flat);
+  root.dataset.screen = terminal && theme.screen || 'Clean';
   root.dataset.palette = palette;
   // Auto follows the style: Circus plays, Minimal tells.
   const {icons = 'Auto',status = 'Auto'} = theme;
-  root.dataset.icons = icons !== 'Auto' ? icons : minimal ? 'Flat' : 'Relief';
-  root.dataset.status = status !== 'Auto' ? status : minimal ? 'Signs' : 'Motion';
+  root.dataset.icons = icons !== 'Auto' ? icons : terminal ? 'Line' : flat ? 'Flat' : 'Relief';
+  root.dataset.status = status !== 'Auto' ? status : flat ? 'Signs' : 'Motion';
   if (root.dataset.mascots !== mascots) root.dataset.mascots = mascots;
   const set = (key,value) => root.style.setProperty('--'+key,value ?? '');
-  set('corner',theme.radius !== undefined ? theme.radius+'px' : minimal ? '6px' : 'initial');
+  set('corner',theme.radius !== undefined ? theme.radius+'px' : terminal ? '0px' : flat ? '6px' : 'initial');
   set('control-gap',compact ? '6px' : '8px');
   if (typography === 'Light') addLightFace(root.ownerDocument);
   set('ui-face',faces[typography]);
@@ -64,14 +67,17 @@ function paint(root,theme) {
   set('sidebar-paper',tinted ? sidebar : null);
   set('accent',accent !== 'Auto' ? accent : tinted ? automatic : null);
   root.toggleAttribute('data-accent',accent !== 'Auto' || tinted);
+  // The prompt of the message field is a picture, so it takes its color here.
+  const prompt = accent !== 'Auto' ? accent : tinted ? automatic : dark ? '#3ddc84' : '#0a6e38';
+  set('prompt',terminal ? `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 12' fill='none' stroke='${prompt.replace('#','%23')}' stroke-width='2.2'%3E%3Cpath d='M1.5 1.5 6 6l-4.5 4.5'/%3E%3C/svg%3E")` : null);
   for (const [i,color] of codeColors(theme).entries()) set('code-'+roles[i],color ?? 'currentColor');
   const side = terminalSide(theme),{page:ground,terminal:{ink,cursor,ansi}} = colorsOf(side.palette,side.mode);
   // A terminal in the colors of the window has the paper of the panels.
   root.dataset.terminals = side.palette === palette && side.mode === mode ? 'panel' : side.palette+' '+side.mode;
   // Paper is plain in Minimal, see kit.css, and its terminal too.
-  const plain = minimal && side.palette === 'Paper';
-  set('term-bg',plain ? side.mode === 'Dark' ? '#1c1c1f' : '#ffffff' : ground);
-  set('term-fg',plain ? side.mode === 'Dark' ? '#ededf0' : '#1a1a1e' : ink);
+  const plain = flat && side.palette === 'Paper',[night,ink2,day,black] = terminal ? ['#0b0e0c','#cfd8d1','#f7f7f2','#1b1f1c'] : ['#1c1c1f','#ededf0','#ffffff','#1a1a1e'];
+  set('term-bg',plain ? side.mode === 'Dark' ? night : day : ground);
+  set('term-fg',plain ? side.mode === 'Dark' ? ink2 : black : ink);
   set('term-cursor',cursor);
   set('term-selection-bg',`color-mix(in srgb,${ink} 22%,${ground})`);
   for (const [i,color] of ansi.entries()) set('term-color-'+i,color);

@@ -13,6 +13,9 @@ exports.css=`
   display:inline-block;vertical-align:middle;width:5.5px;height:3.3px;margin:0;
   background:currentColor;mask:${drawing} center/100% 100% no-repeat;
 }
+/* In Terminal it is a character. */
+:is([data-style=Terminal],:host-context([data-style=Terminal])) .chevron.chevron>i {width:1ch;height:12px;mask:none;background:none;font:400 11px/12px var(--ui-face);font-style:normal}
+:is([data-style=Terminal],:host-context([data-style=Terminal])) .chevron.chevron>i::before {content:'▾';display:block;text-align:center}
 .chevron.right>i,details:not([open])>summary .chevron>i,
 [aria-expanded=false]:not([aria-haspopup])>.chevron>i {transform:rotate(-90deg)}
 .chevron.left>i {transform:rotate(90deg)}

@@ -4,7 +4,10 @@
   max-width:72%;padding:8.8px 14px;border-radius:var(--corner,15px 15px 3px 15px);color:var(--text);background:var(--message-paper);
   box-shadow:0 0 0 1px color-mix(in srgb,var(--ink-secondary) 16%,transparent);
 }
-:is([data-style=Minimal],:host-context([data-style=Minimal])) #chat .bubble{border-radius:calc(var(--corner,6px) + 6px);background:color-mix(in srgb,var(--text) 4%,var(--bg));box-shadow:none}
+:is([data-flat],:host-context([data-flat])) #chat .bubble{border-radius:calc(var(--corner,6px) + 6px);background:color-mix(in srgb,var(--text) 4%,var(--bg));box-shadow:none}
+/* In Terminal it is a line at the prompt. */
+:is([data-style=Terminal],:host-context([data-style=Terminal])) #chat .bubble.bubble{position:relative;padding:0 0 0 2ch;border-radius:0;background:none;color:var(--strong-ink);font-weight:700}
+:is([data-style=Terminal],:host-context([data-style=Terminal])) #chat .bubble::before{content:'❯';position:absolute;left:0;top:0;color:var(--clear-accent)}
 /* A light screenshot needs an edge on the white sheet. */
 #chat .bubble .history-shots img{box-shadow:0 0 0 1px var(--hairline)}
 @media(max-width:680px){#chat .bubble{max-width:88%}}

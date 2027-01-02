@@ -270,6 +270,13 @@ module.exports = {place:'Settings',states:[
     }
     await see('.theme-preview[data-icons=Line][data-status=Motion]');
   }),
+  page('Themes','Terminal on an old monitor',async ({press,see}) => {
+    for (const [field,value] of [['style','Terminal'],['mode','Dark'],['screen','Old monitor']]) {
+      await press('[data-theme-pick='+field+']');
+      await press(['.pop-row',value]);
+    }
+    await see('.theme-preview[data-style=Terminal][data-screen=CRT]');
+  }),
   page('Themes','the palettes',({press}) => press('[data-theme-pick=palette]')),
   page('Themes','the palettes of the terminals',({press}) => press('[data-theme-pick=terminals]')),
   page('Themes','no palette with this name',async ({press,type}) => {

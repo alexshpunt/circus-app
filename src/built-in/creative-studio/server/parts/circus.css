@@ -183,12 +183,12 @@
 .tab-focus, .tab-focus :is([data-theme],[data-accent]) { --field-outline: 1px solid var(--row-focus); }
 [data-theme=ink], [data-accent] { --button-lightness: .53; }
 [data-mascots=Circus] { --circus-tent: inline; --minimal-tent: none; }
-[data-mascots=Minimal] { --circus-tent: none; --minimal-tent: inline; }
+[data-mascots=Minimal], [data-mascots=Terminal] { --circus-tent: none; --minimal-tent: inline; }
 /* Icons: drawings with relief, in plain colors, or lines. An icon without a plain drawing, such as a logo, shows its colors in the first two. */
 :root, [data-icons] { --color-drawing: inline; --relief-drawing: inline; --flat-drawing: none; --line-drawing: none; }
 [data-icons=Flat] { --relief-drawing: none; --flat-drawing: inline; }
 [data-icons=Line] { --color-drawing: none; --relief-drawing: none; --line-drawing: inline; }
-[data-style=Minimal] {
+[data-flat] {
   --flat-effect: none; --flat-shade: transparent;
   --line-weight: 1;
   --tool-ink: color-mix(in srgb,var(--text) 66%,var(--bg));
@@ -205,7 +205,7 @@
   --shadow: 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent), 0 10px 32px -8px light-dark(#00000038,#0009);
   --rim: transparent; --glint: transparent; --lift: transparent; --dent: transparent; --ambient: transparent;
 }
-[data-style=Minimal]:not([data-icons=Line]) { --face-fill: color-mix(in srgb,var(--main-tone) 14%,transparent); }
+[data-flat]:not([data-icons=Line]) { --face-fill: color-mix(in srgb,var(--main-tone) 14%,transparent); }
 /* One vivid color: the chat in use, the focus, a bar that fills and the main button. A palette gives the hue. */
 [data-style=Minimal][data-theme][data-palette] { --main-tone: light-dark(#2f6fed,#4a90fd); --row-focus: light-dark(#1d5bd8,#6ea8fe); }
 [data-style=Minimal][data-theme][data-palette=Paper] { --send-lightness: .55; }
@@ -229,14 +229,14 @@
 }
 /* A flat action needs room for its focus ring, not an idle plate. */
 @media (pointer:fine) {
-  [data-style=Minimal] {
+  [data-flat] {
     --flat-hit:24px;
     --flat-gap:4px;
     --tool-slot:calc(var(--flat-hit) + var(--flat-gap));
   }
 }
 @media (pointer:coarse) {
-  [data-style=Minimal] {--flat-hit:44px;--tool-slot:44px}
+  [data-flat] {--flat-hit:44px;--tool-slot:44px}
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; }
@@ -320,7 +320,7 @@ dialog:not(#imageViewer), .toast { box-shadow: var(--shadow); }
 .pop { box-shadow: var(--raised-edge), 0 8px 26px var(--lift), 0 2px 6px var(--lift); }
 
 /* Popups: the startup-view list style (filter 28 DIP, rows py 8, muted description, selected fill). */
-[data-style=Minimal] :is(.pop.pop,.tooltip.tooltip) { box-shadow: var(--shadow); }
+[data-flat] :is(.pop.pop,.tooltip.tooltip) { box-shadow: var(--shadow); }
 .pop { position: fixed; z-index: 50; font: var(--font-small); background: var(--composer); border-radius: var(--corner,9px);
   padding: 5px; min-width: 260px; max-width: 560px; display: none; }
 .pop.show { display: block; }
@@ -414,6 +414,9 @@ kbd { font: var(--font-code); border: 1px solid var(--composer-border); border-r
   display:inline-block;vertical-align:middle;width:5.5px;height:3.3px;margin:0;
   background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E") center/100% 100% no-repeat;
 }
+/* In Terminal it is a character. */
+:is([data-style=Terminal],:host-context([data-style=Terminal])) .chevron.chevron>i {width:1ch;height:12px;mask:none;background:none;font:400 11px/12px var(--ui-face);font-style:normal}
+:is([data-style=Terminal],:host-context([data-style=Terminal])) .chevron.chevron>i::before {content:'▾';display:block;text-align:center}
 .chevron.right>i,details:not([open])>summary .chevron>i,
 [aria-expanded=false]:not([aria-haspopup])>.chevron>i {transform:rotate(-90deg)}
 .chevron.left>i {transform:rotate(90deg)}

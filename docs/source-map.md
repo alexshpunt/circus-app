@@ -554,6 +554,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [fields and files](../src/themes/model.js)
 - [saved choices and agent settings](../src/themes/store.js)
 - [kit tokens](../src/themes/look.js)
+- Terminal: [the page](../src/themes/terminal.css) and [the sidebar](../src/themes/terminal-sidebar.js)
 - [palettes](../src/themes/palettes.js)
 - [the former themes of the terminals](../src/themes/former-terminals.js)
 - [preview and controls](../src/settings/themes.js)

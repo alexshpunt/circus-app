@@ -20,7 +20,7 @@ ${raised}::before {
   background:var(--raised-fill);box-shadow:var(--raised-edge);
 }
 /* File headers use a separate surface and its contrast colors. */
-:is([data-style=Minimal],:host-context([data-style=Minimal])) .icon-button:not(.embed-head *,.goto-button) {
+:is([data-flat],:host-context([data-flat])) .icon-button:not(.embed-head *,.goto-button) {
   --plate-x:2px;--plate-y:2px;
   --raised-fill:transparent;--raised-edge:none;--raised-hover:var(--action-hover);
   --sunken-fill:var(--chosen);--sunken-edge:none;
@@ -32,7 +32,7 @@ ${raised}:is(:active,.open,[aria-expanded=true]:not(#sidebarToggle,#actToggle,#c
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);
 }
 /* A tool keeps its full line. */
-[data-style=Minimal] :is(.icon-button:not([role=tab]),.minibtn:not(.plan-task),.mainbtn) {--line-weight:1.35}
+[data-flat] :is(.icon-button:not([role=tab]),.minibtn:not(.plan-task),.mainbtn) {--line-weight:1.35}
 /* A name at the left end of a header. Its plate keeps the gap of the header to the edge. The name of the app stands
    in the same place without a plate. */
 :is(.head-name.head-name,.circus-brand.circus-brand) {

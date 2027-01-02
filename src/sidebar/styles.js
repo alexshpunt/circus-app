@@ -65,7 +65,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 }
 /* On Sage the second violet card is too light even for white type. */
 :host-context([data-theme=ink][data-palette=Sage]) #tree {--card-limit:.39}
-:host-context([data-theme=ink]:not([data-style=Minimal])) #tree .row.s-needs:not(.current)>.light {
+:host-context([data-theme=ink]:not([data-flat])) #tree .row.s-needs:not(.current)>.light {
   background:color-mix(in srgb,var(--call) 8%,transparent);
 }
 #clowns:not([hidden]) {flex:none;display:flex;max-height:45%;box-sizing:border-box;padding:var(--edge-gap);border-bottom:1px solid var(--rule)}
@@ -270,7 +270,7 @@ ${require('folders/styles')}
 #validation:empty {display:none}
 
 /* In Minimal a faint line and the indent show the groups. The color of a project is in its icon. */
-:host-context([data-style=Minimal]) {
+:host-context([data-flat]) {
   & :is(#tree,#sections,#foot,#clowns,#shelf) :is(.project,.row:is(.topic,.history,.section):not(.current,.beside),.empty), & .stacked>.row.topic:not(.current,.beside,:hover) {
     background-color:transparent;background-image:none;
     box-shadow:none;
@@ -298,11 +298,12 @@ ${require('folders/styles')}
   }
   & .children>.entry:last-child::before {bottom:0}
 }
-:host-context([data-style=Minimal]) {
+:host-context([data-flat]) {
   & .row.topic[style*=--local-tint]:not(.current) {background:color-mix(in srgb,var(--local-tint) 11%,transparent)}
 }
-:host-context([data-style=Minimal][data-icons=Line]) :is(.group .project-icon,.row.topic .harness) {
+:host-context([data-flat][data-icons=Line]) :is(.group .project-icon,.row.topic .harness) {
   color:color-mix(in srgb,var(--local-tint,var(--line)) 68%,var(--text));
 }
-@media (pointer:fine) {:host-context([data-style=Minimal]) nav {--row:28px;--hit:28px}}
+@media (pointer:fine) {:host-context([data-flat]) nav {--row:28px;--hit:28px}}
+${require('themes/terminal-sidebar')}
 `;

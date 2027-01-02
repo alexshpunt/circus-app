@@ -29,11 +29,11 @@
   box-shadow:var(--raised-edge);
 }
 /* The message field is the one raised thing of a chat. */
-[data-style=Minimal] .draft-shell{
+[data-flat] .draft-shell{
   border-radius:calc(var(--corner,6px) + 6px);
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 14%,transparent),0 1px 2px light-dark(#0000000d,#0003),0 6px 20px -6px light-dark(#0000001f,#0006);
 }
-[data-style=Minimal] .draft-shell:not(.gets-comments):focus-within{
+[data-flat] .draft-shell:not(.gets-comments):focus-within{
   box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--row-focus) 62%,var(--composer-border)),0 6px 20px -6px light-dark(#0000001f,#0006);
 }
 .draft-shell::after{

@@ -1,12 +1,12 @@
 // Files, saved choices and agent input all use the same format. Never accept CSS or markup.
 const {names} = require('themes/palettes');
 // Auto: the accent, the code and the terminals follow the palette, and the terminals also its mode.
-const defaults = {style:'Circus',mode:'Light',palette:'Paper',accent:'Auto',code:'Auto',terminals:'Auto',terminalMode:'Auto',icons:'Auto',status:'Auto'};
-const styles = ['Circus','Minimal'];
+const defaults = {style:'Circus',mode:'Light',palette:'Paper',accent:'Auto',code:'Auto',terminals:'Auto',terminalMode:'Auto',icons:'Auto',status:'Auto',screen:'Clean'};
+const styles = ['Circus','Minimal','Terminal'];
 const choices = {style:styles,mode:['Light','Dark'],palette:names,code:['Auto',...names],terminals:['Auto',...names],terminalMode:['Auto','Light','Dark'],
-  icons:['Auto','Relief','Flat','Line'],status:['Auto','Signs','Motion']};
+  icons:['Auto','Relief','Flat','Line'],status:['Auto','Signs','Motion'],screen:['Clean','CRT']};
 const isColor = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value);
-const options = {...choices,mascots:styles,typography:['Classic','System','Light'],spacing:['Regular','Compact']};
+const options = {...choices,mascots:styles,typography:['Classic','System','Light','Mono'],spacing:['Regular','Compact']};
 
 function validate(value) {
   if (!value || Array.isArray(value) || typeof value !== 'object' || !Object.hasOwn(value,'style')) {

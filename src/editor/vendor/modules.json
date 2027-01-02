@@ -291,6 +291,7 @@
   "themes/model": ["../../themes/model.js"],
   "themes/palettes": ["../../themes/palettes.js"],
   "themes/store": ["../../themes/store.js"],
+  "themes/terminal-sidebar": ["../../themes/terminal-sidebar.js"],
   "tooltip": ["../../tooltip.js"],
   "updates/button": ["../../updates/button.js"],
   "updates/settings": ["../../updates/settings.js"],

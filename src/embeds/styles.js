@@ -11,12 +11,12 @@ module.exports = `
 /* The bar is the one of Files, and the words stand 12px from its edge, as the text below them. */
 .embed-head.embed-head {--open-gap:2px;padding-left:12px;border-radius:6.6px 6.6px 0 0;font:var(--font-body);color:var(--text)}
 /* A button must still stand out on the file surface when pressed or under the pointer. */
-:is([data-style=Minimal],[data-theme=ink]) .embed-head button:enabled:hover {color:var(--strong-ink)}
+:is([data-flat],[data-theme=ink]) .embed-head button:enabled:hover {color:var(--strong-ink)}
 [data-theme=ink][data-style=Circus] .embed-head {
   --raised-hover:color-mix(in srgb,var(--sheet-light) 68%,transparent);
   --sunken-fill:color-mix(in srgb,var(--well) 63%,transparent);
 }
-[data-style=Minimal] .embed-head {
+[data-flat] .embed-head {
   --raised-hover:light-dark(var(--hover),color-mix(in srgb,var(--well) 45%,transparent));
   --sunken-fill:light-dark(color-mix(in srgb,var(--well) 7%,transparent),color-mix(in srgb,var(--well) 32%,transparent));
 }
@@ -53,7 +53,7 @@ a.embed-name:not(:hover) {text-decoration:none}
 .embed-text.md {padding:6px 12px}
 /* A code sample sits on the file, not on the chat paper. */
 [data-theme=paper][data-palette]:not([data-palette=Paper]) .embed-text.md {--card-inner:color-mix(in srgb,var(--text) 5%,var(--chrome))}
-[data-theme=paper][data-style=Minimal] .embed-text.md {--bubble:var(--bg)}
+[data-theme=paper][data-flat] .embed-text.md {--bubble:var(--bg)}
 [data-theme=ink][data-style=Circus] .embed-text.md {--bubble:var(--raised-fill)}
 :is(#main,.window-page) .embed-text.code-rows {background:none}
 .embed-rows {content-visibility:auto;contain-intrinsic-height:auto calc(var(--rows) * 1lh)}

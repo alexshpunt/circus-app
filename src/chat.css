@@ -2,7 +2,7 @@
 #main {--part:6.6px}
 /* The paper of every panel, fixed to the window, see "Panels" in docs/design.md. */
 /* The color of the chat is on #main, so the fill is made there and on each page, and not on the root. */
-:where(:root:not([data-style=Minimal])) :where(#main,.window-page) {
+:where(:root:not([data-flat])) :where(#main,.window-page) {
   /* The warm white of a colored chat belongs only to Light. Dark tints its own paper. */
   --paper-top: light-dark(var(--chat-gradient-top,var(--bg)),color-mix(in srgb,var(--chat-accent,var(--dark-paper)) 2%,var(--dark-paper)));
   --paper-fill: linear-gradient(to bottom,var(--paper-top) 14%,var(--sidebar-paper) 100%) fixed;
@@ -28,14 +28,14 @@
 #chat :is(.r-meta,.u-time){padding-block:6.6px;min-height:39.6px;align-items:center;font-variant-numeric:tabular-nums}
 #chat :is(.r-meta,.u-time) span{padding:2px 4px}
 .seconds{font-style:normal}
-[data-style=Minimal] #chat{
+[data-flat] #chat{
   & .seconds{display:none}
   & :is(.r-meta,.u-time){font:var(--font-small);min-height:28px;height:28px;padding-block:2px;color:color-mix(in srgb,var(--muted) 88%,var(--bg))}
 }
 /* The last answer keeps its buttons. An older message shows them under the pointer or with the focus, in the same place. A
    row with a reaction, an open menu or a voice that reads stays. */
 @media (hover:hover){
-  [data-style=Minimal] #chat :is(.turn:not(:last-child) .acts,.turn:last-child .acts:not(.left)):not(:focus-within,:has(.reaction,.open,[aria-expanded=true],[aria-pressed=true],[title^=Stop])){
+  [data-flat] #chat :is(.turn:not(:last-child) .acts,.turn:last-child .acts:not(.left)):not(:focus-within,:has(.reaction,.open,[aria-expanded=true],[aria-pressed=true],[title^=Stop])){
     opacity:0;transition:opacity .12s;
     &:hover,:is(.u-time,.u-wrap):hover~&,.reply-wrap:hover>&{opacity:1}
   }
@@ -208,7 +208,7 @@ body:not(.home,.editing) #main.reading-wide .dockwrap {
 .clown-figure .outline{display:var(--minimal-tent,none)}
 .clown-figure image:has(+ .outline){display:var(--circus-tent,inline)}
 /* Keep the moving parts and any picture of the user. Only their paint changes. */
-[data-mascots=Minimal] .clown-figure{
+[data-mascots]:not([data-mascots=Circus]) .clown-figure{
   color:var(--text);
   :is(.far,.near,.left,.right)>path{stroke:currentColor;stroke-width:3.5}
   :is(.ball>ellipse,.ball>circle,.shoe path:not(:first-child),.hat .edge){display:none}
