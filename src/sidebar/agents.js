@@ -88,7 +88,7 @@ function rowAction(item) {
   if (isClownsRow(item) || isClown(item) && !item.parked) return '';
   if (canShow(item)) return action('show','Show '+item.name+' in its place again');
   const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
-  if (item.parked) return isReady ? action('delete','Delete '+item.name) : '';
+  if (item.parked) return !isReady ? '' : item.type === 'group' ? action('park','Close '+item.name) : action('delete','Delete '+item.name);
   if (item.view) return action('park','Close '+item.name);
   if (isDraft(item)) return isBegun(item) ? action('park','Delete '+item.name) : '';
   if (item.type === 'group' || !rests(item)) return '';

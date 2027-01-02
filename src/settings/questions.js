@@ -6,7 +6,7 @@ const QUESTIONS = {
   restart:['Ask before a restart while the agent works','<strong>Backend</strong> is working.','Stop and restart'],
   sleep:['Ask before an agent that works goes to sleep','<strong>Backend</strong> is working.','Stop and sleep'],
   delete:['Ask before a chat without work in progress is deleted','Delete <strong>Backend</strong>? You can restore it in Settings → History.','Delete'],
-  deleteProject:['Ask before a project without work in progress is deleted','Delete <strong>Website</strong> with 2 chats? Its files on the disk stay. You can restore the chats in Settings → History.','Delete'],
+  closeProject:['Ask before a project without work in progress is closed','Close <strong>Website</strong> with 2 chats? The project stays in Settings → Projects, and the chats in Settings → History.','Close'],
   emptyArchive:['Ask before an archive is emptied','Delete <strong>3 chats</strong>? You can restore the chats in Settings → History.','Delete']
 };
 

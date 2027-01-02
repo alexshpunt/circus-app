@@ -24,7 +24,7 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
   const width = (place, title, about) => ({name:place === 'alone' ? 'text.width' : 'text.width-beside-panel',title,about,values:['wide','medium','narrow'],
     get:() => textWidth.value[place],set:value => textWidth.set(place,value)});
   return [
-    toggle({name:'archive',title:'Archive',about:'Keep closed chats and projects in the archive. Off: they are deleted at once.',get:sidebar.keepsClosed,set:sidebar.setKeepsClosed}),
+    toggle({name:'archive',title:'Archive',about:'Keep closed chats in the archive. Off: they are deleted at once.',get:sidebar.keepsClosed,set:sidebar.setKeepsClosed}),
     {name:'sidebar.helpers',title:'Helpers in the sidebar',about:'How a folded chat shows its helpers: line has their icons in a second line, stack shows the edges of their cards.',
       values:['line','stack'],get:sidebar.helperLook,set:sidebar.setHelperLook},
     {name:'sidebar.projects',title:'Projects in the sidebar',about:'How a folded project looks: line shows its active chats in a second line, name shows only its name.',

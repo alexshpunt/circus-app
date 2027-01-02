@@ -15,8 +15,7 @@ function projectMenu(project) {
     privateRow(project),
     ...visibilityRow(project),
     {},
-    ...(keepsClosed() && !project.parked ? [{name:'Archive',icon:actionIcon('archive'),off:!canClose(project),run:() => closeProject(project)}] : []),
-    {name:'Delete',danger:true,icon:actionIcon('trash'),off:!canClose(project),run:() => askToDeleteProject(project)}
+    {name:'Close Project',icon:require('cross').cross,off:!canClose(project),run:() => askToCloseProject(project)}
   ];
 }
 

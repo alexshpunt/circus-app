@@ -247,6 +247,9 @@ ${require('folders/styles')}
 #folder-label {flex:none}
 /* The menu and the dialog float, so their place takes no gap in the row. */
 .folder-place {display:contents}
+.new-look:not([hidden]) {display:contents}
+.known-project:empty {display:none}
+.known-project {margin:0;color:var(--muted);font:var(--font-body)}
 :is(#folder-name,#folder-path) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* The end of a path says more than its start. */
 #folder-path {direction:rtl;color:var(--muted)}

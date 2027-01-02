@@ -701,6 +701,7 @@
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",
+    "../../sidebar/closed-projects.js",
     "../../sidebar/private.js",
     "../../sidebar/memory.js",
     "../../sidebar/hidden.js",

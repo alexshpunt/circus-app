@@ -55,8 +55,15 @@ module.exports = {place:'Projects',states:[
     await stage.see(['.confirm','Your terminals in']);
   }),
   shop('Menu of a tab without an agent',async stage => {await stage.press(['button','New tab in Shop']);await stage.see('#docNew .view-row');await menu(stage,'New tab')}),
-  shop('Question before a project at work goes to the archive',async stage => {act(stage,{landing:'works'});await stage.see('.row.s-working');await choose(stage,'Website','Archive');await stage.see(['.confirm','work in progress'])}),
-  shop('Question before a project is deleted',async stage => {await rested(stage,'Fonts','Landing page');await choose(stage,'Website','Delete');await stage.see(['.confirm','Its files on the disk stay'])}),
+  shop('Question before a project closes',async stage => {await rested(stage,'Fonts','Landing page');await choose(stage,'Website','Close Project');await stage.see(['.confirm','stays in Settings → Projects'])}),
+  shop('Question before a project at work closes',async stage => {act(stage,{landing:'works'});await stage.see('.row.s-working');await choose(stage,'Website','Close Project');await stage.see(['.confirm','Stop and close'])}),
+  {name:'Empty project closed, with Undo',world:() => list(project('Bakery',[])),async open(stage) {await choose(stage,'Bakery','Close Project');await stage.see(['#notice','Closed Bakery'])}},
+  {name:'New project: the folder has a closed project',world:() => list(project('Bakery',[],{path:'/home/ada/shop',parked:true,closed:true})),async open({press,see}) {
+    await press(['.sidebar-head button','New project']);
+    await press('dialog #folder');
+    await press(['dialog .folder-menu button','shop']);
+    await see(['.known-project','Bakery']);
+  }},
   shop('Project is hidden',async stage => {await rested(stage,'Fonts','Landing page');await choose(stage,'Website','Hide');await stage.see(row('Hidden'))}),
   shop('Project is dragged into another one',stage => drag(stage,row('Website'),row('Shop')).then(() => stage.see('.inside'))),
   shop('Project cannot go into itself',stage => drag(stage,row('Shop'),row('Budget')).then(() => stage.see('nav.invalid'))),

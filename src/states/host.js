@@ -166,6 +166,11 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       const {steps,status,tasks,milestones} = window.taskAnswer ?? {steps:[],status:200,tasks:[]};
       send({op:'done',id:message.id,result:{status,body:status === 200 ? {tasks,milestones,task:null,todo:steps} : {error:'A fault'}}});
     }
+    // What belongs to a project. window.projectAnswer: its numbers, and why Circus Core does not delete it.
+    if (message.op === 'list' && /^\/projects\/(contents|delete)$/.test(message.request.path)) {
+      const {fails,...numbers} = window.projectAnswer ?? {},isDelete = message.request.path.endsWith('delete');
+      send({op:'done',id:message.id,result:isDelete && fails ? {status:500,body:{error:fails}} : {status:200,body:{tasks:0,records:0,instructions:0,...numbers}}});
+    }
     if (message.op === 'list' && message.request.path.startsWith('/memory')) {
       const {all,steps,status} = window.memoryAnswer ?? {all:{catalogs:[],records:[]},steps:[],status:200};
       send({op:'done',id:message.id,result:{status,body:status !== 200 ? {error:'A fault'} : message.request.path.startsWith('/memory/steps') ? steps : all}});

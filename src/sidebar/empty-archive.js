@@ -1,4 +1,5 @@
-// The trash of an archive deletes all that is in it at once. The archives of open projects inside the same place stay.
+// The trash of an archive deletes all chats in it at once. A project in it closes, see closed-projects.js. The archives of open
+// projects inside the same place stay.
 const chatsWith = item => item.type === 'group' ? chatsIn(item) : [item,...topics(item,true)];
 
 function emptyArchive(parent, items) {
@@ -13,13 +14,14 @@ function clear(parent, items) {
   if (!left.length) return;
   withoutRow(archiveRow(parent),() => {
     forgetMove();
-    for (const item of left) item.type === 'group' ? removeProject(item) : removeChat(item);
+    for (const item of left) item.type === 'group' ? markClosed(item) : removeChat(item);
   });
 }
 function askToEmpty(parent) {
-  const items = archived(parent),chats = items.flatMap(chatsWith),projects = items.filter(isClosed).length;
-  const what = [projects && (projects === 1 ? '1 project' : projects+' projects'),(chats.length || !projects) && chatCount(chats.length)].filter(Boolean).join(' and ');
-  const files = projects ? ' Files on the disk stay.' : '';
-  ask({item:archiveRow(parent),key:'emptyArchive',label:'Empty archive',yes:'Delete',run:() => emptyArchive(parent,items),
-    text:`Delete <strong>${what}</strong>?${files}${chats.length ? ' You can restore the chats in Settings → History.' : ''}`});
+  const items = archived(parent),chats = items.flatMap(chatsWith),projects = items.filter(isArchivedProject).length;
+  const closing = projects && `${chats.length ? 'close' : 'Close'} <strong>${projects === 1 ? '1 project' : projects+' projects'}</strong>`;
+  const what = [(chats.length || !projects) && `Delete <strong>${chatCount(chats.length)}</strong>`,closing].filter(Boolean).join(' and ');
+  const kept = [chats.length && 'the chats in Settings → History',projects && 'the projects in Settings → Projects'].filter(Boolean).join(' and ');
+  ask({item:archiveRow(parent),key:'emptyArchive',label:'Empty archive',yes:chats.length || !projects ? 'Delete' : 'Close',run:() => emptyArchive(parent,items),
+    text:`${what}?${kept && ` You find ${kept}.`}`});
 }

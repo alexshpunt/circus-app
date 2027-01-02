@@ -39,13 +39,17 @@ const formEnd = label => `<div id="validation" class="error" role="alert"></div>
 const createFolderMenu = require('folders/index');
 function createProject(parent) {
   const draft = {parent};
-  let path = '';
-  showDialog(creationLabel('New project',parent), `<label>Name<input type="text" id="new-name" autofocus autocomplete="off"></label>
-    ${appearanceControls()}
+  let path = '',known;
+  showDialog(creationLabel('New project',parent), `<div class="new-look"><label>Name<input type="text" id="new-name" autofocus autocomplete="off"></label>
+    ${appearanceControls()}</div>
     <div class="default-folder"><span id="folder-label">Default folder</span>
       <button type="button" id="folder" value="folder" aria-haspopup="menu" aria-expanded="false" aria-labelledby="folder-label folder-name folder-path" title="Only new chats in this project use this folder"><span id="folder-name"></span><span id="folder-path"><bdi dir="ltr"></bdi></span>${chevron()}</button>
-      <div class="folder-place"></div></div>${formEnd('Create')}`, pressed => {
+      <div class="folder-place"></div></div><p class="known-project" role="status"></p>${formEnd('Create')}`, pressed => {
     if (pressed) return;
+    if (known) {
+      dialog.close();
+      return openProject(known);
+    }
     const name = $('#new-name').value.trim();
     if (!name) {
       $('#validation').textContent = 'Enter a name.';
@@ -69,6 +73,12 @@ function createProject(parent) {
     $('#folder-name').textContent = path || 'Automatic';
     $('#folder-path').hidden = !!path;
     $('#folder-path bdi').textContent = folders.wholeHome(automatic,machine);
+    // The folder has a project already, so it comes back in place of a copy.
+    known = closedProjectAt(path,machine);
+    $('.new-look').hidden = !!known;
+    $('#validation').textContent = '';
+    $('.known-project').textContent = known ? `${known.name} is the closed project of this folder. It comes back with its instructions, memory and tasks.` : '';
+    $('.actions button:last-child').textContent = known ? 'Open Project' : 'Create';
   }
   choose(path);
   button.onclick = () => pickFolder({at:button,button,machine,automatic,current:path,start:folderAround(draft),choose});

@@ -106,7 +106,7 @@ function snapshot() {
   if (shell.agents) keepShared();
   function copy({parent,children,...item}) {
     // A reload would leave a fork without a session. A closed chat is only a result of the search.
-    return {...item,children:children.filter(child => !child.forking && !child.closed).map(copy)};
+    return {...item,children:children.filter(child => !child.forking && !(child.type === 'topic' && child.closed)).map(copy)};
   }
   return {root:copy(state.root),selected:state.selected.id,groups:workspace.snapshot(),
     answered:state.answered,agents:true,serial,scroll:list.scrollTop,collapsed,width:mount.style.width};
@@ -280,7 +280,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     withSession,sessionOf:chat => shell.sessionOf(chat),openStep,privateProjects,allProjects,chooseRecall,iconOf:markerOf,clownLook(id) {
       const clown = everyClown().find(item => item.clown === id),icon = knownIcon(clown?.appearance?.icon);
       return clown && (icon ? {icon:libraryIcons.get(icon) ?? icon,color:clown.appearance.color} : clownFaces.appearanceOf(clown.harness,clownFaces.looks[0]));
-    },history:keptHistory,
+    },history:keptHistory,kept:keptProjects,
     /** The ID of a row in Circus Core. */
     sharedId:coreIdOf,around:projectsAround,
     asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
