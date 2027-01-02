@@ -254,7 +254,7 @@ const scenarios = {
     assert.equal(await valueOf(),'on');
   },
 
-  async 'an agent changes the instructions of its project, and the user takes it back'({page,app,chat,model,hcIn,agent}) {
+  async 'an agent changes the instructions of its project for the next chat, and the user takes it back'({page,app,chat,model,hcIn,agent}) {
     model.answer('How many mugs?','There are twelve mugs.');
     await chat.open();
     const tree = app.locator('#projects');
@@ -275,6 +275,18 @@ const scenarios = {
     const row = app.locator('#chat .change-row');
     await row.getByText('Changed the instructions').click();
     await row.getByText(rule).waitFor();
+
+    // Circus Core has the place of a chat only after its first message, and this message must have the text already.
+    model.answer('How many plates?','There are nine plates.');
+    await tree.locator('.row',{hasText:'Garden'}).first().hover();
+    await tree.getByTitle('New chat in Garden',{exact:true}).click();
+    await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
+    const before = model.systems.length;
+    await chat.send('How many plates?');
+    await chat.answered('There are nine plates.');
+    assert.ok(model.systems[before].includes(rule),'the first message of the next chat comes with the instructions');
+    await tree.locator('.row',{hasText:'How many mugs?'}).click();
+
     await row.getByRole('button',{name:'Undo'}).click();
     await row.filter({hasText:'Instructions not changed'}).waitFor();
     assert.ok(!(await shown()).includes(rule));
@@ -901,10 +913,7 @@ const scenarios = {
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
   // The release of Circus Core that the app asks for can be from before the clowns in projects. Then the app does not offer them.
   const {VERSION} = await import('../src/real/core.mjs');
-  const build = Number(VERSION.split('-fork.')[1].split('.')[0]);
-  if (build <= 1384) delete scenarios['the user and an agent make clowns in a project'];
-  // The same goes for the instructions of a project.
-  if (build < 1661) delete scenarios['an agent changes the instructions of its project, and the user takes it back'];
+  if (Number(VERSION.split('-fork.')[1].split('.')[0]) <= 1384) delete scenarios['the user and an agent make clowns in a project'];
   await playScenarios(browser,scenarios,{name:'real-agents',atOnce:3});
   await browser.close();
   rmSync(folder,{recursive:true});

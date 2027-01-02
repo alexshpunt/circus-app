@@ -9,8 +9,8 @@ const {agentOf} = load('agents/state');
 const MODEL = {id:'model',category:'model',type:'select',currentValue:'small',options:[{value:'small',name:'Small'}]};
 
 // An agent that gives each new session the next ID and tells its options with the first one.
-function chat({options = [],learned} = {}) {
-  const asked = [],prompts = [],entries = [],failures = [],drawings = [],agent = {id:'pi',name:'Pi',options},state = {harness:'pi',folder:'~'};
+function chat({options = [],learned,project} = {}) {
+  const asked = [],prompts = [],begun = [],entries = [],failures = [],drawings = [],agent = {id:'pi',name:'Pi',options},state = {harness:'pi',folder:'~'};
   let sessions = 0,opened;
   const answers = {
     'session/new'() {
@@ -43,19 +43,20 @@ function chat({options = [],learned} = {}) {
       const result = answers[method](params);
       if (result.configOptions && result.sessionId) opened = result;
       if (prompt) prompts.push({text:prompt[0].text,_meta});
+      if (method === 'session/new') begun.push(_meta);
       asked.push([method,sessionId ?? result.sessionId]);
       return result;
     }
   };
   const real = createRealChat({
-    links:link,state,terminals:{get() {}},clock:Date,
+    links:link,state,project,terminals:{get() {}},clock:Date,
     pictures:{async toContent(text) {
       if (text.includes('LOST')) throw new Error('The attachment is lost');
       return [{type:'text',text}];
     }},
     ui:{changed:() => drawings.push(1),stored() {},failed:text => failures.push(text),connected() {}}
   });
-  return {agent,real,state,asked,prompts,entries,answers,failures,drawings,tell:message => link.tell(message)};
+  return {agent,real,state,asked,prompts,begun,entries,answers,failures,drawings,tell:message => link.tell(message)};
 }
 // The chat draws a little later than it hears.
 const settled = () => new Promise(resolve => setTimeout(resolve,100));
@@ -72,6 +73,16 @@ test('an empty chat leaves no agent behind after it knows the models',async () =
   assert.deepEqual(asked.slice(2),[['session/new','s2'],['session/prompt','s2']]);
   assert.equal(real.save().session,'s2');
   assert.deepEqual(failures,[]);
+});
+
+test('a new session names the project in which the chat is now',async () => {
+  let place;
+  const {real,begun} = chat({project:() => place});
+  real.prepare();
+  await settled();
+  place = 'garden';
+  await real.send('Hello');
+  assert.deepEqual(begun,[undefined,{'app.circus/project':'garden'}]);
 });
 
 // The agent stands on a small model with one level. The last launch used a large one with more.

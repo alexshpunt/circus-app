@@ -173,7 +173,7 @@ An extension has full access to the interface. There is no sandbox, because an e
 
 ### Instructions for all agents
 
-The agent host on this computer keeps the text from **Settings → Instructions**, and one for each project, with all versions. The page reads and changes them [through the routes of Circus Core](../src/instructions/client.js) and not with the settings: a whole copy of the settings from an older window would take the change of an agent back. A change needs the version that the user saw, so the host refuses it when there is a newer one. The host tells each change as `work_changed`, and then the page and the watcher read again.
+The agent host on this computer keeps the text from **Settings → Instructions**, and one for each project, with all versions. The page reads and changes them [through the routes of Circus Core](../src/instructions/client.js) and not with the settings: a whole copy of the settings from an older window would take the change of an agent back. A change needs the version that the user saw, so the host refuses it when there is a newer one. The host tells each change as `work_changed`, and then the page and the watcher read again. The list has a new chat only after its first message, so the page names the project when it [starts a session](../src/real/chat.js), and the first answer already follows its instructions.
 
 Before a chat starts or resumes on another machine, the watcher sends the saved text with the extensions of Circus. That host keeps a copy with the extensions, not in its own settings. File access alone does not send the text. An empty text removes the previous rules from a running Pi.
 
