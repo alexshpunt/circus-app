@@ -1,4 +1,4 @@
-const {said,text} = require('world'),{picture:draw} = require('side-panel');
+const {said,text} = require('world'),{picture:draw,film} = require('side-panel');
 const GIF = 'data:image/gif;base64,R0lGODlhAQABAPABAPOZpAAAACwAAAAAAQABAAACAkQBADs=';
 /** The user drops these files on the chat: [name, type, text or bytes]. */
 async function drop({see}, files, place = '#composer') {
@@ -9,6 +9,10 @@ async function drop({see}, files, place = '#composer') {
 }
 let drawn;
 const picture = name => [name,'image/png',drawn ??= draw()];
+const PLAN = '# Winter menu\n\nThree new cakes, each with a **price** and a photo.\n\n- Plum cake\n- Walnut tart\n- Ginger bread\n\nAsk [the baker](https://example.com) first.';
+const PAGE = '<body style="margin:0;font:28px sans-serif;background:#fbe9d0"><h1 style="background:#b5532c;color:white;padding:30px">Winter menu</h1><p style="padding:0 30px">Plum cake, walnut tart and ginger bread</p></body>';
+const movie = () => ['20261230-0809-29.webm','video/webm',film()],plan = ['plan.md','text/markdown',PLAN],page = ['winter-menu.html','text/html',PAGE];
+const code = ['a-module-with-a-very-long-name-for-the-prices.ts','video/vnd.dlna.mpeg-tts',"// The price of a cake\nexport const priceOf = (cake: Cake) => {\n  return cake.weight * 0.04;\n};\n"];
 const attached = (name, files, last, more) => ({name,...more,async open(stage) {
   await drop(stage,files);
   await last?.(stage);
@@ -68,6 +72,39 @@ module.exports = {place:'Files, emoji and offers',states:[
   }),
   attached('Picture is attached',[picture('chart.png')]),
   attached('Files of all kinds are attached',[picture('chart.png'),['plan.md','text/markdown','# Plan'],['orders 2026-12 (2).zip','application/zip',new Uint8Array(90_000)],['bell.wav','audio/wav',require('sound').tone()]],({type}) => type('#input','Look at these')),
+  attached('Film is attached',[movie()],({see}) => see('.film-sign')),
+  attached('Files with a preview are attached',[movie(),plan,page,code,['bell.wav','audio/wav',require('sound').tone()]],async ({see}) => {
+    await see('.document-tile img');
+    await see('.small-sheet .code-row');
+  }),
+  attached('Files with a preview in a narrow window',[plan,page,movie()],({see}) => see('.document-tile img'),{width:420}),
+  attached('Files with a preview in a draft of several lines',[movie(),plan,['bell.wav','audio/wav',require('sound').tone()]],async ({see,type}) => {
+    await see('.document-tile');
+    await type('#input','Look at these:\n- the film\n- the plan');
+    await see('#rich .document-tile');
+  }),
+  attached('Files with a preview in the expanded draft',[movie(),plan],async ({see,type,press}) => {
+    await type('#input','Look at these:\n- the film\n- the plan');
+    await press('#expandDraft');
+    await see('#rich .large-file video');
+  }),
+  attached('Broken film is attached',[['broken.mp4','video/mp4',new Uint8Array(400)]],({see}) => see('.attachment-shelf .resource')),
+  attached('Attached film is open',[movie(),plan],async ({press,see}) => {
+    await press('.film-tile');
+    await see('#imageViewer video');
+  }),
+  attached('Attached text is open',[movie(),plan],async ({press,see}) => {
+    await press('.document-tile');
+    await see(['#imageViewer .file-sheet','Winter menu']);
+  }),
+  attached('Attached code is open',[code],async ({press,see}) => {
+    await press('.document-tile');
+    await see('#imageViewer .code-row');
+  }),
+  attached('Attached page is open',[page],async ({press,see}) => {
+    await press('.document-tile');
+    await see('#imageViewer iframe');
+  }),
   attached('More files than fit',Array.from({length:14},(_, index) => index % 2 ? ['a-long-name-of-a-file-' + index + '.csv','text/csv','a,b'] : picture(index + '.png'))),
   attached('Attached picture is open',[picture('chart.png'),picture('second.png')],({press}) => press('.attachment-shelf .open-image')),
   attached('Attached picture and its menu',[picture('chart.png')],async ({press,pressRight,see}) => {

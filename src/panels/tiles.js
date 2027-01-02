@@ -178,6 +178,8 @@ module.exports = function createTiles({main,header,first,buttons,zoom,tabOf,view
     first:() => space && layout.panes(space.root)[0],
     paneOf:key => space && layout.paneOf(space,key),
     pane:id => space && layout.panes(space.root).find(pane => pane.id === id),
+    /** Whether the first row has several panes, which share the header of the panel. */
+    isBeside:() => !!space && layout.boxes(space).panes[0].w < .999,
     // The tabs of all panes.
     order:() => space ? layout.chats(space) : [],
     shown:() => space ? layout.panes(space.root).map(pane => pane.active) : [],

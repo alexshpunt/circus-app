@@ -73,6 +73,12 @@
   "editor/attachment-shelf": [
     "../attachment-shelf.js"
   ],
+  "editor/file-sight": [
+    "../file-sight.js"
+  ],
+  "editor/file-tile": [
+    "../file-tile.js"
+  ],
   "editor/remove-cross": [
     "../remove-cross.js"
   ],

@@ -44,8 +44,8 @@ async function measure(nav,png) {
     check('',getComputedStyle(row.querySelector('.name')).color);
     const word = row.querySelector('.word');
     if (word) check(' status',getComputedStyle(word).color);
-    const arrow = row.querySelector('.chevron svg');
-    if (arrow) check(' arrow',getComputedStyle(arrow).stroke);
+    const arrow = row.querySelector('.chevron i');
+    if (arrow) check(' arrow',getComputedStyle(arrow).backgroundColor);
     const line = row.querySelector('.primary svg g[stroke=currentColor]');
     if (line && getComputedStyle(line).display !== 'none') check(' icon',getComputedStyle(line).stroke,line.closest('svg'));
     if (row.matches(':has(.primary:focus-visible)')) check(' focus',getComputedStyle(row).outlineColor);

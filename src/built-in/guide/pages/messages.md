@@ -1,4 +1,4 @@
-<!-- Describes: src/prototype.js, src/queue, src/message, src/compaction -->
+<!-- Describes: src/prototype.js, src/queue, src/message, src/compaction, src/editor/file-tile.js -->
 # Messages
 
 Send, change and take back messages, add files, write during the work, and change the model.
@@ -10,7 +10,7 @@ Send, change and take back messages, add files, write during the work, and chang
 
 To change a message that was sent, press the pencil below it, change the text and press **Send**. The conversation goes back to this place, and all that came after it leaves the chat. Files that the agent changed stay as they are.
 
-The plus next to the message field adds a file, a skill or a prompt. The user can also drop files into the chat or paste a picture.
+The plus next to the message field adds a file, a skill or a prompt. The user can also drop files into the chat or paste a picture. A picture, a film, a text, code or a web page shows a small preview there, and a press on it opens the large one. A sound has its player. The cross removes a file.
 
 Below the field are the model and the reasoning level. Ctrl+L opens the models, and Shift+Tab opens the levels. A change applies from the next message.
 

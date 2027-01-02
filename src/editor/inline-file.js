@@ -25,6 +25,8 @@ module.exports = function createInlineFile({content,name,view,getPos,focus}) {
   // Backspace does the same. So Tab goes from the text to the buttons below it and does not stop here.
   cross.tabIndex = -1;
   cross.addEventListener('mousedown',event => event.preventDefault());
+  // A press on a tile keeps the cursor, so the user goes on with the text after the preview.
+  content.addEventListener('mousedown',event => event.target.closest('.file-tile') && event.preventDefault());
   dom.append(content,cross);
-  return {dom,stopEvent:({target}) => !!target.closest?.('audio,video,a,.remove-image'),ignoreMutation:() => true};
+  return {dom,stopEvent:({target}) => !!target.closest?.('audio,video,a,.file-tile,.remove-image'),ignoreMutation:() => true};
 };
