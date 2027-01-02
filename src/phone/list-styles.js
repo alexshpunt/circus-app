@@ -19,6 +19,10 @@ kbd,#sidebarEdge {display:none!important}
 .find-field {height:36px}
 .find-field .icon-button {--tool-slot:36px;margin-right:-4px}
 #foot {grid-template-columns:1fr 1fr}
+/* The rows of a page, such as the settings, come as a panel of their own. */
+nav.on-page #sections {animation:phone-rows .24s cubic-bezier(.2,.8,.2,1)}
+@keyframes phone-rows {from {transform:translateX(30%);opacity:0}}
+@media (prefers-reduced-motion:reduce) {nav.on-page #sections {animation:none}}
 /* On its side a phone has no room for parts that stay. The list scrolls with all of them. */
 @media (height < 480px) {
   /* No state: each state has the height of the window. */

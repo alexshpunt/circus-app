@@ -97,5 +97,5 @@ module.exports = function createShortcuts() {
     for (const {id,button} of rows) button.firstElementChild.textContent = shortcuts.keys(id).join(' / ') || 'Not set';
   }
   shortcuts.watch(() => {if (rows.length) paint()});
-  return {id:'shortcuts',name:'Shortcuts',group:'App',icon:'Laptop',known:() => true,box,paint};
+  return {id:'shortcuts',name:'Shortcuts',group:'App',icon:'Laptop',known:() => true,needsKeys:true,box,paint};
 };

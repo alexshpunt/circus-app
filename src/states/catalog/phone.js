@@ -107,14 +107,36 @@ module.exports = {place:'Phone',states:[
     await press('.open-row .view-row');
     await see('.term-pane');
     await press('#panelHeader .phone-back');
+    await gone('.phone-under');
     await press('.open-row .icon-button');
     await gone('.open-row');
   }),
-  {...find('changes','One changed file'),...PHONE,name:'File tree of the changes',async open({press,see}) {
+  {...find('changes','Files without lines to compare'),...PHONE,name:'File tree of the changes',async open({press,see}) {
     await press(WORK);
     await press(['button','Changes']);
     await see('#docChanges .changed-file');
     await press('#docChanges .files-toggle');
     await see('.file-tree.phone-sheet');
-  }}
+  }},
+  busyList('Settings',async ({press,see}) => {
+    await press(['#foot button','Settings']);
+    await see(['.section','Themes']);
+  }),
+  busyList('One page of the settings',async ({press,see}) => {
+    await press(['#foot button','Settings']);
+    await press(['.section .primary','Notifications']);
+    await see('.settings-page');
+  }),
+  busyList('Settings again after a page',async ({press,see,pause}) => {
+    await press(['#foot button','Settings']);
+    await press(['.section .primary','Notifications']);
+    await press('.page-back');
+    await see(['.section','Themes']);
+    await pause(300);
+  }),
+  busyList('Chats again after the settings',async ({press,see}) => {
+    await press(['#foot button','Settings']);
+    await press('.back');
+    await see('#tree .primary');
+  })
 ]};

@@ -50,7 +50,7 @@ function attachPanel() {
   if (isPhone) {
     root.append(Object.assign(document.createElement('style'),{textContent:require('phone/list-styles')}));
     zoomPanel(100);
-    workspace.startPhone({list:mount,isListOpen:() => !mount.hidden,openList:showPanel});
+    workspace.startPhone({list:mount,isListOpen:() => !mount.hidden,openList:showPanel,hasRows:onPage,closeRows:closeSections});
   }
   require('shortcuts').watch(sidebarHint);
   new shell.page.ResizeObserver(() => {

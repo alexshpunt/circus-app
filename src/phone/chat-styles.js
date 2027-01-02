@@ -3,7 +3,7 @@ const WORK = ':is(#panelHeader,#activity,#documents,.panel-tiles)';
 module.exports = `
 html:has(.phone) {-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .phone {--action-hit:36px;--action-width:36px;touch-action:pan-x pan-y}
-.phone #main {overflow:hidden}
+.phone #main {overflow:hidden;overflow:clip}
 .phone .pane-head {--row-gap:0px;padding-inline:4px}
 .phone .pane-head .icon-button {--plate-x:5px;--plate-y:5px;width:36px;height:42px}
 .phone .pane-head.pane-head.pane-head {padding-inline:4px!important}
@@ -11,6 +11,14 @@ html:has(.phone) {-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .phone #paneTitle.phone-title {visibility:visible;flex:0 1 auto;margin:0 auto 0 0;height:36px}
 .phone :is(#paneTabs,#addPane,#expandPanel,#closePane,#divider) {display:none!important}
 .phone-name {flex:1;min-width:0;font:var(--font-title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* A page, such as the settings, is a panel of its own. */
+.phone .window-page {inset:0;z-index:20}
+.phone:is(.page-open,.page-beside) #paneTitle.phone-title {visibility:hidden}
+.phone .window-page .page-back.page-back {display:grid}
+.phone .window-page .page-head .breadcrumbs {display:none}
+/* The header has the name of the page already. */
+.phone .settings-page>div>h2:first-child {display:none}
+.phone .settings-page :is(.minibtn,.mainbtn,.settings-pick,input:not([type=checkbox],[type=radio],[type=range],[type=color])) {min-height:36px}
 /* The chat stays below its work, so that it is there when a finger moves the work away. */
 .phone #main.split.compact-pane #chat {display:block}
 .phone #main.split.compact-pane :is(#chatHeader,.dockwrap) {display:flex}

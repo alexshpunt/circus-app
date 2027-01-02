@@ -75,7 +75,7 @@ async function openStates() {
           // The page is there after its first state. Then only the end of the address changes.
           await page.evaluate(() => {if (document.body) document.body.dataset.state = 'opening'});
           await page.goto('https://runner.invalid/#' + id);
-          await page.waitForFunction(() => document.body.dataset.state !== 'opening',null,{timeout:LIMIT_MS});
+          await page.waitForFunction(() => ['open','failed'].includes(document.body?.dataset.state),null,{timeout:LIMIT_MS});
           const problem = await page.evaluate(() => document.getElementById('problem').textContent);
           if (problem) errors.unshift(problem);
           // The end of the last movement.

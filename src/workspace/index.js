@@ -239,7 +239,7 @@ function place() {
     classList.toggle('grouped',grouped && pane.active !== covered);
     classList.toggle('room-left',first && x === 0 && chats.sidebarHidden());
     classList.toggle('room-right',first && x+w > .999);
-    classList.toggle('sections-outside',pane.active === covered && chats.sidebarDocked());
+    classList.toggle('sections-outside',pane.active === covered && (!!phone || chats.sidebarDocked()));
   }
   for (const frame of shell.frames()) {
     const hidden = !seen.has(frame);

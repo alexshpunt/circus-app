@@ -29,6 +29,10 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
         // The history of the page follows the panels a moment later.
         if (isTouched) await page.waitForFunction(() => history.state.phone === 1);
       },
+      async page() {
+        await shell.and(page.locator('[data-place=chat]')).waitFor();
+        await chat.locator('.settings-page').waitFor();
+      },
       work:() => chat.locator('.phone-name').getByText('Work',{exact:true}).waitFor(),
       view:name => chat.locator('.phone-name').getByText(name,{exact:true}).waitFor()
     };
@@ -171,6 +175,22 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
     await page.goBack();
     await colors.waitFor({state:'detached'});
     await places.chats();
+    // The rows of the settings are a panel, and each page is the next one.
+    await list.getByTitle(/^Settings/).tap();
+    await list.locator('.section .primary',{hasText:'Notifications'}).tap();
+    await places.page();
+    await page.waitForFunction(() => history.state.phone === 2);
+    await page.goBack();
+    await list.locator('.section',{hasText:'Themes'}).waitFor();
+    await places.chats();
+    assert.equal(await list.locator('.section',{hasText:'Shortcuts'}).count(),0,'a phone has no keys');
+    await list.locator('.section .primary',{hasText:'Themes'}).tap();
+    await places.page();
+    await chat.getByTitle(/^Back/).locator('visible=true').tap();
+    await places.chats();
+    await page.waitForFunction(() => history.state.phone === 1);
+    await page.goBack();
+    await backend.waitFor();
     await backend.tap();
     await places.chat();
 

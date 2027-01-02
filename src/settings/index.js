@@ -1,6 +1,7 @@
 // The settings are a page of the window. Their sections are in the sidebar. Without a sidebar next to them they are here,
 // above or next to the chosen one.
 const {createBreadcrumbs} = require('breadcrumbs');
+const {isPhone} = require('phone/index');
 const actionIcon = require('action-icons');
 const {hitsIn,reveal} = require('settings/search');
 const LOOKS = {
@@ -14,11 +15,12 @@ const LOOKS = {
  * sections: [{id,group,name,icon,agent,box,paint()}], icon: a name from chat-icons.js. agent: the ID of the agent whose mark the
  * row has instead.
  * shown(): the user opened the section.
+ * needsKeys: a phone does not have it.
  * last: the section stays below those that come later.
  * known: whether the settings came from the agent host. A section with a known() of its own does not need that host.
  */
 module.exports = function createSettings({sections:first,known,toast,pages,Pop,harnessIcon}) {
-  const sections = [...first];
+  const sections = first.filter(({needsKeys}) => !isPhone || !needsKeys);
   const page = pages.add({id:'settings',title:'Settings',choose:show,takeBack:back,takeEscape:back,rows:() => ({
     backTitle:'Back (Esc)',searches:'Search settings…',
     groups:groups().map(name => ({name,look:LOOKS[name],rows:sections.filter(({group}) => group === name)
@@ -80,7 +82,7 @@ module.exports = function createSettings({sections:first,known,toast,pages,Pop,h
     page.head.classList.toggle('nested',nested);
     button.ariaLabel = nested ? 'Back' : 'Back to the chat';
     button.title = button.ariaLabel + ' (Esc)';
-    title.textContent = form?.name ?? (nested ? current.name : 'Settings');
+    title.textContent = form?.name ?? (nested || isPhone ? current.name : 'Settings');
     path.show(parts);
     path.fit();
   }

@@ -7,9 +7,9 @@ const BEHIND = .3;
 
 /**
  * page: the page that the phone opened. body: the box of the window. list: the element with the chats. area: the one with the chat in
- * use. isListOpen(), openList(isOpen): the sidebar. chat(): the window of the chat in use, or nothing while it loads.
+ * use. isListOpen(), openList(isOpen): the sidebar. hasRows(), closeRows(): it shows the rows of a page, such as the settings. chat(): the window of the chat in use, or nothing while it loads.
  */
-module.exports = function createPhone({page,body,list,area,isListOpen,openList,chat}) {
+module.exports = function createPhone({page,body,list,area,isListOpen,openList,hasRows,closeRows,chat}) {
   if (!isPhone) return;
   body.classList.add('phone');
   keepStill(page);
@@ -25,10 +25,15 @@ module.exports = function createPhone({page,body,list,area,isListOpen,openList,c
   let level = page.history.state?.phone ?? 0,isGoing = false,hasTouched = false,hasJoined = false;
   // A chat that closes takes its sheets with it.
   const sheets = () => (page.phoneSheets ?? []).filter(({element}) => element.isConnected && element.ownerDocument.defaultView);
-  const depth = () => (isListOpen() ? 0 : 1 + (work()?.depth() ?? 0)) + sheets().length;
+  const pages = () => chat()?.demo?.pages;
+  // A page lies over the work of its chat.
+  const inChat = () => isListOpen() ? 0 : 1 + (pages()?.isOpen() ? 0 : work()?.depth() ?? 0);
+  const depth = () => (hasRows() ? 1 : 0) + inChat() + sheets().length;
   function follow() {
-    // A phone skips the entries that a page made before the first touch.
-    if (isGoing || !hasTouched) return;
+    // A phone skips the entries that a page made before the first touch. A state shares its history with the list of the states, and
+    // a step back would open the state before it.
+    if (isGoing || !hasTouched || page.isState) return;
+    // No state: see above. checks/phone.cjs has it.
     const wanted = depth();
     while (level < wanted) page.history.pushState({phone:++level},'');
     if (level === wanted) return;
@@ -65,11 +70,16 @@ module.exports = function createPhone({page,body,list,area,isListOpen,openList,c
   function back(isAtOnce) {
     const sheet = sheets().at(-1);
     if (sheet) return sheet.close();
-    if (isListOpen()) return;
-    if (!work()?.back(isAtOnce)) openList(true,isAtOnce);
+    if (isListOpen()) {
+      if (hasRows()) closeRows();
+      return;
+    }
+    if (pages()?.stepBack()) return follow();
+    if (pages()?.isOpen() || !work()?.back(isAtOnce)) openList(true,isAtOnce);
   }
   function swipe(step) {
     const isOpen = isListOpen();
+    if (isOpen && step > 0 && hasRows()) return {move() {},end(goesOn) {if (goesOn) closeRows()}};
     if (isOpen ? step > 0 : step < 0) return;
     chat()?.document.activeElement?.blur();
     return {

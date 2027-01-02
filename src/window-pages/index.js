@@ -1,6 +1,7 @@
 // Pages that take the place of all chats of the window: Settings, and those of extensions. One is open at a time, and
 // its rows are in the sidebar. The chat stays below as it was, and its agent works on. A page can also take only the place of
 // the chat and leave the side panel next to it, or keep the chat and bring only its rows.
+const {isPhone} = require('phone/index');
 const PASSED = ['window','close','palette','sidebar','zoomIn','zoomOut','zoomReset'];
 
 /**
@@ -66,7 +67,10 @@ module.exports = function createWindowPages({backIcon,panel,shown,search,focusCh
     focusChat();
   }
   function back() {
-    if (!current?.takeBack?.()) close();
+    if (current?.takeBack?.()) return;
+    // The rows of the page are the panel before it on a phone.
+    if (isPhone) window.demo.phone.leave();
+    else close();
   }
   return {
     close,back,focus,
@@ -81,6 +85,8 @@ module.exports = function createWindowPages({backIcon,panel,shown,search,focusCh
       shown(true);
       current.opened?.();
     },
+    /** One step back inside the page. Returns false at its start. */
+    stepBack:() => !!current?.takeBack?.(),
     /** Something lies over the chat. */
     isOpen:() => !!current && !current.keepsChat,
     /** The open page has only its rows in the sidebar. */

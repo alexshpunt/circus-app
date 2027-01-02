@@ -121,7 +121,7 @@ module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,tog
   }
   /** See phone/swipe.js. Nothing when the swipe belongs to the list of the chats. */
   function swipe(step) {
-    if (isMoving) return;
+    if (isMoving || document.body.matches('.page-open,.page-beside')) return;
     if (shown) {
       if (step < 0) return {move() {},end() {}};
       startBack();

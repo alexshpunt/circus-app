@@ -21,7 +21,7 @@ function pagePlaces(id, hits) {
   return `<div class="hits">${hits.slice(0,SHOWN_PLACES).map(place).join('')}${more > 0 ? `<span class="rest">${more} more on this page</span>` : ''}</div>`;
 }
 function pageRow({id,name,about,icon,agent,chat:owner,state:mark,word,title = '',chosen,buttons,hits}) {
-  const classes = ['row section',about && 'two-lines',chosen && 'current',mark && 's-'+mark+' steady'].filter(Boolean).join(' ');
+  const classes = ['row section',about && 'two-lines',chosen && !isPhone && 'current',mark && 's-'+mark+' steady'].filter(Boolean).join(' ');
   const lines = about ? `<span class="lines">${text('name',name)}<small>${esc(about)}</small></span>` : text('name',name);
   return `<div class="entry"><div class="${classes}">${mark ? light : ''}<button class="primary" data-section="${esc(id)}" title="${esc(title)}"
     ${chosen ? 'aria-current="true"' : ''}>${chatIcon(get(owner) ?? {appearance:{icon},harness:agent})}${lines}${word ? text('word',word) : ''}</button>${pageButtons(buttons)}</div>${pagePlaces(id,hits)}</div>`;
@@ -88,7 +88,7 @@ function closeList() {
 /** Closes what the sidebar shows over the tree. */
 function closeSections(exit = false) {
   if (openList && !pageRows) closeList();
-  else if (exit) chat().demo.pages.close();
+  else if (exit || isPhone) chat().demo.pages.close();
   else chat().demo.pages.back();
 }
 function chooseSection(id, hit) {
@@ -103,12 +103,14 @@ function showSections(page) {
   nav.classList.toggle('on-page',!!page);
   nav.setAttribute('aria-label',page ? page.title : 'Projects and chats');
   $('.back').title = page?.backTitle ?? 'Back to the chats (Esc)';
+  if (isPhone) $('.back span').textContent = page?.title;
   takeField(page);
   shownPage = page && filterRows(page);
   if (!page) return;
   // A row that opens from a menu must be in sight.
   const around = allGroups(page.groups).filter(({rows}) => flatRows(rows).some(({chosen}) => chosen)),id = flatRows(page.groups).find(({chosen}) => chosen)?.id;
-  if (pageRows && overlayMode() && (isNew || chosenRow !== id)) showPanel(false);
+  // The rows are a panel of their own on a phone. They stay until the user chooses one.
+  if (pageRows && overlayMode() && !isPhone && (isNew || chosenRow !== id)) showPanel(false);
   if (chosenRow !== id) for (const group of around) {
     met.add(keyOf(group));
     folded.delete(keyOf(group));
