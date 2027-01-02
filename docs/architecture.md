@@ -116,6 +116,21 @@ A user without WSL cannot build Circus. So each night a [release](../.github/wor
 - **An older release stays until the next one.** The user can go back with the same command. The app would bring the newest one back at once, so the command notes that the user left it.
 - **The program is not signed.** Smart App Control of Windows blocks it, so the command checks this first and says it.
 
+### Circus in a browser without the app
+
+Some computers do not permit an unknown program, and Linux has no Windows app. So [a local server](../src/server.mjs) shows the same page with the same agents in an ordinary browser. The Windows app stays the full version.
+
+- **The server is the watcher without the app.** It uses the same connections with Circus Core, so there is one way from the page to the agents. Circus Core does not serve the page, because then each change of the interface would need a new core.
+- **A request needs the key of the server.** The page can start programs on the computer, and each program and each site in a browser reaches a port of it. The key is in a file that only the user can read. [access.mjs](../src/server/access.mjs) also refuses a request from another site and a name of another site that leads to this computer.
+- **The page sends the key in a header and not in a cookie.** The browser shares the cookies of `localhost` between all its ports, so each local server would get the key.
+- **The browser gets a ticket and not the key.** All users of a computer can read the command that starts a browser. A ticket works once and for one minute. The terminal shows the address with the key, for a browser that did not open.
+- **The port is fixed.** The browser keeps the open tabs and the text width for one address, and another port is another address.
+- **A tab of the browser is a window of Circus.** It has its own number and [the same memory as a window of the app](../src/window-memory.js), so a reload brings back its tabs, panes and drafts. After a new start of the server the page loads again by itself, because it can be older than the server.
+- **`--window` opens Edge or Chrome without tabs and an address bar.** A link to a site then goes through the server to the default browser.
+- **What needs the Windows app is missing**: web pages inside Circus, saved passwords, recordings of the screen, databases of extensions, and updates. A link to a site opens next to Circus.
+
+Two limits are known. Another user of the same computer can take the port before the server starts and show a false page there, so do not use the server on a computer with people that you do not trust. A browser permits six connections to one address, and each tab holds one, so more than five tabs of Circus at the same time do not load.
+
 ### WebView2 for the interface
 
 The interface is HTML, CSS and JavaScript, so a change needs no compilation. We compared WebView2 with a native renderer on long chats. Under load, the number of drawn messages and the priority of the process changed the frame rate more than the engine did. A chat loads its older messages only when the user scrolls to them. An update draws only the steps that changed. The shell for macOS and Linux is not chosen.
@@ -243,4 +258,4 @@ A chat of 600 messages has about 150,000 elements. The browser must not look at 
 
 ## Page of the app and prototype
 
-One set of sources gives two pages. The Windows app and `/live` have real agents and start empty. The [prototype](./prototype.md) has sample chats and simulated agents, and the checks use it. [The list of stand-ins](../src/app/stand-ins.mjs) has the differences.
+One set of sources gives two pages. The Windows app, [the server for a browser](#circus-in-a-browser-without-the-app) and `/live` have real agents and start empty. The [prototype](./prototype.md) has sample chats and simulated agents, and the checks use it. [The list of stand-ins](../src/app/stand-ins.mjs) has the differences.

@@ -485,6 +485,19 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [caption](../src/titlebar/caption.js)
 - [controls](../src/titlebar/controls.js)
 
+## In a browser without the app
+
+- [decision](./architecture.md#circus-in-a-browser-without-the-app)
+- [server](../src/server.mjs)
+- [its routes](../src/server/site.mjs)
+- [who can use it](../src/server/access.mjs) with [the check](../checks/server.test.mjs)
+- [its key and port](../src/server/kept.mjs)
+- [start of the browser](../src/server/open-browser.mjs)
+- [icon](../src/server/icon.svg)
+- [the connection of the page](../src/browser-window/transport.js)
+- [the window](../src/browser-window/index.js)
+- [check with a real core](../checks/server.cjs) and [its start](../checks/lib/real-server.cjs)
+
 ## Windows
 
 - [host](../windows/Program.cs)
@@ -502,6 +515,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [WebView2](../windows/SessionWindow.cs)
 - [addresses in the web that the page may read](../windows/WebServices.cs)
 - [bridge](../src/windows.js)
+- [what a window remembers, also in a browser](../src/window-memory.js)
 - [check of the stored window](../checks/window-state.cjs)
 - [check of the start](../checks/windows-start/Program.cs)
 - [place of the agents](../windows/AgentPlace.cs)

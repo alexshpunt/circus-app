@@ -16,7 +16,7 @@ module.exports = `
 .page-beside #main>.window-page {position:relative;inset:auto;grid-area:1/1/-1/2;min-width:0}
 .page-beside #main :is(#chatHeader,#chat,#jump,.clown-wait),.page-beside:not(.side-edit) #main>.dockwrap {visibility:hidden}
 #main>.window-page #actToggle {margin-left:auto}
-.page-beside #main:not(.split)>.window-page>.page-head {padding-right:calc(90px + var(--edge-gap) + var(--update-room,0px))}
+.page-beside #main:not(.split)>.window-page>.page-head {padding-right:calc(var(--caption-room,90px) + var(--edge-gap))}
 .page-beside #main.split>.window-page>.page-head,.page-beside.tabbed:not(.room-right) #main>.window-page>.page-head {padding-right:calc(var(--edge-gap) - 2px)}
 .page-beside.room-left #main>.window-page>.page-head {padding-left:calc(var(--edge-gap) + 28px)}
 /* The panel takes the place of the page, or grows over it. The name of the page is in the sidebar then. */

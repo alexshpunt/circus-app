@@ -10,9 +10,9 @@ const NEEDED = {code:-32000,message:'Authentication required'};
 const settled = () => new Promise(resolve => setTimeout(resolve,20));
 
 // An agent whose account the test controls. refuses: where a missing login shows.
-function chat({id = 'codex',methods = ['api-key','chat-gpt'],keepsSecret = true,refuses = 'session',machine} = {}) {
+function chat({id = 'codex',methods = ['api-key','chat-gpt'],keepsSecret = true,refuses = 'session',machine,added} = {}) {
   const prompts = [],logins = [],cancelled = [],returned = [],closed = [],resumed = [];
-  const account = {isThere:false},agent = {id,name:'Agent',options:[],login:{methods,keepsSecret}};
+  const account = {isThere:false},agent = {id,name:'Agent',options:[],login:{methods,keepsSecret,offers:added},...(added && {registered:{}})};
   let take,sessions = 0;
   const refuse = () => {throw Object.assign(new Error(NEEDED.message),{code:NEEDED.code})};
   const line = (direction, message) => take?.({time:new Date().toISOString(),direction,message});
@@ -208,4 +208,27 @@ for (const [name,facts,expected] of [
   const {real,card} = chat(facts);
   await real.send('Count the mugs');
   assert.deepEqual(actions(card()),expected);
+});
+
+test('an added agent shows its own logins and begins the one that the user presses',async () => {
+  const offers = [{id:'google',name:'Log in <with> Google',type:'agent'},{id:'code',name:'Log in with a code',type:'agent'},
+    {id:'gemini-api-key',name:'Key',type:'agent'},{id:'variable',name:'Variable',type:'env_var'},{id:'none',name:'No login',type:'agent'}];
+  const {real,prompts,logins,card} = chat({id:'gemini',methods:[],added:offers});
+  await real.send('Count the mugs');
+  assert.deepEqual([...card().matchAll(/data-offer="([^"]+)"/g)].map(([,id]) => id),['google','code']);
+  assert.match(card(),/Log in &lt;with> Google/);
+  real.login.act('begin',undefined,'code');
+  await settled();
+  assert.deepEqual(logins[0].params,{methodId:'code'});
+  logins[0].works();
+  await settled();
+  assert.deepEqual(prompts,['Count the mugs']);
+});
+
+test('an added agent without a login in Circus tells the way in a terminal',async () => {
+  const terminal = {command:'kimi',args:['login']};
+  const {real,card} = chat({id:'kimi',methods:[],added:[{id:'login',name:'Log in',type:'agent',terminal}]});
+  await real.send('Count the mugs');
+  assert.match(card(),/Run <code>kimi login<\/code> in a terminal/);
+  assert.doesNotMatch(card(),/data-offer/);
 });

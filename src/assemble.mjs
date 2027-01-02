@@ -116,7 +116,7 @@ function build(read, {samples, kitOf, validate, version = 0}) {
     REVIEW_HTML: withoutComments(read('review/bar.html')),
     REVIEW: withoutComments(read('review/bar.js')),
     SAMPLES: withoutComments(samples),
-    WINDOWS: withoutComments(read('windows.js')),
+    WINDOWS: withoutComments(['window-memory.js', 'windows.js', 'browser-window/transport.js', 'browser-window/index.js'].map(read).join('\n')),
     AGENTS: withoutClosingLines(withoutComments(read('real/link.js') + read('updates/link.js'))),
     SANDBOX: withoutComments(read('sandbox/desktop.js')),
     CHAT_CODE: code,

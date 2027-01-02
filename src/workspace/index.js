@@ -217,7 +217,7 @@ function boxes() {
 }
 function place() {
   const {panes,lines} = boxes();
-  const room = update.room(body.classList.contains('narrow'));
+  const room = controls.room + update.room(body.classList.contains('narrow'));
   letGo();
   const seen = new Set(),grouped = layout.chats(space).length > 1;
   body.classList.toggle('grouped',grouped);
@@ -230,7 +230,7 @@ function place() {
     Object.assign(frame.style,{inset:'auto',left:`calc(${share(x)} + ${left}px)`,top:`calc(${share(y)} + ${top}px)`,
       width:`calc(${share(w)} - ${left}px)`,height:`calc(${share(h)} - ${top}px)`});
     const {classList} = frame.contentDocument.body,first = y === 0;
-    frame.contentDocument.documentElement.style.setProperty('--update-room',room+'px');
+    frame.contentDocument.documentElement.style.setProperty('--caption-room',room+'px');
     frame.contentWindow.demo.setTextWidth(textWidth.value);
     // An open page takes the place of all groups.
     classList.toggle('grouped',grouped && pane.active !== covered);
