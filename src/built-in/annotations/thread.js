@@ -1,6 +1,6 @@
 // The window of a comment on a content.
 const createWindow=require('./window'),menuPlace=require('./menu-place'),{POINT}=require('./toolbar'),sendBlock=require('./send-block');
-const {draftEditor,composerIcon,clock,panels,markOf,quoteOf,uses,isOffline,answer}=require('./core');
+const {draftEditor,composerIcon,clock,panels,markOf,quoteOf,uses,isOffline,answer,phone}=require('./core');
 const cannotReach=()=>isOffline()||!navigator.onLine;
 
 /** documents: where the comments go: the message (collection.js), another place of an extension, or the one of the chosen field (by-field.js). */
@@ -12,7 +12,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       {id:'send',label:'Send now',main:true}],
     comment:()=>current,isBusy:()=>!!current.job,canPoint:()=>!!current&&!!homeOf(current).isLive?.(),
     words:()=>current&&!current.pin&&quoteOf(current).quote||'',place,fill,press,submit:ctrl=>send(!ctrl?'save':canAsk(current)?'ask':documents.sends?'send':'save'),
-    typed(text){current.text=text;forgive()},filesChanged:forgive});
+    typed(text){current.text=text;forgive()},filesChanged:forgive,leave:()=>close()});
   const {box,body,status,input,actions,focus}=popup;
   box.classList.add('review-thread');
   popup.button('send').hidden=!documents.sends;
@@ -36,7 +36,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
   }
   function follow(e){
     // Also the text around the document scrolls, such as the chat around a file in an answer.
-    if(!current||!e.target.contains(current.doc.scroller||current.doc.page))return;
+    if(!current||phone.isPhone||!e.target.contains(current.doc.scroller||current.doc.page))return;
     const r=(current.range||current.target).getBoundingClientRect(),frame=stage.getBoundingClientRect();
     if(!popup.isExpanded()&&(r.bottom<frame.top||r.top>frame.bottom))close();else popup.position();
   }
@@ -237,7 +237,7 @@ module.exports=function reviewThread({stage,refresh,close,annotations,documents}
       refresh();popup.show(jump);
       if(jump&&!a.job)focus();
     },
-    keydown:e=>!!current&&popup.key(e),isOpen:()=>!!current,holds:popup.holds,focus:()=>popup.expand(true),place:()=>popup.position(),
+    keydown:e=>!!current&&popup.key(e),isOpen:()=>!!current,isLarge:popup.isExpanded,holds:popup.holds,focus:()=>popup.expand(true),place:()=>popup.position(),
     keepTyped,erase,
     hide(){current=null;popup.hide()},
     remove(){

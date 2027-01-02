@@ -7,6 +7,7 @@ const busyList = (name, open) => ({...find('chat-list','Menu of a chat'),...PHON
   await stage.press(LIST);
   await open(stage);
 }});
+const pickWords = ({select}) => select('#chat .reply','Store the result of the payment');
 
 module.exports = {place:'Phone',states:[
   {...find('chat','Conversation'),...PHONE},
@@ -37,6 +38,43 @@ module.exports = {place:'Phone',states:[
   phone('Choice of the model',({press}) => press('#modelChip')),
   phone('Name and icon of the chat',({press}) => press('#paneTitle')),
   phone('Settings of the chat',({press}) => press('#chatOptions')),
+  phone('Selected words',async stage => {
+    await pickWords(stage);
+    await stage.see('.feedback-popup');
+  }),
+  phone('Selection is gone',async ({select,see,gone}) => {
+    await pickWords({select});
+    (await see('.feedback-popup')).ownerDocument.getSelection().removeAllRanges();
+    await gone('.feedback-popup');
+  }),
+  phone('More reactions',async stage => {
+    await pickWords(stage);
+    await stage.press('[data-act=more]');
+  }),
+  phone('Comment on selected words',async stage => {
+    await pickWords(stage);
+    await stage.press('[data-act=comment]');
+    await stage.type('.feedback-popup textarea','Which store?');
+  }),
+  phone('Comment stays after the back of the phone',async stage => {
+    await pickWords(stage);
+    await stage.press('[data-act=comment]');
+    await stage.type('.feedback-popup textarea','Which store?');
+    await stage.press('.phone-shade');
+    await stage.see('.quote-tag');
+  }),
+  {...find('changes','One changed file'),...PHONE,name:'Selected words of a change',async open(stage) {
+    await stage.press(WORK);
+    await stage.press(['button','Changes']);
+    await stage.select('#docChanges code','line');
+    await stage.see('.feedback-popup');
+  }},
+  phone('Menu over a card',async ({press,see}) => {
+    await press('#paneTitle');
+    await press(['button','Custom']);
+    await press('.color-format');
+    await see('.color-formats.phone-sheet');
+  }),
   phone('Export of an answer',async ({press,see}) => {
     await press('.acts.left [data-more]');
     await press(['.pop-row','Export Answer…']);

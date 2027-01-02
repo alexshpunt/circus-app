@@ -31,10 +31,12 @@ function besideWords(box,{rects,frame,zoom = 1,kept}) {
  * place({box,expanded,kept}): {left,top,side}, or nothing if there is no place now.
  * fill(): puts the comment into the large window. press(id): a reaction or a button. submit(ctrl): Enter in the field.
  * typed(text): the user changed the field. filesChanged(): the user changed the files of the comment.
+ * leave(): the user of a phone put the window away. What they wrote stays.
  * words(): the selected text, for the buttons of other extensions. Without one they are not there.
  */
 module.exports = function createWindow({parent,label,placeholder,buttons,quotes = true,draftEditor,composerIcon,
-  comment,isBusy = () => false,canPoint,words = () => '',place,fill,press,submit,typed,filesChanged}) {
+  comment,isBusy = () => false,canPoint,words = () => '',place,fill,press,submit,typed,filesChanged,leave}) {
+  const {isPhone,sheet} = require('./core').phone;
   const box = document.createElement('div');
   box.className = 'format-menu feedback-popup';
   box.hidden = true;
@@ -76,7 +78,8 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
 
   // While the field grows, the window stays on its side of the words, see besideWords().
   function position(keepSide = false) {
-    if (box.hidden) return;
+    // On a phone the styles give the place: the lower edge.
+    if (box.hidden || isPhone) return;
     if (!frame.place()) {
       const at = place({box,expanded,kept:keepSide ? side : undefined});
       if (!at) return;
@@ -99,9 +102,14 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     edit.classList.toggle('without-field',!isShown);
     if (activeElement === input || activeElement === box) focus();
   }
+  function putAway() {
+    if (!box.hidden) voice.settle(leave);
+  }
   function resize() {
     box.classList.toggle('wide',expanded);
     box.classList.toggle('format-bar',!expanded);
+    if (expanded) sheet.open(box,putAway);
+    else sheet.close(box);
   }
   function paintTools() {
     extras = words() ? require('./core').selectionActions() : [];
@@ -197,6 +205,8 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     }
     if (![input,box].includes(event.target) || event.key !== 'Enter' || event.shiftKey || event.isComposing) return false;
     const ctrl = event.ctrlKey || event.metaKey;
+    // A phone has no Shift, so Enter makes a new line there.
+    if (isPhone && !ctrl) return false;
     if (!isBusy()) voice.settle(() => submit(ctrl));
     return true;
   }
@@ -219,6 +229,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
       else expand(true);
     },
     hide() {
+      sheet.close(box);
       box.hidden = true;
       voice.leave();
       picker = expanded = false;

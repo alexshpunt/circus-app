@@ -1,6 +1,6 @@
 // The comments of one review: the popup, the list, the count and the highlights in the text.
 // All views of the side panel use the same ones, so a comment looks and works the same in each.
-const {uses,composerIcon}=require('./core'),sendBlock=require('./send-block');
+const {uses,composerIcon,phone}=require('./core'),sendBlock=require('./send-block');
 
 // The page has one set of highlights for all reviews in it.
 const painted=new Map();
@@ -61,18 +61,19 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
     }
     list.scrollTop=top;
   }
-  function close(){
+  function close({keepSelection=false}={}){
     if(!active)return;
     // A recording ends with the window and stays in its comment.
     if((active.text?.trim()||active.attachments?.length||thread.holds()&&!active.erased)&&!annotations.includes(active))annotations.push(active);
-    if(active.range&&active.doc.page.contains(getSelection().anchorNode))getSelection().removeAllRanges();
+    if(!keepSelection&&active.range&&active.doc.page.contains(getSelection().anchorNode))getSelection().removeAllRanges();
     active=null;
     thread.hide();
     refresh();
   }
   // `prepare` brings the document of the note into the panel. It returns false for a note without a popup.
   function show(a,jump=false){
-    if(active!==a)close();
+    // The handles of a phone can still change the selection.
+    if(active!==a)close({keepSelection:isFollowing});
     // Selected words are not a mark yet: the user can select them to copy or to read. The user can point at one thing again.
     const isMark=a.pin||!a.range&&(!a.place||a.place.element);
     if(!jump&&isMark&&(!uses(a)||a.mark?.sent)&&documents.isLive?.()&&!sendBlock())return thread.point(a);
@@ -89,6 +90,18 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
     thread.erase(a);
     if(near)near.firstElementChild.focus();
     else{if(!list.hidden)counter.click();counter.focus()}
+  }
+
+  // On a phone the handles of the selection change the words, and the buttons leave when nothing is selected any more.
+  let followed,isFollowing=false;
+  const isFollowed=()=>!!active&&active===followed&&!thread.isLarge();
+  function follow(){
+    if(!isShown()||thread.isLarge())return;
+    isFollowing=true;
+    const isOurs=phone.selection.select(getSelection())&&!!active;
+    isFollowing=false;
+    if(isOurs)followed=active;
+    else if(isFollowed())close({keepSelection:true});
   }
 
   counter.onclick=()=>{
@@ -108,7 +121,7 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
   const listening=new AbortController(),{signal}=listening;
   document.addEventListener('pointerdown',e=>{
     dismissed=thread.isOpen();
-    if(e.target.closest('.review-thread')||thread.holds()||isCovered()||stays(e,active))return;
+    if(e.target.closest('.review-thread')||thread.holds()||isCovered()||stays(e,active)||isFollowed())return;
     close();
   },{capture:true,signal});
   document.addEventListener('keydown',e=>{
@@ -124,6 +137,7 @@ module.exports=function createNotes({root,stage,counter,list,annotations,feedbac
       e.preventDefault();e.stopImmediatePropagation();thread.focus();
     }
   },{capture:true,signal});
+  if(phone.isPhone)phone.selection.watch(document,{signal,changed:follow});
   const hidden=new MutationObserver(()=>{if(root.hidden)close()});
   hidden.observe(root,{attributes:true,attributeFilter:['hidden']});
 

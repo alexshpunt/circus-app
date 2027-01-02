@@ -70,7 +70,8 @@
     const b=input.getBoundingClientRect();return {left:b.left,top:b.top,bottom:b.bottom,width:Math.min(b.width,210)};
   }
   function bubble(){
-    if(!selected()||!active()||!view.hasFocus()||view.state.selection.empty)return;
+    // A phone shows its own menu on selected text.
+    if(isPhone||!selected()||!active()||!view.hasFocus()||view.state.selection.empty)return;
     const r=selectionBox();if(!r.width)return;
     hide();panel.className='format-menu format-bar';panel.innerHTML=rows('strong em strike code | link more',true);
     place(panel,0,0);const y=r.top-panel.offsetHeight-7;
@@ -105,7 +106,8 @@
     }else format(id);
   }
   for(const target of [input,rich])target.addEventListener('contextmenu',e=>{
-    if(input.disabled||e.target.closest('video,audio'))return;
+    // No state: a phone keeps its own menu.
+    if(isPhone||input.disabled||e.target.closest('video,audio'))return;
     e.preventDefault();menu(e.clientX,e.clientY);
   });
   window.addEventListener('blur',hide);
