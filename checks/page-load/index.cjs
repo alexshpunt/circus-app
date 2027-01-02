@@ -69,7 +69,7 @@ async function openPage(url) {
 }
 
 async function record() {
-  const {AgentHosts} = await import('../src/real/hosts.mjs'),hosts = new AgentHosts();
+  const {AgentHosts} = await import('../../src/real/hosts.mjs'),hosts = new AgentHosts();
   writeFileSync(file,'');
   let began;
   const note = entry => appendFileSync(file,JSON.stringify({at:Date.now() - began,...entry}) + '\n');
