@@ -12,6 +12,7 @@ function projectMenu(project) {
     {name:'Change Icon',icon:projectIcon(look),run:() => changeProjectIcon(project)},
     {name:'Change Color',icon:actionIcon('palette'),run:() => changeProjectColor(project)},
     {name:'Set Default Folder',value:project.path?.match(/[^\\/]+(?=[\\/]*$)/)?.[0] ?? 'Automatic',icon:actionIcon('folder'),run:() => changeFolder(project)},
+    {name:'Instructions…',icon:actionIcon('document'),run:() => chat().demo.openSettings('projects',project.id)},
     privateRow(project),
     ...visibilityRow(project),
     {},

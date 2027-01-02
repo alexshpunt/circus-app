@@ -49,12 +49,12 @@ window.demo={
   // The chat gets its name when the agent runs. Until then it is a new chat with a known agent.
   sessionInfo:()=>home&&!st.clown?null:{title:launch?'':cfg.title,harness:real?.agent().harness??st.harness,launching:!!launch},
   agent:currentAgent,terminals:()=>real?.terminals.list()??[],logo:require('circus').logo,
-  openSettings:id=>appSettings.open(id),paintSettings:appSettings.paint,pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow(halves){extensions.meetWindow(halves);markHome()},updates,
+  openSettings:(id,place)=>place?appSettings.openAt(id,place):appSettings.open(id),paintSettings:appSettings.paint,pages:windowPages,openPage:(name,id)=>extensions.openPage(name,id),write:writeToAgent,meetWindow(halves){extensions.meetWindow(halves);markHome()},updates,
   // With the tree, one troupe serves the rows and the chat. The tree comes later than the chat, so that of the chat has to
   // stop then. Two motions of one icon also cost much more: the browser draws the whole page again for each frame.
   perform:paused=>agentTurn.perform(paused||!!window.demo.projects),
   simulateAgent:event=>agentTurn.simulate(event),
-  get tasks(){return chatTasks},get memory(){return chatMemory},
+  get tasks(){return chatTasks},get memory(){return chatMemory},get instructions(){return instructionNotes},
   // For the menu of the chat in the sidebar.
   stop,rename,resetName,toast,restart:()=>{if(!connecting)restart()},
   // Resolves when the agent is gone.

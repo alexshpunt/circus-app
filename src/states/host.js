@@ -171,6 +171,8 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       const {fails,...numbers} = window.projectAnswer ?? {},isDelete = message.request.path.endsWith('delete');
       send({op:'done',id:message.id,result:isDelete && fails ? {status:500,body:{error:fails}} : {status:200,body:{tasks:0,records:0,instructions:0,...numbers}}});
     }
+    // Nobody wrote instructions, if answerList says nothing else.
+    if (message.op === 'list' && message.request.path.startsWith('/instructions')) send({op:'done',id:message.id,result:{status:200,body:{instructions:[],steps:[]}}});
     if (message.op === 'list' && message.request.path.startsWith('/memory')) {
       const {all,steps,status} = window.memoryAnswer ?? {all:{catalogs:[],records:[]},steps:[],status:200};
       send({op:'done',id:message.id,result:{status,body:status !== 200 ? {error:'A fault'} : message.request.path.startsWith('/memory/steps') ? steps : all}});

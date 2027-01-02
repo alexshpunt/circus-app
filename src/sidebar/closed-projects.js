@@ -97,9 +97,11 @@ const coreIdsOf = project => projectsFrom(project).map(({id}) => coreIdOf(id));
 const askOwnHost = (path, project) => tellHost(undefined,'POST',path,{projects:coreIdsOf(project)});
 /** For Settings → Projects. */
 const keptProjects = {
-  /** In the order of the sidebar: [{id, name, icon, folder, depth, chats, busy, isOpen}]. icon: HTML. */
+  /** In the order of the sidebar: [{id, name, icon, folder, machine, place, depth, chats, busy, isOpen}]. icon: HTML.
+   *  place: its row in Circus Core. A sample project has none, so its name stands for it. */
   all:() => descendants(state.root).filter(({type}) => type === 'group').map(project => ({
-    id:project.id,name:project.name,icon:projectIcon(projectAppearance(project)),folder:project.path,depth:ancestors(project).length - 1,
+    id:project.id,name:project.name,icon:projectIcon(projectAppearance(project)),folder:project.path,machine:machineOf(project),
+    place:shell.agents ? coreIdOf(project.id) : project.name,depth:ancestors(project).length - 1,
     chats:chatsIn(project).length,busy:activeIn(project).length,isOpen:!project.parked && !ancestors(project).some(place => place.parked)
   })),
   open:id => openProject(get(id)),

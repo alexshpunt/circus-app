@@ -29,6 +29,7 @@ const places = [
   require('catalog/memory-places'),
   require('catalog/memory-records'),
   require('catalog/settings'),
+  require('catalog/instructions'),
   require('catalog/mcp'),
   require('catalog/agents'),
   require('catalog/own-agents'),

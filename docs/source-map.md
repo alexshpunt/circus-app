@@ -458,6 +458,15 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [check](../checks/tasks.cjs)
 - [test](../checks/tasks.test.mjs)
 
+## Instructions of the user
+
+- [what Circus Core tells](../src/instructions/client.js)
+- [field with its changes](../src/instructions/field.js)
+- [rows in the answers](../src/instructions/notes.js)
+- [file of a project](../src/instructions/project-file.js)
+- [samples](../src/instructions/samples.js)
+- [test](../checks/instructions.test.mjs)
+
 ## Memory of the agents
 
 - [start in a chat](../src/memory/index.js)
@@ -466,6 +475,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [tab](../src/memory/view.js)
 - [pages](../src/memory/page.js)
 - [rows in the answers](../src/memory/notes.js)
+- [row of a change with Undo](../src/memory/change-row.js)
 - [records that came with a message](../src/memory/recall-notes.js)
 - [settings](../src/memory/settings.js)
 - [choice of what picks the records](../src/memory/recall-settings.js)

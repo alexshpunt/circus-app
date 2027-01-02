@@ -34,6 +34,12 @@ The buttons inside a search field are flat, because the field is a recess and a 
 
 **Instructions** starts empty. The user saves one text for all agents and helpers in Circus, so tools outside Circus do not get it. An explicit **Save** keeps an unfinished edit out of the next chat.
 
+**A project has instructions of its own**, in its row in **Settings → Projects**. **Instructions…** in its menu leads there. They come after those for all projects, and a project inside gets the ones of each project around it too. Both pages have the same [field](../src/instructions/field.js), because it is the same work.
+
+- **Agents change these texts too, so nothing is lost.** Each version stays, with who made it and when. The user opens the difference and brings a former text back. An edit that is not saved stays in the field when the text changes meanwhile. The page then says so, and **Save** replaces the new text only because the user saw this.
+- **The chat of the agent shows each change at once**, as a row with the difference, **Undo** and **Show in Settings**. It is [the row of a stored record](../src/memory/change-row.js). Circus does not ask before the change: a question for each rule stops the work, and a press takes the change back.
+- **Copy from AGENTS.md puts the text of the file below the present one** and does not save it. Circus never changes the file, because other programs read it. So the page tells that the agents now get both.
+
 **Shortcuts** lists each Circus command, even one without a key. The command keeps its ID when its label changes. Settings, the keyboard, the menus, the palette and Help use the same list, so an old key cannot run one command and advertise another. A new binding replaces all defaults for the command on this computer. Check for conflicts before saving and again on reset. Use the physical key for letters so a change of keyboard layout does not move a shortcut. Keep text editing, dialog navigation and the keys of programs in a terminal local to those controls.
 
 **All pages have one layout,** so the user learns once where a thing is. Before this rule, each page had buttons in places of its own.

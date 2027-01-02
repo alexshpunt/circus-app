@@ -1,11 +1,14 @@
 // Settings → Projects: all projects, also the closed ones, and whether a folded project in the sidebar shows its chats.
-const {createExamples} = require('settings/examples'),createDialog = require('prompt-dialog');
+const {createExamples} = require('settings/examples'),createDialog = require('prompt-dialog'),createField = require('instructions/field'),{chevron} = require('chevron');
 const {tree,project,linedProject,calls} = require('sidebar/samples');
 const chats = [['claude','working'],['codex','needs'],['pi','done']];
 const count = (number, one, many = one+'s') => number ? `${number} ${number === 1 ? one : many}` : '';
 
-/** sidebar: gives the sidebar of the window, which has the projects and the choice for all windows. */
-module.exports = function createProjectSettings({sidebar,esc,toast,trash}) {
+/**
+ * sidebar: gives the sidebar of the window, which has the projects and the choice for all windows. instructions: see instructions/client.js.
+ * readFile(project, name): resolves with the text of a file in its folder, or with null. field: the other needs of instructions/field.js.
+ */
+module.exports = function createProjectSettings({sidebar,instructions,readFile,field:fieldNeeds,esc,toast,trash}) {
   const box = document.createElement('div');
   box.className = 'settings-projects';
   box.innerHTML = `<h2>Projects</h2>
@@ -28,18 +31,59 @@ module.exports = function createProjectSettings({sidebar,esc,toast,trash}) {
   }});
   $('looks').append(looks.box);
 
-  // The list can come again while the user is in it.
+  // A row stays the same element while its project is there, because an edit of the instructions can be in it.
+  const rows = new Map(),tasks = new Map();
+  function createRow(id) {
+    const element = document.createElement('li');
+    element.dataset.project = id;
+    element.innerHTML = '<div class="settings-agent"></div>';
+    return {element,head:element.firstElementChild,isEditing:false};
+  }
+  function headOf({id,name,icon,folder,place,chats,isOpen}, isEditing) {
+    const title = esc(name),about = [isOpen ? '' : 'Closed',count(chats,'chat'),count(tasks.get(id),'task')].filter(Boolean).join(' · ');
+    return `<span class="who">${icon}<span class="named"><span>${title}</span>${folder ? `<small title="${esc(folder)}"><bdi dir="ltr">${esc(folder)}</bdi></small>` : ''}</span></span><span class="kept">${about}</span>
+      <span class="project-acts">${instructions.state() === 'here' ? `<button class="minibtn" data-do="edit" aria-expanded="${isEditing}" title="What the agents in ${title} must know"><span>${instructions.hasText(place) ? 'Instructions' : 'Add instructions'}</span>${chevron()}</button>` : ''}
+      ${isOpen ? '' : `<button class="minibtn" data-do="open" title="Put ${title} back into the sidebar">Open</button>`}<button class="icon-button" data-do="remove" title="Delete ${title}" aria-label="Delete ${title}">${trash}</button></span>`;
+  }
   function paintProjects() {
-    const all = kept().all(),held = box.contains(document.activeElement) && document.activeElement.closest('[data-do]');
-    const place = held && {id:held.closest('li').dataset.project,action:held.dataset.do};
+    const all = kept().all(),list = $('projects'),held = list.contains(document.activeElement) && document.activeElement.closest('[data-do]');
+    const place = held && {id:held.closest('li').dataset.project,action:held.dataset.do},isNew = new Set(all.map(({id}) => id));
     $('none').hidden = all.length > 0;
-    $('about').hidden = $('projects').hidden = !all.length;
-    $('projects').innerHTML = all.map(({id,name,icon,folder,depth,chats,isOpen}) => {
-      const title = esc(name),about = [isOpen ? '' : 'Closed',count(chats,'chat')].filter(Boolean).join(' · ');
-      return `<li data-project="${esc(id)}" style="--depth:${Math.min(depth,4)}"><div class="settings-agent"><span class="who">${icon}<span class="named"><span>${title}</span>${folder ? `<small title="${esc(folder)}"><bdi dir="ltr">${esc(folder)}</bdi></small>` : ''}</span></span><span class="kept">${about}</span>
-        ${isOpen ? '' : `<button class="minibtn" data-do="open" title="Put ${title} back into the sidebar">Open</button>`}<button class="icon-button" data-do="remove" title="Delete ${title}" aria-label="Delete ${title}">${trash}</button></div></li>`;
-    }).join('');
-    if (place) focusRow(all.findIndex(({id}) => id === place.id),place.action);
+    $('about').hidden = list.hidden = !all.length;
+    for (const [id,{element}] of rows) if (!isNew.has(id)) {
+      element.remove();
+      rows.delete(id);
+    }
+    all.forEach((project, at) => {
+      const row = rows.get(project.id) ?? createRow(project.id),html = headOf(project,row.isEditing);
+      rows.set(project.id,row);
+      row.element.style.setProperty('--depth',Math.min(project.depth,4));
+      if (row.html !== html) row.head.innerHTML = row.html = html;
+      if (list.children[at] !== row.element) list.insertBefore(row.element,list.children[at] ?? null);
+      if (row.field) row.field.element.hidden = !row.isEditing;
+      if (row.isEditing) row.field.paint();
+    });
+    if (place && !held.isConnected) focusRow(all.findIndex(({id}) => id === place.id),place.action);
+  }
+  // A closed field keeps an edit that is not saved.
+  function edit(project, isEditing) {
+    const row = rows.get(project.id),{folder} = project;
+    row.isEditing = isEditing;
+    if (isEditing && !row.field) {
+      row.field = createField({...fieldNeeds,client:instructions,place:project.place,label:'Instructions for the agents in ' + project.name,
+        file:folder && {name:'AGENTS.md',folder,read:() => readFile(project,'AGENTS.md')}});
+      row.element.append(row.field.element);
+    }
+    paintProjects();
+  }
+  async function countTasks() {
+    for (const {id} of kept().all()) {
+      // An older Circus Core does not count them, and the page works without the number.
+      const contents = await kept().contents(id).catch(() => {});
+      if (!contents) return;
+      tasks.set(id,contents.tasks);
+    }
+    paintProjects();
   }
   // Without the button, or after the row went, its neighbor gets the focus.
   function focusRow(at, action) {
@@ -87,6 +131,7 @@ module.exports = function createProjectSettings({sidebar,esc,toast,trash}) {
     const {project:id} = button.closest('li').dataset,all = kept().all(),at = all.findIndex(item => item.id === id),item = all[at];
     // Another window took it.
     if (!item) return paint();
+    if (action === 'edit') return edit(item,button.ariaExpanded !== 'true');
     if (action === 'open') {
       kept().open(id);
       paintProjects();
@@ -100,13 +145,27 @@ module.exports = function createProjectSettings({sidebar,esc,toast,trash}) {
     paintProjects();
     looks.show(sidebar().projectLook());
   }
-  return {id:'projects',group:'Sidebar',name:'Projects',icon:'Folder',box,paint};
+  return {id:'projects',group:'Sidebar',name:'Projects',icon:'Folder',box,paint,shown() {
+    instructions.read();
+    countTasks();
+  },
+  /** Opens the instructions of this project. */
+  openAt(id) {
+    const project = kept().all().find(project => project.id === id);
+    if (!project) return;
+    edit(project,true);
+    const {element,field} = rows.get(id);
+    field.focus();
+    element.scrollIntoView({block:'nearest'});
+  }};
 };
-module.exports.css = `
+module.exports.css = `${createField.css}
 #settings .settings-projects :is(p,h3,li,small,.minibtn) {font:var(--font-body)}
 #settings .settings-projects h2 {font:var(--font-title)}
 #settings .settings-projects h3 {font-weight:600}
-#settings .settings-projects li {padding-left:calc(12px + var(--depth) * 20px)}
+#settings .settings-projects li[data-project] {padding-left:calc(12px + var(--depth) * 20px);padding-right:var(--control-gap,8px)}
+#settings .settings-projects .project-acts {display:flex;align-items:center;gap:6px;margin-right:1px}
+#settings .settings-projects .project-acts>.minibtn {height:32px}
 #settings .settings-projects .project-icon {flex:none;width:20px;height:20px}
 #settings .settings-projects .named {display:grid;min-width:0}
 #settings .settings-projects .named>* {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

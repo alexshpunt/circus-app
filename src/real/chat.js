@@ -52,6 +52,8 @@ const noTranscripts = () => require('speech/transcripts')({source:null,assets:ne
 const clownOf = ({clown}) => clown && {'app.circus/clown':clown};
 // It also gives an agent what the agents before it talked about, or what it missed since it left.
 const pastOf = former => former.length && {'app.circus/follows':former.map(({harness,session,until}) => ({agent:harness,session,until}))};
+// The list has a new chat only after its first message, so Circus Core does not know its project before.
+const inProject = id => id && {'app.circus/project':id};
 const metaOf = (...parts) => parts.some(Boolean) && {_meta:Object.assign({},...parts)};
 const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n');
 
@@ -64,13 +66,14 @@ const placeOf = ({machine,harness,folder}) => [machine,harness,folder].join('\n'
  * comesBack: the saved session is one of them, and its agent has to hear what came after it.
  * children: the subagents of the agent that save() returned, see subagents.js.
  * state: the choices of the chat, shared with the composer.
+ * project: gives the row of the project around the chat in Circus Core, or nothing.
  * own: the terminals of the user, see real/own-terminals.
  * pictures: turns the pictures of a message into content for the agent, and back.
  * transcripts: those of the voice messages, see speech/transcripts.js.
  * limits: those of the agent, see limits/source. Nothing in a test without them.
  * ui: {changed(), terminals(), stored(), kept(), failed(text), unprepared(text), connected(error), moved(), place(text), offered()}. place and offered: see real/offered-text. terminals: those in the background or those of the user changed. stored: extensions stored more in the session. kept: what save() returns changed. An error of connected says why the agent of the session did not come back. moved: the agent works in another folder now, and state has it.
  */
-module.exports = function createRealChat({links,saved,fork,former = [],loaded,comesBack,offered,unsent = [],children,state,own,toClock,pictures,transcripts = noTranscripts(),limits,ui}) {
+module.exports = function createRealChat({links,saved,fork,former = [],loaded,comesBack,offered,unsent = [],children,state,project = () => {},own,toClock,pictures,transcripts = noTranscripts(),limits,ui}) {
   const reading = {folder:state.folder,toClock,showPicture:pictures.show,showFile:pictures.showFile,
     placeWords:transcripts.place,recordingKept:transcripts.heard};
   const conversation = createConversation(reading);
@@ -270,6 +273,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],loaded,co
       if (!conversation.exited) return;
     }
   }
+  const makeSession = (harness, setup) => link().request(harness,'session/new',{...setup,...metaOf(clownOf(state),inProject(project()),pastOf(former))});
   async function start() {
     const target = placeOf(state),isKnown = (session || fork) && place === target;
     place = target;
@@ -289,7 +293,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],loaded,co
       // choice of the last launch any more. Before the agent told its options the chat shows nothing, and the choice stays.
       wanted.model = state.model || wanted.model;
       wanted.level = state.level || wanted.level;
-      const result = await link().request(harness,'session/new',{...setup,...metaOf(clownOf(state),pastOf(former))});
+      const result = await makeSession(harness,setup);
       // Meanwhile the user chose another agent or folder.
       if (target !== placeOf(state)) return open();
       await enter(result.sessionId);
@@ -324,7 +328,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],loaded,co
   async function beginAgain() {
     for (const {id,isKept} of conversation.queue) if (isKept) cancelPrompt(id);
     const {harness,folder,model,level} = state,old = session;
-    const {sessionId} = await link().request(harness,'session/new',{cwd:folder,mcpServers:[],...metaOf(clownOf(state),pastOf(former))});
+    const {sessionId} = await makeSession(harness,{cwd:folder,mcpServers:[]});
     link().request(harness,'session/close',{sessionId:old}).catch(() => {});
     Object.assign(wanted,{model,level});
     const text = conversation.turns.at(-1)?.user;

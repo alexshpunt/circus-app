@@ -152,6 +152,11 @@ module.exports = function createSettings({sections:first,known,toast,pages,Pop,h
   }
   return {
     open,step,enter:id => open(id,true),
+    /** Opens a section at one of its places, such as a project. */
+    openAt(id, place) {
+      open(id);
+      if (current?.id === id) current.openAt(place);
+    },
     /** Returns the function that takes the section away. */
     add(section) {
       const last = sections.findIndex(({last}) => last);

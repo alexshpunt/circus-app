@@ -151,7 +151,10 @@ function connectChat(){
     dismiss(){chat.offered.drop();draftEditor.focus()}});
   const showOffered=()=>offeredRow.show(chat.offered.waiting());
   document.querySelector('.compose-stack>.draft-shell').before(offeredRow.element);
-  const chat=require('real/agent-change')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,former:cfg.real?.former,leaving:cfg.real?.leaving,offered:cfg.real?.offered,unsent:cfg.real?.unsent,children:cfg.real?.children,state:st,terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,limits:agentLimits,ui:{
+  const chat=require('real/agent-change')({links:host.agents,saved:cfg.real?.session,fork:cfg.real?.fork,former:cfg.real?.former,leaving:cfg.real?.leaving,offered:cfg.real?.offered,unsent:cfg.real?.unsent,children:cfg.real?.children,state:st,project:()=>{
+    const item=window.frameElement?.topic,projects=window.demo.projects,[place]=item&&projects?.around(item)||[];
+    return place&&projects.sharedId(place.id);
+  },terminals:{name:()=>window.demo.projects?.id()?.match(/^.{36}$/)?.[0],get:()=>cfg.terminals,set(value){cfg.terminals=value;host.save(window,cfg)}},clock,pictures,transcripts,limits:agentLimits,ui:{
     changed:showReal,
     stored(){extensions.emit('entries');host.changed(window)},
     kept:()=>save(),

@@ -254,6 +254,44 @@ const scenarios = {
     assert.equal(await valueOf(),'on');
   },
 
+  async 'an agent changes the instructions of its project for the next chat, and the user takes it back'({page,app,chat,model,hcIn,agent}) {
+    model.answer('How many mugs?','There are twelve mugs.');
+    await chat.open();
+    const tree = app.locator('#projects');
+    // The clown of Circus comes from the core a little later and moves the list down, away from the pointer.
+    await tree.locator('#clowns').waitFor();
+    await tree.getByTitle('New project',{exact:true}).click();
+    await tree.locator('#new-name').fill('Garden');
+    await page.keyboard.press('Enter');
+    await tree.locator('.row',{hasText:'Garden'}).first().hover();
+    await tree.getByTitle('New chat in Garden',{exact:true}).click();
+    await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    const address = await agent(),rule = 'Water the plants first.';
+    const shown = async () => JSON.stringify(await hcIn(address,'instructions','show'));
+    await untilThere(() => hcIn(address,'instructions','edit','--version','0','--text',rule));
+    assert.ok((await shown()).includes(rule));
+    const row = app.locator('#chat .change-row');
+    await row.getByText('Changed the instructions').click();
+    await row.getByText(rule).waitFor();
+
+    // Circus Core has the place of a chat only after its first message, and this message must have the text already.
+    model.answer('How many plates?','There are nine plates.');
+    await tree.locator('.row',{hasText:'Garden'}).first().hover();
+    await tree.getByTitle('New chat in Garden',{exact:true}).click();
+    await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
+    const before = model.systems.length;
+    await chat.send('How many plates?');
+    await chat.answered('There are nine plates.');
+    assert.ok(model.systems[before].includes(rule),'the first message of the next chat comes with the instructions');
+    await tree.locator('.row',{hasText:'How many mugs?'}).click();
+
+    await row.getByRole('button',{name:'Undo'}).click();
+    await row.filter({hasText:'Instructions not changed'}).waitFor();
+    assert.ok(!(await shown()).includes(rule));
+  },
+
   async 'a clown moves its figure with a command'({page,app,chat,model,hcIn,reload,agent}) {
     model.answer('Count the mugs','There are twelve mugs.');
     const panel = app.locator('#projects #clowns'),dialog = app.locator('#projects dialog');
@@ -369,9 +407,20 @@ const scenarios = {
     await isClosedToPip();
 
     await garden.click({button:'right'});
-    await page.getByRole('menuitem',{name:'Delete',exact:true}).click();
-    await tree.locator('.confirm').getByRole('button',{name:'Delete',exact:true}).click();
+    // Its only chat is a clown now, so the project is empty and closes without a question.
+    await page.getByRole('menuitem',{name:'Close Project',exact:true}).click();
     await garden.waitFor({state:'detached'});
+    await bob.waitFor();
+    assert.equal(await bob.locator('.of').innerText(),'Garden','a closed project keeps its clown');
+    await isClosedToPip();
+
+    await tree.getByRole('button',{name:'Settings',exact:true}).click();
+    await app.locator('#sections button').filter({hasText:/^\s*Projects\s*$/}).click();
+    const kept = app.locator('.settings-projects'),remove = kept.getByTitle('Delete Garden',{exact:true});
+    await remove.click();
+    await kept.getByRole('button',{name:'Delete project'}).click();
+    await remove.waitFor({state:'detached'});
+    await page.keyboard.press('Escape');
     await bob.waitFor();
     assert.equal(await bob.locator('.of').count(),0,'the clown stays and is bound to no project');
     await reload();

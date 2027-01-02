@@ -41,27 +41,27 @@
 #main .tool-section>summary>span {font-variant-numeric:tabular-nums}
 
 /* Code with line numbers. The numbers and the signs stay out of a selection. A file in a draft can show outside of the chat. */
-:is(#main,.file-sheet,.small-sheet) .code-rows {
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-rows {
   padding-block:6.6px;color:var(--ink-secondary);background:var(--quiet-fill);
   font:var(--font-code);
 }
-:is(#main,.file-sheet,.small-sheet) .code-row {display:grid;grid-template-columns:4ch 1ch minmax(0,1fr);column-gap:1ch;padding-inline:8.8px}
-:is(#main,.file-sheet,.small-sheet) .code-row :is(.number,.sign) {color:var(--muted);text-align:right;user-select:none}
-:is(#main,.file-sheet,.small-sheet) .code-row .number {opacity:.7}
-:is(#main,.file-sheet,.small-sheet) .code-row code {padding:0;color:inherit;background:none;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
-:is(#main,.file-sheet,.small-sheet) .code-rows:not(.diff) .code-row {grid-template-columns:4ch minmax(0,1fr)}
-:is(#main,.file-sheet,.small-sheet) .code-rows:not(.diff) .sign {display:none}
-:is(#main,.file-sheet,.small-sheet) .code-rows.plain .code-row {display:block}
-:is(#main,.file-sheet,.small-sheet) .code-rows.plain .number {display:none}
-#main .code-row.added {background:color-mix(in srgb,var(--ok) 11%,transparent)}
-#main .code-row.removed {background:color-mix(in srgb,var(--err) 9%,transparent)}
-#main .code-row.added .sign {color:var(--ok)}
-#main .code-row.removed .sign {color:var(--err)}
-#main .code-row mark {color:inherit;background:color-mix(in srgb,var(--accent) 24%,transparent)}
-#main .code-row.added mark {background:color-mix(in srgb,var(--ok) 26%,transparent)}
-#main .code-row.removed mark {background:color-mix(in srgb,var(--err) 22%,transparent)}
-#main .code-gap>summary {display:flex;align-items:center;gap:6px;min-height:24px;padding-inline:8.8px;color:var(--muted);font:var(--font-body)}
-#main .code-gap>summary:hover {background:var(--hover)}
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-row {display:grid;grid-template-columns:4ch 1ch minmax(0,1fr);column-gap:1ch;padding-inline:8.8px}
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-row :is(.number,.sign) {color:var(--muted);text-align:right;user-select:none}
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-row .number {opacity:.7}
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-row code {padding:0;color:inherit;background:none;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-rows:not(.diff) .code-row {grid-template-columns:4ch minmax(0,1fr)}
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-rows:not(.diff) .sign {display:none}
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-rows.plain .code-row {display:block}
+:is(#main,.file-sheet,.small-sheet,.instructions-field) .code-rows.plain .number {display:none}
+:is(#main,.instructions-field) .code-row.added {background:color-mix(in srgb,var(--ok) 11%,transparent)}
+:is(#main,.instructions-field) .code-row.removed {background:color-mix(in srgb,var(--err) 9%,transparent)}
+:is(#main,.instructions-field) .code-row.added .sign {color:var(--ok)}
+:is(#main,.instructions-field) .code-row.removed .sign {color:var(--err)}
+:is(#main,.instructions-field) .code-row mark {color:inherit;background:color-mix(in srgb,var(--accent) 24%,transparent)}
+:is(#main,.instructions-field) .code-row.added mark {background:color-mix(in srgb,var(--ok) 26%,transparent)}
+:is(#main,.instructions-field) .code-row.removed mark {background:color-mix(in srgb,var(--err) 22%,transparent)}
+:is(#main,.instructions-field) .code-gap>summary {display:flex;align-items:center;gap:6px;min-height:24px;padding-inline:8.8px;color:var(--muted);font:var(--font-body)}
+:is(#main,.instructions-field) .code-gap>summary:hover {background:var(--hover)}
 #main .call-content .k {font-weight:400}
 
 #main .work-list {container:steps / inline-size}
