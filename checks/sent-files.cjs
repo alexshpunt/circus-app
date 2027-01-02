@@ -31,7 +31,7 @@ const GIF = Buffer.from(/base64,([^']+)/.exec(readFileSync(require.resolve('../s
   // A drop anywhere in the chat goes to the shelf.
   await drop('#chat',[{name:'site backup (2).zip',type:'application/zip',fill:ARCHIVE_BYTES},{name:'cat.gif',type:'image/gif',bytes:[...GIF]}]);
   await at('#shelf').getByText('site backup (2).zip').waitFor();
-  await at('#shelf .open-image').waitFor();
+  await at('#shelf .open-image>img').waitFor();
   await input.fill('Look at these');
   await shot('shelf');
 

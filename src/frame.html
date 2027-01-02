@@ -161,7 +161,7 @@ body.markdown #rich{display:block;max-height:min(240px,36vh);min-height:19px;ove
 body.markdown.editing #rich{max-height:none}
 /* The field is low until the user expands it. Its files are as small as on the shelf, so that the text keeps its place. */
 body.markdown:not(.editing) .ProseMirror img:not(.ProseMirror-separator){max-height:64px}
-body.markdown:not(.editing) .ProseMirror .resource :is(video,audio){display:none}
+body.markdown:not(.editing) .ProseMirror .large-file,body.editing .ProseMirror .small-file:has(~.large-file){display:none}
 body.editing #rich{flex:1;min-height:0}
 .ProseMirror{outline:none;min-height:100%;position:relative;white-space:pre-wrap;white-space:break-spaces;overflow-wrap:anywhere;user-select:text;cursor:var(--cursor-text)}
 .ProseMirror-selectednode{outline:2px solid var(--text)}

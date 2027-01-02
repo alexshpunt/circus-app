@@ -1,14 +1,15 @@
-// The large preview of a picture of the chat, with the other pictures next to it.
+// The large preview of a picture of the chat and of a file in a draft, with the others next to it.
 // `follow` lets another module lay its own view over the picture (editor/large-picture.js).
 const {cross} = require('cross');
 const openModal = require('modal');
+const {viewOf} = require('editor/file-tile');
 const arrow = path => `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 
 /** opening(): runs before the preview covers the page. */
 module.exports = function createImageViewer({opening}) {
   const element = document.createElement('dialog');
   element.id = 'imageViewer';
-  element.setAttribute('aria-label','Image preview');
+  element.setAttribute('aria-label','Preview');
   element.innerHTML = `<header><span></span><small></small><button class="close-preview" aria-label="Close preview" title="Close (Esc)">${cross}</button></header>
     <div class="photo-stage"><img alt=""></div>
     <button class="prev" title="Previous (←)" aria-label="Previous image">${arrow('m15 5-7 7 7 7')}</button>
@@ -17,25 +18,38 @@ module.exports = function createImageViewer({opening}) {
   const find = selector => element.querySelector(selector);
   const photo = find('img'),stage = photo.parentElement,name = find('header span'),count = find('small'),close = find('.close-preview');
   const followers = [];
-  let gallery = [],index = 0;
+  let gallery = [],index = 0,file;
 
+  function drop() {
+    file?.close();
+    file?.element.remove();
+    file = null;
+  }
   function change(delta) {
     index = (index + delta + gallery.length) % gallery.length;
     const picture = gallery[index];
     stage.classList.remove('zoomed');
-    photo.src = picture.url;
+    drop();
+    file = picture.draw?.();
+    photo.hidden = !!file;
+    if (file) {
+      photo.removeAttribute('src');
+      stage.append(file.element);
+    } else photo.src = picture.url;
     name.textContent = photo.alt = picture.name;
     count.textContent = gallery.length > 1 ? `${index + 1} / ${gallery.length}` : '';
     for (const button of element.querySelectorAll('.prev,.next')) button.hidden = gallery.length < 2;
     for (const follower of followers) follower(picture);
   }
-  /** pictures: [{url, name, canComment}]. */
+  /** pictures: [{url, name, canComment}], and for another file {name, draw()}, see file-sight.js. */
   function show(pictures,at = 0) {
     gallery = pictures;
     index = at;
     opening();
     if (!element.open) openModal(element);
     change(0);
+    // The keys belong to the film or to the text.
+    file?.element.focus({preventScroll:true});
   }
 
   close.onclick = () => element.close();
@@ -44,7 +58,7 @@ module.exports = function createImageViewer({opening}) {
   element.onkeydown = event => {
     event.stopPropagation();
     // A view over the picture has its own use for the arrows.
-    if (!['ArrowRight','ArrowLeft'].includes(event.key) || event.defaultPrevented || event.target.closest('.review-frame')) return;
+    if (!['ArrowRight','ArrowLeft'].includes(event.key) || event.defaultPrevented || event.target.closest('.review-frame,video')) return;
     event.preventDefault();
     change(event.key === 'ArrowRight' ? 1 : -1);
   };
@@ -58,6 +72,7 @@ module.exports = function createImageViewer({opening}) {
   };
   element.onclose = () => {
     gallery = [];
+    drop();
     photo.removeAttribute('src');
     for (const follower of followers) follower(null);
   };
@@ -66,12 +81,12 @@ module.exports = function createImageViewer({opening}) {
     element,stage,close,show,
     /** follower(picture): another picture came, or null when the preview closed. */
     follow:follower => followers.push(follower),
-    /** Shows the picture of an element, with the others of its message, draft or comment. */
+    /** Shows a picture or the tile of a file, with the others of its message, draft or comment. */
     open(target) {
-      const group = target.closest('.attachments,#rich,.bubble,.reply') ?? target.closest('.reply-embed'),images = [...group.querySelectorAll(target.closest('.reply-embed') ? '.reply-embed:not([data-frame=none]) img[src]:not(.review-stage *,.site-picture)' : 'img[src]')];
+      const group = target.closest('.attachments,#rich,.bubble,.reply') ?? target.closest('.reply-embed'),shown = [...group.querySelectorAll(target.closest('.reply-embed') ? '.reply-embed:not([data-frame=none]) img[src]:not(.review-stage *,.site-picture)' : 'img[src]:not(.file-tile *),button.file-tile')];
       // A picture that belongs to a comment has no comments itself.
       const canComment = !target.closest('.feedback-popup');
-      show(images.map(image => ({url:image.src,name:image.alt,canComment})),images.indexOf(target));
+      show(shown.map(each => viewOf(each) ?? {url:each.src,name:each.alt,canComment}),shown.indexOf(target));
     }
   };
 };
