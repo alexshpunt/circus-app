@@ -1,2 +1,0 @@
-# Two branches often add a line to these lists. Both lines stay, without a conflict.
-docs/source-map*.md merge=union
