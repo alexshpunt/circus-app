@@ -80,7 +80,7 @@ module.exports = function createOwnAgentsSettings({agents,icon,done,isKnown,work
     (place.querySelector(`${near} [data-own="${own}"]`) ?? (at && place.querySelector(near)) ?? place.querySelector('button'))?.focus({preventScroll:true});
   }
   function paint() {
-    box.parentElement?.classList.toggle('is-adding',!!finish);
+    box.parentElement?.classList.toggle('adds-agent',!!finish);
     list.hidden = !!finish;
     adding.hidden = !finish;
     if (!finish) return put(list,listHtml());
