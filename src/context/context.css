@@ -23,7 +23,7 @@
 /* The section Context of the tab Usage */
 #usageContext header{display:flex;align-items:center;min-height:30px;gap:10px;color:var(--muted)}
 #usageContext header>div{flex:1;display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline}
-#usageContext header b{color:var(--text);font-weight:600}
+#usageContext header b{color:var(--text);font-weight:var(--strong,600)}
 #usageContext [data-compact]{display:flex;align-items:center;gap:6px;height:28px;padding:0 11px;border-radius:7px;color:var(--text);background:var(--raised-fill);box-shadow:var(--raised-edge)}
 #usageContext [data-compact]:hover{background:var(--raised-hover)}
 #usageContext [data-compact]:active{background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
@@ -42,7 +42,7 @@
 #usageContext .context-dot{flex:none;width:9px;height:9px;border-radius:3px}
 #usageContext .context-free .context-dot{box-shadow:inset 0 0 0 1px var(--muted)}
 #usageContext .context-name{flex:1;min-width:0;display:flex;align-items:center;gap:6px;white-space:nowrap}
-#usageContext .context-name>b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#usageContext .context-name>b{font-weight:var(--strong,600);overflow:hidden;text-overflow:ellipsis}
 #usageContext .context-item .context-name>b{font-weight:400;flex:0 1 auto;min-width:40px}
 #usageContext .context-name>span:not(.chevron){flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 #usageContext .context-name>small{flex:none;font-size:inherit;color:var(--ink-secondary)}

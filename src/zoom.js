@@ -9,7 +9,7 @@ module.exports = function createZoom(menu) {
       color:var(--text); font:var(--font-body); user-select:none;
     }
     #zoomPanel:not([hidden]) {display:flex; align-items:center}
-    #zoomPanel output {width:60px; text-align:center; font-weight:600; font-variant-numeric:tabular-nums}
+    #zoomPanel output {width:60px; text-align:center; font-weight:var(--strong,600); font-variant-numeric:tabular-nums}
     #zoomPanel button {
       display:grid; place-items:center; width:28px; height:28px; border-radius:14px;
       color:color-mix(in srgb,var(--muted) 83%,var(--card));

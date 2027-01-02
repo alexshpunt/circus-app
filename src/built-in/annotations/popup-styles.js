@@ -58,7 +58,7 @@ module.exports=`
 .popup-grip:hover::after{background:repeating-linear-gradient(135deg,transparent 0 2px,var(--text) 2px 3.2px)}
 .thread-body{max-height:25vh;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .thread-body p{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:3px 9px}
-.thread-body b{font-weight:600;margin-right:4px}
+.thread-body b{font-weight:var(--strong,600);margin-right:4px}
 .thread-body:not(:empty){margin-bottom:4px}
 .thread-status:not(:empty){display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:9px;color:var(--muted)}
 .thread-status:not(:empty):has(+textarea:not([hidden])){margin-bottom:4px}

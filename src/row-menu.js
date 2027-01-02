@@ -121,13 +121,13 @@ module.exports.css = `
   border-radius:10px 10px 0 0;border-bottom:1px solid var(--divider);cursor:default;
   background:color-mix(in srgb,var(--tint,var(--well)) 12%,transparent)}
 .menu-head:not([style]) {background:color-mix(in srgb,var(--well) 5%,transparent)}
-.menu-head .title {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.menu-head .title {flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--strong,600)}
 .row-menu .pop-row {width:100%;height:30px;padding:0 8px;font:inherit;color:inherit;text-align:left;outline:none}
 .row-menu .pop-row + .pop-row {margin-top:2px}
 .row-menu .pop-row:hover {background:none}
 .row-menu .pop-row:focus {background:var(--raised-hover);box-shadow:var(--raised-edge)}
 .row-menu .pop-row:is(:active:enabled,[aria-checked=true]) {background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-.row-menu .pop-row[aria-checked=true] {font-weight:600}
+.row-menu .pop-row[aria-checked=true] {font-weight:var(--strong,600)}
 .row-menu .pop-row[aria-checked=true]:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px}
 .row-menu .pop-row.off {color:var(--muted);cursor:default}
 .row-menu .pop-row.danger:enabled {color:var(--err)}

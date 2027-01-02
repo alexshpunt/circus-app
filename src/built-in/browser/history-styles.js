@@ -13,7 +13,7 @@ module.exports = `
 .visits-head [hidden] {display:none}
 .visits-head .pop-filter {flex:1;min-width:0;margin:0}
 .visits-list {flex:1;min-height:0;padding:0 12px 16px;overflow:auto;overscroll-behavior:contain;outline:none}
-.visits-list h3 {margin:16px 8px 4px;font:var(--font-body);font-weight:600;color:var(--muted)}
+.visits-list h3 {margin:16px 8px 4px;font:var(--font-body);font-weight:var(--strong,600);color:var(--muted)}
 .visits-list section:first-child h3 {margin-top:4px}
 .visits-list ul {margin:0;padding:0;list-style:none}
 .visits-list li {display:flex;align-items:center;border-radius:6px}

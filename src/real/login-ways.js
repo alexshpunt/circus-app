@@ -24,6 +24,17 @@ const commandOf = id => {
   const {command,then} = LOGINS[id] ?? {};
   return {command,then};
 };
+/**
+ * The logins of an agent that the user added. Circus does not know them, so the card shows what the agent offers, in its own words.
+ * An API key is a variable of the agent in the settings. offers: [{id, name, type, terminal}] from the facts of real/index.
+ */
+function addedWays({offers = []} = {}, isFar) {
+  const isPage = ({id,name,type,terminal}) => type === 'agent' && !terminal && id !== 'none' && !/api.?key/i.test(id + name);
+  const {command,args = []} = offers.find(({terminal}) => terminal?.command)?.terminal ?? {};
+  return {offers:isFar ? [] : offers.filter(isPage).map(({id,name}) => ({id,name})),command:command && [command,...args].join(' ')};
+}
+/** What the agent tells about its login besides that it needs one. */
+const hintOf = reason => String(reason ?? '').replace(/^authentication (is )?required[\s.:]*/i,'').trim();
 /** What auth/login takes. */
 const browserLogin = methodId => ({methodId});
 const keyLogin = (methodId, key) => ({methodId,_meta:{'api-key':{apiKey:key}}});
@@ -31,4 +42,4 @@ const hasProviders = id => !!LOGINS[id]?.providers;
 /** Whether the agent tells its login at all. The others have only a command. */
 const tellsLogin = id => !!LOGINS[id]?.browser;
 const REQUEST_CANCELLED = -32800;
-module.exports = {waysOf,commandOf,browserLogin,keyLogin,tellsLogin,hasProviders,REQUEST_CANCELLED};
+module.exports = {waysOf,addedWays,hintOf,commandOf,browserLogin,keyLogin,tellsLogin,hasProviders,REQUEST_CANCELLED};

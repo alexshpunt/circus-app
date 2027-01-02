@@ -11,7 +11,7 @@ module.exports = `
 /* A new favorite can add a row above the visible part. The list then keeps its place by itself. */
 .emoji-scroll {overflow-anchor:none}
 .emoji-hint {margin:2px 4px 6px;color:var(--muted)}
-.emoji-list h3 {margin:6px 4px 2px;font:var(--font-body);font-weight:600;color:var(--muted)}
+.emoji-list h3 {margin:6px 4px 2px;font:var(--font-body);font-weight:var(--strong,600);color:var(--muted)}
 .emoji-list .look-choices {gap:0;height:calc(var(--rows)*35px);grid-auto-rows:35px}
 .emoji-list .look-choices button {height:35px;border:0;color:var(--text);font:22px/35px 'Segoe UI Emoji','Noto Color Emoji',sans-serif}
 .emoji-scroll>:not([data-name=Favorites]) [data-favorite] {position:relative}

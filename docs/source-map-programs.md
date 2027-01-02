@@ -211,6 +211,17 @@
 - [sample](../src/agents/setup-source.js)
 - [its states in the prototype](../src/review/agent-setup.js)
 
+## Agents that the user adds
+
+- [list, search and questions](../src/own-agents/settings.js)
+- [form](../src/own-agents/form.js)
+- [command in one line](../src/own-agents/command.js)
+- [requests to Circus Core](../src/own-agents/client.js)
+- [styles](../src/own-agents/styles.js)
+- [sample](../src/own-agents/samples.js)
+- [states](../src/states/catalog/own-agents.js)
+- [check](../checks/own-agents.test.mjs)
+
 ## Sandboxed reviews
 
 - [desktop](../src/sandbox/desktop.js)

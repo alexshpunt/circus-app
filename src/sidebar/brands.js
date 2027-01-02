@@ -35,7 +35,8 @@ function harnessIcon(id) {
     <path d="M6.5 3.6Q7.35 8.25 11.95 9.1Q7.35 9.95 6.5 14.6Q5.65 9.95 1.05 9.1Q5.65 8.25 6.5 3.6Z"/>
     <path d="M12.5 1.2v4.2m-2.1-2.1h4.2"/></svg>`;
   const name = esc(harnessNames.get(id) || id);
-  const src = harnessImages.get(id);
+  const src = harnessImages.get(id),shape = harnessShapes.get(id);
+  if (!src && shape) return shapeMark(shape,name);
   if (!src) return `<svg class="harness" role="img" aria-label="${name}" viewBox="0 0 13 13"><path d="M2 3L6 6.5L2 10M7 10H11"/></svg>`;
   return pairedMark(src,`<path d="${agentLines[id]}"/>`,name);
 }

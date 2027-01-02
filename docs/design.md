@@ -354,7 +354,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - `--font-title` is for the title of a panel or of a page in it. `--font-code` is for code, commands and paths.
 - `--font-large` is for a short text that stands alone in an empty window, such as the greeting of a new chat.
 - `--font-small` stays in the tooltips, menus and hints that have it. A new view does not take it.
-- Weight and color show what is more important: a name is semibold, and a note is muted. A smaller size does not show this.
+- Weight and color show what is more important: a name is semibold, and a note is muted. Write `font-weight:var(--strong,600)` for a name, because Minimal has the lighter 500. The user chose it on 2027-01-02. Segoe UI draws 500 as semibold, so [the theme](../src/themes/look.js) takes the variable file of Segoe there. Windows 10 does not have this file and keeps the semibold. A smaller size does not show this.
 - If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/` and names the exceptions, such as an emoji, a sample page and the headings of a document.
 
 ## Gaps and sizes
@@ -578,6 +578,15 @@ A message field without an agent makes no sense. So on a computer without any of
 - One installation runs at a time, and all of them have one log below the list. So no row changes its height, and nothing moves under the pointer.
 - **Settings → All agents** has the same list, and the menu of a chat has only the installed agents.
 
+Below it, **Added agents** has what the user added: each agent that speaks ACP can work in Circus.
+
+- **The list to choose from comes from the public registry of ACP,** with some known agents that are not in it. Circus asks for it only when the user opens **Add an agent…**, so no window goes to the web for it on its own. What is on the computer already comes first.
+- **Circus installs such an agent for itself**, in its own folder, and takes the program of the user if there is one. The list does not log in, because each maker has its own way. The chat does: its card has a button for each login that the agent offers, with the name that the maker gave it. If the agent offers none, the card repeats what the agent says about its login. **Try again** is there in each case, because the user can log in outside of Circus.
+- **Circus starts an agent once before it takes it into the list.** So a wrong command gives its reason in the form and not in the first chat.
+- **The mark of an added agent has the color of the text.** The registry has only shapes, and a shape in one color fits each theme.
+- **An added agent has no page of its own.** Circus does not know its login or its options before a chat has them. Its command and its variables are in its row.
+- **An agent from an extension has no buttons.** It comes and goes with its extension.
+
 Each installed agent has a page of its own below **All agents**. It has only what belongs to one agent: the version, the login and the options that no other agent has. The model and the reasoning stay in the chat, and scripts stay in **Tools**.
 
 - **The version is that of the chats.** Claude Code and Codex run inside an adapter, which brings its own version. The program of the user is named beside it only if it differs.
@@ -707,7 +716,7 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font with lighter names, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
 
 ### Coding palettes
 

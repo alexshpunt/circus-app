@@ -13,7 +13,7 @@ module.exports = `
 .memory-lead>*,.memory-row>.ico>* {display:block;width:16px;height:16px}
 .memory-row>.ico {flex:none;width:16px;height:16px;margin-top:1px}
 .memory-quiet {color:var(--ink-secondary)}
-.memory-summary {font-weight:600;user-select:text}
+.memory-summary {font-weight:var(--strong,600);user-select:text}
 .memory-tab .memory-text>*+* {margin-top:8px}
 .memory-text.md {margin:0;padding:0;user-select:text}
 .memory-row.view-row {align-items:flex-start;width:100%;height:auto;min-height:36px;padding-block:8px;text-align:left}
@@ -22,7 +22,7 @@ module.exports = `
 .memory-row.view-row.is-plain {background:none;box-shadow:none;cursor:default}
 .memory-row>span>span {color:var(--ink-secondary)}
 .memory-row.view-row>small {flex:none}
-.memory-tab .memory-row strong {font-weight:600}
+.memory-tab .memory-row strong {font-weight:var(--strong,600)}
 .memory-link {padding:0;border:0;background:none;color:var(--panel-accent);font:inherit;text-align:left;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .memory-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .memory-actions :disabled {opacity:.5;cursor:default}

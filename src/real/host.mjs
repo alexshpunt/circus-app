@@ -177,6 +177,8 @@ export class AgentHost {
         reply({op:'done',id,result});
         // The choice is one of the settings, but Circus Core tries the model first and stores it itself.
         if (request.path === '/memory/model' && result.status < 400) await this.#tellSettings();
+        // The user can also change the list of added agents in its file.
+        if (/^\/regist(ered|ry\/)/.test(request.path)) await this.#tellAgents();
       }
       else if (op === 'file') reply({op:'done',id,result:await this.#files(file)});
       else if (op === 'command') reply({op:'done',id,result:await this.#command(argv)});
@@ -342,6 +344,12 @@ export class AgentHost {
       // The next connection asks again.
       if (!(error instanceof LostConnection)) throw error;
     }
+  }
+
+  async #tellAgents() {
+    const before = JSON.stringify(this.#agents);
+    await this.#refreshAgents();
+    if (JSON.stringify(this.#agents) !== before) this.#broadcast(this.#introduction());
   }
 
   /**
