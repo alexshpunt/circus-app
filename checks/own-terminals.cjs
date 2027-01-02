@@ -264,12 +264,12 @@ let failed;
   await chatRow.locator('.primary').focus();
   for (const key of ['ArrowDown','ArrowDown','Enter']) await page.keyboard.press(key);
   await until(selected,['Terminal 2']);
-  // The cross ends one. A failure gives the reason, and the row stays.
+  // The cross ends one. A failure gives the reason, and the row stays. The message of the earlier failure can still be there.
   const last = tree.locator('.row',{hasText:'Terminal 2'}),end = last.getByRole('button',{name:'End Terminal 2'});
-  await page.evaluate(() => {window.endFails = 'The core does not answer'});
+  await page.evaluate(() => {window.endFails = 'The core is busy'});
   await last.hover();
   await end.click();
-  await find('body').getByText('Terminal 2 did not end: The core does not answer').first().waitFor();
+  await find('body').getByText('Terminal 2 did not end: The core is busy').first().waitFor();
   await page.evaluate(() => {window.endFails = undefined});
   await last.hover();
   await end.click();
