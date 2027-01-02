@@ -27,6 +27,7 @@ function followDraft(item) {
 }
 // Nothing brings a draft back, so the question always comes.
 function askToDeleteDraft(item) {
+  // No state: a new chat has no side panel. It has a terminal only if the user started one during a launch that failed then.
   const ends = terminalsOf(item).length ? ' Your terminals in it end.' : '';
   ask({item,label:'Delete new chat',yes:'Delete',run:() => removeAtOnce(item),
     text:`Delete <strong>${esc(item.name)}</strong>? You cannot restore what is in it.${ends}`});

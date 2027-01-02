@@ -40,6 +40,11 @@ module.exports = {place:'List of chats',states:[
     await press(['.row [data-action=park]','Delete New chat']);
     await see(['.confirm','You cannot restore']);
   }},
+  {name:'Empty new chat next to one with a draft',world:() => ({list:busyDay(),selected:'new'}),async open({type,press,see}) {
+    await type('#input','Plan the trip');
+    await press(['.sidebar-head button','New chat']);
+    await see(row('New chat 2'));
+  }},
   day('Chats that rest',({see}) => see(row('Tax return'))),
   day('Chats of each condition',async stage => {
     act(stage,{budget:'needs',import:'works',search:'failed',landing:'silent'});
@@ -108,6 +113,11 @@ module.exports = {place:'List of chats',states:[
   day('Chat is hidden',async stage => {await choose(stage,'Tax return','Hide');await stage.see(row('Hidden'))}),
   {name:'Hidden chats are open',world:() => ({list:busyDay().map(item => item.name === 'Shop' ? {...item,children:item.children.map(one => one.id === 'budget' ? {...one,hidden:true} : one)} : item.id === 'tax' || item.name === 'Website' ? {...item,hidden:true} : item)}),
     async open({press,see}) {await press(row('Hidden'));await see(row('Budget'))}},
+  {name:'One chat of a hidden project is shown again',world:() => ({list:busyDay().map(item => item.name === 'Website' ? {...item,hidden:true} : item)}),async open(stage) {
+    await stage.press(row('Hidden'));
+    await choose(stage,'Landing page','Show');
+    await stage.see(row('Landing page'));
+  }},
   {name:'Hidden chat becomes active',world:() => ({list:busyDay().map(item => item.id === 'tax' ? {...item,hidden:true} : item)}),
     async open(stage) {await stage.press(row('Hidden'));await stage.press(row('Tax return'));await stage.see(['#chat .turn','Where is it']);await stage.press(row('Payment retries'));await stage.pause(500);act(stage,{tax:'works'});await stage.see(['#toast','active and back in place'])}},
   day('Chat is dragged between others',stage => drag(stage,row('Budget'),row('Search of cakes'),.1).then(() => stage.see('.guide'))),
