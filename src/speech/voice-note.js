@@ -59,7 +59,7 @@ module.exports = function createVoiceNotes({assets,save,discard,recordings,canRe
           end();
           try {
             const opened = await opening;
-            return save(await opened.stop(),{recording:opened.name});
+            return save(await opened.stop(),{recordedAs:opened.name});
           } catch (error) { throw new Error(reasonOf(error)); }
         },
         cancel() {

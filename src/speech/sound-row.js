@@ -34,7 +34,7 @@ function saveRecording(file,more){
 }
 // The user does not want it, so its file goes at once and not after a day.
 function discardRecording(key){
-  const name=host.images.get(key)?.recording;
+  const name=host.images.get(key)?.recordedAs;
   if(name)host.recordings.ask('drop',{name});
 }
 // Draws the sound until clock.cancel(), and the time if the row shows it. The timer is slow in a hidden window, so it does not measure the time. sound(n) returns a level and, for the agent, its class, or nothing before the recording begins.

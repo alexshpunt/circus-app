@@ -49,7 +49,7 @@ async function finishTake(){
   try{
     const started=await own.opening,file=await started.stop();
     if(take!==own)return;
-    own.key=saveRecording(file,{recording:started.name});
+    own.key=saveRecording(file,{recordedAs:started.name});
     await prepareTake(own);
   }catch(error){if(take===own)failTake(reasonOf(error))}
 }
