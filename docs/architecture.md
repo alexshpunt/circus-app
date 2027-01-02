@@ -164,6 +164,15 @@ The Windows app starts `Circus.exe --record` after its first page. [This process
 - The process has the name of the app. So the installer knows its number, or it would take it for another copy of Circus and wait.
 - Without the process, and in an older app, [the page records itself](../src/speech/recorder.js) as before. A conversation always listens in the page, because the browser takes the voice of the agent out of the sound.
 
+### Super Whisper
+
+Circus Core keeps the choice `super-whisper`, but only the Windows app can reach this program. So [the page](../src/speech/super-whisper.js) sends the finished file with the message `superWhisper`, and `circus voice transcribe` refuses this source. The program has no interface for others. [The app](../windows/SuperWhisper.cs) uses its links `superwhisper://mode?key=…` and `superwhisper://file//…`, and reads the text from `recordings/<time>/meta.json` in its folder. This is so in version 1.8.2:
+
+- It reads its modes only at its start and ignores the link of a mode that it does not know. `preferences.json` names the active mode about 0.1 s after the link, so the app waits for this name before it gives the file. When the mode is new and the program runs already, the user must start the program again once.
+- A file gets a folder within a second, and its `meta.json` has the name of the mode and the device “From File”. Both tell it from what the user speaks into the program at the same time.
+- A recording without words gets no folder and no error. So the app stops after 10 seconds without a folder.
+- The text goes into the clipboard also without pasting. [The app](../windows/SuperWhisperDesk.cs) gives back what was there, if the user copied nothing meanwhile.
+
 ### Voice messages as text
 
 [The transcripts of a chat](../src/speech/transcripts.js) belong to the page, and the agent host of the chat keeps them next to its history. The computer of the user makes them, with the command `circus voice transcribe` of its Circus Core. So a key never goes to another machine, and each window gives the same result.
