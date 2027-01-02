@@ -33,6 +33,9 @@ html:has(.phone) {-webkit-text-size-adjust:100%;text-size-adjust:100%}
 }
 .phone-under>.pane-head {flex:none}
 .phone-under>#docNew {flex:1;min-height:0}
+/* A wide table moves under the finger, so that no word breaks in a narrow column. */
+.phone .md table {display:block;width:fit-content;max-width:100%;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
+.phone .md :is(th,td) {min-width:5em;overflow-wrap:break-word}
 /* Below a message only Copy and the menu stay. What is on now keeps its button. */
 .phone .acts {padding-top:2px}
 .phone .acts .iconbtn {width:36px;height:36px}

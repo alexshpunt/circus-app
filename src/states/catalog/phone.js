@@ -31,6 +31,12 @@ async function pinch({see}, selector) {
 module.exports = {place:'Phone',states:[
   {...find('chat','Conversation'),...PHONE},
   {...find('chat','New chat'),...PHONE},
+  {...find('chat','Text with all kinds of Markdown'),...PHONE},
+  {...find('changes','No changes'),...PHONE,name:'No changes in the work',async open(stage) {
+    await stage.press(WORK);
+    await stage.press(['button','Changes']);
+    await stage.see(['#docChanges','no uncommitted changes']);
+  }},
   phone('List of the chats',({press}) => press(LIST)),
   {...find('chat-list','Very long names'),...PHONE,name:'List with very long names',open:({press}) => press(LIST)},
   busyList('Menu of a chat in the list',stage => menu(stage,'Budget')),

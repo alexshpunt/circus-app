@@ -14,6 +14,7 @@ module.exports = `
 .phone #docChanges :is(.diff-view,.file-steps),.phone #docFiles .open-with {display:none}
 .phone #docChanges :is(.files-count,.files-total) {order:-1}
 .phone #docChanges .files-total {margin-right:auto}
+.phone #docChanges .files-count:has(~.files-total[hidden]) {margin-right:auto}
 .phone #docChanges .review-bar {flex-wrap:nowrap}
 .phone #docChanges .files-count {min-width:0;overflow:hidden;text-overflow:ellipsis}
 .phone #documents .files-toggle {--plate-y:2px;height:36px}

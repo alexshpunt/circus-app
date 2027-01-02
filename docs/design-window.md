@@ -29,7 +29,7 @@ A phone gets a composition of its own, in [src/phone](../src/phone/index.js). Th
 - **One panel is on the screen.** The chats, one chat, its work and one view of the work follow each other from the left to the right. No panel covers only a part of another one.
 - **Only a touch phone gets it,** upright and on the side. Tablets and a narrow window of a computer keep the window with its sidebar.
 - **Back is always at the top left.** A swipe does the same, and the panel follows the finger. The back of the phone goes one panel back too: each panel has an entry in the history of the page. Without it, the button of Android would close Circus.
-- **A swipe over a wide table or code moves that content first.** At its end, the swipe moves the panel.
+- **A swipe over a wide table or code moves that content first.** At its end, the swipe moves the panel. The columns of a table stay as wide as their longest word.
 - **The sidebar and the side panel stay the ones who know what is open.** The phone only follows them, so a command of an agent or a link opens the same things on both. The list of the work is the page of a new tab, because a phone has no row of tabs.
 - **Everything is 1.22 times as large,** with the zoom of the window. The text then has 16px, and an iPhone zooms into each field with a smaller one. A second set of sizes would get lost at each new element.
 - **Each menu and each short window comes from below,** over the whole width, with its rows in reach of the thumb. A press above it, a pull down or the back of the phone closes it. The places that open a menu stay the same: they tell [the sheet](../src/phone/sheet.js), and it does nothing on a computer. A filter in a menu gets the focus only from a press, because it brings the keyboard.
