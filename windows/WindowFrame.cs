@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Runtime.InteropServices;
 
 namespace Circus;
@@ -13,6 +14,10 @@ internal class WindowFrame : Form
     static extern nint SendMessage(nint hwnd, int message, nint wParam, nint lParam);
     [DllImport("user32.dll")]
     static extern bool IsZoomed(nint hwnd);
+    [DllImport("user32.dll")]
+    static extern nint GetForegroundWindow();
+    [DllImport("user32.dll")]
+    static extern int GetWindowThreadProcessId(nint hwnd, out int process);
 
     protected WindowFrame()
     {
@@ -57,6 +62,21 @@ internal class WindowFrame : Form
         ReleaseCapture();
         var point = Cursor.Position;
         SendMessage(Handle, NcLeftDown, Caption, (point.Y << 16) | (point.X & 0xffff));
+    }
+
+    /// <summary>The user looks at a window of Circus, also at one of another Circus app.</summary>
+    protected static bool IsCircusInFront()
+    {
+        GetWindowThreadProcessId(GetForegroundWindow(), out var id);
+        try
+        {
+            using var process = Process.GetProcessById(id);
+            return process.ProcessName == Path.GetFileNameWithoutExtension(InstallFolder.Program);
+        }
+        catch (ArgumentException)
+        {
+            return false; // It ended meanwhile.
+        }
     }
 
     public void BringForward()

@@ -53,6 +53,10 @@ if(window.circusLive){
   window.addEventListener('pagehide',()=>memory?.remember());
   // No state: the states show the page of the app, and checks/server.cjs shows this one.
   document.addEventListener('visibilitychange',()=>{if(document.hidden)memory?.remember()});
+  // The focus goes from the page to a frame inside it with a blur, too.
+  const seeFront=()=>setTimeout(()=>{if(runner.isFront!==document.hasFocus())runner.setFront(document.hasFocus())});
+  for(const type of ['focus','blur'])window.addEventListener(type,seeFront);
+  seeFront();
   // The browser asks before it closes the page.
   window.addEventListener('beforeunload',event=>{if(shown.isLoaded()&&shown.hasAttachments())event.preventDefault()});
 

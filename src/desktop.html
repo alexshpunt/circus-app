@@ -97,7 +97,10 @@ function removeFrame(f){
   frames.delete(f);f.remove();
   if(f.box)f.box.remove();
 }
-const runner=window.runner={compact:true,clip:'',paused:false,rate:1,config:w=>frames.get(byWindow(w)),
+const runner=window.runner={compact:true,isFront:true,
+// The user looks at this window, or at another one.
+setFront(value){this.isFront=value;for(const f of frames.keys())if(f.owner===f)f.projects?.front(value)},
+clip:'',paused:false,rate:1,config:w=>frames.get(byWindow(w)),
 hasProjects:w=>byWindow(w)?.projectLayout,
 list:()=>[...historyList.values()].reverse(),
 recent(){return this.list().filter(c=>!cleared.has(c.id)).slice(0,10)},
@@ -285,7 +288,10 @@ function enableProjects(owner,initial){
   // What the sidebar and the workspace need from the page.
   const shell={
     openFeedback:runner.openFeedback,feedback:runner.feedback,
-    box:owner.box,page:window,agents:runner.agents,locks:runner.locks,followLastLaunch,remember:()=>runner.remember?.(),keep:()=>runner.keep?.(),frames:()=>chats().filter(f=>f.topic),frame:chatFrame,
+    box:owner.box,page:window,agents:runner.agents,locks:runner.locks,followLastLaunch,
+    // The prototype draws them in its page.
+    notifications:runner.notifications??(reviewBar&&{isCircusInFront:async()=>false,show:async news=>reviewBar.showNews(news)}),
+    remember:()=>runner.remember?.(),keep:()=>runner.keep?.(),frames:()=>chats().filter(f=>f.topic),frame:chatFrame,
     // Without a frame, api() would answer for the window in front.
     ready(id){
       const frame=chatFrame(id);
@@ -420,13 +426,14 @@ function enableProjects(owner,initial){
     const session=stored.real?.session,known=session&&owner.projects.find(item=>sessionOf(item)?.real?.session===session);
     if(known)owner.projects.select(known);else owner.projects.add(stored);
   };
-  owner.projects=api(owner).createProjects({initial,shell,restore,announce:news=>reviewBar?.showNews(news),lastLaunch:()=>runner.lastLaunch()});
+  owner.projects=api(owner).createProjects({initial,shell,restore,lastLaunch:()=>runner.lastLaunch()});
   owner.topic=owner.projects.main;
   connectChat(owner);
   // The agents of each machine can start helpers at any time.
   runner.agents?.watchHelpers((...told)=>owner.projects.helpers(...told));
   runner.agents?.watchDone((...told)=>owner.projects.done(...told));
   owner.projects.start(reviewSample&&!restore);
+  if(!runner.isFront)owner.projects.front(false);
 }
 /*REVIEW*/
 /*SAMPLES*/

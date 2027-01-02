@@ -3,7 +3,7 @@
 const {agentOf,shown,mostUrgent,word:stateWord,fact,news,minutes,ASKS} = require('agents/state');
 const light = '<span class="light" aria-hidden="true"></span>';
 const windows = new Map(), announced = new Map();
-let away = false, paused = false, notify;
+let away = false, paused = false;
 
 // Chats with a question in a reply. The turn of the agent can be over then, and the agent can sleep: an answer wakes it.
 let calls = new Set();
@@ -34,7 +34,7 @@ function callUser(ids) {
     const item = get(id);
     if (!item?.awake || !asksInReply(item)) continue;
     $('#news').textContent = item.name+': '+ASKS;
-    if (away) notify?.({id,name:item.name,text:ASKS,open:() => requestTopic(item)});
+    if (away) tellNews({id,name:item.name,text:ASKS,open:() => requestTopic(item)});
   }
 }
 // What an extension does in a chat now, such as "Speaking": {word, stop: {title, run}} by the ID of the chat.
@@ -254,7 +254,7 @@ function updateAgent(session, item) {
   if (changed && confirming?.item === item) closeConfirm(true);
   if (!changed || !(agentState(item) === 'done' || news(next))) return;
   $('#news').textContent = item.name+': '+fact(next,item);
-  if (news(next) && away) notify?.({id:item.id,name:item.name,text:news(next),open:() => requestTopic(item)});
+  if (news(next) && away) tellNews({id:item.id,name:item.name,text:news(next),open:() => requestTopic(item)});
 }
 // An agent also stops to wait for a build or a helper. So the agent itself says that its task is done, and its host keeps
 // the time. The times of each machine, by the session. A machine with an older host has none.

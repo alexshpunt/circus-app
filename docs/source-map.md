@@ -645,6 +645,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [with the real Circus Core](../checks/mcp-real.cjs)
 - [limits](../src/settings/limits.js)
 - [questions](../src/settings/questions.js)
+- [notifications](../src/settings/notifications.js) with [when they come](../src/sidebar/notifications.js), [their sound](../src/chime.js), [the part of Windows](../windows/Toasts.cs) and the [check](../checks/notifications.cjs)
 - [archive](../src/settings/archive.js) with [its choice](../src/sidebar/keep-closed.js)
 - [projects](../src/settings/projects.js)
 - [helpers](../src/settings/helpers.js) with [their choices](../src/sidebar/helper-look.js)
