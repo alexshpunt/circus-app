@@ -179,6 +179,7 @@ internal sealed class SessionWindow : WindowFrame
             case "folderDialog": AnswerFromFolderDialog(message); break;
             case "exportFolder": AnswerFromExportFolder(message); break;
             case "recordings": AnswerFromRecorder(message); break;
+            case "superWhisper": AnswerFromSuperWhisper(message); break;
             case "locks": Post(new { type = "locks", id = message.GetProperty("id").GetInt64(), result = locks.Answer(message) }); break;
             case "feedback" when !Edition.Current.IsPrototype: AnswerFeedback(message); break;
             case "outside":
@@ -205,7 +206,7 @@ internal sealed class SessionWindow : WindowFrame
         {
             type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = isReal,
             feedback = isReal ? FeedbackDiagnostics.Current.State : null,
-            crash, outside = isReal, pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, recordings = isReal, system = preview.Distribution == null ? "windows" : "wsl", locks = true
+            crash, outside = isReal, pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, recordings = isReal, superWhisper = isReal && SuperWhisperDesk.IsHere, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;
         OnPageChanged(false);
@@ -281,6 +282,13 @@ internal sealed class SessionWindow : WindowFrame
         long id = message.GetProperty("id").GetInt64();
         var (result, error) = await recorder.Answer(this, message);
         Post(new { type = "recordings", id, result, error });
+    }
+
+    async void AnswerFromSuperWhisper(JsonElement message)
+    {
+        long id = message.GetProperty("id").GetInt64();
+        var (result, error) = await SuperWhisperDesk.Answer(message);
+        Post(new { type = "superWhisper", id, result, error });
     }
 
     async void AnswerFromFolderDialog(JsonElement message)

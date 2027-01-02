@@ -151,6 +151,7 @@ function createPanels(){
     record.label=button.title=label;
     drawName(tab,label,composerIcon(icon));
     if(alone)tellView();
+    keepControls();
     host.remember?.();
     dismiss.title=key==='draft'?'Move draft to bottom':(record.ends?.()?'End ':'Close ')+label;
     dismiss.setAttribute('aria-label',dismiss.title);
@@ -262,6 +263,7 @@ function createPanels(){
     for(const [id,{view}] of panelTabs)if(id.startsWith('doc'))view.hidden=!shown.includes(id);
     fitPanel();
     tiles.paint(!!key);
+    keepControls();
     search?.shows(key,shown);
     if(compaction)renderProgress(compaction.turn);
     if(alone)tellView();
@@ -362,6 +364,19 @@ function createPanels(){
   // of the chat and the line between them leave. widened: the least width that a view needs at the moment.
   // stretched: a page of an extension gives the panel all the room that the chat can spare, or the width that the user sets then.
   let userWidth,widened,stretched;
+  // The header of the panel needs this much for its buttons and a tab. It comes before the room of the chat and before each width
+  // above. Panes next to each other share the header, and tiles.js gives them their room.
+  let controls=0;
+  const headerRoom=require('panels/header-room')({header:$('panelHeader'),row:$('paneTabs'),add:$('addPane'),tools:$('findPanel'),zoom:paneZoom,
+    changed:()=>keepControls()});
+  function keepControls(){
+    // An expanded panel, or one in the place of the chat, has the width of the window.
+    if(!tiles||!currentPane()||workspace.matches('.expanded,.compact-pane')||!$('panelHeader').checkVisibility())return;
+    const needed=tiles.isBeside()?0:headerRoom();
+    if(needed===controls)return;
+    controls=needed;
+    fitPanel();
+  }
   function fitPanel(){
     const space=workspace.clientWidth;
     // A chat that is not on the screen has no width. It keeps its layout and comes back with it.
@@ -369,11 +384,11 @@ function createPanels(){
     const compact=space<681;
     workspace.classList.toggle('compact-pane',compact);
     if(compact)return;
-    const max=space-361;
+    const min=Math.max(320,controls),max=Math.max(min,space-361);
     const own=stretched?stretched.width??space-STRETCH_CHAT:small?userSmall??small:userWidth??space-1-textWidth.column();
-    const width=Math.round(Math.min(max,Math.max(320,own,widened??0)));
+    const width=Math.round(Math.min(max,Math.max(min,own,widened??0)));
     workspace.style.setProperty('--right-size',width+'px');
-    grip.setAttribute('aria-valuemin',320);
+    grip.setAttribute('aria-valuemin',min);
     grip.setAttribute('aria-valuemax',max);
     grip.setAttribute('aria-valuenow',width);
     grip.setAttribute('aria-valuetext',width+' pixels');

@@ -13,7 +13,29 @@ No page is in Git. The Windows build embeds `windows/app.html` for Circus, `wind
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. At `/states` it serves [the states of the program](./states.md). The server listens on loopback only.
 
-Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window.
+Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window. Its watcher moves the checkout forward with `develop` once in a minute.
+
+## A change
+
+Each change has a short worktree of its own. In one checkout for all, the unfinished edits of one agent got into the commits and the checks of another, such as in 0371ed72 and 1ac12ba9. A long branch is not better: others change the same files before it ends.
+
+```sh
+node tools/change.mjs start keep-the-cart   # ../<checkout>-keep-the-cart with the branch keep-the-cart, from origin/develop
+node tools/change.mjs finish                # in the worktree, when all is committed
+node tools/change.mjs list                  # the worktrees, and what develop does not have from them
+```
+
+[change.mjs](../tools/change.mjs) does this at the end:
+
+1. It merges `origin/develop`. At a conflict it stops. Keep the work of both sides, commit the merge and run `finish` again.
+2. After a merge by hand, it lists the lines of `develop` that are not in the result, because such a merge removed finished work before. Bring them back. If they are only written in another way, run `finish --checked`. A merge that Git makes alone needs no look.
+3. It builds the page and runs the check `live`, except for a change of only documents. The full checks run after the push, in CI.
+4. It pushes to `develop`. If another agent was faster, it merges again and does not repeat the test.
+5. It moves the shared checkout forward, so Circus Dev offers the change at once. Then it removes the worktree with everything in it, also `.local/`, and the branch.
+
+There is no pull request and no queue: with hundreds of commits on some days, each agent would wait for the checks of the others. The view **Changes** of the chat [shows the worktree](./architecture.md#git-tells-the-uncommitted-changes) until it is gone.
+
+The worktree uses the `.local/checks.env` of the shared checkout. `CHECKS_SMOKE` in it can name a program that runs the smoke test in place of this machine, such as on a faster one. It starts in the worktree and ends with 0 if the test passed.
 
 ## Branches
 
@@ -187,7 +209,7 @@ The nightly run also calls [release.yml](../.github/workflows/release.yml). It r
 
 - `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads and one into a chosen folder, takes a picture of the screen and closes the window. Then it starts the program again with a watcher of its own and checks that a newer page waits for **Update**. The same program in the folder `CircusPrototype` must show the page at once. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/agent-place` checks where the app looks for its agents, local diagnostics, crash notes and the report ZIP. On Windows it also checks crash dumps. To drop a real ZIP into a local Chromium form on Linux, run `FEEDBACK_WRITER="$PWD/checks/agent-place/bin/Debug/net10.0/AgentPlace" node checks/feedback.cjs` after that check.
-- `dotnet run --project checks/recorder -- <Circus.exe>` checks the files of the recordings and the process that records. Without the program it checks only the files, on each system. CI has no microphone, so a real recording needs a computer with one: the check records two seconds and deletes them.
+- `dotnet run --project checks/recorder -- <Circus.exe>` checks the files of the recordings, the way to a played Super Whisper and the process that records. Without the program it checks only the files, on each system. CI has no microphone, so a real recording needs a computer with one: the check records two seconds and deletes them.
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.
 - `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux in WSL 1 for it, because WSL 2 can freeze the runners of GitHub.

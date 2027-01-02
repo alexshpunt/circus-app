@@ -1,4 +1,4 @@
-// The files of the recordings, on each system. With the path of a built Circus.exe also the process that records.
+// The files of the recordings and the way to Super Whisper, which the check plays, on each system. With the path of a built Circus.exe also the process that records.
 // A computer without a microphone, such as the one of CI, checks there only that the process tells it and ends.
 // Usage, from the root of the checkout: dotnet run --project checks/recorder [-- <Circus.exe>]
 using System.Diagnostics;
@@ -13,6 +13,8 @@ try
     CheckFile();
     CheckFolder();
     Console.WriteLine("A recording is a whole file at each moment, and the folder keeps it for one day.");
+    await CheckWhisper();
+    Console.WriteLine("Super Whisper gives the text of its recording in its own mode, and the mode of the user comes back.");
     if (args is [var program]) await CheckProcess(program);
 }
 finally
@@ -58,6 +60,15 @@ void CheckFolder()
     Check(list[1].GetProperty("seconds").GetDouble() == 3, "the length");
     Check(list[1].GetProperty("about").GetProperty("sent").GetBoolean() && list[1].GetProperty("about").GetProperty("text").GetString() == "Привет", "the notes");
     Check(list[1].GetProperty("time").GetInt64() == new DateTimeOffset(now.AddHours(-2)).ToUnixTimeMilliseconds(), "the time of the start");
+
+    // The page records a conversation itself.
+    var said = folder.Keep(File.ReadAllBytes(folder.PathOf(first)), now, Json("""{"inTalk":true}"""));
+    var again = folder.Keep(File.ReadAllBytes(folder.PathOf(first)), now, Json("""{"inTalk":true}"""));
+    var kept = Listed(folder, running)[0];
+    Check(said != again && kept.GetProperty("name").GetString() == again && kept.GetProperty("seconds").GetDouble() == 3 && kept.GetProperty("about").GetProperty("inTalk").GetBoolean(), "a piece of a conversation");
+    Check(Math.Abs(kept.GetProperty("time").GetInt64() - new DateTimeOffset(now.AddSeconds(-3)).ToUnixTimeMilliseconds()) <= 2, "the time of the start of a piece");
+    folder.Delete(said);
+    folder.Delete(again);
 
     // A note that a power failure cut off.
     File.WriteAllText(Path.ChangeExtension(folder.PathOf(second), ".json"), "{\"sen");
@@ -126,6 +137,31 @@ async Task CheckProcess(string program)
             if (Json(line) is var told && told.GetProperty("type").GetString() != "level") return told;
         throw new InvalidOperationException("The process ended.");
     }
+}
+
+async Task CheckWhisper()
+{
+    var played = new PlayedWhisper(Path.Combine(root, "whisper"), SecondBytes);
+    // It does not know the new mode yet. Its usual mode would paste the text into the window of the user, so it gets no file.
+    Check((await Refusal(played)).Contains("start it again"), "the user does not learn what to do about the new mode");
+    Check(played.Sound == null && played.Modes.Count == 0 && played.Active == "mail", "a recording went into the mode of the user");
+
+    played.Restart();
+    Check(await played.Whisper.Transcribe(new byte[500]) == "500 bytes", "the text is not the one of this recording");
+    Check(played.Modes.SequenceEqual(["circus", "mail"]) && played.Active == "mail", "the mode of the user did not come back");
+    var mode = played.Read("modes/circus.json");
+    Check((string?)mode["voiceModelID"] == "fast" && (bool?)mode["autoPaste"] == false, "the mode is no copy of the usual one, or it pastes");
+    Check(!File.Exists(OperatingSystem.IsWindows() ? played.Sound! : "/" + played.Sound), "the file stays");
+
+    played.IsSilent = true;
+    Check((await Refusal(played)).Contains("made no text"), "a recording without words has another reason");
+    Check(played.Active == "mail", "the mode of the user did not come back after a failure");
+}
+
+async Task<string> Refusal(PlayedWhisper played)
+{
+    try { return "There is a text: " + await played.Whisper.Transcribe(new byte[500]); }
+    catch (IOException e) { return e.Message; }
 }
 
 string Record(RecordingFolder folder, DateTime start, int seconds)

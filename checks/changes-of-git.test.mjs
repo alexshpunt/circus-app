@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, utimesSync } from 'node:fs';
+import { chmodSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, rmSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -163,6 +163,33 @@ test('asks Git on the machine of the folder, and knows a folder without Git',asy
     });
   } finally {
     rmSync(plain,{recursive:true});
+  }
+});
+
+test('tells the changes of the worktree that the chat made',async () => {
+  const home = mkdtempSync(join(tmpdir(),'circus-home-')),shared = createGitFolder({'a.txt':'a\n'},home),tree = join(home,'fix-cart');
+  const ask = session => shared.changes({folder:shared.folder,session});
+  const pathsOf = ({files}) => files.map(({path}) => path);
+  try {
+    shared.git('worktree','add','-q',tree);
+    mkdirSync(join(home,'.circus'));
+    shared.git('config','--file',join(home,'.circus/worktrees'),'chat.one.folder',tree);
+    shared.write('a.txt','of another agent\n');
+    writeFileSync(join(tree,'mine.txt'),'mine\n');
+    const own = await ask('one');
+    assert.equal(own.worktree,tree);
+    assert.deepEqual(pathsOf(own),['mine.txt']);
+    for (const session of ['two',undefined]) {
+      const {worktree,...rest} = await ask(session);
+      assert.equal(worktree,undefined);
+      assert.deepEqual(pathsOf(rest),['a.txt']);
+    }
+    // The work is over, and its folder is gone.
+    shared.git('worktree','remove','--force',tree);
+    assert.deepEqual(pathsOf(await ask('one')),['a.txt']);
+  } finally {
+    shared.remove();
+    rmSync(home,{recursive:true});
   }
 });
 
