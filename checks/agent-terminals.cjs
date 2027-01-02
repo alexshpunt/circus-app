@@ -225,7 +225,10 @@ let failed;
   await printed(pane.filter({hasText:'npm test'}),'all green');
   await looks('side-by-side');
   // To close a tab does not stop its terminal, and the menu opens it again.
-  const closeTab = name => tabOf(name).click({button:'middle'});
+  const closeTab = async name => {
+    await tabOf(name).click({button:'middle'});
+    await tabOf(name).waitFor({state:'detached'});
+  };
   await closeTab('npm test');
   await closeTab('dev-server');
   assert.deepEqual(await barTabs(),[]);
