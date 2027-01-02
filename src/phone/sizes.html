@@ -1,0 +1,38 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Circus on phones</title>
+<!-- A phone on the computer: Circus in the sizes of real phones, upright, on the side and with an open keyboard. A mouse is the
+     finger. It has no Safari, so look at zoom and the gestures of the system on a real phone. -->
+<style>
+body {margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;gap:20px;padding:16px;background:#e9e4da;color:#333;font:14px/20px 'Segoe UI',system-ui,sans-serif}
+nav {display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+button {min-height:36px;padding:0 12px;border:1px solid #c9c1b3;border-radius:8px;background:#fffdf9;color:inherit;font:inherit;cursor:pointer}
+button[aria-pressed=true] {background:#5d7ba8;border-color:#5d7ba8;color:white}
+#phone {display:flex;flex-direction:column;overflow:hidden;border:10px solid #26231f;border-radius:34px;box-shadow:0 12px 40px #0004;background:#26231f}
+iframe {display:block;flex:1;min-height:0;border:0;background:white}
+#keys {display:grid;place-items:center;background:#c8ccd3;color:#555}
+#keys[hidden] {display:none}
+</style>
+<nav id="sizes" aria-label="Phone"></nav>
+<nav><button id="side" aria-pressed="false">On the side</button><button id="keyboard" aria-pressed="false">Keyboard</button><button id="again">Open again</button></nav>
+<div id="phone"><iframe title="Circus" src="/?phone#projects"></iframe><div id="keys" hidden>Keyboard</div></div>
+<script>
+const PHONES = [[320,568,'iPhone SE, the first'],[375,667,'iPhone SE'],[360,800,'small Android'],[393,852,'iPhone 16'],[412,915,'large Android'],[440,956,'iPhone 16 Pro Max']];
+const KEYBOARD = .4; // of the height
+const find = id => document.getElementById(id),frame = document.querySelector('iframe');
+const chosen = {size:3,side:false,keyboard:false,...JSON.parse(localStorage.getItem('circus.phone-size') ?? '{}')};
+find('sizes').append(...PHONES.map(([width,height,name],index) => Object.assign(document.createElement('button'),{
+  textContent:width + ' × ' + height,title:name,onclick() {chosen.size = index;show();}
+})));
+function show() {
+  localStorage.setItem('circus.phone-size',JSON.stringify(chosen));
+  const [short,long] = PHONES[chosen.size],[width,height] = chosen.side ? [long,short] : [short,long];
+  Object.assign(find('phone').style,{width:width + 20 + 'px',height:height + 20 + 'px'});
+  find('keys').hidden = !chosen.keyboard;
+  find('keys').style.height = Math.round(height * KEYBOARD) + 'px';
+  [...find('sizes').children].forEach((button,index) => button.setAttribute('aria-pressed',index === chosen.size));
+  for (const id of ['side','keyboard']) find(id).setAttribute('aria-pressed',chosen[id]);
+}
+for (const id of ['side','keyboard']) find(id).onclick = () => {chosen[id] = !chosen[id];show();};
+find('again').onclick = () => frame.contentWindow.location.reload();
+show();
+</script>
+</body></html>

@@ -63,7 +63,8 @@ function showSession(target, item, pressed) {
   const keyboard = root.activeElement?.matches(':focus-visible');
   readSession(target.demo.sessionInfo(),item);
   state.selected = displayed = item;
-  if (overlayMode()) showPanel(false);
+  if (overlayMode() && !startsOnList) showPanel(false);
+  startsOnList = false;
   target.demo.showLook();
   if (!away) markRead(item);
   render();
@@ -109,7 +110,7 @@ function snapshot() {
     return {...item,children:children.filter(child => !child.forking && !(child.type === 'topic' && child.closed)).map(copy)};
   }
   return {root:copy(state.root),selected:state.selected.id,groups:workspace.snapshot(),
-    answered:state.answered,agents:true,serial,scroll:list.scrollTop,collapsed,width:mount.style.width};
+    answered:state.answered,agents:true,serial,scroll:list.scrollTop,collapsed,onList:isPhone && !mount.hidden,width:mount.style.width};
 }
 function revive(saved) {
   serial = saved.serial;
@@ -178,6 +179,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,lastL
   if (restore) {
     state = revive(restore);
     collapsed = restore.collapsed ?? false;
+    startsOnList = isPhone && !!restore.onList;
     mount.style.width = restore.width ?? '';
     for (const item of descendants(state.root)) {
       const sample = defaults.get(item.id);

@@ -1,7 +1,8 @@
 // The sidebar docks next to the workspace. A narrow overlay never changes the docked preference.
 let collapsed = false;
 const edge = $('#sidebarEdge');
-const overlayMode = () => shell.box.clientWidth < 960;
+const {isPhone,scale:phoneScale} = require('phone/index');
+const overlayMode = () => isPhone || shell.box.clientWidth < 960;
 
 function sidebarHint() {
   const button = workspace.toggle,{title,key} = require('shortcuts');
@@ -9,7 +10,8 @@ function sidebarHint() {
   button.ariaKeyShortcuts = key('sidebar').replace('Ctrl+','Control+') || null;
 }
 
-function showPanel(visible) {
+/** isAtOnce: without the motion of a phone. */
+function showPanel(visible, isAtOnce) {
   // A chat can finish loading while the sidebar holds the crash dialog.
   if (!visible && dialog.matches('[open]:has(.feedback)')) {
     dialog.addEventListener('close',restorePanel,{once:true});
@@ -24,10 +26,13 @@ function showPanel(visible) {
   showCalls();
   if (visible) measurePanel();
   workspace.place();
+  workspace.phone?.showList(visible,isAtOnce);
 }
 
+// A phone opens the place where the user was, also the list.
+let startsOnList = false;
 function restorePanel() {
-  showPanel(!overlayMode() && !collapsed);
+  showPanel(startsOnList || !overlayMode() && !collapsed,true);
 }
 
 function togglePanel() {
@@ -42,6 +47,11 @@ function togglePanel() {
 function attachPanel() {
   let narrow;
   workspace.body.prepend(mount);
+  if (isPhone) {
+    root.append(Object.assign(document.createElement('style'),{textContent:require('phone/list-styles')}));
+    zoomPanel(100);
+    workspace.startPhone({list:mount,isListOpen:() => !mount.hidden,openList:showPanel});
+  }
   require('shortcuts').watch(sidebarHint);
   new shell.page.ResizeObserver(() => {
     if (!shell.box.clientWidth) return;
@@ -57,8 +67,8 @@ function attachPanel() {
 }
 // The buttons and the line of the header keep the scale of the system, as the caption does.
 function zoomPanel(percent) {
-  zoomed = percent;
-  mount.style.zoom = percent/100;
+  zoomed = percent*phoneScale;
+  mount.style.zoom = zoomed/100;
   mount.style.setProperty('--caption-scale',100/percent);
   measurePanel();
 }
@@ -69,7 +79,7 @@ function panelLimits() {
   const available = shell.box.clientWidth/dragScale();
   const min = Math.min(240,available);
   // Even the overlay leaves the window buttons free.
-  const max = Math.max(min,available-(overlayMode() ? 160 : 420));
+  const max = isPhone ? available : Math.max(min,available-(overlayMode() ? 160 : 420));
   return {min,max};
 }
 

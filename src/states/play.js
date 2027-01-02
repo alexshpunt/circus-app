@@ -14,6 +14,7 @@ module.exports = async function play(id) {
   const state = all.find(one => one.id === id),given = {};
   if (!state) throw new Error('No such state: ' + id);
   window.isState = true;
+  window.isPhone = !!state.phone;
   // A narrow state has the page in a part of its place.
   if (window.frameElement) frameElement.style.maxWidth = state.width ? state.width + 'px' : '';
   clearStorage();

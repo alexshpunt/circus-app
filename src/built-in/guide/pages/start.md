@@ -1,4 +1,4 @@
-<!-- Describes: src/frame.html, src/sidebar/create.js, src/sidebar/draft-rows.js, src/prototype.js, src/settings/installed-agents.js, src/server.mjs, src/server/shortcut.mjs, src/server/tailscale.mjs, src/server/no-key.mjs, src/browser-window/index.js, src/browser-window/transport.js -->
+<!-- Describes: src/frame.html, src/sidebar/create.js, src/sidebar/draft-rows.js, src/prototype.js, src/settings/installed-agents.js, src/server.mjs, src/server/shortcut.mjs, src/server/tailscale.mjs, src/server/no-key.mjs, src/browser-window/index.js, src/browser-window/transport.js, src/phone/window.js, src/phone/chat.js -->
 # Circus and the first chat
 
 What Circus is, the parts of the window, and how to begin.
@@ -49,6 +49,7 @@ The phone and the computer must be in the same Tailscale network, and the comput
 3. Add the page to the home screen: on an iPhone with "Add to Home Screen" in the share menu of Safari, on Android in the menu of the browser. Circus then starts from there like an app.
 
 - If Tailscale says that the access is denied on Linux or in WSL, run `sudo tailscale set --operator=$USER` once.
+- One panel is on the screen: the chats, one chat, or its work. Press the arrow at the top left or swipe to the right to go back. The button at the top right of a chat, or a swipe to the left, opens its tasks, files and terminals.
 - The address stays the same, and the server starts at each login. Run `phone` again for each other device.
 - `npx circus-app@latest phone --off` takes the access from all devices.
 - A viewer of Creative Studio and other local addresses do not open on the phone.

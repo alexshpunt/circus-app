@@ -1,6 +1,6 @@
 // All tabs share one mounted conversation and one editor.
 function createPanels(){
-  const {createTab,nameTab:drawName,followRow}=require('tabs/look');
+  const {createTab,nameTab:drawName,followRow}=require('tabs/look'),{isPhone}=require('phone/index');
   const template=$('projectPanes');
   document.head.append(template.content.querySelector('style'));
   $('divider').replaceWith(template.content);
@@ -36,7 +36,8 @@ function createPanels(){
     if($('actToggle').checkVisibility())$('actToggle').focus({preventScroll:true});
   };
   $('closePane').onclick=()=>closePane();
-  function toggle(){if(!alone)currentPane()?closePane():openPane(lastUsed()??'docNew')}
+  // On a phone the list of the views comes first, because no row of tabs shows the others.
+  function toggle(){if(!alone)currentPane()?closePane():openPane(!isPhone&&lastUsed()||'docNew')}
 
   // The commands of the panel are in the menu View and in the command palette. The panel has no menu of its own.
   function actions(){
@@ -267,6 +268,7 @@ function createPanels(){
     search?.shows(key,shown);
     if(compaction)renderProgress(compaction.turn);
     if(alone)tellView();
+    window.demo?.phone?.changed(key);
   }
   function openPane(key,place){
     if(isHome())return;
@@ -381,7 +383,7 @@ function createPanels(){
     const space=workspace.clientWidth;
     // A chat that is not on the screen has no width. It keeps its layout and comes back with it.
     if(!space)return;
-    const compact=space<681;
+    const compact=isPhone||space<681;
     workspace.classList.toggle('compact-pane',compact);
     if(compact)return;
     const min=Math.max(320,controls),max=Math.max(min,space-361);
@@ -489,6 +491,8 @@ function createPanels(){
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
     toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,has:key=>panelTabs.has(key),paintOffers:newTab.paint,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleUsage,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
+    /** The list of the views, which is the page of a new tab. */
+    openWork:()=>openPane('docNew'),listOfViews:()=>newTab.view,nameOf:key=>panelTabs.get(key)?.label,close:closePane,
     actions,
     openDraft:()=>openPane('draft'),
     closeIfCompact,

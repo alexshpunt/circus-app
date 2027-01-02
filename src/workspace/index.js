@@ -14,7 +14,7 @@ const typeAhead = require('workspace/type-ahead')();
 let going, along;
 // The chat with an open page, such as the settings. It takes the place of all chats of the window.
 let covered;
-let update, textWidth, themes;
+let update, textWidth, themes, phone;
 const {paint:paintTheme} = require('themes/look');
 
 function showTheme() {
@@ -36,7 +36,7 @@ function build() {
   // The styles of the kit and of the caption are in the document of the chat. Here the window is the root.
   const kit = [...document.querySelectorAll('style')].map(style => style.textContent).join('\n').replaceAll(':root',':host');
   const states = require('agents/row-styles').replaceAll('#tree','.chat-strip');
-  root.innerHTML = `<style>${kit}</style><style>${require('workspace/styles')}${require('workspace/tile-styles')}${require('row-menu').css}${require('updates/button').css}${states}</style>
+  root.innerHTML = `<style>${kit}</style><style>${require('workspace/styles')}${require('workspace/tile-styles')}${require('row-menu').css}${require('updates/button').css}${states}${require('phone/window-styles')}</style>
     <div class="shell" data-theme="paper">
       <div class="shell-body"><div class="panes">
         <slot></slot><div class="drop-preview" hidden></div><div class="drop-line" hidden></div>
@@ -192,6 +192,7 @@ function loaded(id) {
     use();
   },true);
   doc.addEventListener('focusin',use);
+  phone?.join(chat);
   chat.demo.look.shown = open => tabOf(id)?.classList.toggle('open',open);
   chat.demo.look.page = open => {
     if (!open && covered !== id) return;
@@ -213,14 +214,15 @@ function loaded(id) {
 const share = value => value*100+'%';
 function boxes() {
   const {panes,sashes:lines} = layout.boxes(space);
-  const one = covered && panes.find(({pane}) => pane.active === covered);
+  // A phone shows one chat, also of a group.
+  const front = covered ?? (phone && space.active),one = front && panes.find(({pane}) => pane.active === front);
   return one ? {panes:[{...one,x:0,y:0,w:1,h:1}],lines:[]} : {panes,lines};
 }
 function place() {
   const {panes,lines} = boxes();
   const room = controls.room + update.room(body.classList.contains('narrow'));
   letGo();
-  const seen = new Set(),grouped = layout.chats(space).length > 1;
+  const seen = new Set(),grouped = !phone && layout.chats(space).length > 1;
   body.classList.toggle('grouped',grouped);
   for (const {pane,x,y,w,h} of panes) {
     const frame = shell.frame(pane.active);
@@ -305,6 +307,10 @@ module.exports = function createWorkspace(options) {
   return {
     body:root.querySelector('.shell-body'),
     toggle:root.getElementById('sidebarToggle'),textWidth,themes,
+    get phone() {return phone;},
+    startPhone(sidebar) {
+      phone = require('phone/window')({...sidebar,page:shell.page,body,area,chat:() => space && shell.ready(space.active) ? shell.current() : undefined});
+    },
     show,takePanel,loaded,drop:dropChat,join,hint:drop.hint,clearHint:drop.clearHint,ghost:drop.ghost,
     place() {if (space) place()},
     paint() {if (space) paintStrips(boxes().panes)},

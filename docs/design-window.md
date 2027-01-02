@@ -22,6 +22,21 @@ What is around the chats: the workspace, the search, the settings, the archive, 
 - **A list in the sidebar leads to the chats, and the window stays the same.** The Inbox takes only the place of the tree on the left. A press on a question opens its chat at this place, as a press on the chat does, and the list stays for the next one. An answer leads to that one, see [the rules of the Inbox](./extensions.md#the-questions-of-an-agent). The chat already has the context: the messages, the files and the results of this agent. A second screen for the same question looked like a chat but was none, and the user did not understand where they were. Only Settings takes the whole window.
 - **A text of an agent has one renderer.** Wherever Circus shows it, it is drawn by [one module](../src/embeds/answer.js) with the look of the chat.
 
+## On a phone
+
+A phone gets a composition of its own, in [src/phone](../src/phone/index.js). The user decided on 2027-01-02 that Circus must feel like an ordinary app there, without parts of the desktop. Messages, files and agents stay the same code. [The drawing](./architecture/map/phone.drawio) has all parts of it.
+
+- **One panel is on the screen.** The chats, one chat, its work and one view of the work follow each other from the left to the right. No panel covers only a part of another one.
+- **Only a touch phone gets it,** upright and on the side. Tablets and a narrow window of a computer keep the window with its sidebar.
+- **Back is always at the top left.** A swipe does the same, and the panel follows the finger. The back of the phone goes one panel back too: each panel has an entry in the history of the page. Without it, the button of Android would close Circus.
+- **A swipe over a wide table or code moves that content first.** At its end, the swipe moves the panel.
+- **The sidebar and the side panel stay the ones who know what is open.** The phone only follows them, so a command of an agent or a link opens the same things on both. The list of the work is the page of a new tab, because a phone has no row of tabs.
+- **Everything is 1.22 times as large,** with the zoom of the window. The text then has 16px, and an iPhone zooms into each field with a smaller one. A second set of sizes would get lost at each new element.
+- **The page stands still.** Only what is in it scrolls, and it ends at the keyboard.
+- **Circus opens where the user was,** because a phone often drops a page that it does not show. So the list opens only when it was open.
+
+`node src/preview.mjs` shows it on a computer at `/phone`, in the sizes of real phones. It has no Safari: try zoom, the keyboard and the gestures of the system on a real phone.
+
 ## Search
 
 [Search](./search.md) has the rules of all searches: over all chats in the sidebar, in the open chat, and in the side panel.

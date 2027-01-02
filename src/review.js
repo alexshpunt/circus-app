@@ -39,7 +39,9 @@ const chatFind=panels&&require('chat-find')({
   searchAll:text=>window.demo.projects?.searchAll(text),restore:restoreChat
 });
 require('chat-text-menu')({chat:$('chat'),copy,copyIcon:textIcon('copy'),find:chatFind});
+const phone=panels&&require('phone/chat')({main:$('main'),chatHeader:$('chatHeader'),panelHeader:$('panelHeader'),title:$('paneTitle'),toggle:$('actToggle'),panels,isHome});
 window.demo={
+  phone,
   composerIcon,textIcon,textField,wordsOnly,copyIcon:textIcon('copy'),version:()=>updates.state()?.version,
   showSize,windowControls,zoom,projects:null,look:chatLook,showLook(){titleSettings?.paint();senders.update();paintClown()},showOwner(){showOwner?.();senders.update()},createProjects:options=>require('sidebar')({...options,extensionSwitches,folders:folderSource,agents:agentSource,harnesses:Object.values(HARNESSES).flat()}),
   shortcutCommand:bindings.command,

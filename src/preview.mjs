@@ -1,5 +1,6 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { preview, statesPreview, watchPreview } from './live.mjs';
 import { createLiveRoutes } from './real/routes.mjs';
 const liveRoutes = createLiveRoutes();
@@ -24,7 +25,8 @@ const server = createServer(async (req, res) => {
     res.writeHead(200, {'Content-Type':'text/event-stream','X-Accel-Buffering':'no'});
     clients.add(res); notify(res); res.on('close', () => clients.delete(res)); return;
   }
-  const page = {'/':preview,'/prototype.html':preview,'/states':statesPreview}[req.url];
+  // ?phone shows the prototype as on a phone, and /phone has it in the sizes of real phones.
+  const page = {'/':preview,'/prototype.html':preview,'/states':statesPreview,'/phone':() => readFile(new URL('./phone/sizes.html',import.meta.url),'utf8')}[req.url.split('?')[0]];
   if (!page) return res.writeHead(404).end();
   try {
     const html = await page();
