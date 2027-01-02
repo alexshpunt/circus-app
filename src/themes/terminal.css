@@ -1,0 +1,113 @@
+/* Terminal: one screen of letters, divided by lines. It has the flat surfaces of Minimal (data-flat), and here is only what differs. */
+[data-style=Terminal] {
+  --font-body: 12.5px/19px var(--ui-face); --font-title: 700 12.5px/19px var(--ui-face); --font-small: 11.5px/18px var(--ui-face); --font-large: 700 17px/26px var(--ui-face);
+  --mono: var(--ui-face); --strong: 700; --line-weight: 1.2;
+  font-variant-ligatures: none;
+  --rule: color-mix(in srgb,var(--text) 26%,var(--bg));
+  --shadow: 0 0 0 1px var(--rule);
+  --composer-shadow: 0 0 transparent; --raised-fill: var(--bg); --raised-hover: color-mix(in srgb,var(--text) 17%,var(--bg));
+  --raised-edge: inset 0 0 0 1px var(--rule); --sunken-fill: transparent; --sunken-edge: inset 0 0 0 1px var(--rule);
+  --sidebar-rule: var(--rule); --hairline: var(--rule); --divider: var(--rule);
+}
+[data-style=Terminal][data-theme][data-palette] { --main-tone: var(--accent); --row-focus: var(--panel-accent); }
+[data-style=Terminal][data-theme=ink][data-palette] { --button-lightness: .8; --send-lightness: .8; --main-ink: #08110b; --clear-accent: oklch(from var(--accent) max(l,.76) c h); }
+/* The accent for letters, and for the ground of a name in reverse. The one of some palettes is too near to the page for it. */
+[data-style=Terminal][data-theme=paper][data-palette] { --button-lightness: .5; --send-lightness: .5; --clear-accent: oklch(from var(--accent) min(l,.5) c h); }
+[data-style=Terminal][data-theme=ink][data-palette=Paper] {
+  --bg: #0b0e0c; --composer: #0b0e0c; --sidebar-paper: #0b0e0c; --strip: #0b0e0c; --strip-in: #0b0e0c; --chrome: #0b0e0c; --card: #141b17; --card-inner: #1a231e;
+  --composer-border: #37413b; --bubble: #121814; --message-paper: #121814; --hover: #202b24; --code: #141b17; --input: #55625a;
+  --text: #cfd8d1; --ink-secondary: #b6c1b9; --muted: #8b988f; --icon-hover: #fff; --strong-ink: #fff; --chosen: #143d27; --chosen-ink: #d9ffe8; --selected: #143d27;
+  --side-ink: #cfd8d1; --side-muted: #8b988f; --side-line: #9aa79e; --side-hover: #202b24; --well: #000; --progress: #3ddc84; --pressed: #29352d;
+  --ok: #3ddc84; --err: #ff6f66; --call-ink: #ffc04d; --fault-ink: #ff8078; --kw: #ff8ac6; --str: #7cc4ff;
+}
+[data-style=Terminal][data-theme=ink][data-palette=Paper]:not([data-accent]) { --accent: #3ddc84; --panel-accent: #3ddc84; --row-focus: #3ddc84; --main-tone: #3ddc84; }
+[data-style=Terminal][data-theme=paper][data-palette=Paper] {
+  --bg: #f7f7f2; --composer: #f7f7f2; --sidebar-paper: #f7f7f2; --strip: #f7f7f2; --strip-in: #f7f7f2; --chrome: #f7f7f2; --card: #f0f0ea; --card-inner: #e8e8e1;
+  --composer-border: #b9bdb6; --bubble: #ededE6; --message-paper: #ededE6; --hover: #dbddd3; --code: #f0f0ea; --input: #a5aaa2;
+  --text: #1b1f1c; --ink-secondary: #353b36; --muted: #5b645d; --strong-ink: #000; --chosen: #cfe9d8; --chosen-ink: #0b2a17; --selected: #cfe9d8;
+  --side-ink: #1b1f1c; --side-muted: #5b645d; --side-line: #535b55; --side-hover: #dbddd3; --progress: #0a6e38;
+  --ok: #0a6e38; --err: #c02626; --call-ink: #925400; --fault-ink: #b42318;
+}
+[data-style=Terminal][data-theme=paper][data-palette=Paper]:not([data-accent]) { --accent: #0a6e38; --panel-accent: #0a6e38; --row-focus: #0a6e38; --main-tone: #0a6e38; }
+
+/* No round corner anywhere, except what is a circle by its meaning. */
+[data-style=Terminal] *,[data-style=Terminal] *::before,[data-style=Terminal] *::after {border-radius:0!important}
+/* The examples in the settings are shadow trees. */
+:host-context([data-style=Terminal]) * {border-radius:0!important}
+:host-context([data-style=Terminal]) .reply pre {background:none;box-shadow:inset 0 0 0 1px var(--rule)}
+[data-style=Terminal] .examples:disabled .example-choice {opacity:1;color:var(--muted)}
+[data-style=Terminal] ::selection {background:var(--clear-accent);color:var(--bg)}
+[data-style=Terminal] :is(input,textarea,.ProseMirror,#input) {caret-color:var(--clear-accent);caret-shape:block}
+
+/* What the user said is a line at the prompt. */
+[data-style=Terminal] #chat {
+  & .reply :is(h1,h2,h3)::before {color:var(--clear-accent);font-weight:400}
+  & .reply h1::before {content:'# '}
+  & .reply h2::before {content:'## '}
+  & .reply h3::before {content:'### '}
+  & .reply ul>li::marker {content:'- ';color:var(--muted)}
+  & .reply :is(p,li,td,th,h1,h2,h3,h4,strong,em)>code {background:none;box-shadow:none;padding:0;color:var(--call-ink)}
+  & .reply :is(p,li,td,th,h1,h2,h3,h4,strong,em)>code::before, & .reply :is(p,li,td,th,h1,h2,h3,h4,strong,em)>code::after {content:'`';color:var(--muted)}
+  & .reply pre {background:none;box-shadow:inset 0 0 0 1px var(--rule)}
+}
+/* The message field: a box with a prompt. */
+[data-style=Terminal] .draft-shell {box-shadow:inset 0 0 0 1px var(--rule);background:var(--bg)}
+[data-style=Terminal] .draft-shell:not(.gets-comments):focus-within {box-shadow:inset 0 0 0 1px var(--accent)}
+[data-style=Terminal] .composer :is(#input,.ProseMirror) {
+  padding-left:2.4ch!important;
+  background:var(--prompt) 0 calc(50% + .5px)/8px 12px no-repeat;
+}
+[data-style=Terminal] .mainbtn:not(:disabled):is(:hover,:focus-visible) {background:var(--strong-ink);color:var(--bg)}
+[data-style=Terminal] :is(.pop.pop,.tooltip.tooltip) {box-shadow:0 0 0 1px var(--rule);background:var(--bg)}
+[data-style=Terminal] .pop .pop-row:is(:hover,:focus,.current:hover) {background:var(--clear-accent);color:var(--bg);--icon:currentColor;--tool-ink:currentColor;--muted:currentColor}
+
+/* A chosen tab is the name in reverse. */
+[data-style=Terminal] .tab:has(>[aria-selected=true]) {border-color:var(--rule);box-shadow:inset 0 2px var(--accent)}
+
+[data-style=Terminal] .embed-head.embed-head {--raised-hover:var(--hover);--sunken-fill:var(--pressed,color-mix(in srgb,var(--text) 9%,var(--bg)))}
+
+/* A question has an edge in its color, and no fill. */
+[data-style=Terminal] .ask.ask {background:none;box-shadow:inset 0 0 0 1px var(--call-ink)}
+[data-style=Terminal] .ask .mainbtn.mainbtn:not(:hover) {background:none}
+/* The small states on an icon blink and do not turn. */
+[data-style=Terminal] :is(.dot,.chat-tab)>.light.light.light.light.light.light {animation:none!important;border:0;width:6px;height:6px;background:var(--sign-ink)}
+
+/* Only what a screen of characters can draw: a level is a row of full and half-filled cells, a chevron is a sign, and nothing fades. */
+[data-style=Terminal] {
+  --cells: repeating-linear-gradient(90deg,var(--progress) 0 6px,var(--bg) 6px 7px);
+  --shade: repeating-conic-gradient(var(--rule) 0 25%,var(--bg) 0 50%) 0 0/2px 2px;
+}
+[data-style=Terminal] :is(.plan-bar,.work-bar) {height:10px;width:70px;background:var(--shade)}
+[data-style=Terminal] :is(.plan-bar,.work-bar) i {background:var(--cells)}
+[data-style=Terminal] #contextChip .ring {display:none}
+[data-style=Terminal] #contextChip::before {content:'';width:35px;height:10px;background:var(--cells) 0 0/max(7px,var(--used,0%)) 100% no-repeat,var(--shade)}
+[data-style=Terminal] :is(.tab-row,.peek-part.is-cut) {-webkit-mask:none;mask:none}
+/* The actions of a step take room from its text, which then ends with an ellipsis and not in the middle of a letter. */
+[data-style=Terminal] #main summary:is(:hover,:focus-visible,:has(:focus-visible))>.argument {-webkit-mask:none;mask:none;padding-right:var(--actions)}
+[data-style=Terminal] #main :is(#jump,.reading-return .jump) {border:0;box-shadow:inset 0 0 0 1px var(--rule);background:var(--bg)}
+/* What cannot be pressed is gray and not transparent. */
+[data-style=Terminal] button:disabled {opacity:1!important;color:var(--muted)!important}
+[data-style=Terminal] .mainbtn:disabled {background:var(--bg)!important;box-shadow:inset 0 0 0 1px var(--rule)}
+[data-style=Terminal] button:disabled .color-icon {opacity:1;filter:none}
+[data-style=Terminal] * {--cutoff-fade:0px!important}
+[data-style=Terminal] .harness {filter:none!important;opacity:1!important;transform:none!important}
+[data-style=Terminal] .chat-options {width:384px}
+[data-style=Terminal] .chat-field {grid-template-columns:15ch minmax(0,1fr)}
+
+/* A chosen value is in reverse, and its name is not bold, so that it has room. */
+[data-style=Terminal] .button-plate>button {font-weight:400!important;letter-spacing:-.02em}
+[data-style=Terminal] .button-plate>button:is([aria-pressed=true],[aria-checked=true]) {background:var(--clear-accent);color:var(--bg)}
+[data-style=Terminal] .button-plate>button:is([aria-pressed=true],[aria-checked=true])::before {content:none}
+/* The work of an agent is a turning letter. */
+[data-style=Terminal] .now.s-working::before {content:'|';display:grid;place-items:center;background:none;-webkit-mask:none;mask:none;animation:console-spin .5s steps(1) infinite!important;color:var(--sign-ink);font-weight:700}
+@keyframes console-spin {0% {content:'|'} 25% {content:'/'} 50% {content:'-'} 75% {content:'\\'}}
+
+.terminal-face {margin:0;max-width:none!important;color:var(--clear-accent);font:700 15px/17px var(--ui-face);text-align:left;white-space:pre;font-variant-ligatures:none}
+.terminal-face::after {content:'█';animation:console-cursor 1.1s steps(1) infinite}
+@keyframes console-cursor {50% {opacity:0}}
+@media (prefers-reduced-motion:reduce) {.terminal-face::after {animation:none}}
+
+/* The screen of an old monitor: lines, a glow of the letters and a darker edge. */
+[data-screen=CRT] body,.theme-preview[data-screen=CRT] {text-shadow:0 0 5px color-mix(in srgb,currentColor 55%,transparent)}
+/* Dark letters on a light ground do not glow. */
+[data-screen=CRT] :is(.mainbtn,.button-plate>button:is([aria-pressed=true],[aria-checked=true]),.pop-row:is(:hover,:focus)) {text-shadow:none}

@@ -27,6 +27,8 @@ const EXCEPTIONS = [
   ['built-in/emoji/styles.js',1,'an emoji'],
   ['editor/format.css',4,'signs that are the icons of the format bar'],
   ['kit.js',1,'a letter in the place of a logo'],
+  ['chevron.js',1,'a sign: the chevron of Terminal'],
+  ['themes/terminal.css',1,'a picture of letters: the tent and the clown of Terminal'],
 ];
 
 test('only what is not text of the interface has a size of its own',() => {

@@ -85,7 +85,7 @@ async function check(profile) {
   }
   async function tent(root,style) {
     const visible = root.locator('svg > g:visible');
-    assert.equal(await visible.getAttribute('class'),style.toLowerCase()+'-tent');
+    assert.equal(await visible.getAttribute('class'),(style === 'Circus' ? 'circus' : 'minimal')+'-tent');
     return visible.locator('path').first().evaluate(path => getComputedStyle(path).fill);
   }
   const upload = content => app.locator('.settings-page input[type=file]').setInputFiles({
@@ -113,13 +113,14 @@ async function check(profile) {
   const projectPicture = () => app.locator('#projects #list .project-icon image').first().getAttribute('href');
   const picture = await projectPicture();
   async function checkIcons(style) {
+    const icons = style === 'Terminal' ? 'Line' : style;
     const tree = app.locator('#projects #tree');
     await tree.locator('.project-icon:visible').first().waitFor();
     await tree.locator('.harness:visible').first().waitFor();
     await tree.locator('#clowns .harness:visible').first().waitFor();
     assert.equal(await tree.locator('img.harness').count(),0);
-    await drawings(shell.locator(':is(.project-icon,.harness):visible > svg:has(image)'),style,2);
-    await drawings(app.locator('.find-options > svg'),style);
+    await drawings(shell.locator(':is(.project-icon,.harness):visible > svg:has(image)'),icons,2);
+    await drawings(app.locator('.find-options > svg'),icons);
     assert.equal(await projectPicture(),picture);
   }
   await require('./lib/theme-contrast.cjs')({app,pick,button});
@@ -164,7 +165,7 @@ async function check(profile) {
   await pick('palette','Mist');
   await app.locator('.theme-accent input[value=Teal]').click();
   let lightFill;
-  for (const style of ['Circus','Minimal']) for (const mode of ['Light','Dark']) {
+  for (const style of ['Circus','Terminal','Minimal']) for (const mode of ['Light','Dark']) {
     await pick('style',style);
     await pick('mode',mode);
     const fill = await tent(preview.locator('.theme-logo'),style);
@@ -192,8 +193,8 @@ async function check(profile) {
       const assets = files.getByRole('button',{name:'Show only assets'});
       await assets.click();
       await files.getByText('parcel-drop',{exact:true}).first().waitFor();
-      await drawings(assets.locator('svg'),style);
-      await drawings(files.locator('.tree-row:not([aria-expanded]) > .ico > svg'),style,6);
+      await drawings(assets.locator('svg'),style === 'Terminal' ? 'Line' : style);
+      await drawings(files.locator('.tree-row:not([aria-expanded]) > .ico > svg'),style === 'Terminal' ? 'Line' : style,6);
       await assets.click();
       await page.keyboard.press('Control+j');
       await app.locator('#panelHeader').waitFor({state:'hidden'});

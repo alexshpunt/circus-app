@@ -30,7 +30,7 @@ export class AgentHosts {
     this.#here = new AgentHost({core,programs,describe:() => this.#describeExtensions(),onInstructions:text => {
       this.#instructions = text;
       for (const host of this.#far.values()) host.shareInstructions(text);
-    }});
+    },onProjects:() => this.#far.forEach(host => host.bringProjects())});
     core.watchUpdate(problem => this.#pages.forEach(send => send({op:'core_update',problem})));
   }
   #describeExtensions() {
@@ -121,7 +121,7 @@ export class AgentHosts {
   #hostOf(machine) {
     if (!machine) return this.#here;
     if (!this.#far.has(machine)) {
-      const host = new AgentHost({core:this.#core,machine});
+      const host = new AgentHost({core:this.#core,machine,share:(...wanted) => this.#here.shareProjects(...wanted)});
       host.shareInstructions(this.#instructions);
       this.#far.set(machine,host);
     }

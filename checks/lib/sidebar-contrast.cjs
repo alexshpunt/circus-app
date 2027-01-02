@@ -26,9 +26,11 @@ async function measure(nav,png) {
   for (const name of ['Product launch','Development','Website','Release notes','Competitor research','Budget','Invoices','Tax return','New chat','Settings']) {
     const row = rows.find(row => row.querySelector('.name').textContent === name);
     const {x,y,height} = row.querySelector('.primary').getBoundingClientRect();
-    const paper = light(x+5,y+height/2);
+    // In Terminal a line of the tree meets the middle of the row.
+    const middle = y+height/(nav.closest('[data-style=Terminal]') || nav.getRootNode().host?.closest('[data-style=Terminal]') ? 4 : 2);
+    const paper = light(x+5,middle);
     function check(part,color,icon) {
-      ctx.putImageData(ctx.getImageData(x+5,y+height/2,1,1),0,0);
+      ctx.putImageData(ctx.getImageData(x+5,middle,1,1),0,0);
       ctx.save();
       if (icon) {
         const {opacity,filter} = getComputedStyle(icon);
@@ -45,7 +47,11 @@ async function measure(nav,png) {
     const word = row.querySelector('.word');
     if (word) check(' status',getComputedStyle(word).color);
     const arrow = row.querySelector('.chevron i');
-    if (arrow) check(' arrow',getComputedStyle(arrow).backgroundColor);
+    if (arrow) {
+      // A shape in its color, or in Terminal a letter.
+      const {backgroundColor,color} = getComputedStyle(arrow);
+      check(' arrow',backgroundColor === 'rgba(0, 0, 0, 0)' ? color : backgroundColor);
+    }
     const line = row.querySelector('.primary svg g[stroke=currentColor]');
     if (line && getComputedStyle(line).display !== 'none') check(' icon',getComputedStyle(line).stroke,line.closest('svg'));
     if (row.matches(':has(.primary:focus-visible)')) check(' focus',getComputedStyle(row).outlineColor);

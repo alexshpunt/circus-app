@@ -39,6 +39,7 @@ const contextGauge=(()=>{
     group.hidden=!!launch||disconnected||!!real&&!real.usage();
     if(group.hidden)return;
     const report=contextReport(),{percent,limit}=report;
+    group.style.setProperty('--used',percent+'%');
     $('usedArc').setAttribute('stroke-dasharray',percent+' 100');
     $('usedValue').textContent=Math.round(percent)+'%';
     $('contextReading').textContent=percent.toFixed(1)+'%'+(limit?' of '+tokenCount(limit):' used');

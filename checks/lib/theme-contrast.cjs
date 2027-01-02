@@ -45,7 +45,9 @@ function measure(root,mascots) {
     for (const [name,selector] of Object.entries(mascots)) {
       const parts = [...root.querySelectorAll(selector)];
       results[name] = Math.min(...parts.map(part => {
-        const {fill,stroke} = getComputedStyle(part);
+        const {fill,stroke,color:ink} = getComputedStyle(part);
+        // The face of Terminal is text.
+        if (!part.ownerSVGElement) return ratio(ink,color('bg'));
         // The outline draws the face of Minimal. Its light fill is only a tint.
         return ratio(stroke === 'none' ? fill : stroke,color('bg'));
       }));
@@ -84,18 +86,19 @@ module.exports = async function checkContrast({app,pick,button}) {
         const theme = style+' '+palette+' '+mode;
         const root = app.locator(rootWith({style,palette,mode}));
         const ratios = await root.evaluate(measure);
-        const minimal = style === 'Minimal';
+        const flat = style !== 'Circus';
         const paper = await app.locator('#themeName').evaluate(el => {
           const page = getComputedStyle(el.closest('.window-page'));
           return page.backgroundAttachment === 'fixed' && page.backgroundImage.startsWith('linear-gradient');
         });
-        assert.equal(paper,!minimal,theme+' Settings paper');
+        assert.equal(paper,!flat,theme+' Settings paper');
         const selected = app.locator('#sections .current .primary');
         assert.equal(await selected.locator('svg.color-icon > g:visible').evaluate(g =>
-          g.getAttribute('stroke')),'none',theme);
+          g.getAttribute('stroke')),style === 'Terminal' ? 'currentColor' : 'none',theme);
         assert.equal(await app.locator('#sections').evaluate(el =>
-          getComputedStyle(el).backgroundImage === 'none'),minimal,theme);
-        assert.equal(await button('apply').evaluate(el => getComputedStyle(el).boxShadow === 'none'),minimal,theme);
+          getComputedStyle(el).backgroundImage === 'none'),flat,theme);
+        // In Terminal a button that cannot be pressed is an empty box.
+        if (style !== 'Terminal') assert.equal(await button('apply').evaluate(el => getComputedStyle(el).boxShadow === 'none'),flat,theme);
         for (const [part,min] of Object.entries(reference)) {
           const least = required(min,palette,mode);
           if (!(ratios[part] >= least)) failures.push(theme+' '+part+': '+ratios[part]+' < '+least);
@@ -134,11 +137,11 @@ module.exports.mascots = async function checkMascots(page,app) {
   await wait.evaluate(el => {el.hidden = false});
   for (const style of choices.style) for (const palette of choices.palette) for (const mode of choices.mode) {
     await change(page,{style,palette,mode});
-    const minimal = style === 'Minimal',parts = {};
+    const face = {Minimal:'.minimal-face',Terminal:'.terminal-face'}[style],parts = {};
     for (const scene of ['.hello','#restarting']) {
       const stage = scene+' .circus-stage ';
-      await app.locator(stage+(minimal ? '.minimal-face' : '.tent')).waitFor();
-      if (minimal) parts[scene] = stage+'.minimal-face :is(rect,path)';
+      await app.locator(stage+(face ?? '.tent')).waitFor();
+      if (face) parts[scene] = stage+(style === 'Minimal' ? '.minimal-face :is(rect,path)' : face);
       else {
         parts[scene+' tent'] = stage+'.tent > path:first-child';
         parts[scene+' clothes'] = stage+':is(.sleeve,.trousers)';
@@ -147,7 +150,7 @@ module.exports.mascots = async function checkMascots(page,app) {
     const ratios = await app.locator('html').evaluate(measure,parts);
     for (const [name,value] of Object.entries(ratios)) {
       // The face of Minimal has the one vivid color. 3:1 is the limit of WCAG for graphics.
-      assert.ok(value >= (minimal ? 3 : reference.icon),[style,palette,mode,name,value].join(' '));
+      assert.ok(value >= (face ? 3 : reference.icon),[style,palette,mode,name,value].join(' '));
     }
   }
   await change(page,null);

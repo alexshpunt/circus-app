@@ -177,6 +177,8 @@ The agent host on this computer keeps the text from **Settings → Instructions*
 
 Before a chat starts or resumes on another machine, the watcher sends the saved text with the extensions of Circus. That host keeps a copy with the extensions, not in its own settings. File access alone does not send the text. An empty text removes the previous rules from a running Pi.
 
+The texts of projects go there [by another way](../src/real/project-instructions.mjs), because they depend on the place of each chat in the list. Circus Core on this computer gives the part that the machine needs: its chats with their projects, and only the texts of these. The watcher carries it unchanged to the Circus Core there before a chat starts, and again after each change of the list or of the instructions. So the watcher needs no rule about projects, and a private project gets to no machine on which it has no chat. An agent there can read the texts but not change them. If one of the two is an older Circus Core, the chat works without the texts of projects.
+
 ### The open microphone
 
 In a conversation the page itself finds where the user speaks, so no sound leaves the computer before that. [The detector](../src/speech/detector.js) is the model Silero VAD 6, in plain JavaScript with [its weights](../src/speech/detector-weights.js) as one byte for each number. The library with WebAssembly is 5.5 MB, and this is 0.3 MB. It gives the same answers within 0.07 and takes about 2 ms for 32 ms of sound. A new version of the model needs the weights in the same order.

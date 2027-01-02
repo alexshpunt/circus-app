@@ -157,6 +157,12 @@ module.exports = async function fileContrast(page) {
       for (const part of Object.keys(targets)) if (targets[part+' plate']) targets[part] = Math.min(targets[part],7);
       assert.equal(await main.locator('#attach').evaluate(el => getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
     }
+    // Terminal draws a line around these and no fill.
+    if (style === 'Terminal') {
+      for (const part of ['draft','bubble','#attach','p code','pre']) delete targets[part+' fill'];
+      // Code in a text has the color of a call there, as in a block of code, and no plate. 4.5:1 is the limit of WCAG for text.
+      targets['p code'] = 4.5;
+    }
     for (const [part,least] of Object.entries(targets)) {
       // A surface only has to differ where another project chose the page and the sidebar. Text and rules keep their limits.
       // The button that sends has the limit of the contrast check for controls.

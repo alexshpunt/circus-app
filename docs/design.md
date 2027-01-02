@@ -100,7 +100,7 @@ A menu of the right button opens at the pointer. It does not open at the row or 
 
 ## Relief
 
-In Circus, the relief of an element shows what it does. Minimal uses a light fill for a surface and a line between rows instead. Only the message field and what floats, such as a menu, have an edge and a shadow. It keeps the same focus rings, hover and selection states.
+In Circus, the relief of an element shows what it does. Minimal uses a light fill for a surface and a line between rows instead. Only the message field and what floats, such as a menu, have an edge and a shadow. It keeps the same focus rings, hover and selection states. Terminal has the flat structure of Minimal and draws [only what characters can draw](#terminal).
 
 In Minimal, small actions without a plate give the extra space to the adjacent text. Keep the 16 px icon and the focus ring. With a mouse, use a 24 px target and a 4 px gap in the composer. The shared icon button includes the gap in its 28 px target. Use 44 px targets for touch. Send keeps its fill and size.
 
@@ -202,7 +202,7 @@ A chat, a project and a mark on a picture take any color from one [picker](../sr
 
 ## Three sets of icons
 
-- **Interface icons have three sets.** Relief is the color drawings from Fluent System Icons. [Flat](../src/flat-icon.js) is the same drawings in plain colors, made from them by the program: ten hues with three tones each, no gradient, no light and no depth. Line is the monochrome [line drawings](../src/minimal-icons.js). All share a name and a 16 px box. The theme field **Icons** chooses the set. Its automatic value is Relief in Circus and Flat in Minimal. The user decided on Flat for Minimal on 2027-01-02, because gray outlines have no character and all look alike.
+- **Interface icons have three sets.** Relief is the color drawings from Fluent System Icons. [Flat](../src/flat-icon.js) is the same drawings in plain colors, made from them by the program: ten hues with three tones each, no gradient, no light and no depth. Line is the monochrome [line drawings](../src/minimal-icons.js). All share a name and a 16 px box. The theme field **Icons** chooses the set. Its automatic value is Relief in Circus, Flat in Minimal and Line in Terminal. The user decided on Flat for Minimal on 2027-01-02, because gray outlines have no character and all look alike.
 - **An icon with two drawings works in each set.** An extension that supplies its own SVG uses `--color-drawing` and `--line-drawing` to show one drawing at a time. To have a flat drawing too, it uses `--relief-drawing` and `--flat-drawing` in place of `--color-drawing`. The logos of editors have only two: their colors belong to the brand.
 - **Chats and projects take their icons from one library.** The picker, the sidebar and the chat header use the same drawings. Changing the style does not change the stored choice or recolor an uploaded picture. In Circus, the color of a chat or project belongs to its card. In Minimal, a chat with a color has a light fill. With line icons, the color tints the icon.
 - **Agent marks are a pack of SVG files, one for each set.** [The pack](../src/agents/marks/README.md) has each agent that Circus can add, so anyone can use a mark or redraw it. Circus does not load the icons of the registry, because the window gets no pictures from the web and they have only one color. The user decided this on 2027-01-02. A mark keeps the colors of its brand in Relief. Flat has an own drawing only where the color one has a gradient. A mark that is only black or white takes the color of the text in each set, so it is clear on each paper.
@@ -216,6 +216,16 @@ Signs without a body, such as arrows, the plus, the cross and the buttons of the
 ## Look
 
 Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font with lighter names, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+
+### Terminal
+
+Terminal is for people who like a console. The user asked for it on 2027-01-02. It has one monospaced font, a line around each part, the tree of the sidebar as lines, and the row in use in reverse. A message of the user stands on the right after a prompt, bold and without a bubble.
+
+- **Only what characters can draw.** The style looks as if the screen had nothing but the characters of Unicode: letters, lines, full cells and the shades `░▒▓`. So there is no blur, no gradient, no fade, no transparency and no round corner. A level between two colors is a plain color or a shade of cells. A progress bar is a row of cells, a chevron is `▾`, a state is a letter, and a long text ends with `…`. The user decided this on 2027-01-02, because one soft edge is enough to make the style look like a costume.
+- **The rule is for the look and not for the use.** Text, scrolling, selection, the mouse, menus and pictures in an answer work as in the other styles.
+- **Screen: Old monitor** draws the lines and the glow of an old tube over the window. It is the one exception from the rule, because it shows the glass and not the characters. It is off at first, and the row shows only for this style.
+- **The accent of some palettes is too near to the page for letters.** Use `--clear-accent` for an accent in text and for a ground in reverse.
+- **`data-flat` marks each style without relief.** Write a rule for the structure of Minimal and Terminal with it, and a rule for the look of one style with `data-style`. [terminal.css](../src/themes/terminal.css) has only what differs from Minimal.
 
 ### Coding palettes
 
@@ -247,7 +257,7 @@ The [contrast check](../checks/lib/theme-contrast.cjs) uses fixed ratios from Ci
 
 Compare each layer with the surface directly behind it. The [file check](../checks/lib/file-contrast.cjs) samples the chat and an open file at the same height on the gradient. It checks the header, buttons, text, rules and code against their own backgrounds. It also checks the message above the file and the draft field at the bottom, where the paper has almost the color of the sidebar. The [sidebar check](../checks/lib/sidebar-contrast.cjs) reads the painted cards, including the tint of the parent.
 
-The theme preview and the sidebar header use the same tent. The Circus tent has curved sides. The Minimal tent has straight sides. Both use a lighter shade of the edition color on dark backgrounds so the tent stays visible. The same rule applies to the costumes in the greeting, the wait and the chat. The eyes and the mouth stay dark against the light face. In Minimal the moving figure uses the outline of its chat icon and keeps the same movements.
+The theme preview and the sidebar header use the same tent. The Circus tent has curved sides. The Minimal tent has straight sides, and Terminal uses it too. In the greeting Terminal has a tent and a clown of letters. All use a lighter shade of the edition color on dark backgrounds so the tent stays visible. The same rule applies to the costumes in the greeting, the wait and the chat. The eyes and the mouth stay dark against the light face. In Minimal the moving figure uses the outline of its chat icon and keeps the same movements.
 
 The kit defines the tokens on each theme root, not just the document. This lets a preview show another theme and keeps the window, its shadow trees and its chat frames in sync. Use semantic tokens, not the colors of the default theme. [Theme files](../src/built-in/guide/pages/settings.md#themes) contain differences from a built-in style, never selectors or executable code.
 

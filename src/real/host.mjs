@@ -7,6 +7,7 @@ import { isNews,JournalIndex } from './index.mjs';
 import { runCommand,transcribe } from './commands-of-core.mjs';
 import { createKeeper } from './kept-files.mjs';
 import { plain, shown, withHome } from './names.mjs';
+import { createCourier } from './project-instructions.mjs';
 
 /** Names the journal. Each start of the host has a new one. */
 const JOURNAL_HEADER = 'circus-journal';
@@ -59,6 +60,9 @@ export class AgentHost {
   #onInstructions;
   #shared;
   #hasChats = false;
+  /** Brings the instructions of projects to another machine. */
+  #courier;
+  #onProjects;
   #journal;
   #lastSeq = 0;
   /** The pages asked for nothing in this journal yet, so its past is only for the index. */
@@ -77,9 +81,13 @@ export class AgentHost {
   /**
    * core: the way to the host. machine: its name in Circus Core, or undefined for this computer.
    * programs: those of the user, only for this computer. describe: tells what the pages know about the extensions.
+   * share: gives the instructions of projects for another machine. onProjects: the list or the instructions changed here.
    */
-  constructor({core,machine,programs,describe = async () => [],onInstructions}) {
+  constructor({core,machine,programs,describe = async () => [],onInstructions,share,onProjects}) {
     this.#onInstructions = onInstructions;
+    this.#onProjects = onProjects;
+    this.#courier = machine && createCourier({share:projects => share(machine,projects),
+      bring:part => this.#askAgain(() => this.#post('/instructions/brought',part,'PUT'))});
     this.#core = core;
     this.#machine = machine;
     this.#files = createFiles({
@@ -235,6 +243,17 @@ export class AgentHost {
     await this.#readShells();
     await this.#readDone();
     await this.#bringAgain();
+    // What changed while the connection was away.
+    this.#courier?.forget();
+    this.#courier?.update();
+    this.#onProjects?.();
+  }
+  /** What the chats on this machine need from the projects of this computer. */
+  async shareProjects(machine, projects) {
+    return this.#connection && this.#askAgain(() => this.#post('/instructions/share',{machine,projects}));
+  }
+  bringProjects() {
+    this.#courier.update();
   }
   /** Only a machine with a chat gets the instructions. Looking at its files is not enough. */
   shareInstructions(text) {
@@ -373,12 +392,15 @@ export class AgentHost {
   /** The answer comes through the journal, so the journal has to be there first. */
   async #pass(agent, message, restarts) {
     await this.#past.promise;
-    if (this.#machine && this.#shared !== undefined && ['session/new','session/resume','session/fork'].includes(message.method)) {
-      if (!this.#hasChats) {
-        this.#hasChats = true;
-        if (this.#brought) this.#queueExtensions();
+    if (this.#machine && ['session/new','session/resume','session/fork'].includes(message.method)) {
+      if (this.#shared !== undefined) {
+        if (!this.#hasChats) {
+          this.#hasChats = true;
+          if (this.#brought) this.#queueExtensions();
+        }
+        await this.#bringing;
       }
-      await this.#bringing;
+      await this.#courier.open(message.params?._meta?.['app.circus/project']);
     }
     // The pages know that this message got lost, and the next host does not know its session yet.
     if (restarts !== this.#restarts) return;
@@ -552,11 +574,16 @@ export class AgentHost {
     if (line.direction === 'host' && line.message?.method === HELPERS_CHANGED) return this.#tellHelpers().catch(() => {});
     if (line.direction === 'host' && line.message?.method === SHELLS_CHANGED) return this.#tellShells().catch(() => {});
     if (line.direction === 'host' && line.message?.method === DONE_CHANGED) return this.#tellDone().catch(() => {});
-    if (line.direction === 'host' && line.message?.method === LIST_CHANGED) return this.#broadcast({op:'list_changed'});
+    if (line.direction === 'host' && line.message?.method === LIST_CHANGED) {
+      this.#onProjects?.();
+      return this.#broadcast({op:'list_changed'});
+    }
     if (line.direction === 'host' && line.message?.method === WORK_CHANGED) {
       const topic = line.message.params?.topic;
       // The settings have a copy of the instructions for all projects, and the other machines get them from here.
       if (topic === 'instructions') this.#tellSettings().catch(() => {});
+      // A note without a topic means all of them.
+      if (!topic || topic === 'instructions') this.#onProjects?.();
       return this.#broadcast({op:'work_changed',topic});
     }
     const learned = this.#index.facts(line.agent) !== before;

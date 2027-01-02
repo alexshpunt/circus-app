@@ -14,7 +14,7 @@ const row = (key,title) => `<div class="settings-row"><span>${title}</span><div>
 </div></div>`;
 
 // How the values stand in the buttons and menus, where their name alone does not say it.
-const words = {code:{Auto:'As the palette'},terminals:{Auto:'As the palette'},terminalMode:{Auto:'As the window'},icons:{Auto:'As the style'},status:{Auto:'As the style'}};
+const words = {code:{Auto:'As the palette'},terminals:{Auto:'As the palette'},terminalMode:{Auto:'As the window'},icons:{Auto:'As the style'},status:{Auto:'As the style'},screen:{CRT:'Old monitor'}};
 const dots = colors => colors.map(color => `<span class="theme-swatch" style="background:${color}"></span>`).join('');
 /** The colors of a row in the menu of a palette, with the other choices of the draft. */
 const swatches = {
@@ -44,7 +44,7 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
   box.innerHTML = `<h2>Themes</h2><p>Preview a theme here. Apply it to all windows and chats.</p>
     <div class="theme-preview" aria-hidden="true"></div>
     <div class="settings-card">
-      ${row('saved','Saved theme')}${row('style','Style')}${row('icons','Icons')}${row('status','State of an agent')}${row('mode','Mode')}${row('palette','Palette')}
+      ${row('saved','Saved theme')}${row('style','Style')}${row('icons','Icons')}${row('status','State of an agent')}${row('screen','Screen')}${row('mode','Mode')}${row('palette','Palette')}
       <div class="settings-row"><span class="settings-what">Accent<small>No color uses the palette accent.</small></span><form class="theme-accent"></form></div>
       ${row('code','Code')}${row('terminals','Terminal')}${row('terminalMode','Terminal mode')}
     </div>
@@ -94,7 +94,8 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
     for (const key of ['saved',...Object.keys(choices)]) {
       const anchor = control(key),list = key === 'saved' ? saved.map(item => item.name) : choices[key];
       const now = key === 'saved' ? match?.name : draft[key],nameOf = label => words[key]?.[label] ?? label;
-      anchor.closest('.settings-row').hidden = !list.length;
+      // Only Terminal is a screen.
+      anchor.closest('.settings-row').hidden = !list.length || key === 'screen' && draft.style !== 'Terminal';
       anchor.innerHTML = pick(esc(nameOf(now ?? 'Choose…')),list.map(label => esc(nameOf(label))));
       const items = list.map((label,i) => ({name:nameOf(label),current:label === now,lead:swatches[key]?.(label,draft) ?? '',
         run:() => key === 'saved' ? reset(saved[i].theme) : change({[key]:label})}));
@@ -153,8 +154,8 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
   return {id:'themes',group:'App',name:'Themes',icon:'Paint brush',box,paint,known:() => !!themes()};
 };
 
-module.exports.css = `
-.theme-preview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:12px;color:var(--text);font:var(--font-body)}
+module.exports.css = `${require('themes/old-monitor')('.theme-preview')}
+.theme-preview {position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:12px;color:var(--text);font:var(--font-body)}
 .theme-preview .example {border-radius:var(--corner,8px)}
 .theme-chat {position:relative}
 .theme-chat .example.in-chat {padding-left:52px}
