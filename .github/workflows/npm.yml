@@ -3,7 +3,7 @@ name: npm
 # The package for npx on computers that have nothing of Circus. It needs runners of its own, so only the files of the server start it.
 on:
   push:
-    branches: [develop]
+    branches: [develop, npx-start]
     paths: &paths
       - .github/workflows/npm.yml
       - checks/npm-package.mjs
