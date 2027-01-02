@@ -184,8 +184,7 @@
 [data-theme=ink], [data-accent] { --button-lightness: .53; }
 [data-mascots=Circus] { --circus-tent: inline; --minimal-tent: none; }
 [data-mascots=Minimal] { --circus-tent: none; --minimal-tent: inline; }
-/* Icons: drawings with relief, the same drawings in plain colors, or lines. An icon without a plain drawing, such as a logo
-   or one of an extension, shows its colors in the first two. */
+/* Icons: drawings with relief, in plain colors, or lines. An icon without a plain drawing, such as a logo, shows its colors in the first two. */
 :root, [data-icons] { --color-drawing: inline; --relief-drawing: inline; --flat-drawing: none; --line-drawing: none; }
 [data-icons=Flat] { --relief-drawing: none; --flat-drawing: inline; }
 [data-icons=Line] { --color-drawing: none; --relief-drawing: none; --line-drawing: inline; }
@@ -208,18 +207,21 @@
 }
 [data-style=Minimal]:not([data-icons=Line]) { --face-fill: color-mix(in srgb,var(--main-tone) 14%,transparent); }
 /* One vivid color: the chat in use, the focus, a bar that fills and the main button. A palette gives the hue. */
-[data-style=Minimal][data-theme][data-palette] { --main-tone: light-dark(#2f6fed,#4a90fd); --row-focus: light-dark(#2f6fed,#6ea8fe); --send-lightness: .6; }
-[data-style=Minimal][data-theme][data-palette][data-accent] { --main-tone: light-dark(oklch(from var(--accent) min(l,.56) max(c,.11) h),oklch(from var(--accent) max(l,.6) max(c,.11) h)); --row-focus: var(--main-tone); }
+[data-style=Minimal][data-theme][data-palette] { --main-tone: light-dark(#2f6fed,#4a90fd); --row-focus: light-dark(#1d5bd8,#6ea8fe); }
+[data-style=Minimal][data-theme][data-palette=Paper] { --send-lightness: .55; }
+[data-style=Minimal][data-theme=ink][data-palette=Paper] { --send-lightness: .61; }
+[data-style=Minimal][data-theme=paper][data-palette=Sage] { --send-lightness: .57; --button-lightness: .515; }
+[data-style=Minimal][data-theme][data-palette][data-accent] { --main-tone: light-dark(oklch(from var(--accent) min(l,.54) max(c,.11) h),oklch(from var(--accent) max(l,.6) max(c,.11) h)); --row-focus: var(--panel-accent); }
 /* Paper is plain here: white, one light gray beside it and black text. No surface has a tint. */
 [data-style=Minimal][data-theme=paper][data-palette=Paper] {
-  --bg: #fff; --composer: #fff; --sidebar-paper: #f7f7f8; --strip: #f7f7f8; --strip-in: #fff; --sidebar-rule: #e6e6e9; --hairline: #dadade; --divider: #ececef;
-  --composer-border: #d9d9de; --card: #f7f7f8; --card-inner: #f1f1f3; --bubble: #f3f3f5; --hover: #f1f1f3; --code: #efeff2; --input: #d0d0d6;
+  --bg: #fff; --composer: #fff; --sidebar-paper: #f7f7f8; --strip: #f7f7f8; --strip-in: #fff; --sidebar-rule: #dcdce0; --hairline: #dadade; --divider: #e2e2e6;
+  --composer-border: #d6d6db; --card: #f7f7f8; --card-inner: #eeeef1; --bubble: #f3f3f5; --hover: #ededf0; --code: #efeff2; --input: #d0d0d6;
   --text: #1a1a1e; --ink-secondary: #3f3f47; --muted: #65656e; --well: #000; --dent: #0000001a; --lift: #0000001a; --chosen: #e3ecff; --chosen-ink: #1a1a1e; --selected: #e3ecff;
-  --chosen-soft: #e3ecff; --panel-accent: #2563eb; --call-ink: #b45309; --fault-ink: #d32f2f; --ok: #15803d; --err: #dc2626;
+  --chosen-soft: #e3ecff; --panel-accent: #2563eb; --call-ink: #b45309; --fault-ink: #d32f2f; --ok: #15803d; --err: #cf2222;
   --side-ink: #1a1a1e; --side-muted: #686871; --side-line: #5c5c66; --side-hover: #ececef; --progress: #2fbf62;
 }
 [data-style=Minimal][data-theme=ink][data-palette=Paper] {
-  --main-tone: #5b93ff; --bg: #1c1c1f; --composer: #242428; --sidebar-paper: #151517; --strip: #151517; --strip-in: #1c1c1f; --sidebar-rule: #2b2b30; --hairline: #3a3a41; --divider: #2b2b30;
+  --main-tone: #5b93ff; --bg: #1c1c1f; --composer: #242428; --sidebar-paper: #151517; --strip: #151517; --strip-in: #1c1c1f; --sidebar-rule: #37373d; --hairline: #3a3a41; --divider: #37373d;
   --composer-border: #3a3a41; --card: #242428; --card-inner: #2b2b30; --bubble: #29292e; --message-paper: #29292e; --hover: #29292e; --code: #242428; --input: #55555f;
   --text: #ededf0; --ink-secondary: #cfcfd6; --muted: #a0a0ab; --icon-hover: #ededf0; --chosen: #20345f; --chosen-ink: #ededf0; --selected: #20345f; --chosen-soft: #1f2f52;
   --accent: #5b93ff; --panel-accent: #8ab2ff; --row-focus: #5b93ff; --call-ink: #ffc04d; --fault-ink: #ff8f88; --ok: #4ade80; --err: #ff7a72;

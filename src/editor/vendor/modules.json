@@ -1,1000 +1,315 @@
 {
-  "editor/primary": [
-    "../../editor/primary.js"
-  ],
-  "card-actions": [
-    "../../card-actions.js"
-  ],
-  "dialog-styles": [
-    "../../dialog-styles.js"
-  ],
-  "tooltip": [
-    "../../tooltip.js"
-  ],
-  "at-pointer": [
-    "../../at-pointer.js"
-  ],
-  "context-menu": [
-    "../../context-menu.js"
-  ],
-  "copy-block": [
-    "../../copy-block.js"
-  ],
-  "chat-export": [
-    "../../chat-export.js"
-  ],
-  "export/index": [
-    "../../export/index.js"
-  ],
-  "export/page": [
-    "../../export/page.js"
-  ],
-  "export/freeze": [
-    "../../export/freeze.js"
-  ],
-  "export/used-styles": [
-    "../../export/used-styles.js"
-  ],
-  "message/more": [
-    "../../message/more.js"
-  ],
-  "shortcuts": [
-    "../../shortcuts.js"
-  ],
-  "save-file": [
-    "../../save-file.js"
-  ],
-  "zip": [
-    "../../zip.js"
-  ],
-  "picture-menu": [
-    "../../picture-menu.js"
-  ],
-  "find-text": [
-    "../../find-text.js"
-  ],
-  "find-icons": [
-    "../../find-icons.js"
-  ],
-  "find-field": [
-    "../../find-field.js"
-  ],
-  "find-places": [
-    "../../find-places.js"
-  ],
-  "chat-find": [
-    "../../chat-find.js"
-  ],
-  "selection-actions": [
-    "../../selection-actions.js"
-  ],
-  "chat-text-menu": [
-    "../../chat-text-menu.js"
-  ],
-  "goto-icon": [
-    "../../goto-icon.js"
-  ],
-  "step-signs": [
-    "../../step-signs.js"
-  ],
-  "cross": [
-    "../../cross.js"
-  ],
-  "document-review/sound": [
-    "../../document-review/sound.js"
-  ],
-  "sound-controls": [
-    "../../sound-controls.js"
-  ],
-  "document-review/sound-player": [
-    "../../document-review/sound-player.js"
-  ],
-  "document-review/sound-sample": [
-    "../../document-review/sound-sample.js"
-  ],
-  "document-review/sound-styles": [
-    "../../document-review/sound-styles.js"
-  ],
-  "document-review/model": [
-    "../../document-review/model.js"
-  ],
-  "document-review/model-marks": [
-    "../../document-review/model-marks.js"
-  ],
-  "document-review/mark-history": [
-    "../../document-review/mark-history.js"
-  ],
-  "document-review/mark-uses": [
-    "../../document-review/mark-uses.js"
-  ],
-  "document-review/hold": [
-    "../../document-review/hold.js"
-  ],
-  "document-review/model-sample": [
-    "../../document-review/model-sample.js"
-  ],
-  "document-review/model-styles": [
-    "../../document-review/model-styles.js"
-  ],
-  "document-review/three": [
-    "../../document-review/vendor/three.js"
-  ],
-  "highlight": [
-    "../../steps/vendor/highlight.js"
-  ],
-  "highlight/names": [
-    "../../steps/vendor/highlight-names.js"
-  ],
-  "steps/languages": [
-    "../../steps/languages.js"
-  ],
-  "steps/example": [
-    "../../steps/example.js"
-  ],
-  "editor/large-picture": [
-    "../../editor/large-picture.js"
-  ],
-  "editor/image-viewer": [
-    "../../editor/image-viewer.js"
-  ],
-  "fit-picture": [
-    "../../fit-picture.js"
-  ],
-  "flat-icon": [
-    "../../flat-icon.js"
-  ],
-  "minimal-icons": [
-    "../../minimal-icons.js"
-  ],
-  "action-icons": [
-    "../../action-icons.js"
-  ],
-  "zoom": [
-    "../../zoom.js"
-  ],
-  "color-picker/styles": [
-    "../../panels/color-picker-styles.js"
-  ],
-  "color-formats": [
-    "../../panels/color-formats.js"
-  ],
-  "color-choice": [
-    "../../color-choice.js"
-  ],
-  "color-picker": [
-    "../../panels/color-picker.js"
-  ],
-  "plan/progress": [
-    "../../plan/progress.js"
-  ],
-  "plan/done": [
-    "../../plan/done.js"
-  ],
-  "plan/rows": [
-    "../../plan/rows.js"
-  ],
-  "field-row": [
-    "../../field-row.js"
-  ],
-  "chevron": [
-    "../../chevron.js"
-  ],
-  "cards": [
-    "../../cards.js"
-  ],
-  "goto-button": [
-    "../../goto-button.js"
-  ],
-  "chat-button": [
-    "../../chat-button.js"
-  ],
-  "field-focus": [
-    "../../field-focus.js"
-  ],
-  "number-field": [
-    "../../number-field.js"
-  ],
-  "icon-button": [
-    "../../icon-button.js"
-  ],
-  "patch": [
-    "../../patch.js"
-  ],
-  "reveal": [
-    "../../reveal.js"
-  ],
-  "call-row/styles": [
-    "../../call-row-styles.js"
-  ],
-  "origin": [
-    "../../panels/origin.js"
-  ],
-  "breadcrumbs": [
-    "../../breadcrumbs.js"
-  ],
-  "chat-name": [
-    "../../chat-name.js"
-  ],
-  "chat-settings/styles": [
-    "../../panels/chat-settings-styles.js"
-  ],
-  "chat-settings": [
-    "../../panels/chat-settings.js"
-  ],
-  "edition": [
-    "../../edition.js"
-  ],
-  "machine-locks": [
-    "../../machine-locks.js"
-  ],
-  "circus": [
-    "../../circus.js"
-  ],
-  "circus-runner": [
-    "../../circus-runner.js"
-  ],
-  "clown-wait": [
-    "../../clown-wait.js"
-  ],
-  "below-button": [
-    "../../below-button.js"
-  ],
-  "clown-figure/motion": [
-    "../../clown-figure/motion.js"
-  ],
-  "clown-figure/figure": [
-    "../../clown-figure/figure.js"
-  ],
-  "clown-figure/chat": [
-    "../../clown-figure/chat.js"
-  ],
-  "extension-lines/index": [
-    "../../extension-lines/index.js"
-  ],
-  "extension-lines/hidden": [
-    "../../extension-lines/hidden.js"
-  ],
-  "extension-lines/menu": [
-    "../../extension-lines/menu.js"
-  ],
-  "extension-lines/widgets": [
-    "../../extension-lines/widgets.js"
-  ],
-  "extension-lines/status": [
-    "../../extension-lines/status.js"
-  ],
-  "check-rows": [
-    "../../check-rows.js"
-  ],
-  "work-group/filter": [
-    "../../work-group/filter.js"
-  ],
-  "history/search-result": [
-    "../../history/search-result.js"
-  ],
-  "work-group/parts": [
-    "../../work-group/parts.js"
-  ],
-  "suggestions": [
-    "../../suggestions.js"
-  ],
-  "queue/list": [
-    "../../queue/list.js"
-  ],
-  "queue/styles": [
-    "../../queue/styles.js"
-  ],
-  "queue/demo": [
-    "../../queue/demo.js"
-  ],
-  "speech/core-source": [
-    "../../speech/core-source.js"
-  ],
-  "speech/detector": [
-    "../../speech/detector.js"
-  ],
-  "speech/detector-weights": [
-    "../../speech/detector-weights.js"
-  ],
-  "speech/ear": [
-    "../../speech/ear.js"
-  ],
-  "speech/voice-note": [
-    "../../speech/voice-note.js"
-  ],
-  "speech/row-styles": [
-    "../../speech/row-styles.js"
-  ],
-  "speech/words-only": [
-    "../../speech/words-only.js"
-  ],
-  "editor/text-field": [
-    "../text-field.js"
-  ],
-  "editor/text-fields": [
-    "../text-fields.js"
-  ],
-  "speech/voice-row": [
-    "../../speech/voice-row.js"
-  ],
-  "speech/sample-recorder": [
-    "../../speech/sample-recorder.js"
-  ],
-  "speech/loudness": [
-    "../../speech/loudness.js"
-  ],
-  "speech/kept-recordings": [
-    "../../speech/kept-recordings.js"
-  ],
-  "speech/recording-list": [
-    "../../speech/recording-list.js"
-  ],
-  "speech/sample-recordings": [
-    "../../speech/sample-recordings.js"
-  ],
-  "speech/app-recorder": [
-    "../../speech/app-recorder.js"
-  ],
-  "speech/recorder": [
-    "../../speech/recorder.js"
-  ],
-  "speech/super-whisper": [
-    "../../speech/super-whisper.js"
-  ],
-  "speech/source": [
-    "../../speech/source.js"
-  ],
-  "speech/chat-source": [
-    "../../speech/chat-source.js"
-  ],
-  "speech/transcript": [
-    "../../speech/transcript.js"
-  ],
-  "speech/transcripts": [
-    "../../speech/transcripts.js"
-  ],
-  "speech/pieces": [
-    "../../speech/pieces.js"
-  ],
-  "speech/chime": [
-    "../../speech/chime.js"
-  ],
-  "speech/thought": [
-    "../../speech/thought.js"
-  ],
-  "speech/turns": [
-    "../../speech/turns.js"
-  ],
-  "speech/talk-rules": [
-    "../../speech/talk-rules.js"
-  ],
-  "speech/voice-text": [
-    "../../speech/voice-text.js"
-  ],
-  "editor/message-tools": [
-    "../../editor/message-tools.js"
-  ],
-  "message/attached-file": [
-    "../../message/attached-file.js"
-  ],
-  "message/senders": [
-    "../../message/senders.js"
-  ],
-  "message/from-agent": [
-    "../../message/from-agent.js"
-  ],
-  "notice/words": [
-    "../../notice/words.js"
-  ],
-  "models/recent": [
-    "../../models/recent.js"
-  ],
-  "message/edit": [
-    "../../message/edit.js"
-  ],
-  "message/fork": [
-    "../../message/fork.js"
-  ],
-  "open-session/index": [
-    "../../open-session/index.js"
-  ],
-  "open-session/question": [
-    "../../open-session/question.js"
-  ],
-  "open-session/samples": [
-    "../../open-session/samples.js"
-  ],
-  "extensions/index": [
-    "../../extensions/index.js"
-  ],
-  "extensions/api": [
-    "../../extensions/api.js"
-  ],
-  "extensions/tabs": [
-    "../../extensions/tabs.js"
-  ],
-  "extensions/plain-comments": [
-    "../../extensions/plain-comments.js"
-  ],
-  "extensions/page-comments": [
-    "../../extensions/page-comments.js"
-  ],
-  "extensions/comments": [
-    "../../extensions/comments.js"
-  ],
-  "extensions/switches": [
-    "../../extensions/switches.js"
-  ],
-  "extensions/fields": [
-    "../../extensions/fields.js"
-  ],
-  "extensions/core-kit": [
-    "../../extensions/core-kit.js"
-  ],
-  "extensions/blocks": [
-    "../../extensions/blocks.js"
-  ],
-  "extensions/footers": [
-    "../../extensions/footers.js"
-  ],
-  "extensions/answer-entries": [
-    "../../extensions/answer-entries.js"
-  ],
-  "panels/content-split": [
-    "../../panels/content-split.js"
-  ],
-  "extensions/views": [
-    "../../extensions/views.js"
-  ],
-  "review/agent-setup": [
-    "../../review/agent-setup.js"
-  ],
-  "updates/source": [
-    "../../updates/link.js",
-    "../../updates/source.js"
-  ],
-  "updates/button": [
-    "../../updates/button.js"
-  ],
-  "updates/settings": [
-    "../../updates/settings.js"
-  ],
-  "modal": [
-    "../../modal.js"
-  ],
-  "prompt-dialog": [
-    "../../prompt-dialog.js"
-  ],
-  "sidebar/samples": [
-    "../../sidebar/samples.js"
-  ],
-  "workspace/type-ahead": [
-    "../../workspace/type-ahead.js"
-  ],
-  "links/index": [
-    "../../links/index.js"
-  ],
-  "web-pages/index": [
-    "../../web-pages/index.js"
-  ],
-  "web-pages/place": [
-    "../../web-pages/place.js"
-  ],
-  "links/names": [
-    "../../links/names.js"
-  ],
-  "links/line": [
-    "../../links/line.js"
-  ],
-  "links/path": [
-    "../../links/path.js"
-  ],
-  "links/where": [
-    "../../links/where.js"
-  ],
-  "links/files": [
-    "../../links/files.js"
-  ],
-  "row-menu": [
-    "../../row-menu.js"
-  ],
-  "folders/index": [
-    "../../folders/index.js"
-  ],
-  "folders/dialog": [
-    "../../folders/dialog.js"
-  ],
-  "folders/paths": [
-    "../../folders/paths.js"
-  ],
-  "folders/source": [
-    "../../folders/source.js"
-  ],
-  "folders/samples": [
-    "../../folders/samples.js"
-  ],
-  "folders/styles": [
-    "../../folders/styles.js"
-  ],
-  "tabs": [
-    "../../tabs/index.js"
-  ],
-  "tabs/look": [
-    "../../tabs/look.js"
-  ],
-  "tabs/keys": [
-    "../../tabs/keys.js"
-  ],
-  "tabs/closed": [
-    "../../tabs/closed.js"
-  ],
-  "tabs/chat-keys": [
-    "../../tabs/chat-keys.js"
-  ],
-  "back-icon": [
-    "../../back-icon.js"
-  ],
-  "list/same": [
-    "../../list/same.js"
-  ],
-  "list/rows": [
-    "../../list/rows.js"
-  ],
-  "list/ids": [
-    "../../list/ids.js"
-  ],
-  "list/copy": [
-    "../../list/copy.js"
-  ],
-  "list/client": [
-    "../../list/client.js"
-  ],
-  "list/merge-lists": [
-    "../../list/merge-lists.js"
-  ],
-  "extensions/stored": [
-    "../../extensions/stored.js"
-  ],
-  "list/merge-drafts": [
-    "../../list/merge-drafts.js"
-  ],
-  "list/adopt": [
-    "../../list/adopt.js"
-  ],
-  "sidebar/back": [
-    "../../sidebar/back.js"
-  ],
-  "sidebar/project-styles": [
-    "../../sidebar/project-styles.js"
-  ],
-  "sidebar/search-styles": [
-    "../../sidebar/search-styles.js"
-  ],
-  "sidebar/styles": [
-    "../../sidebar/styles.js"
-  ],
-  "workspace/layout": [
-    "../../workspace/layout.js"
-  ],
-  "workspace/text-width": [
-    "../../workspace/text-width.js"
-  ],
-  "panels/header-room": [
-    "../../panels/header-room.js"
-  ],
-  "panels/column-grip": [
-    "../../panels/column-grip.js"
-  ],
-  "far-turns": [
-    "../../far-turns.js"
-  ],
-  "reading-place": [
-    "../../reading-place.js"
-  ],
-  "reading": [
-    "../../reading.js"
-  ],
-  "text-width": [
-    "../../text-width.js"
-  ],
-  "chat-options": [
-    "../../chat-options.js"
-  ],
-  "icon-picker": [
-    "../../icon-picker.js"
-  ],
-  "look-choices": [
-    "../../look-choices.js"
-  ],
-  "no-color": [
-    "../../no-color.js"
-  ],
-  "more-icon": [
-    "../../more-icon.js"
-  ],
-  "workspace/styles": [
-    "../../workspace/styles.js"
-  ],
-  "workspace": [
-    "../../workspace/index.js",
-    "../../workspace/tabs.js"
-  ],
-  "workspace/drop": [
-    "../../workspace/drop.js"
-  ],
-  "workspace/panes": [
-    "../../workspace/panes.js"
-  ],
-  "workspace/sashes": [
-    "../../workspace/sashes.js"
-  ],
-  "workspace/tab-drag": [
-    "../../workspace/tab-drag.js"
-  ],
-  "workspace/tile-styles": [
-    "../../workspace/tile-styles.js"
-  ],
-  "panel-find/parts": [
-    "../../panel-find/parts.js"
-  ],
-  "panel-find/bar": [
-    "../../panel-find/bar.js"
-  ],
-  "panel-find/list": [
-    "../../panel-find/list.js"
-  ],
-  "panel-find/styles": [
-    "../../panel-find/styles.js"
-  ],
-  "panel-find/index": [
-    "../../panel-find/index.js"
-  ],
-  "panels/tiles": [
-    "../../panels/tiles.js"
-  ],
-  "panels/saved-layout": [
-    "../../panels/saved-layout.js"
-  ],
-  "panels/alone": [
-    "../../panels/alone.js"
-  ],
-  "panels/held": [
-    "../../panels/held.js"
-  ],
-  "panels/tile-styles": [
-    "../../panels/tile-styles.js"
-  ],
-  "sidebar": [
-    "../../sidebar/index.js",
-    "../../sidebar/example.js",
-    "../../sidebar/icons.js",
-    "../../sidebar/appearance.js",
-    "../../sidebar/chat-icons.js",
-    "../../sidebar/icon-words.js",
-    "../../sidebar/icon-library.js",
-    "../../sidebar/chat-look.js",
-    "../../sidebar/agents.js",
-    "../../sidebar/agent-tip.js",
-    "../../sidebar/helpers.js",
-    "../../sidebar/helper-look.js",
-    "../../sidebar/folded.js",
-    "../../sidebar/own-terminals.js",
-    "../../sidebar/question.js",
-    "../../sidebar/keep-closed.js",
-    "../../sidebar/archive.js",
-    "../../sidebar/empty-archive.js",
-    "../../sidebar/closed-chats.js",
-    "../../sidebar/reconnect.js",
-    "../../sidebar/unload.js",
-    "../../sidebar/rows.js",
-    "../../sidebar/operations.js",
-    "../../sidebar/outside.js",
-    "../../sidebar/chat-parts.js",
-    "../../sidebar/shared-parts.js",
-    "../../sidebar/sharing.js",
-    "../../sidebar/feedback.js",
-    "../../sidebar/feedback-diagnostics.js",
-    "../../sidebar/feedback-files.js",
-    "../../sidebar/foot.js",
-    "../../sidebar/move.js",
-    "../../sidebar/drag.js",
-    "../../sidebar/keyboard-drag.js",
-    "../../sidebar/dialog.js",
-    "../../sidebar/last-launch.js",
-    "../../sidebar/create.js",
-    "../../sidebar/tab-rows.js",
-    "../../sidebar/draft-rows.js",
-    "../../sidebar/clown-choice.js",
-    "../../sidebar/routines.js",
-    "../../sidebar/clowns.js",
-    "../../sidebar/piece.js",
-    "../../sidebar/project-edit.js",
-    "../../sidebar/project-archive.js",
-    "../../sidebar/private.js",
-    "../../sidebar/memory.js",
-    "../../sidebar/hidden.js",
-    "../../sidebar/chat-menu.js",
-    "../../sidebar/menus.js",
-    "../../sidebar/panel.js",
-    "../../sidebar/sections.js",
-    "../../sidebar/search-source.js",
-    "../../sidebar/search.js",
-    "../../sidebar/found-step.js",
-    "../../sidebar/deleted-chats.js",
-    "../../sidebar/extensions.js",
-    "../../sidebar/sessions.js"
-  ],
-  "window-pages/index": [
-    "../../window-pages/index.js"
-  ],
-  "window-pages/styles": [
-    "../../window-pages/styles.js"
-  ],
-  "extensions/window": [
-    "../../extensions/window.js"
-  ],
-  "sidebar/helper-styles": [
-    "../../sidebar/helper-styles.js"
-  ],
-  "changes/index": [
-    "../../changes/index.js"
-  ],
-  "changes/source": [
-    "../../changes/source.js"
-  ],
-  "changes/places": [
-    "../../changes/places.js"
-  ],
-  "changes/layout": [
-    "../../changes/layout.js"
-  ],
-  "passwords/source": [
-    "../../passwords/source.js"
-  ],
-  "live-page/source": [
-    "../../live-page/source.js"
-  ],
-  "live-page/script": [
-    "../../live-page/script.js"
-  ],
-  "live-page/styles": [
-    "../../live-page/styles.js"
-  ],
-  "live-page/marks": [
-    "../../live-page/marks.js"
-  ],
-  "live-page/sheet": [
-    "../../live-page/sheet.js"
-  ],
-  "live-page/find": [
-    "../../live-page/find.js"
-  ],
-  "live-page/inside": [
-    "../../live-page/inside.js"
-  ],
-  "live-page/anchors": [
-    "../../live-page/anchors.js"
-  ],
-  "live-page/layer": [
-    "../../live-page/layer.js"
-  ],
-  "live-page/frame": [
-    "../../live-page/frame.js"
-  ],
-  "snapshots/content": [
-    "../../snapshots/content.js"
-  ],
-  "snapshots/still": [
-    "../../snapshots/still.js"
-  ],
-  "own-colors": [
-    "../../own-colors.js"
-  ],
-  "panels/new-tab": [
-    "../../panels/new-tab.js"
-  ],
-  "files/tree": [
-    "../../files/tree.js"
-  ],
-  "files/formats": [
-    "../../files/formats.js"
-  ],
-  "files/disk": [
-    "../../files/disk.js"
-  ],
-  "files/disk-tree": [
-    "../../files/disk-tree.js"
-  ],
-  "files/content": [
-    "../../files/content.js"
-  ],
-  "files/html": [
-    "../../files/html.js"
-  ],
-  "files/again": [
-    "../../files/again.js"
-  ],
-  "files/film": [
-    "../../files/film.js"
-  ],
-  "files/sound": [
-    "../../files/sound.js"
-  ],
-  "files/tree-styles": [
-    "../../files/tree-styles.js"
-  ],
-  "files/tree-place": [
-    "../../files/tree-place.js"
-  ],
-  "files/filters": [
-    "../../files/filters.js"
-  ],
-  "files/apps": [
-    "../../files/apps.js"
-  ],
-  "files/open-with": [
-    "../../files/open-with.js"
-  ],
-  "files/double-press": [
-    "../../files/double-press.js"
-  ],
-  "files/kinds": [
-    "../../files/kinds.js"
-  ],
-  "files/viewer": [
-    "../../files/viewer.js"
-  ],
-  "contents/old-marks": [
-    "../../contents/old-marks.js"
-  ],
-  "contents/text": [
-    "../../contents/text.js"
-  ],
-  "message-parts": [
-    "../../message-parts.js"
-  ],
-  "contents/index": [
-    "../../contents/index.js"
-  ],
-  "contents/places": [
-    "../../contents/places.js"
-  ],
-  "contents/target": [
-    "../../contents/target.js"
-  ],
-  "files/index": [
-    "../../files/index.js"
-  ],
-  "files/styles": [
-    "../../files/styles.js"
-  ],
-  "files/example": [
-    "../../files/example.js"
-  ],
-  "files/show-line": [
-    "../../files/show-line.js"
-  ],
-  "files/text": [
-    "../../files/text.js"
-  ],
-  "files/pages": [
-    "../../files/pages.js"
-  ],
-  "files/sheet": [
-    "../../files/sheet.js"
-  ],
-  "files/sheet-sample": [
-    "../../files/sheet-sample.js"
-  ],
-  "files/samples/docx": [
-    "../../files/samples/docx.js"
-  ],
-  "files/samples/scripts": [
-    "../../files/samples/scripts.js"
-  ],
-  "files/samples/pptx": [
-    "../../files/samples/pptx.js"
-  ],
-  "files/samples/pdf": [
-    "../../files/samples/pdf.js"
-  ],
-  "changes/line-notes": [
-    "../../changes/line-notes.js"
-  ],
-  "changes/lines": [
-    "../../changes/lines.js"
-  ],
-  "changes/example": [
-    "../../changes/example.js"
-  ],
-  "changes/styles": [
-    "../../changes/styles.js"
-  ],
-  "embeds/index": [
-    "../../embeds/index.js"
-  ],
-  "embeds/comments": [
-    "../../embeds/comments.js"
-  ],
-  "embeds/insert": [
-    "../../embeds/insert.js"
-  ],
-  "embeds/kinds": [
-    "../../embeds/kinds.js"
-  ],
-  "editor/engine": [
-    "../../editor/engine.js"
-  ],
-  "embeds/markup": [
-    "../../embeds/markup.js"
-  ],
-  "embeds/memory": [
-    "../../embeds/memory.js"
-  ],
-  "embeds/answer": [
-    "../../embeds/answer.js"
-  ],
-  "embeds/attached": [
-    "../../embeds/attached.js"
-  ],
-  "message/file-label": [
-    "../../message/file-label.js"
-  ],
-  "embeds/read-html": [
-    "../../embeds/read-html.js"
-  ],
-  "embeds/given": [
-    "../../embeds/given.js"
-  ],
-  "embeds/named": [
-    "../../embeds/named.js"
-  ],
-  "embeds/page": [
-    "../../embeds/page.js"
-  ],
-  "embeds/styles": [
-    "../../embeds/styles.js"
-  ],
-  "review/photo-walk": [
-    "../../review/photo-walk.js"
-  ],
-  "contents/kept": [
-    "../../contents/kept.js"
-  ],
-  "contents/chat-places": [
-    "../../contents/chat-places.js"
-  ],
-  "contents/step-places": [
-    "../../contents/step-places.js"
-  ],
-  "contents/annotators": [
-    "../../contents/annotators.js"
-  ],
-  "terminal-samples/ansi": [
-    "../../terminal-samples/ansi.js"
-  ],
-  "terminal-samples/programs": [
-    "../../terminal-samples/programs.js"
-  ],
-  "terminal-samples/shell": [
-    "../../terminal-samples/shell.js"
-  ],
-  "terminal-samples/index": [
-    "../../terminal-samples/index.js"
-  ],
-  "themes/palettes": [
-    "../../themes/palettes.js"
-  ],
-  "themes/former-terminals": [
-    "../../themes/former-terminals.js"
-  ],
-  "themes/model": [
-    "../../themes/model.js"
-  ],
-  "themes/store": [
-    "../../themes/store.js"
-  ],
-  "themes/look": [
-    "../../themes/look.js"
-  ]
+  "action-icons": ["../../action-icons.js"],
+  "at-pointer": ["../../at-pointer.js"],
+  "back-icon": ["../../back-icon.js"],
+  "below-button": ["../../below-button.js"],
+  "breadcrumbs": ["../../breadcrumbs.js"],
+  "call-row/styles": ["../../call-row-styles.js"],
+  "card-actions": ["../../card-actions.js"],
+  "cards": ["../../cards.js"],
+  "changes/example": ["../../changes/example.js"],
+  "changes/index": ["../../changes/index.js"],
+  "changes/layout": ["../../changes/layout.js"],
+  "changes/line-notes": ["../../changes/line-notes.js"],
+  "changes/lines": ["../../changes/lines.js"],
+  "changes/places": ["../../changes/places.js"],
+  "changes/source": ["../../changes/source.js"],
+  "changes/styles": ["../../changes/styles.js"],
+  "chat-button": ["../../chat-button.js"],
+  "chat-export": ["../../chat-export.js"],
+  "chat-find": ["../../chat-find.js"],
+  "chat-name": ["../../chat-name.js"],
+  "chat-options": ["../../chat-options.js"],
+  "chat-settings": ["../../panels/chat-settings.js"],
+  "chat-settings/styles": ["../../panels/chat-settings-styles.js"],
+  "chat-text-menu": ["../../chat-text-menu.js"],
+  "check-rows": ["../../check-rows.js"],
+  "chevron": ["../../chevron.js"],
+  "circus": ["../../circus.js"],
+  "circus-runner": ["../../circus-runner.js"],
+  "clown-figure/chat": ["../../clown-figure/chat.js"],
+  "clown-figure/figure": ["../../clown-figure/figure.js"],
+  "clown-figure/motion": ["../../clown-figure/motion.js"],
+  "clown-wait": ["../../clown-wait.js"],
+  "color-choice": ["../../color-choice.js"],
+  "color-formats": ["../../panels/color-formats.js"],
+  "color-picker": ["../../panels/color-picker.js"],
+  "color-picker/styles": ["../../panels/color-picker-styles.js"],
+  "contents/annotators": ["../../contents/annotators.js"],
+  "contents/chat-places": ["../../contents/chat-places.js"],
+  "contents/index": ["../../contents/index.js"],
+  "contents/kept": ["../../contents/kept.js"],
+  "contents/old-marks": ["../../contents/old-marks.js"],
+  "contents/places": ["../../contents/places.js"],
+  "contents/step-places": ["../../contents/step-places.js"],
+  "contents/target": ["../../contents/target.js"],
+  "contents/text": ["../../contents/text.js"],
+  "context-menu": ["../../context-menu.js"],
+  "copy-block": ["../../copy-block.js"],
+  "cross": ["../../cross.js"],
+  "dialog-styles": ["../../dialog-styles.js"],
+  "document-review/hold": ["../../document-review/hold.js"],
+  "document-review/mark-history": ["../../document-review/mark-history.js"],
+  "document-review/mark-uses": ["../../document-review/mark-uses.js"],
+  "document-review/model": ["../../document-review/model.js"],
+  "document-review/model-marks": ["../../document-review/model-marks.js"],
+  "document-review/model-sample": ["../../document-review/model-sample.js"],
+  "document-review/model-styles": ["../../document-review/model-styles.js"],
+  "document-review/sound": ["../../document-review/sound.js"],
+  "document-review/sound-player": ["../../document-review/sound-player.js"],
+  "document-review/sound-sample": ["../../document-review/sound-sample.js"],
+  "document-review/sound-styles": ["../../document-review/sound-styles.js"],
+  "document-review/three": ["../../document-review/vendor/three.js"],
+  "edition": ["../../edition.js"],
+  "editor/engine": ["../../editor/engine.js"],
+  "editor/image-viewer": ["../../editor/image-viewer.js"],
+  "editor/large-picture": ["../../editor/large-picture.js"],
+  "editor/message-tools": ["../../editor/message-tools.js"],
+  "editor/primary": ["../../editor/primary.js"],
+  "editor/text-field": ["../text-field.js"],
+  "editor/text-fields": ["../text-fields.js"],
+  "embeds/answer": ["../../embeds/answer.js"],
+  "embeds/attached": ["../../embeds/attached.js"],
+  "embeds/comments": ["../../embeds/comments.js"],
+  "embeds/given": ["../../embeds/given.js"],
+  "embeds/index": ["../../embeds/index.js"],
+  "embeds/insert": ["../../embeds/insert.js"],
+  "embeds/kinds": ["../../embeds/kinds.js"],
+  "embeds/markup": ["../../embeds/markup.js"],
+  "embeds/memory": ["../../embeds/memory.js"],
+  "embeds/named": ["../../embeds/named.js"],
+  "embeds/page": ["../../embeds/page.js"],
+  "embeds/read-html": ["../../embeds/read-html.js"],
+  "embeds/styles": ["../../embeds/styles.js"],
+  "export/freeze": ["../../export/freeze.js"],
+  "export/index": ["../../export/index.js"],
+  "export/page": ["../../export/page.js"],
+  "export/used-styles": ["../../export/used-styles.js"],
+  "extension-lines/hidden": ["../../extension-lines/hidden.js"],
+  "extension-lines/index": ["../../extension-lines/index.js"],
+  "extension-lines/menu": ["../../extension-lines/menu.js"],
+  "extension-lines/status": ["../../extension-lines/status.js"],
+  "extension-lines/widgets": ["../../extension-lines/widgets.js"],
+  "extensions/answer-entries": ["../../extensions/answer-entries.js"],
+  "extensions/api": ["../../extensions/api.js"],
+  "extensions/blocks": ["../../extensions/blocks.js"],
+  "extensions/comments": ["../../extensions/comments.js"],
+  "extensions/core-kit": ["../../extensions/core-kit.js"],
+  "extensions/fields": ["../../extensions/fields.js"],
+  "extensions/footers": ["../../extensions/footers.js"],
+  "extensions/index": ["../../extensions/index.js"],
+  "extensions/page-comments": ["../../extensions/page-comments.js"],
+  "extensions/plain-comments": ["../../extensions/plain-comments.js"],
+  "extensions/stored": ["../../extensions/stored.js"],
+  "extensions/switches": ["../../extensions/switches.js"],
+  "extensions/tabs": ["../../extensions/tabs.js"],
+  "extensions/views": ["../../extensions/views.js"],
+  "extensions/window": ["../../extensions/window.js"],
+  "far-turns": ["../../far-turns.js"],
+  "field-focus": ["../../field-focus.js"],
+  "field-row": ["../../field-row.js"],
+  "files/again": ["../../files/again.js"],
+  "files/apps": ["../../files/apps.js"],
+  "files/content": ["../../files/content.js"],
+  "files/disk": ["../../files/disk.js"],
+  "files/disk-tree": ["../../files/disk-tree.js"],
+  "files/double-press": ["../../files/double-press.js"],
+  "files/example": ["../../files/example.js"],
+  "files/film": ["../../files/film.js"],
+  "files/filters": ["../../files/filters.js"],
+  "files/formats": ["../../files/formats.js"],
+  "files/html": ["../../files/html.js"],
+  "files/index": ["../../files/index.js"],
+  "files/kinds": ["../../files/kinds.js"],
+  "files/open-with": ["../../files/open-with.js"],
+  "files/pages": ["../../files/pages.js"],
+  "files/samples/docx": ["../../files/samples/docx.js"],
+  "files/samples/pdf": ["../../files/samples/pdf.js"],
+  "files/samples/pptx": ["../../files/samples/pptx.js"],
+  "files/samples/scripts": ["../../files/samples/scripts.js"],
+  "files/sheet": ["../../files/sheet.js"],
+  "files/sheet-sample": ["../../files/sheet-sample.js"],
+  "files/show-line": ["../../files/show-line.js"],
+  "files/sound": ["../../files/sound.js"],
+  "files/styles": ["../../files/styles.js"],
+  "files/text": ["../../files/text.js"],
+  "files/tree": ["../../files/tree.js"],
+  "files/tree-place": ["../../files/tree-place.js"],
+  "files/tree-styles": ["../../files/tree-styles.js"],
+  "files/viewer": ["../../files/viewer.js"],
+  "find-field": ["../../find-field.js"],
+  "find-icons": ["../../find-icons.js"],
+  "find-places": ["../../find-places.js"],
+  "find-text": ["../../find-text.js"],
+  "fit-picture": ["../../fit-picture.js"],
+  "flat-icon": ["../../flat-icon.js"],
+  "folders/dialog": ["../../folders/dialog.js"],
+  "folders/index": ["../../folders/index.js"],
+  "folders/paths": ["../../folders/paths.js"],
+  "folders/samples": ["../../folders/samples.js"],
+  "folders/source": ["../../folders/source.js"],
+  "folders/styles": ["../../folders/styles.js"],
+  "goto-button": ["../../goto-button.js"],
+  "goto-icon": ["../../goto-icon.js"],
+  "highlight": ["../../steps/vendor/highlight.js"],
+  "highlight/names": ["../../steps/vendor/highlight-names.js"],
+  "history/search-result": ["../../history/search-result.js"],
+  "icon-button": ["../../icon-button.js"],
+  "icon-picker": ["../../icon-picker.js"],
+  "links/files": ["../../links/files.js"],
+  "links/index": ["../../links/index.js"],
+  "links/line": ["../../links/line.js"],
+  "links/names": ["../../links/names.js"],
+  "links/path": ["../../links/path.js"],
+  "links/where": ["../../links/where.js"],
+  "list/adopt": ["../../list/adopt.js"],
+  "list/client": ["../../list/client.js"],
+  "list/copy": ["../../list/copy.js"],
+  "list/ids": ["../../list/ids.js"],
+  "list/merge-drafts": ["../../list/merge-drafts.js"],
+  "list/merge-lists": ["../../list/merge-lists.js"],
+  "list/rows": ["../../list/rows.js"],
+  "list/same": ["../../list/same.js"],
+  "live-page/anchors": ["../../live-page/anchors.js"],
+  "live-page/find": ["../../live-page/find.js"],
+  "live-page/frame": ["../../live-page/frame.js"],
+  "live-page/inside": ["../../live-page/inside.js"],
+  "live-page/layer": ["../../live-page/layer.js"],
+  "live-page/marks": ["../../live-page/marks.js"],
+  "live-page/script": ["../../live-page/script.js"],
+  "live-page/sheet": ["../../live-page/sheet.js"],
+  "live-page/source": ["../../live-page/source.js"],
+  "live-page/styles": ["../../live-page/styles.js"],
+  "look-choices": ["../../look-choices.js"],
+  "machine-locks": ["../../machine-locks.js"],
+  "message-parts": ["../../message-parts.js"],
+  "message/attached-file": ["../../message/attached-file.js"],
+  "message/edit": ["../../message/edit.js"],
+  "message/file-label": ["../../message/file-label.js"],
+  "message/fork": ["../../message/fork.js"],
+  "message/from-agent": ["../../message/from-agent.js"],
+  "message/more": ["../../message/more.js"],
+  "message/senders": ["../../message/senders.js"],
+  "minimal-icons": ["../../minimal-icons.js"],
+  "modal": ["../../modal.js"],
+  "models/recent": ["../../models/recent.js"],
+  "more-icon": ["../../more-icon.js"],
+  "no-color": ["../../no-color.js"],
+  "notice/words": ["../../notice/words.js"],
+  "number-field": ["../../number-field.js"],
+  "open-session/index": ["../../open-session/index.js"],
+  "open-session/question": ["../../open-session/question.js"],
+  "open-session/samples": ["../../open-session/samples.js"],
+  "origin": ["../../panels/origin.js"],
+  "own-colors": ["../../own-colors.js"],
+  "panel-find/bar": ["../../panel-find/bar.js"],
+  "panel-find/index": ["../../panel-find/index.js"],
+  "panel-find/list": ["../../panel-find/list.js"],
+  "panel-find/parts": ["../../panel-find/parts.js"],
+  "panel-find/styles": ["../../panel-find/styles.js"],
+  "panels/alone": ["../../panels/alone.js"],
+  "panels/column-grip": ["../../panels/column-grip.js"],
+  "panels/content-split": ["../../panels/content-split.js"],
+  "panels/header-room": ["../../panels/header-room.js"],
+  "panels/held": ["../../panels/held.js"],
+  "panels/new-tab": ["../../panels/new-tab.js"],
+  "panels/saved-layout": ["../../panels/saved-layout.js"],
+  "panels/tile-styles": ["../../panels/tile-styles.js"],
+  "panels/tiles": ["../../panels/tiles.js"],
+  "passwords/source": ["../../passwords/source.js"],
+  "patch": ["../../patch.js"],
+  "picture-menu": ["../../picture-menu.js"],
+  "plan/done": ["../../plan/done.js"],
+  "plan/progress": ["../../plan/progress.js"],
+  "plan/rows": ["../../plan/rows.js"],
+  "prompt-dialog": ["../../prompt-dialog.js"],
+  "queue/demo": ["../../queue/demo.js"],
+  "queue/list": ["../../queue/list.js"],
+  "queue/styles": ["../../queue/styles.js"],
+  "reading": ["../../reading.js"],
+  "reading-place": ["../../reading-place.js"],
+  "reveal": ["../../reveal.js"],
+  "review/agent-setup": ["../../review/agent-setup.js"],
+  "review/photo-walk": ["../../review/photo-walk.js"],
+  "row-menu": ["../../row-menu.js"],
+  "save-file": ["../../save-file.js"],
+  "selection-actions": ["../../selection-actions.js"],
+  "shortcuts": ["../../shortcuts.js"],
+  "sidebar": ["../../sidebar/index.js","../../sidebar/example.js","../../sidebar/icons.js","../../sidebar/appearance.js","../../sidebar/chat-icons.js","../../sidebar/icon-words.js","../../sidebar/icon-library.js","../../sidebar/chat-look.js","../../sidebar/agents.js","../../sidebar/agent-tip.js","../../sidebar/helpers.js","../../sidebar/helper-look.js","../../sidebar/folded.js","../../sidebar/own-terminals.js","../../sidebar/question.js","../../sidebar/keep-closed.js","../../sidebar/archive.js","../../sidebar/empty-archive.js","../../sidebar/closed-chats.js","../../sidebar/reconnect.js","../../sidebar/unload.js","../../sidebar/rows.js","../../sidebar/operations.js","../../sidebar/outside.js","../../sidebar/chat-parts.js","../../sidebar/shared-parts.js","../../sidebar/sharing.js","../../sidebar/feedback.js","../../sidebar/feedback-diagnostics.js","../../sidebar/feedback-files.js","../../sidebar/foot.js","../../sidebar/move.js","../../sidebar/drag.js","../../sidebar/keyboard-drag.js","../../sidebar/dialog.js","../../sidebar/last-launch.js","../../sidebar/create.js","../../sidebar/tab-rows.js","../../sidebar/draft-rows.js","../../sidebar/clown-choice.js","../../sidebar/routines.js","../../sidebar/clowns.js","../../sidebar/piece.js","../../sidebar/project-edit.js","../../sidebar/project-archive.js","../../sidebar/private.js","../../sidebar/memory.js","../../sidebar/hidden.js","../../sidebar/chat-menu.js","../../sidebar/menus.js","../../sidebar/panel.js","../../sidebar/sections.js","../../sidebar/search-source.js","../../sidebar/search.js","../../sidebar/found-step.js","../../sidebar/deleted-chats.js","../../sidebar/extensions.js","../../sidebar/sessions.js"],
+  "sidebar/back": ["../../sidebar/back.js"],
+  "sidebar/helper-styles": ["../../sidebar/helper-styles.js"],
+  "sidebar/project-styles": ["../../sidebar/project-styles.js"],
+  "sidebar/samples": ["../../sidebar/samples.js"],
+  "sidebar/search-styles": ["../../sidebar/search-styles.js"],
+  "sidebar/styles": ["../../sidebar/styles.js"],
+  "snapshots/content": ["../../snapshots/content.js"],
+  "snapshots/still": ["../../snapshots/still.js"],
+  "sound-controls": ["../../sound-controls.js"],
+  "speech/app-recorder": ["../../speech/app-recorder.js"],
+  "speech/chat-source": ["../../speech/chat-source.js"],
+  "speech/chime": ["../../speech/chime.js"],
+  "speech/core-source": ["../../speech/core-source.js"],
+  "speech/detector": ["../../speech/detector.js"],
+  "speech/detector-weights": ["../../speech/detector-weights.js"],
+  "speech/ear": ["../../speech/ear.js"],
+  "speech/kept-recordings": ["../../speech/kept-recordings.js"],
+  "speech/loudness": ["../../speech/loudness.js"],
+  "speech/pieces": ["../../speech/pieces.js"],
+  "speech/recorder": ["../../speech/recorder.js"],
+  "speech/recording-list": ["../../speech/recording-list.js"],
+  "speech/row-styles": ["../../speech/row-styles.js"],
+  "speech/sample-recorder": ["../../speech/sample-recorder.js"],
+  "speech/sample-recordings": ["../../speech/sample-recordings.js"],
+  "speech/source": ["../../speech/source.js"],
+  "speech/super-whisper": ["../../speech/super-whisper.js"],
+  "speech/talk-rules": ["../../speech/talk-rules.js"],
+  "speech/thought": ["../../speech/thought.js"],
+  "speech/transcript": ["../../speech/transcript.js"],
+  "speech/transcripts": ["../../speech/transcripts.js"],
+  "speech/turns": ["../../speech/turns.js"],
+  "speech/voice-note": ["../../speech/voice-note.js"],
+  "speech/voice-row": ["../../speech/voice-row.js"],
+  "speech/voice-text": ["../../speech/voice-text.js"],
+  "speech/words-only": ["../../speech/words-only.js"],
+  "step-signs": ["../../step-signs.js"],
+  "steps/example": ["../../steps/example.js"],
+  "steps/languages": ["../../steps/languages.js"],
+  "suggestions": ["../../suggestions.js"],
+  "tabs": ["../../tabs/index.js"],
+  "tabs/chat-keys": ["../../tabs/chat-keys.js"],
+  "tabs/closed": ["../../tabs/closed.js"],
+  "tabs/keys": ["../../tabs/keys.js"],
+  "tabs/look": ["../../tabs/look.js"],
+  "terminal-samples/ansi": ["../../terminal-samples/ansi.js"],
+  "terminal-samples/index": ["../../terminal-samples/index.js"],
+  "terminal-samples/programs": ["../../terminal-samples/programs.js"],
+  "terminal-samples/shell": ["../../terminal-samples/shell.js"],
+  "text-width": ["../../text-width.js"],
+  "themes/former-terminals": ["../../themes/former-terminals.js"],
+  "themes/look": ["../../themes/look.js"],
+  "themes/model": ["../../themes/model.js"],
+  "themes/palettes": ["../../themes/palettes.js"],
+  "themes/store": ["../../themes/store.js"],
+  "tooltip": ["../../tooltip.js"],
+  "updates/button": ["../../updates/button.js"],
+  "updates/settings": ["../../updates/settings.js"],
+  "updates/source": ["../../updates/link.js","../../updates/source.js"],
+  "web-pages/index": ["../../web-pages/index.js"],
+  "web-pages/place": ["../../web-pages/place.js"],
+  "window-pages/index": ["../../window-pages/index.js"],
+  "window-pages/styles": ["../../window-pages/styles.js"],
+  "work-group/filter": ["../../work-group/filter.js"],
+  "work-group/parts": ["../../work-group/parts.js"],
+  "workspace": ["../../workspace/index.js","../../workspace/tabs.js"],
+  "workspace/drop": ["../../workspace/drop.js"],
+  "workspace/layout": ["../../workspace/layout.js"],
+  "workspace/panes": ["../../workspace/panes.js"],
+  "workspace/sashes": ["../../workspace/sashes.js"],
+  "workspace/styles": ["../../workspace/styles.js"],
+  "workspace/tab-drag": ["../../workspace/tab-drag.js"],
+  "workspace/text-width": ["../../workspace/text-width.js"],
+  "workspace/tile-styles": ["../../workspace/tile-styles.js"],
+  "workspace/type-ahead": ["../../workspace/type-ahead.js"],
+  "zip": ["../../zip.js"],
+  "zoom": ["../../zoom.js"]
 }

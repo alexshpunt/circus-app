@@ -178,6 +178,7 @@
 - [what others change now](../tools/overlaps.mjs)
 - [worktrees and their chats](../tools/worktrees.mjs)
 - [check](../checks/change.test.mjs)
+- [order of the lists of modules](../checks/module-lists.test.mjs)
 
 ## Keeper of develop
 
