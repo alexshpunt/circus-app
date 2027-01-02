@@ -64,7 +64,6 @@ module.exports = function createSamples(chatOf) {
   samples.recalls.Website = [{records:[{number:2,name:'Trial'},{number:8,name:'Trial offers'}]}];
   samples.entries.Website = [{id:'sample-memory',time:Date.now(),data:{number:1,version:records.get(1).version}}];
 
-  /** The user chooses who picks the records. Returns why it does not work. A key with the word "wrong" is not accepted. */
   /** As Circus Core, it saves a model only if it answers. */
   function keepModel({id = 'own:' + samples.decisions.models.length,key,...own}) {
     const {models} = samples.decisions,at = models.findIndex(model => model.id === id),hasKey = !!key || !!models[at]?.own.hasKey;
@@ -78,6 +77,7 @@ module.exports = function createSamples(chatOf) {
     if (decisions.chosen === id) decisions.chosen = 'local';
     return {status:204,body:null};
   }
+  /** The user chooses who picks the records. Returns why it does not work. A key with the word "wrong" is not accepted. */
   function decide(pathname, {service,key,model}) {
     const {decisions} = samples,chosen = decisions.models.find(({id}) => id === (service ?? model));
     if (pathname === '/memory/key') Object.assign(chosen,{isReady:true,isWrong:key.includes('wrong')});
