@@ -249,6 +249,41 @@ let failed;
   await goToTerminal();
   await finder.fill('');
 
+  // They stand under their chat in the sidebar, as helpers do: folded as icons, and open as rows. Those of the agent do not.
+  const tree = page.locator('#projects #list'),chatRow = tree.locator('.row.current'),icons = tree.locator('.crew .dot');
+  const rows = textsOf(tree.locator('.row[data-id^="terminal:"] .name')),fold = name => chatRow.getByRole('button',{name});
+  await plus.click();
+  await until(named,['dev-server','Terminal','Terminal 2']);
+  await until(() => icons.evaluateAll(all => all.map(icon => icon.title)),['Open Terminal of Shop','Open Terminal 2 of Shop']);
+  await looks('sidebar-folded');
+  await icons.first().click();
+  await names.getByRole('tab',{name:'Terminal, yours',selected:true}).waitFor();
+  await until(() => pane.evaluate(element => element.contains(document.activeElement)),true);
+  await fold('Show 2 terminals of Shop').click();
+  await until(rows,['Terminal','Terminal 2']);
+  await looks('sidebar-open');
+  // The keyboard goes to one, also when the tab Terminals is closed.
+  await closeTab('Terminals');
+  await chatRow.locator('.primary').focus();
+  for (const key of ['ArrowDown','ArrowDown','Enter']) await page.keyboard.press(key);
+  await names.getByRole('tab',{name:'Terminal 2, yours',selected:true}).waitFor();
+  // The cross ends one. A failure gives the reason, and the row stays.
+  const last = tree.locator('.row',{hasText:'Terminal 2'}),end = last.getByRole('button',{name:'End Terminal 2'});
+  await page.evaluate(() => {window.endFails = 'The core does not answer'});
+  await last.hover();
+  await end.click();
+  await find('body').getByText('Terminal 2 did not end: The core does not answer').first().waitFor();
+  await page.evaluate(() => {window.endFails = undefined});
+  await last.hover();
+  await end.click();
+  await until(rows,['Terminal']);
+  await until(named,['dev-server','Terminal']);
+  // They are still there after a restart, and the open chat stays open.
+  await page.waitForTimeout(STORED_MS);
+  await reload(page);
+  await until(rows,['Terminal']);
+  await find('#chat .reply').first().waitFor();
+
   // To delete the chat ends its terminals.
   await page.locator('#projects .row.current').click({button:'right'});
   await page.locator('.sidebar-menu.show').getByRole('menuitem',{name:/^Delete/}).click();

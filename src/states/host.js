@@ -199,6 +199,7 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
       return send({op:'done',id:message.id});
     }
     if (message.op === 'end_shell') {
+      if (window.endFails) return send({op:'error',id:message.id,message:window.endFails});
       setShells(shells.filter(({id}) => id !== message.terminal));
       endScreens(message.terminal,'killed');
       send({op:'done',id:message.id});

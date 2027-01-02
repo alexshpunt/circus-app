@@ -639,6 +639,7 @@
     "../../sidebar/helpers.js",
     "../../sidebar/helper-look.js",
     "../../sidebar/folded.js",
+    "../../sidebar/own-terminals.js",
     "../../sidebar/question.js",
     "../../sidebar/keep-closed.js",
     "../../sidebar/archive.js",

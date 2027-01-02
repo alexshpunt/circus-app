@@ -35,9 +35,11 @@ function standsAlone(chat) {
 const helpersOf = chat => chat.children.filter(helper => helper.harness && !helper.gone && !standsAlone(helper));
 const helperCount = count => count === 1 ? '1 helper' : count+' helpers';
 
-function ownerEntry(chat, helpers) {
-  if (!chat.expanded) return foldedEntry(chat,helpers);
-  return `<div class="entry project owner" ${projectStyle(chat.appearance ?? {})}>${topicRow(chat,{fold:foldButton(chat,helpers)})}<div class="children">${helpers.map(entry).join('')}</div></div>`;
+// What stands under a chat: its helpers, and after them the terminals that the user started in it.
+const crewSize = chat => helpersOf(chat).length + terminalsOf(chat).length;
+function ownerEntry(chat) {
+  if (!chat.expanded) return foldedEntry(chat);
+  return `<div class="entry project owner" ${projectStyle(chat.appearance ?? {})}>${topicRow(chat,{fold:foldButton(chat)})}<div class="children">${[...helpersOf(chat).map(entry),...terminalsOf(chat).map(terminalEntry)].join('')}</div></div>`;
 }
 
 // Each chat on the screen names its owner.

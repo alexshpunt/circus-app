@@ -13,7 +13,7 @@ const playApp = require('../../src/states/host.js');
  * print(terminal, text) adds to it, window.keys has what the user typed as [terminal, text], breakTerminals(isBroken) cuts
  * the connection of the terminals or gives it back, window.stopped has the terminals that the user stopped, and while
  * window.stopFails has a text, no terminal stops. window.started has the terminals that the user started: [{chat, folder, machine}].
- * While window.startFails has a text, none starts. playApp({op:'leave_shell',terminal,code}) ends the program of one.
+ * While window.startFails has a text, none starts. While window.endFails has one, none ends. playApp({op:'leave_shell',terminal,code}) ends the program of one.
  * addEntry(session, type, data) stores data of an extension, as an agent or another window does. While window.entryFails has a
  * text, the page cannot store any. runCommand(argv) of the check answers for circus.
  * `pages` has the updates that the host stored for a session by its ID, such as for that of a subagent.

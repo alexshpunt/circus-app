@@ -7,7 +7,7 @@ const shapes = {
 };
 function icon(kind) {
   if (colorIcons[kind]) return actionIcon(colorIcons[kind]);
-  if (kind === 'park') return require('cross').cross;
+  if (kind === 'park' || kind === 'end') return require('cross').cross;
   if (kind === 'goto') return require('goto-icon');
   return '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="'+shapes[kind]+'"/></svg>';
 }

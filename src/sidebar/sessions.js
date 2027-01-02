@@ -298,7 +298,10 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },
     start(reviewSample) {
       startOperations();
-      if (shell.agents) startSharing();
+      if (shell.agents) {
+        startSharing();
+        shell.agents.watchShells(followTerminals);
+      }
       startClowns(agents);
       const current = reviewSample
         ? topics(state.root).find(item => item.history?.[0]?.pricing) ?? main

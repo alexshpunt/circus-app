@@ -2,6 +2,12 @@
 // They run in Circus Core on the machine that the chat had at their start, and go on without the window.
 const attachTo = require('real/screens');
 
+/** The terminals of one chat, as the core tells them, each with its machine and its name. kept: see below. */
+function shellsOf(links, {chat,machines}) {
+  return machines.flatMap(machine => links.shellsOn(machine).filter(shell => shell.chat === chat)
+    .map(shell => ({...shell,machine,name:'Terminal' + (shell.number > 1 ? ' ' + shell.number : '')})));
+}
+
 /**
  * links: the connections of the page to the agent hosts. place(): the machine and the folder of the chat now.
  * kept: {get(), set(value)}, saved with the chat: {chat, machines}. chat: the name that the core has for this chat, because
@@ -11,12 +17,7 @@ const attachTo = require('real/screens');
  */
 module.exports = function createOwnTerminals({links,place,kept,toClock,changed}) {
   const machines = () => kept.get()?.machines ?? [];
-  function all() {
-    return machines().flatMap(machine => {
-      const own = links.shellsOn(machine).filter(({chat}) => chat === kept.get().chat);
-      return own.map(shell => ({...shell,machine}));
-    });
-  }
+  const all = () => kept.get() ? shellsOf(links,kept.get()) : [];
   const find = id => all().find(shell => shell.id === id);
   const linkOf = id => links.on(find(id)?.machine);
   // It tells about its terminals as soon as it is connected.
@@ -32,8 +33,8 @@ module.exports = function createOwnTerminals({links,place,kept,toClock,changed})
       changed();
     },
     has:id => !!find(id),
-    list:() => all().map(({id,number,machine,started_at,ended_at,exit_code}) => ({
-      id,machine,isOwn:true,name:'Terminal' + (number > 1 ? ' ' + number : ''),command:'',program:'',canStop:true,
+    list:() => all().map(({id,name,machine,started_at,ended_at,exit_code}) => ({
+      id,machine,isOwn:true,name,command:'',program:'',canStop:true,
       isRunning:!ended_at,began:toClock(Date.parse(started_at)),
       ...(ended_at && {end:toClock(Date.parse(ended_at)),exit:exit_code ?? undefined})
     })),
@@ -51,3 +52,4 @@ module.exports = function createOwnTerminals({links,place,kept,toClock,changed})
     }
   };
 };
+module.exports.shellsOf = shellsOf;

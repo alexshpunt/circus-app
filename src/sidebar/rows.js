@@ -17,7 +17,7 @@ function creationActions(parent) {
     + action('project',creationLabel('New project',parent))
     + action('chat',creationLabel('New chat',parent));
 }
-const markerOf = item => isClownsRow(item) ? `<span class="project-icon">${actionIcon('clown')}</span>` : item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
+const markerOf = item => item.terminal ? terminalIcon() : isClownsRow(item) ? `<span class="project-icon">${actionIcon('clown')}</span>` : item.type === 'group' ? projectIcon(projectAppearance(item)) : chatIcon(item);
 const rowLabel = item => markerOf(item) + text('name',item.name);
 function topicRow(item,{fold = ''} = {}) {
   const current = item === state.selected;
@@ -44,8 +44,7 @@ function visibleChildren(parent) {
 }
 function entry(item) {
   if (item.type === 'topic') {
-    const helpers = helpersOf(item);
-    return helpers.length ? ownerEntry(item,helpers) : `<div class="entry">${topicRow(item)}</div>`;
+    return crewSize(item) ? ownerEntry(item) : `<div class="entry">${topicRow(item)}</div>`;
   }
   const children = visibleChildren(item);
   const empty = `<div class="empty">${hiddenIn(item).length ? 'All in this project is hidden' : 'Empty project'}</div>`;
@@ -115,12 +114,14 @@ function rowItem(button) {
   if (id === 'hidden:') return shelfRow();
   if (id === 'clowns:') return clownsRow();
   if (id?.startsWith('around:')) return aroundRow(get(id.slice(7)));
+  if (id?.startsWith('terminal:')) return terminalRowOf(id);
   return id?.startsWith('past:') ? archiveRow(get(id.slice(5))) : get(id);
 }
 nav.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const item = rowItem(button);
+  if (item?.terminal) return button.dataset.action === 'end' ? endTerminal(item) : showTerminal(item);
   switch(button.dataset.action) {
     case 'open':
       if (item.type === 'topic') return requestTopic(item);

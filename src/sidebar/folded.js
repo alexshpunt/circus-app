@@ -20,7 +20,7 @@ function signOf(item) {
   const chats = chatsAt(item),mark = mostUrgent(chats.map(agentState));
   return {item,mark,source:chats.find(chat => agentState(chat) === mark),isOpen:[item,...descendants(item)].includes(state.selected),isAsleep:!mark && !chats.some(chat => chat.awake)};
 }
-const signsOf = place => crewOf(place).map(signOf);
+const signsOf = place => [...crewOf(place).map(signOf),...place.type === 'topic' ? terminalsOf(place).map(terminalSign) : []];
 // An icon must not go away under the pointer when the user opens its chat, so the open one comes right after the calls.
 const ORDER = ['needs','failed','open','done','frozen','working','waiting','','asleep'];
 const urgency = ({mark,isOpen,isAsleep}) => ORDER.indexOf(isOpen && !['needs','failed'].includes(mark) ? 'open' : isAsleep ? 'asleep' : mark);
@@ -28,10 +28,11 @@ const mostUrgentOf = (signs, count) => signs.toSorted((a,b) => urgency(a) - urge
 const signClasses = ({mark,source,isAsleep}) => [stateMark(source.id,mark).classes,isAsleep && 'asleep'].filter(Boolean).join(' ');
 // A project with work only in the background has no fact of its own.
 function signFact({item,source,mark}) {
+  if (item.terminal) return '';
   if (source === item) return aboutOf(item);
   return mark ? `${source.name}: ${aboutOf(source)}` : '';
 }
-const signTitle = sign => sign.item.type === 'topic' ? openTitle(sign.item,signFact(sign))
+const signTitle = sign => sign.item.terminal ? terminalTitle(sign.item) : sign.item.type === 'topic' ? openTitle(sign.item,signFact(sign))
   : ['Show '+sign.item.name,signFact(sign)].filter(Boolean).join(' · ');
 
 const callText = (mark, count) => mark === 'failed' ? count+' failed' : `${count} need${count === 1 ? 's' : ''} you`;
@@ -49,23 +50,26 @@ function crewIcon(sign) {
 function crewIcons(place, width) {
   const signs = signsOf(place),places = room => Math.max(1,Math.floor((room + GAP) / (ICON + GAP)));
   const shown = signs.length <= places(width) ? signs : mostUrgentOf(signs,places(width - REST));
-  const rest = signs.length - shown.length,title = esc(place.type === 'topic' ? foldTitle(place,signs.length) : 'Show all in '+place.name);
+  const rest = signs.length - shown.length,title = esc(place.type === 'topic' ? foldTitle(place) : 'Show all in '+place.name);
   return signs.filter(sign => shown.includes(sign)).map(crewIcon).join('')
     + (rest ? `<button class="rest" data-action="fold" title="${title}" aria-label="${title}">+${rest}</button>` : '');
 }
 // The edges are for the pointer. The chevron does the same with the keyboard.
 function helperEdges(chat) {
-  const signs = signsOf(chat),title = foldTitle(chat,signs.length);
+  const signs = signsOf(chat),title = foldTitle(chat);
   return mostUrgentOf(signs,EDGES).map((sign,at) => {
     const fact = signFact(sign),name = sign.source === sign.item ? sign.item.name+(fact ? ': '+fact : '') : fact;
     return `<button class="edge ${signClasses(sign)}" style="--depth:${at + 1}" data-moves="${sign.source.id}" data-action="fold" tabindex="-1" aria-hidden="true" title="${esc(title+' · '+name)}">${light}</button>`;
   }).reverse().join('');
 }
 
-const foldTitle = (chat, count) => `${chat.expanded ? 'Hide' : 'Show'} ${helperCount(count)} of ${chat.name}`;
-function foldButton(chat, helpers) {
-  const title = esc(foldTitle(chat,helpers.length));
-  const count = !chat.expanded && helperLook() === 'stack' ? `<span class="count">${helpers.length}</span>` : '';
+function foldTitle(chat) {
+  const helpers = helpersOf(chat).length,terminals = terminalsOf(chat).length;
+  return `${chat.expanded ? 'Hide' : 'Show'} ${[helpers && helperCount(helpers),terminals && terminalCount(terminals)].filter(Boolean).join(' and ')} of ${chat.name}`;
+}
+function foldButton(chat) {
+  const title = esc(foldTitle(chat));
+  const count = !chat.expanded && helperLook() === 'stack' ? `<span class="count">${crewSize(chat)}</span>` : '';
   return `${count}<button class="fold" data-action="fold" aria-expanded="${chat.expanded}" title="${title}" aria-label="${title}">${chevron()}</button>`;
 }
 // The row of a stack has the call of its helpers, because there is no other line for it. A call of the chat itself goes first.
@@ -74,10 +78,10 @@ function rowState(item) {
   const isStack = helperLook() === 'stack' && !item.expanded && !['needs','failed'].includes(agentState(item));
   return {...own,word:isStack && callWord(item) || own.word};
 }
-function foldedEntry(chat, helpers) {
-  const row = topicRow(chat,{fold:foldButton(chat,helpers)});
+function foldedEntry(chat) {
+  const row = topicRow(chat,{fold:foldButton(chat)});
   if (helperLook() === 'stack') {
-    return `<div class="entry folded stacked" style="--edges:${Math.min(EDGES,helpers.length)}">${row}<div class="edges" data-id="${chat.id}"></div></div>`;
+    return `<div class="entry folded stacked" style="--edges:${Math.min(EDGES,crewSize(chat))}">${row}<div class="edges" data-id="${chat.id}"></div></div>`;
   }
   return `<div class="entry folded lined">${row}${crewLine(chat)}</div>`;
 }

@@ -96,7 +96,7 @@ function rowAction(item) {
 // The chat in use is blue. The other chats of the open space are light blue.
 function topicKinds(item) {
   const current = item === state.selected;
-  return ['topic',helpersOf(item).length && 'owns',current && 'current',!current && workspace.open(item.id) && 'beside'];
+  return ['topic',crewSize(item) && 'owns',current && 'current',!current && workspace.open(item.id) && 'beside'];
 }
 // Change a row in place: a new state must not lose a click or the focus.
 function patchState(row, {classes,word,title}, kinds) {

@@ -1,4 +1,4 @@
-const {row,rested,menu,choose,act,insist,core,LONG,said} = require('sidebar'),{chat,project,newChat} = require('world');
+const {row,rested,menu,choose,act,insist,core,LONG,said} = require('sidebar'),{chat,project,newChat,minutesAgo} = require('world');
 const TASKS = [['h1','Read the bank API'],['h2','Write the tests','claude'],['h3','Review the change','codex'],['h4','Check the refunds'],['h5','Measure the speed','claude'],['h6','Update the guide'],['h7','Look for other retries','codex'],['h8','Try it with a slow bank']];
 const helpers = (count, more) => TASKS.slice(0,count).map(([id,name,agent]) => chat(id,name,agent,more));
 const team = (children, more) => ({list:[newChat(),project('Shop',[chat('retry','Payment retries','pi',{children,...more}),chat('budget','Budget','claude')],{appearance:{icon:'Planet',color:'Violet'}})]});
@@ -15,6 +15,9 @@ const open = (name, host, last) => ({name,world:() => ({...team(helpers(1)),sele
   await stage.see(['#chatOrigin button','Payment retries']);
   await last?.(stage);
 }});
+// The user started these terminals in the chat Payment retries, and they still run.
+const withTerminals = (numbers, children = [], more) => ({...team(children,{saved:{terminals:{chat:'retry',machines:['']}},...more}),
+  host:{told:{shells:numbers.map(number => ({id:'shell' + number,chat:'retry',number,started_at:minutesAgo(30),ended_at:null,exit_code:null}))}}});
 
 module.exports = {place:'Chats of helpers',states:[
   {name:'One helper',world:() => team(helpers(1)),open:shown('Read the bank API')},
@@ -32,6 +35,17 @@ module.exports = {place:'Chats of helpers',states:[
   {name:'Helpers as a stack',world:stack(() => team(helpers(4),folded)),open:({see}) => see('.stacked .edge')},
   {name:'One helper as a stack',world:stack(() => team(helpers(1),folded)),open:({see}) => see('.stacked .edge')},
   doing('Helper in a stack needs you',stack(() => team(helpers(4),folded)),{h1:'works',h2:'needs'},['.stacked .word','needs you']),
+  {name:'Terminal of the user in a folded chat',world:() => withTerminals([1],[],folded),open:({see}) => see('.crew .dot')},
+  {name:'Folded helpers and terminals of the user',world:() => withTerminals([1,2],helpers(2),folded),open:({see}) => see(['.fold','2 helpers and 2 terminals of Payment retries'])},
+  {name:'Helpers and terminals of the user',world:() => withTerminals([1,2],helpers(2)),open:shown('Terminal 2')},
+  {name:'Helpers and terminals of the user as a stack',world:stack(() => withTerminals([1,2],helpers(2),folded)),open:({see}) => see('.stacked .edge')},
+  {name:'Terminal of the user opens from the sidebar',world:() => withTerminals([1]),async open({press,see,host}) {host.outputs.shell1 = 'ada@shop:~$ ';await press(row('Terminal'));await see(['.term-pane','ada@shop'])}},
+  {name:'Terminal of the user did not end',world:() => withTerminals([1]),async open({press,see,hover}) {
+    window.endFails = 'The core does not answer';
+    await hover(row('Terminal'));
+    await press('[data-action=end]');
+    await see(['#toast','Terminal did not end']);
+  }},
   {name:'Card of a folded helper',world:() => team(helpers(4),folded),async open({see,hover}) {await see('.crew .dot');await hover(['.crew .dot','Write the tests']);await see('.agent-tip')}},
   {name:'Very long names of helpers',world:() => team([chat('h1',LONG),chat('h2',LONG,'claude',{children:[chat('h3',LONG,'codex')]})]),open:({see}) => see('.owner')},
   {name:'Agent started a helper',world:() => ({...team([]),host:{told:told()}}),open:({see}) => see(['.fold','1 helper of Payment retries'])},

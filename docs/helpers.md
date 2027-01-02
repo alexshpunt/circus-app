@@ -21,6 +21,19 @@ The user can describe the kinds of helpers with their models in [Settings → Wo
 
 A chat with its first helper is folded, because a row that the user reads must not grow by itself. Undo brings the chats back asleep. A helper whose owner is open in another window stays out of this window. One without a known owner stands at the top level.
 
+## Terminals of the user
+
+A terminal that the user starts in the tab **Terminals** of a chat stands under this chat too, after its helpers. It is work of the user beside the agent, and without the row nobody sees that it still runs before the chat and its side panel are open.
+
+- **As a helper.** A folded chat has an icon for it in the second line, or an edge in the stack, and the number counts it. An open card has a row with the name from the side panel, such as **Terminal 2**. The first one leaves the chat folded, and its icon never has a state.
+- **A press opens the chat and the terminal,** also when the tab **Terminals** is closed.
+- **× ends it at once,** as the cross on its name in the side panel does. When it does not end, the row stays and a message gives the reason.
+- **Only while it runs.** An ended one stays in the side panel with its output, and its row goes.
+- **Not the terminals of the agent.** They come and go with its work, so the list would move all the time. They are in the side panel and in the row above the message field.
+- **Not under a tab without an agent.** The row of such a tab stands for its terminals already.
+
+The rows come from the list of Circus Core and not from the page of the chat. So they are also there after a restart, before the user opens the chat.
+
 ## Folded projects
 
 A folded project has the same second line, with an icon for each of its active chats. Before, its row had only the most urgent state, so the user saw that somebody works there, but not who and how many, and had to unfold the project to open a chat.

@@ -7,7 +7,7 @@ Ctrl+J opens and closes the side panel. Each chat has a panel of its own, and it
 
 - **Files** shows the files of the project: text, code, Markdown, pictures, films, sounds and web pages.
 - **Browser** opens web pages, also those of a local server.
-- **Terminals** shows what the agent runs in the background. The user can also start a terminal there.
+- **Terminals** shows what the agent runs in the background. The user can also start a terminal there. While it runs, it also stands under its chat in the sidebar: a press opens it, and × ends it.
 - **Resources** has all pictures, files, links and questions of this chat.
 - **Tasks** shows the tasks of the project and who works on them. **Memory** shows what the agents stored.
 - **History** shows the steps of the agent.
