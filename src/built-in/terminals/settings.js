@@ -1,6 +1,6 @@
-// Settings → Terminals: the font, the size and who types. The colors belong to the page Themes.
+// Settings → Terminals: the font, the size, the space between the letters and rows, and who types. The colors belong to the page Themes.
 const installed = require('./installed');
-const {sizes:{min:MIN,max:MAX}} = require('./stored-look');
+const {sizes:{min:MIN,max:MAX},lines:LINES,letters:LETTERS} = require('./stored-look');
 
 const FOOT = action => `<footer class="term-foot"><span>shop · 12s</span>${action}</footer>`;
 const TYPING = [
@@ -18,7 +18,9 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>`;
   box.innerHTML = `<h2>Terminals</h2><p>The text of the terminals and who types in them. Their colors are in Themes.</p>
     <h3>Text</h3><div class="settings-card"><div class="settings-block">${sample}</div>
     <div class="settings-row"><span>Font</span><div><button type="button" class="minibtn settings-pick" data-pick="font" title="Choose font" aria-haspopup="listbox" aria-label="Font"></button></div></div>
-    <div class="settings-row"><span>Size</span><div class="term-size"></div></div></div>
+    <div class="settings-row"><span>Size</span><div class="term-size"></div></div>
+    <div class="settings-row"><span>Line height</span><div data-place="line"></div></div>
+    <div class="settings-row"><span>Letter width</span><div data-place="letter"></div></div></div>
     <h3>Typing</h3><div class="settings-card"><div class="settings-block"><div data-place="typing"></div></div></div><p class="settings-foot">After <b>Take over</b>, a stray key never reaches the program.</p>`;
   const find = query => box.querySelector(query),button = find('[data-pick=font]');
 
@@ -26,17 +28,21 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>`;
   find('[data-place=typing]').replaceWith(typing.box);
 
   const size = kit.numberField({label:'Size of the text',min:MIN,max:MAX,unit:'px',change:value => look.set({size:value})});
+  const line = kit.numberField({label:'Line height',...LINES,unit:'%',change:value => look.set({line:value})});
+  const letter = kit.numberField({label:'Letter width',...LETTERS,unit:'%',change:value => look.set({letter:value})});
+  find('[data-place=line]').append(line.box);
+  find('[data-place=letter]').append(letter.box);
   const back = Object.assign(document.createElement('button'),{type:'button',className:'icon-button',title:'Take the size of the chat again',innerHTML:kit.textIcon('undo')});
   back.setAttribute('aria-label',back.title);
   const same = Object.assign(document.createElement('small'),{textContent:'As in the chat'});
   back.addEventListener('click',() => {
     look.set({size:'chat'});
-    find('.number-field input').focus();
+    size.box.querySelector('input').focus();
   });
   find('.term-size').append(size.box,back,same);
 
   // With a low line the letters of another font do not move the baseline of the row.
-  const inFont = name => `<span style="line-height:1;font-family:${esc(look.fontOf({font:name,size:'chat'}).family)}">${esc(name)}</span>`;
+  const inFont = name => `<span style="line-height:1;font-family:${esc(look.fontOf({...look.get(),font:name}).family)}">${esc(name)}</span>`;
   const AS_CHAT = '<span>As in the chat</span><small>Fira Code</small>';
   function fontNames() {
     const {font} = look.get();
@@ -76,10 +82,13 @@ ${color(3,'16')} ${color(5,'const')} price = 0 <i> </i></pre></div>`;
   });
 
   function paint() {
-    const now = look.get(),{family,size:letters,row:line} = look.fontOf(now);
+    const now = look.get(),{family,size:letters,row,space} = look.fontOf(now);
     button.innerHTML = pickValue(now.font === 'chat' ? AS_CHAT : inFont(now.font),[AS_CHAT,...fontNames().map(inFont)]);
     typing.show(now.typing);
-    box.style.setProperty('--term-sample-font',`${letters}/${line} ${family}`);
+    box.style.setProperty('--term-sample-font',`${letters}/${row} ${family}`);
+    box.style.setProperty('--term-letter-space',space);
+    line.show(now.line);
+    letter.show(now.letter);
     size.show(now.size === 'chat' ? parseFloat(getComputedStyle(find('.term-sample pre')).fontSize) || 11.5 : now.size);
     back.hidden = now.size === 'chat';
     same.hidden = !back.hidden;

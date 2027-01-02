@@ -9,6 +9,7 @@ Ctrl+J opens and closes the side panel. Each chat has a panel of its own, and it
 - **Browser** opens web pages, also those of a local server.
 - **Terminal** starts a terminal of the user in the folder of the chat. Its × ends it. While it runs, it also stands under its chat in the sidebar: a press opens it, and × ends it there too.
 - Below it stand the terminals that the agent runs in the background, and **Ended terminals** with those that ended. The row above the message field opens them too. To close the tab of such a terminal does not stop it. **Stop** in its last line does.
+- A web address in a terminal is a link: a click opens it in Circus, Ctrl+click in the browser of the system, and a right click has both and **Copy link**. In a program that takes the mouse, only Ctrl+click works. Text that the user selects with the mouse is on the clipboard at once.
 - **Resources** has all pictures, files, links and questions of this chat.
 - **Tasks** shows the tasks of the project and who works on them. **Memory** shows what the agents stored.
 - **History** shows the steps of the agent.

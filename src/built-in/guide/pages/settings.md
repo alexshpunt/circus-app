@@ -47,7 +47,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **MCP servers**: one list of servers for the scripts of all agents. See below.
 - **Voice messages** and **Spoken messages**: speech to text, and the voices of the agents.
 - **Themes**: the style, mode, palette and accent of all windows, and the colors of code and terminals.
-- **Terminals**: the font, the size and who types. Their colors are in **Themes**.
+- **Terminals**: the font, the size, the line height, the width of the letters and who types. Their colors are in **Themes**.
 - **Passwords**: the passwords of the built-in browser.
 - **GIFs** and **Web search**: the services and their keys.
 - **Workflow**: the kinds of helpers.

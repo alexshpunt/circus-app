@@ -6,11 +6,14 @@ module.exports = `
 .term-screen {display:flex;flex:1;flex-direction:column;min-height:0;background:var(--term-bg);color:var(--term-fg)}
 [data-terminals=panel] .term-screen {background:var(--paper-fill,var(--term-bg))}
 [data-terminals=panel] .term-screen .wterm {background:var(--term-app-bg,transparent)}
-.term-command {flex:none;max-height:calc(4*var(--term-row-height) + 8px);margin:0;padding:8px 12px 0;overflow:auto;font-family:var(--term-font-family);font-size:var(--term-font-size);line-height:var(--term-row-height);font-variant-ligatures:none;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--term-fg) 25%,transparent) transparent;user-select:text}
+.term-command {flex:none;max-height:calc(4*var(--term-row-height) + 8px);margin:0;padding:8px 12px 0;overflow:auto;font-family:var(--term-font-family);font-size:var(--term-font-size);line-height:var(--term-row-height);letter-spacing:var(--term-letter-space);font-variant-ligatures:none;white-space:pre-wrap;overflow-wrap:anywhere;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--term-fg) 25%,transparent) transparent;user-select:text}
 .term-command::before {content:'$ ';color:color-mix(in srgb,var(--term-fg) 55%,transparent)}
 .term-stage {position:relative;flex:1;min-height:0}
-.term-stage>.wterm {position:absolute;inset:0;padding:8px 4px 8px 12px;border-radius:0;box-shadow:none;scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--term-fg) 25%,transparent) transparent;user-select:text}
+.term-stage>.wterm {position:absolute;inset:0;padding:8px 4px 8px 12px;border-radius:0;box-shadow:none;letter-spacing:var(--term-letter-space);scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--term-fg) 25%,transparent) transparent;user-select:text}
 .term-stage>.wterm,.term-stage>.wterm:not(.link-modifier-active) .term-link {cursor:var(--cursor-text)}
+.term-stage>.wterm.over-link,.term-stage>.wterm.over-link .term-link {cursor:pointer}
+.term-stage>.wterm.over-link .term-link>span {text-decoration:none}
+.term-link-line {position:absolute;z-index:1;border-bottom:1px solid var(--term-fg);box-sizing:border-box;pointer-events:none}
 .term-early {position:absolute;top:0;left:0;width:1px;height:1px;padding:0;border:0;opacity:0;resize:none}
 .term-screen ::selection {background:var(--term-selection-bg)}
 .term-screen.reads-only .term-cursor.term-cursor {background:var(--term-cell-bg,transparent);color:var(--term-cell-fg,inherit);box-shadow:none;outline:1px solid var(--term-cursor);animation:none}
@@ -33,7 +36,7 @@ module.exports = `
 .term-call.view-row span:not(.ico) {flex:none}
 .term-call.view-row small {flex:1;min-width:0;overflow:hidden;text-align:right;text-overflow:ellipsis;white-space:nowrap}
 .term-sample {padding:10px 12px;border-radius:8px;overflow:hidden;box-shadow:0 0 0 1px var(--divider)}
-.term-sample pre {margin:0;font:var(--term-sample-font);font-variant-ligatures:none}
+.term-sample pre {margin:0;font:var(--term-sample-font);letter-spacing:var(--term-letter-space);font-variant-ligatures:none}
 .term-sample i {display:inline-block;width:1ch;background:var(--term-cursor)}
 .term-size .icon-button[hidden] {display:none}
 .term-size small {color:var(--muted)}

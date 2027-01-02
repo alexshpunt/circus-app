@@ -90,6 +90,13 @@ const own = (name, last, host) => ({name:'Terminals: ' + name,world:{host},async
   await last?.(stage);
 }});
 const started = ({see}) => see(['.term-pane','ada@shop']);
+const ofUser = () => JSON.parse(sessionStorage.getItem('shells'))[0].id;
+/** run(stage, row): the address fills this row, and goes on in the next ones. */
+const overLink = run => async stage => {
+  await started(stage);
+  stage.host.print(ofUser(),'\r\nOpen this address to log in:\r\nhttps://www.example.org/login?token=' + 'a1b2c3'.repeat(60) + '\r\n');
+  await run(stage,['.term-row','https://www.example.org/login']);
+};
 
 // Plans of the agent
 const plan = (name, entries, last, planId = 'main') => ({name:'Plan: ' + name,async open({work,host,see,press}) {
@@ -175,6 +182,19 @@ module.exports = {place:'Tasks, memory and terminals',states:[
     const [{id}] = JSON.parse(sessionStorage.getItem('shells'));
     stage.host.print(id,Array.from({length:200},(_, line) => `\x1b[3${line % 7 + 1}mline ${line + 1}\x1b[0m ${'bread '.repeat(line % 40)}`).join('\r\n'));
     await stage.see(['.term-row','line 200']);
+  }),
+  own('pointer over a web address',overLink(({hover},row) => hover(row))),
+  own('menu of a web address',overLink(async ({pressRight,see},row) => {
+    await pressRight(row);
+    await see(['.pop-row','Copy link']);
+  })),
+  own('press on a web address',overLink(({press},row) => press(row))),
+  own('a program writes into the clipboard, but it is blocked',async stage => {
+    await started(stage);
+    const {navigator} = (await stage.see('.term-screen')).ownerDocument.defaultView;
+    navigator.clipboard.writeText = () => Promise.reject(new Error('blocked'));
+    stage.host.print(ofUser(),'\x1b]52;c;c2hvcA==\x07');
+    await stage.hold(['.toast,#toast','Could not copy']);
   }),
   own('drawing tools above the last line',async stage => {
     await started(stage);

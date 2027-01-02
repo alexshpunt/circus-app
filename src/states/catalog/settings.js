@@ -188,6 +188,12 @@ module.exports = {place:'Settings',states:[
     await type('.settings-page .term-size input','16');
     await key('Enter','.settings-page .term-size input');
   }),
+  terminals('rows and letters with more space',async ({type,key}) => {
+    for (const [name,value] of [['Line height','170'],['Letter width','125']]) {
+      await type(['.settings-page input',name],value);
+      await key('Enter',['.settings-page input',name]);
+    }
+  }),
   terminals('menu of the fonts',({press}) => press('.settings-page [data-pick=font]')),
   terminals('menu of the fonts by a key',({key}) => key('ArrowDown','.settings-page [data-pick=font]')),
   terminals('font is not on this computer',async ({press,type}) => {

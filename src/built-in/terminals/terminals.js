@@ -18,7 +18,7 @@ module.exports = function createTerminals(circus, look) {
   const nameBefore = 'Terminal';
   const reopen = ({id,current,isOwn}, label) => { if (id ?? current) own.reopen({id:id ?? current,isOwn},id ? label : nameBefore); };
   const tabs = circus.addTabs({name:'Terminal',icon:'terminal',before:'Questions',makesNew:true,open:() => own.begin(),more,reopen,contents,openThing});
-  const own = createTabs({tabs,work,kit,typed,look,act:{
+  const own = createTabs({tabs,work,kit,typed,look,links:circus.links,act:{
     stop:work.stop,take:work.take,clear:work.clear,changed:paint,
     showStep(id) {
       if (!chat.showStep(work.find(id)?.call)) kit.toast('This step is in an older part of the chat. Scroll up to load it.');
