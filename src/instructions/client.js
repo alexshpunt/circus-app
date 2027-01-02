@@ -14,6 +14,7 @@ module.exports = function createInstructionsClient({ask,watch}) {
 
   async function request(path, body) {
     const answer = await ask({method:body ? 'POST' : 'GET',path,...body && {body}});
+    // No state: an answer without a reason looks as one with a reason.
     if (answer.status >= 400) throw Object.assign(new Error(answer.body?.error ?? `Circus Core answered ${answer.status}`),{status:answer.status});
     return answer.body;
   }

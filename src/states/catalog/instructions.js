@@ -40,8 +40,8 @@ const openFirst = async ({press,see}, at = 1) => {
   await see('.instructions-steps .code-row');
 };
 const copy = ({press}) => press(['.instructions-field button','Copy from AGENTS.md']);
-const note = (name, steps, last, more) => ({name:'Row in the answer: ' + name,world:{host:{...keeps({'project-Shop':steps,global:ALL},more),
-  keptEntries:{retry:[{id:'n1',timestamp:minutesAgo(1),customType:'instructions',data:{place:'project-Shop',version:3}}]}}},async open(stage) {
+const note = (name, steps, last, {at = {place:'project-Shop',version:3},...more} = {}) => ({name:'Row in the answer: ' + name,world:{host:{...keeps({'project-Shop':steps,global:ALL},more),
+  keptEntries:{retry:[{id:'n1',timestamp:minutesAgo(1),customType:'instructions',data:at}]}}},async open(stage) {
   await stage.see('#chat .change-row summary');
   // The chat draws its answers again after the start.
   await stage.pause(1000);
@@ -78,6 +78,12 @@ module.exports = {place:'Instructions',states:[
     await see(['.settings-error','they changed meanwhile']);
     await see(['.instructions-field [role=status]','changed while you edited them']);
   },keeps({'project-Shop':SHOPS})),
+  shop('edit was cancelled',async ({type,press,until,find}) => {
+    await type(field,'Mine.');
+    await press('.instructions-field [data-cancel]');
+    await until(() => find(field).some(({value}) => value.startsWith('The prices')),'the saved text');
+  },keeps({'project-Shop':SHOPS})),
+  shop('agent took back a change',openFirst,keeps({'project-Shop':[...SHOPS,[SHOPS[1][0],by,1,'undone']]})),
   shop('text of AGENTS.md is in the field',async stage => {
     await copy(stage);
     await stage.see(['.instructions-field [role=status]','AGENTS.md stays in the folder']);
@@ -87,6 +93,7 @@ module.exports = {place:'Instructions',states:[
     await stage.see(['.settings-error','There is no AGENTS.md']);
   }),
   note('changed',SHOPS),
+  note('changed for all projects',SHOPS,undefined,{at:{place:'global',version:2}}),
   note('taken back',SHOPS,async ({press,see}) => {
     await press(['#chat .change-row button','Undo']);
     await see(['#chat .change-row button','Do it again']);

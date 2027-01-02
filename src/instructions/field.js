@@ -23,8 +23,8 @@ module.exports = function createInstructionsField({client,place,label,textField,
   const $ = query => form.querySelector(query),field = $('textarea'),news = $('[data-news]'),error = $('.settings-error');
   const cancel = $('[data-cancel]'),save = $('.mainbtn'),copy = $('[data-copy]'),changes = $('.instructions-steps'),list = $('ol');
   const tools = textField(field);
-  // from: the version in the field. An edit keeps it, also when there is a newer one.
-  let from,isDirty = false,isBusy = false,isCopied = false,shown;
+  // from: the version in the field. An edit keeps it, also when there is a newer one. Dictated words can come before the text.
+  let from = 0,isDirty = false,isBusy = false,isCopied = false,shown;
 
   function paint() {
     const now = client.now(place);
@@ -64,7 +64,9 @@ module.exports = function createInstructionsField({client,place,label,textField,
     for (const button of list.querySelectorAll('button')) button.disabled = isBusy;
     if (key === shown) return;
     shown = key;
-    const open = new Set([...list.querySelectorAll('[open]')].map(row => row.dataset.version)),active = list.contains(document.activeElement) && document.activeElement.closest('[data-version]')?.dataset.version;
+    const open = new Set([...list.querySelectorAll('[open]')].map(row => row.dataset.version));
+    // No state: only the focus is another one.
+    const active = list.contains(document.activeElement) && document.activeElement.closest('[data-version]')?.dataset.version;
     changes.querySelector('summary>span').textContent = steps.length === 1 ? '1 change' : steps.length + ' changes';
     list.innerHTML = steps.map(step => `<li><details data-version="${step.version}"><summary title="Show the difference"><span class="settings-what"><span>${esc(who(step))}${step.what === 'undone' ? ' took back a change' : ''}</span>
       <small>${nearDayOf(step.time)}, ${clockOf(step.time)}</small></span>${chevron()}</summary></details></li>`).join('');
@@ -85,7 +87,7 @@ module.exports = function createInstructionsField({client,place,label,textField,
 
   field.oninput = () => {
     error.textContent = '';
-    isDirty = field.value !== client.now(place).text;
+    isDirty = field.value !== client.now(place)?.text;
     paint();
   };
   cancel.onclick = () => {
