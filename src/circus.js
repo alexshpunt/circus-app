@@ -187,12 +187,25 @@ function circusPainter(button, start) {
   };
 }
 
+// A scene that always runs takes half of the pictures of the screen. Each one costs as much as the whole window has in it, and the eye
+// sees no difference in a clown that walks.
+const PAUSE = 24;
+/** Draws the next picture of a scene. Returns what stops it. */
+function nextPicture(draw) {
+  let frame;
+  const timer = setTimeout(() => {frame = requestAnimationFrame(draw);},PAUSE);
+  return () => {
+    clearTimeout(timer);
+    cancelAnimationFrame(frame);
+  };
+}
+
 // Plays a scene while its holder is on the screen. With reduced motion the tent stands still.
 function play(holder, draw, createPainter) {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let visible = false, animation;
+  let visible = false, stop = () => {};
   function update() {
-    cancelAnimationFrame(animation);
+    stop();
     if (document.documentElement.dataset.mascots === 'Minimal') {
       holder.innerHTML = minimalFace(draw !== circusStage);
       return;
@@ -206,7 +219,7 @@ function play(holder, draw, createPainter) {
     const paint = createPainter(holder.firstElementChild, start);
     function frame(now) {
       paint(Math.max(0, now - start) / 1000);
-      animation = requestAnimationFrame(frame);
+      stop = nextPicture(frame);
     }
     frame(start);
   }
@@ -222,4 +235,4 @@ function play(holder, draw, createPainter) {
 }
 
 exports.mount = holder => play(holder, circusStage, circusPainter);
-Object.assign(exports, { play, circusBall, glove, shoe, costume, suit });
+Object.assign(exports, { play, nextPicture, circusBall, glove, shoe, costume, suit });
