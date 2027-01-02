@@ -96,6 +96,7 @@ const { chromium } = require('./lib/browser.cjs');
       await page.goto(pathToFileURL('prototype.html').href+'#work');
       await app.locator('#chat .now').first().waitFor({state:'attached'});
       await app.locator('#send').click();
+      if (!await app.locator('#activity').isVisible()) await openView(app,'History');
       for (const column of ['#chat .work-group','#activity .work-block']) {
         const last = app.locator(column).last();
         assert.match(await last.locator('.work-heading').textContent(),/^Stopped after [\dms ]+$/);

@@ -133,14 +133,27 @@ It is empty when no browser check uses the changed files, such as documents.
 | Changed file | Selected checks |
 | --- | --- |
 | A check, or a program that checks load | Each check that loads it, directly or through another file |
-| A file of the page | The seven checks that share the most rare names with the changed lines, with the path or with a row of [the source map](./source-map.md), and `live` and `app-page`, which open the whole page |
+| A file of the page | The seven checks that share the most rare names with the changed lines, with the path or with a part of [the source map](./source-map.md), and `live` and `app-page`, which open the whole page |
 | A source that neither way knows | All checks. The command names the file |
 
-A new check needs no entry, but its row in the source map helps to find it.
+A new check needs no entry, but its line in the source map helps to find it.
 
 The selection is a good guess and not a proof. In the last 200 commits before 2026-12-29, it found 73 of the 95 checks that a commit changed together with the page, and all of the five known breaks, one of them only because an unknown source selected all checks. The median was 9 checks for a change of the page, and 166 of 199 commits selected less than 10. So CI keeps the full run. [The unit test](../checks/selection.test.mjs) has the five breaks.
 
 A record of the lines that each check really runs was not better: it found one check more of 46. Nearly every check runs the common lines of the page, and the record would need a full run after each merge.
+
+### Load of the page
+
+[page-load](../checks/page-load/index.cjs) measures how much of a processor the page takes while many agents work. It records the chats of this machine for some minutes and plays them to the page, so two versions get the same messages at the same times:
+
+```sh
+node checks/page-load/index.cjs record .local/load.jsonl                       # needs a running app with agents at work
+node checks/page-load/index.cjs play .local/load.jsonl --open "Fix the cart"   # with this chat on the screen
+```
+
+- Compare two versions on the same machine, twice each. A busy machine makes the same page several times more expensive.
+- A recording has real chats. Keep it in `.local/`.
+- Each `<svg>` of the page costs time in each picture that the browser draws, also when it is hidden or in the page of another chat. So a drawing that stands on each row, such as [the chevron](../src/chevron.js) or [the signs on a step](../src/step-signs.js), is a mask. Ordinary elements cost nearly nothing there.
 
 ### Messages of the agents
 

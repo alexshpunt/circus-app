@@ -497,16 +497,17 @@ function renderTurn(x,i){
   // The heading of stopped work already says it.
   const notice=x.notice&&!(x.notice==='Stopped.'&&groups.at(-1)?.parts.at(-1)?.stopped)?`<div class="notice">${esc(x.notice)}</div>`:'';
   const progress=compaction?.turn===x?compactProgress():'';
-  const combined=narrowLayout.matches||$('main').classList.contains('noact');
+  const combined=narrowLayout.matches||!isHistoryShown();
   patchContent(stack,launchFeedback(x.launch)+agentHtml(groups,x,number)+(x.launch||compaction?.turn===x?'':nowLine(groups,x))+notice+compactHtml(x,number)+(combined?progress:''));
-  patchContent(side,receipt(x,true)+historyHtml(groups,x,number)+(combined?'':progress));
+  drawHistoryRow(side,groups,number,combined?'':progress);
   stepFilter.paint();
-  main.classList.toggle('no-steps',!side.childElementCount);
+  main.classList.toggle('no-steps',side.isBehind?!receipt(x,true)&&!hasWork(groups):!side.childElementCount);
   editButton.paint(main);
   const isRunning=!!(st.running&&x===turns.at(-1));
   draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
   drawFooters(main);answerEntries?.paint(main);
-  for(const row of [main,side])embeds.paint(row,{isRunning});
+  embeds.paint(main,{isRunning});
+  if(!side.isBehind)embeds.paint(side,{isRunning});
   refreshCallLayout(stack);
   messageParts.drawn(main);
 }
