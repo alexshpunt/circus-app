@@ -137,6 +137,9 @@
   "memory/recall-notes": [
     "../../memory/recall-notes.js"
   ],
+  "memory/model-form": [
+    "../../memory/model-form.js"
+  ],
   "memory/recall-settings": [
     "../../memory/recall-settings.js"
   ],

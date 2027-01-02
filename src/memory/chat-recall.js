@@ -10,8 +10,8 @@ const NAMES = {'':'As in Settings',on:'On',off:'Off'};
  */
 module.exports = function createChatRecall({settings,own,choose,isFar}) {
   const box = create('div'),plate = create('div',{className:'button-plate'}),note = create('p',{className:'recall-note'});
-  // Without a model there is nothing to turn on.
-  const general = () => settings()?.memory_model ? settings().memory_recall : undefined;
+  // If nobody picks records, there is nothing to turn on.
+  const general = () => settings()?.memory_model === 'nobody' ? undefined : settings()?.memory_recall;
   const isKnown = () => !isFar() && general() !== undefined;
   box.className = 'chat-recall';
   plate.append(...Object.entries(NAMES).map(([value,name]) => create('button',{type:'button',value,textContent:name,title:value ? `${name}, only in this chat` : 'Follow Settings → Memory'})));

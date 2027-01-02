@@ -1,9 +1,12 @@
-// Settings → Memory: the decision model that picks the records for each message, its key, and how far the local model is.
+// Settings → Memory: who picks the records for each message, such as a decision model with its key, and how far the local model is.
 const {create} = require('memory/dom');
 const pickValue = require('settings/pick');
+const createModelForm = require('memory/model-form');
 
-const LOOK_AGAIN_MS = 1000;
-const nameOf = ({name,by}) => `${name} · ${by}`;
+const LOOK_AGAIN_MS = 1000,ADD = 'Add a model…';
+/** The choice without a decision model. An older Circus Core does not know it, and no models of the user either. */
+const COMPUTER = 'local';
+const nameOf = ({id,name,by}) => id === COMPUTER ? name : `${name} · ${by}`;
 const megabytes = bytes => Math.round(bytes / 1e6);
 /** Where the texts go. A model of Pi is named by its service there. */
 const serviceOf = ({by}) => by.startsWith('Pi, ') ? by.slice(4) + ', with your login in Pi' : by;
@@ -15,20 +18,28 @@ const serviceOf = ({by}) => by.startsWith('Pi, ') ? by.slice(4) + ', with your l
 module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settingsStep}) {
   const box = create('div',{className:'memory-recall'});
   box.innerHTML = `<h3>Records with each message</h3>
-    <p>A decision model does not chat. It picks the records that help with your message, and your agent gets their names and summaries. Messages between agents bring none: agents search with circus memory.</p>
+    <p>Your agent gets the names and summaries of the records that help with your message. A decision model picks the right ones best. It does not chat. Messages between agents bring none: agents search with circus memory.</p>
     <p data-old hidden>This needs a newer Circus Core.</p>
     <div class="settings-card">
       <label class="settings-switch" hidden><input type="checkbox"><span>Records come with each message</span></label>
-      <div class="settings-row" hidden><span id="recallModel">Picked by</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="recallModel" title="The model that picks the records"></button>
-        <button type="button" class="minibtn" data-key title="Type a new key for this service">Change key</button></div>
+      <div class="settings-row" hidden><span id="recallModel">Picked by</span><div><button type="button" class="minibtn settings-pick" aria-labelledby="recallModel" title="What picks the records"></button>
+        <button type="button" class="minibtn" data-key title="Type a new key for this service">Change key</button>
+        <button type="button" class="minibtn" data-edit title="Change or remove this model">Change model</button></div>
         <div class="settings-more"><form novalidate hidden></form></div></div>
     </div>
     <p class="settings-foot" data-note></p>
     <p class="settings-foot" data-local aria-live="polite"></p>
     <p class="settings-error" role="alert"></p>`;
-  const find = query => box.querySelector(query),row = find('.settings-row'),pick = find('.settings-pick'),form = find('form'),keyButton = find('[data-key]'),power = find('.settings-switch');
+  const find = query => box.querySelector(query),row = find('.settings-row'),pick = find('.settings-pick'),form = find('form'),keyButton = find('[data-key]'),editButton = find('[data-edit]'),power = find('.settings-switch');
   // What the machine told last, what the user waits for, and the service in the form.
   let told,choosing,edited,isAsking = false,nextLook;
+  const modelForm = createModelForm({esc,Pop,save:saveModel,remove:removeModel,close:() => {
+    edited = undefined;
+    say('');
+    draw();
+    pick.focus();
+  }});
+  find('.settings-more').append(modelForm.box);
   const say = text => {find('.settings-error').textContent = text};
   const chosen = () => told.models.find(({id}) => id === (choosing === undefined ? told.chosen : choosing));
 
@@ -59,7 +70,7 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
     return '';
   }
   function draw() {
-    const model = chosen(),names = ['Nobody',...told.models.map(nameOf)];
+    const model = chosen(),names = ['Nobody',...told.models.map(nameOf),...canAdd() ? [ADD] : []];
     // The chosen one can be gone, such as after a logout from Pi.
     const lost = !model && (choosing ?? told.chosen);
     find('[data-old]').hidden = true;
@@ -71,11 +82,13 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
     power.firstChild.checked = isOn;
     pick.disabled = choosing !== undefined;
     keyButton.hidden = !model?.keyPage || !!edited || choosing !== undefined;
-    find('[data-note]').textContent = choosing !== undefined ? 'Checking if it answers…'
+    editButton.hidden = !model?.own || !!edited || choosing !== undefined;
+    find('[data-note]').textContent = choosing !== undefined ? 'Checking if it answers… A new model also gets a test with invented records, which can take some minutes.'
       : model && isOn === false ? 'It is off. No message goes to the model, and your agents find records only when they search with circus memory. One chat can have its own choice under its three dots.'
+      : model?.id === COMPUTER ? 'This computer finds at most 5 records by the words and the meaning of your message. Nothing checks them, so many do not fit. No text leaves the computer for this.'
       : model ? `Each message of yours, the answer before it and up to 100 summaries go to ${serviceOf(model)}. This includes the records of private projects that the chat can read.`
-      : lost ? 'This model is not there any more, so your agents get no records by themselves. Choose another one.'
-      : 'Your agents get no records by themselves. They find them only when they search with circus memory. Choose a model to change this.';
+      : lost ? 'This model is not there any more, so nothing checks the records. Choose another one.'
+      : 'Your agents get no records by themselves. They find them only when they search with circus memory. Choose what picks them to change this.';
     find('[data-local]').textContent = isOn === false ? '' : describeLocal(told.local);
   }
   /** Circus Core tries the model before it takes it. */
@@ -97,7 +110,25 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
       await look();
     }
   }
+  const canAdd = () => told.models.some(({id}) => id === COMPUTER);
+  /** The model stays when it answers but picks badly, so that the user can correct it. */
+  async function saveModel(draft) {
+    const {id} = await request('POST','/memory/model/save',draft);
+    return {id,works:await choose(id)};
+  }
+  async function removeModel(id) {
+    await request('POST','/memory/model/remove',{id});
+    await look();
+  }
+  function openModelForm(model) {
+    if (edited) closeForm();
+    edited = model ?? {};
+    say('');
+    draw();
+    modelForm.open(model);
+  }
   function openForm(model) {
+    modelForm.hide();
     edited = model;
     form.hidden = false;
     form.innerHTML = `<label class="settings-field"><span>Key for ${esc(model.by)}</span><input type="password" autocomplete="off" spellcheck="false" placeholder="${model.isReady ? 'Saved. Type a new one to replace it.' : ''}"></label>
@@ -110,6 +141,7 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
   // What the user typed does not stay in the page.
   function closeForm() {
     edited = undefined;
+    modelForm.hide();
     form.hidden = true;
     form.replaceChildren();
     say('');
@@ -142,13 +174,15 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
   };
   power.onchange = ({target}) => turn(target.checked);
   keyButton.onclick = () => openForm(chosen());
+  editButton.onclick = () => openModelForm(chosen());
   pick.onclick = () => Pop.open({anchor:pick,width:260,onPick:item => item.run(),items:[
     {name:'Nobody',current:!told.chosen,run:() => choose(null)},
-    ...told.models.map(model => ({name:nameOf(model),desc:model.isReady ? undefined : 'Needs a key',current:model.id === told.chosen,run:() => {
+    ...told.models.map(model => ({name:nameOf(model),desc:model.isReady ? model.own?.about || undefined : 'Needs a key',current:model.id === told.chosen,run:() => {
       if (!model.isReady) return openForm(model);
       if (edited) closeForm();
       return choose(model.id);
-    }}))
+    }})),
+    ...canAdd() ? [{name:ADD,desc:'Each decision model with an address, with or without a key',run:() => openModelForm()}] : []
   ]});
   return {box,paint() {if (told) draw()},shown() {
     say('');
@@ -158,5 +192,7 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
 module.exports.css = `
 .memory-recall {display:grid;gap:8px}
 .memory-recall form:not([hidden]) {display:grid;gap:8px}
+.memory-recall form .settings-pick {width:max-content}
+.memory-recall form .settings-error:empty {display:none}
 .memory-recall .facts a {color:var(--panel-accent);text-underline-offset:3px}
 `;
