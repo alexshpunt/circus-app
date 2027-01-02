@@ -2,6 +2,10 @@
 // agent stopped, and the button over a selected text.
 const spokenWords = require('./spoken-words');
 
+const NEW = {title:'Read aloud',icon:'read-aloud'},READING = {title:'Stop reading',icon:'read-stop'};
+// The computer has the sound of all these words, so it plays at once and costs nothing.
+const KEPT = {title:'Listen again',icon:'read-again'};
+
 /** openSettings(): opens Settings → Spoken messages. Returns {meet(speaker, speech)}: both come from the half in the window. */
 module.exports = function addReadButton(circus, openSettings) {
   const {chat,kit} = circus;
@@ -27,12 +31,13 @@ module.exports = function addReadButton(circus, openSettings) {
     // Only a finished answer of the agent has it.
     const id = speaker && last ? lastId : undefined;
     box.message = {id,last,firstId};
-    const isReading = !!id && speaker.isReading(id),state = id ? `${isReading}` : '';
+    if (box.read !== last) Object.assign(box,{read:last,words:id && spokenWords(last)});
+    const isReading = !!id && speaker.isReading(id),isKept = !!id && speaker.isKept(chat.id,box.words);
+    const {title,icon} = isReading ? READING : isKept ? KEPT : NEW,state = id ? icon : '';
     if (box.dataset.state === state) return;
     const hadFocus = box.contains(document.activeElement);
     box.dataset.state = state;
-    const title = isReading ? 'Stop reading' : 'Read aloud';
-    box.innerHTML = id ? `<button type="button" class="iconbtn" title="${title}" aria-label="${title}">${kit.textIcon(isReading ? 'read-stop' : 'read-aloud')}</button>` : '';
+    box.innerHTML = id ? `<button type="button" class="iconbtn" title="${title}" aria-label="${title}">${kit.textIcon(icon)}</button>` : '';
     const button = box.querySelector('button');
     if (!button) return;
     if (hadFocus) button.focus();
@@ -45,10 +50,11 @@ module.exports = function addReadButton(circus, openSettings) {
     meet(given, givenSpeech) {
       speaker = given;
       speech = givenSpeech;
-      const stopWatching = speaker.watchReadings(footer.update);
+      // Another voice has other sounds.
+      const stops = [speaker.watchReadings(footer.update),speech.watch(footer.update)];
       footer.update();
       return () => {
-        stopWatching();
+        for (const stop of stops) stop();
         speaker = speech = undefined;
         footer.update();
       };

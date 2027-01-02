@@ -223,6 +223,19 @@ test('a text whose sound is kept is not paid twice', {timeout:5000}, async () =>
   assert.equal(speaker.playback().duration,8);
 });
 
+test('a text that was read is known in its voice, and another voice has to read it anew', {timeout:5000}, async () => {
+  const {speaker} = setup();
+  const words = 'The tests passed. The shop is open.';
+  assert.equal(speaker.isKept('shop',words),false);
+  speaker.read({id:'r1',chat:'shop',text:words});
+  for (let turns = 0; turns < 20; turns++) await turn();
+  assert.equal(speaker.isKept('shop',words),true);
+  assert.equal(speaker.isKept('shop',words + ' One more line.'),false);
+  speaker.setVoice('shop',{model:'tts',voice:'onyx'});
+  assert.equal(speaker.isKept('shop',words),false);
+  speaker.close();
+});
+
 test('a reading that gets no sound tells why', {timeout:5000}, async () => {
   const {speaker,states} = setup(new Map(),{make:async () => {throw new Error('no credit left')}});
   const reason = await new Promise(failed => speaker.read({id:'r1',chat:'shop',text:'The tests passed.',failed}));

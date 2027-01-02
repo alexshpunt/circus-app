@@ -21,6 +21,8 @@ const STATE = "speech-state";
 const WAIT_MS = 6000;
 const LOOK_MS = 200;
 const MOST_LETTERS = 1000;
+/** The name of a sound that the user read aloud begins so, see speaker.js. */
+const READING = "read-";
 const TYPES = { mp3: "audio/mpeg", wav: "audio/wav" };
 
 type State = { id: string; state: "speaking" | "waits" | "off" | "idle" | "early" | "failed"; reason?: string };
@@ -133,10 +135,10 @@ export default function addSpeech(core: Core) {
     return { text: told, json: { id, state: state?.state ?? null, text: told } };
   }
 
-  async function speak({ text: given, id, kept, parts, model: wanted, voice }: { text: string; id?: string; kept?: boolean; parts?: string; model?: string; voice?: string }) {
+  async function speak({ text: given, id, kept, parts, "keep-parts": keepsParts, model: wanted, voice }: { text: string; id?: string; kept?: boolean; parts?: string; "keep-parts"?: boolean; model?: string; voice?: string }) {
     const ids = parts?.split(",") ?? [];
     if ([id, ...ids].some((name) => name !== undefined && !/^[\w-]{1,80}$/.test(name))) throw refusal("usage", "--id and --parts have only letters, digits, - and _");
-    let sound = id && ((await sounds.find(id)) ?? (ids.length ? await sounds.join(id, ids) : undefined));
+    let sound = id && ((await sounds.find(id)) ?? (ids.length ? await sounds.join(id, ids, keepsParts) : undefined));
     if (!sound && kept) throw refusal("not_found", "this computer has no sound of this message", "leave out --kept to make it");
     if (!sound) {
       // Only here: a kept sound, or one from kept parts, can have more words than a service takes at once.
@@ -182,9 +184,17 @@ export default function addSpeech(core: Core) {
       id: { value: "ID", description: "Keep the sound under this name, and give a kept one again" },
       kept: { description: "Only a kept sound, so nobody gets paid and no text leaves the computer" },
       parts: { value: "IDS", description: "Kept sounds, with commas between them, that make this text together. They become the sound of --id" },
+      "keep-parts": { description: "Keep the parts too, because a later text can begin with the same ones" },
       model: { value: "MODEL", description: "Another model than the chosen one" },
       voice: { value: "VOICE", description: "Another voice than the chosen one" },
     },
     run: speak,
+  });
+  core.addCommand("voice kept", {
+    description: "List the sounds of texts that the user read aloud and that this computer still has",
+    async run() {
+      const ids = await sounds.list(READING);
+      return { text: `${ids.length} sounds are kept.`, json: { ids } };
+    },
   });
 }

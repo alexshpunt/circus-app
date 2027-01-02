@@ -44,6 +44,8 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   // is known. Else it has one piece of it, and before has the seconds of the earlier ones.
   let now;
   const readingWatchers = new Set(),playWatchers = new Set();
+  // The names of the readings whose sound this computer has.
+  const keptReadings = new Set();
   const changed = () => {for (const run of [...playWatchers]) run()};
   const readingsChanged = () => {
     for (const run of [...readingWatchers]) run();
@@ -73,14 +75,24 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
   /** The user speaks in this chat, so an answer that nobody heard yet must not begin. */
   const isYielding = ({chat,isAsked,isTaken,hasBegun}) => !isAsked && !isTaken && !hasBegun && !!pageOf(chat)?.isUserSpeaking;
   const mustWait = message => recording.size > 0 || isYielding(message);
+  /** The name of the kept sound of a reading. The words of the same voice are paid once. */
+  function readingName(chat, words) {
+    const {model,voice} = voices()[chat] ?? speech.state() ?? {};
+    return `read-${nameOf(JSON.stringify([model,voice,words]))}`;
+  }
   /** The sound of a text in the voice of its chat, or in options.who. options: see speech.js. */
   const make = (chat, text, options) => speech.make(text,{who:voices()[chat],...options});
+  function hasKept({id}) {
+    if (keptReadings.has(id)) return;
+    keptReadings.add(id);
+    readingsChanged();
+  }
   async function takeSound(message, isKept) {
     const early = !isKept && await message.early?.all();
-    const {src,said} = await make(message.chat,message.text,{id:message.id,isKept,parts:early?.ids,...message.who && {who:message.who}});
+    const {src,said} = await make(message.chat,message.text,{id:message.id,isKept,parts:early?.ids,keepsParts:!!message.reading,...message.who && {who:message.who}});
     Object.assign(message,{src,said:said ?? early?.said ?? message.said});
     // No page has a player for a text that the user reads.
-    if (!message.reading) tell(message.id);
+    if (message.reading) hasKept(message); else tell(message.id);
   }
   const makeSound = message => message.sound ??= takeSound(message);
   function unqueue(message) {
@@ -479,12 +491,16 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
      * that sounds or waits.
      */
     read({id,chat,text,show,failed}) {
-      const who = voices()[chat],{model,voice} = who ?? speech.state();
-      // The words of the same voice are paid once.
-      const idOf = words => `read-${nameOf(JSON.stringify([model,voice,words]))}`;
+      const who = voices()[chat],idOf = words => readingName(chat,words);
       const early = createReading(text,idOf,(words, id) => speech.make(words,{id,who}));
       const message = {chat,reading:id,id:idOf(text),text,who,early,show,failed,isAsked:true};
-      message.kept = speech.make(text,{id:message.id,isKept:true,who}).then(({src}) => {message.src = src},() => early.begin());
+      message.kept = speech.make(text,{id:message.id,isKept:true,who}).then(({src}) => {
+        message.src = src;
+        hasKept(message);
+      },() => {
+        keptReadings.delete(message.id);
+        early.begin();
+      });
       for (const other of queue.filter(other => other.reading)) drop(other);
       queue.unshift(message);
       if (now) leave(now.message,0); else next();
@@ -559,6 +575,13 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
       playWatchers.add(run);
       return () => playWatchers.delete(run);
     },
+    /** Whether this computer has the sound of these words in the voice of the chat, so that they cost nothing. */
+    isKept:(chat, words) => keptReadings.size > 0 && keptReadings.has(readingName(chat,words)),
+    /** Learns which sounds earlier windows left. Without them each text only looks like a new one. */
+    async findKept() {
+      for (const id of await speech.kept()) keptReadings.add(id);
+      readingsChanged();
+    },
     /** Whether the user hears this answer now or soon. */
     isReading:id => now?.message.reading === id || queue.some(message => message.reading === id),
     stopReading,
@@ -595,6 +618,7 @@ module.exports = function createSpeaker({chats,storage,speech,locks,createPlayer
     setVoice(chat, who) {
       const {[chat]:_,...others} = voices();
       storage.set(VOICES,who ? {...others,[chat]:who} : others);
+      readingsChanged();
     }
   };
 };

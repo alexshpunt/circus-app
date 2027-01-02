@@ -43,12 +43,13 @@ module.exports = function addPlayer(circus) {
     if (panel.hidden === isHidden) return;
     const main = panel.closest('#main'),area = main?.querySelector(':scope > #chat');
     const roomOf = () => area ? parseFloat(getComputedStyle(area).paddingTop) : 0;
-    const before = roomOf();
+    // At the end of the chat the browser moves the text itself when the room goes, so the way starts here.
+    const before = roomOf(),from = area?.scrollTop;
     panel.hidden = isHidden;
     if (!isHidden) makeRoom();
     main?.classList.toggle('has-player',!isHidden);
     const added = roomOf() - before;
-    if (added) area.scrollTop += added;
+    if (added) area.scrollTop = from + added;
   }
   function paint() {
     const playback = speaker?.playback();

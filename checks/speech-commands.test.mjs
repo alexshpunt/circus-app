@@ -129,6 +129,16 @@ test('a model of this computer speaks without a service, and its end ends the sp
   assert.equal((await run('speech')).isOn,false);
 });
 
+test('a longer reading uses the parts of the one before',async () => {
+  await connect();
+  await run('speech',{on:true,voice:'onyx'});
+  for (const id of ['read-a','read-b','m1']) await run('speak',{text:'The tests passed.',id});
+  await run('speak',{text:'Both.',id:'read-ab',parts:'read-a,read-b','keep-parts':true});
+  assert.deepEqual((await run('kept')).ids.sort(),['read-a','read-ab','read-b']);
+  await run('speak',{text:'Both.',id:'read-ba',parts:'read-b,read-a'});
+  assert.deepEqual((await run('kept')).ids.sort(),['read-ab','read-ba']);
+});
+
 test('a sound with a name costs only once',async () => {
   await connect();
   await run('speech',{on:true,voice:'onyx'});
