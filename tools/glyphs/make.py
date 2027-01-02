@@ -56,6 +56,8 @@ def unicode(name, choices, fonts=plain):
 
 
 def material(name, choices):
+    if choices.startswith('d='):
+        return choices[2:]
     for choice in choices.split(','):
         if code := codes.get('md-' + choice):
             return nerd.draw(chr(int(code['code'], 16)), .73, 14.5)

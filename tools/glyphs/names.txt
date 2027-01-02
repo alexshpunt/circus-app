@@ -209,7 +209,7 @@ wires; cube_outline; ⬡; package
 grid; grid; ▦; grid-3x3
 reload; reload; ⟳; refresh
 tick; check; ✓; check
-wave; equalizer; ∿; audio-waveform
+wave; d=M1 6h1.6v4H1zM4.1 3.5h1.6v9H4.1zM7.2 1.5h1.6v13H7.2zM10.3 4.5h1.6v7h-1.6zM13.4 6.5H15v3h-1.6z; ∿; audio-waveform
 minimize; window_minimize; _; minus
 maximize; window_maximize; □; square
 restore; window_restore; ❐; copy
