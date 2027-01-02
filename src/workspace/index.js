@@ -20,6 +20,7 @@ const {paint:paintTheme} = require('themes/look');
 function showTheme() {
   paintTheme(body,themes.current);
   paintTheme(shell.page.document.documentElement,themes.current);
+  shell.page.runner?.paintAround?.(shell.page.getComputedStyle(body).getPropertyValue('--strip'));
   for (const frame of shell.frames()) {
     const chat = frame.contentWindow;
     if (!chat?.demo) continue;
