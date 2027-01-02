@@ -53,22 +53,50 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
       await touch('touchEnd');
     }
     await places.chat();
-    await chat.locator('#machine span:last-child').evaluate(name => {name.textContent = 'A computer with a long name';});
     for (const [width,height] of PHONES) {
       await page.setViewportSize({width,height});
       await page.waitForTimeout(150);
-      const {far,cut,below} = await chat.locator('.place').evaluate(place => {
-        const chips = [...place.querySelectorAll('.chip')].map(chip => chip.getBoundingClientRect());
+      const {far,cut,below} = await chat.locator('.options').evaluate(row => {
+        const buttons = [...row.querySelectorAll('.phone-choice')],chips = buttons.map(button => button.getBoundingClientRect());
+        buttons[1].querySelector('.more').textContent = '· A computer with a long name';
         return {
           far:innerHeight - document.querySelector('.compose-stack').getBoundingClientRect().bottom,
-          cut:chips.some(({right}) => right > innerWidth),
-          below:[...place.querySelectorAll('.chip>span')].some(part => part.getBoundingClientRect().right > part.parentElement.getBoundingClientRect().right)
+          cut:chips.some(({right}) => right > innerWidth) || chips[1].top !== chips[0].top,
+          below:[...row.querySelectorAll('.phone-choice>span')].some(part => part.getBoundingClientRect().right > part.parentElement.getBoundingClientRect().right)
         };
       });
       assert.ok(far < 20,width + ': the field of a new chat stands at the lower edge, and not ' + far + 'px above it');
-      assert.deepEqual([cut,below],[false,false],width + ': the place of a new chat fits into its row');
+      assert.deepEqual([cut,below],[false,false],width + ': the two buttons of a new chat fit into one row');
     }
     await page.setViewportSize({width:393,height:852});
+    // One sheet has the agent, its model and its level, and it stays open for all of them.
+    const [what,where] = ['Agent, model and level','Folder and computer'].map(title => chat.getByTitle(title,{exact:true}));
+    const choices = chat.locator('.agent-sheet.phone-sheet:not(.leaves)'),modelRow = name => choices.locator('.pop-row').filter({hasText:name}).first();
+    await what.tap();
+    await choices.getByRole('radio',{name:'Claude Code'}).tap();
+    await modelRow('claude-sonnet').tap();
+    await choices.getByRole('radio',{name:'low'}).tap();
+    await choices.locator('.sheet-level [aria-checked=true]',{hasText:'low'}).waitFor();
+    assert.match(await what.innerText(),/^\s*claude-sonnet-5-5\s*· low\s*$/,'the button tells the choices');
+    assert.equal(await modelRow('claude-sonnet').getAttribute('aria-selected'),'true','the list marks the chosen model');
+    await choices.getByRole('radio',{name:'Pi',exact:true}).tap();
+    await choices.getByPlaceholder('Search models and providers').fill('kimi');
+    await modelRow('kimi-k3').tap();
+    await page.goBack();
+    await choices.waitFor({state:'hidden'});
+    await places.chat();
+    assert.match(await what.innerText(),/kimi-k3/,'the back of the phone keeps the choices');
+    await where.tap();
+    const place = chat.locator('.place-sheet.phone-sheet:not(.leaves)');
+    await place.getByRole('radio',{name:/^laptop · Windows/}).tap();
+    await place.getByRole('radio',{name:/^workstation/}).tap();
+    await place.getByRole('radio',{name:/^laptop · WSL/}).tap();
+    await place.getByRole('radio',{name:'~/dev/shop'}).tap();
+    assert.match(await where.innerText(),/^\s*shop\s*· laptop · WSL\s*$/,'the button tells the folder and the computer');
+    await place.getByRole('button',{name:'Open Session…'}).tap();
+    await chat.getByPlaceholder(/^Search sessions of/).waitFor();
+    await page.goBack();
+    await page.waitForFunction(() => !phoneSheets.length);
     await chat.getByTitle('Back to the chats').tap();
     await places.chats();
     isTouched = true;
@@ -112,7 +140,7 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
       }],
       ['the back of the phone',() => page.goBack()]
     ]) {
-      await chat.locator('#modelChip').tap();
+      await chat.locator('.phone-choice').first().tap();
       await sheet.waitFor();
       await page.waitForFunction(() => history.state.phone === 2);
       await sheet.evaluate(element => Promise.all(element.getAnimations().map(({finished}) => finished)));

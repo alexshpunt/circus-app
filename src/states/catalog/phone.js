@@ -60,7 +60,29 @@ module.exports = {place:'Phone',states:[
     await press(['.pop-row','Emoji and GIFs']);
   }),
   phone('Menu below an answer',({press}) => press('.acts.left [data-more]')),
-  phone('Choice of the model',({press}) => press('#modelChip')),
+  phone('Agent, model and level',({press}) => press('.phone-choice')),
+  phone('Agent cannot change while it works',async ({host,press,see}) => {
+    host.tell('retry',{sessionUpdate:'state_update',state:'running'});
+    await press('.phone-choice');
+    await see('.sheet-agents :disabled');
+  }),
+  {...find('usage','Models of several providers'),...PHONE,open:({press}) => press('.phone-choice')},
+  {...find('usage','Search for a model'),...PHONE,async open({press,type}) {
+    await press('.phone-choice');
+    await type('.sheet-models input','luna');
+  }},
+  {...find('usage','Model is too small for the chat'),...PHONE,async open({host,press,see,type}) {
+    host.tell('retry',{sessionUpdate:'usage_update',used:240_000,size:1_000_000});
+    await see('#contextChip');
+    await press('.phone-choice');
+    await type('.sheet-models input','luna');
+    await press(['.sheet-models .pop-row','gpt-6-luna']);
+    await see(['.sheet-models button','Compact and switch']);
+  }},
+  {...find('usage','Reasoning with many levels'),...PHONE,open:({press}) => press('.phone-choice')},
+  {...find('usage','Agent without models and levels'),...PHONE,open:({press}) => press('.phone-choice')},
+  {...find('usage','Very long model below the message field'),...PHONE,open:undefined},
+  {...find('chat','New chat'),...PHONE,name:'Folder and computer of a new chat',open:({press}) => press('.phone-choice.launcher')},
   phone('Name and icon of the chat',({press}) => press('#paneTitle')),
   phone('Settings of the chat',({press}) => press('#chatOptions')),
   phone('Selected words',async stage => {

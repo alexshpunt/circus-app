@@ -39,6 +39,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [swipe](../src/phone/swipe.js)
 - [motion of the panels](../src/phone/slide.js)
 - [selected text](../src/phone/selection.js)
+- [the two buttons below the message field](../src/phone/choices.js): [agent, model and level](../src/phone/agent-sheet.js), and [folder and computer](../src/phone/place-sheet.js), with [styles](../src/phone/choice-styles.js)
 - [menus from below](../src/phone/sheet.js) with [styles](../src/phone/sheet-styles.js)
 - [menu of a finger that stays](../src/phone/long-press.js)
 - [page that stands still](../src/phone/still-page.js)

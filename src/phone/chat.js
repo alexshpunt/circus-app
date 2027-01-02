@@ -28,6 +28,8 @@ module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,tog
     document.body.classList.toggle('phone-keys',innerHeight < tallest * .75);
   });
   const paintOpen = require('phone/open-tabs')({view:panels.listOfViews(),rows:panels.openTabs,open:panels.openTab,close:panels.closeTab,composerIcon});
+  // Where the chat works has no room below the field.
+  panels.listOfViews().prepend(main.querySelector('#sessionInfo'));
   const messages = main.querySelector('#chat');
   messages.addEventListener('touchstart',({touches:[{screenY}]}) => {pulledFrom = screenY},{passive:true});
   messages.addEventListener('touchmove',({touches:[{screenY}]}) => {

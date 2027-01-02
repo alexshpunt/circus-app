@@ -542,6 +542,7 @@ function renderComposer() {
   paintAgentChip();
   $("levelChip").textContent = picked().level;
   $("levelChip").hidden = !picked().level;
+  phoneChoices?.paint();
   $("dictate").hidden = !messageTools.hasVoice() || !canRecord();
   messageTools.paintFields();
   renderPrimary({
@@ -566,18 +567,20 @@ function renderComposer() {
 }
 function toast(t) { const el = $("toast"); el.textContent = t; el.style.display = "block"; clock.cancel(el._t); el._t = clock.after(() => el.style.display = "none", 1200); }
 /*PLAYBACK*/
-function pickModel() {
+// more: what else the menu needs, see models/picker.js.
+function modelMenu(more) {
   const agent = pickedAgent(), find = modelCatalog.find;
-  Pop.open({ anchor: $("modelChip"), align: "right", view: modelPicker({
+  return modelPicker({
     models: modelCatalog.list(agent), current: picked().model, recent: recentModels().map(find),
     used: home || st.next ? 0 : (contextReport().used ?? 0) / 1000, canCompact: !st.next && sessionIdle(),
     pick(model) { remember(); chooseModel(model); },
     compactAndPick(model) { if (real) compactRealFor(model); else { compact(); if (compaction) compaction.next = model; } draftEditor.focus(); },
-  }) });
+    ...more
+  });
 }
-function pickLevel() {
+function levelChoice() {
   const agent = pickedAgent();
-  Pop.open({ anchor: $("levelChip"), align: "right", view: levelPicker({
+  return {
     levels: levelsFor(agent, picked().model), normal: defaultLevel(agent, picked().model), level: picked().level,
     set(level) {
       picked().level = level;
@@ -585,8 +588,10 @@ function pickLevel() {
       real?.choose('level',level);
       remember(); renderComposer(); save();
     },
-  }) });
+  };
 }
+const pickModel = () => Pop.open({ anchor: $("modelChip"), align: "right", view: modelMenu() });
+const pickLevel = () => Pop.open({ anchor: $("levelChip"), align: "right", view: levelPicker(levelChoice()) });
 $("modelChip").onclick = pickModel;
 $("levelChip").onclick = pickLevel;
 /*PANELS_JS*/

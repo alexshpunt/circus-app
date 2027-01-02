@@ -28,8 +28,8 @@ module.exports = function createFolderMenu({root,page = window,folders}) {
     if (path) options.choose(path);
   }
 
-  return function open({at,button,machine = folders.here,current,start,automatic,choose}) {
-    if (menu.isOpen()) return menu.close();
+  /** The rows of the menu. A sheet of a phone has them next to the computers. */
+  function rowsOf({machine = folders.here,current,start,automatic,choose}) {
     const take = path => {
       folders.use(machine,path);
       choose(path);
@@ -37,12 +37,17 @@ module.exports = function createFolderMenu({root,page = window,folders}) {
     const recent = folders.recent(machine).filter(path => !automatic || path !== '~');
     // A folder that was set long ago is not among the last ones.
     if (current && !recent.includes(current)) recent.unshift(current);
-    menu.open([
+    return [
       ...(automatic ? [{name:'Automatic',path:folders.wholeHome(automatic,machine),chosen:!current,run:() => choose('')}] : []),
       ...recent.map(path => ({name:path,isPath:true,chosen:path === current,run:() => take(path)})),
       ...(automatic || recent.length ? [{}] : []),
       {name:'Choose Folder…',run:() => findOther({machine,start:current || start,choose:take})}
-    ],belowButton(at,page),button);
-  };
+    ];
+  }
+  function open({at,button,...options}) {
+    if (menu.isOpen()) return menu.close();
+    menu.open(rowsOf(options),belowButton(at,page),button);
+  }
+  return Object.assign(open,{rowsOf});
 };
 module.exports.css = require('folders/styles');

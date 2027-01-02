@@ -52,21 +52,10 @@ html:has(.phone) {-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .phone #input::placeholder {white-space:nowrap}
 .phone #main .composer :is(#send,#sendTake,#endCall) {width:40px;height:32px}
 .phone .compose-stack .minibtn {min-height:39px}
-/* The settings of the chat are one row that a finger moves. A new chat has a second one for its place. */
-.phone #main .compose-stack .options {
-  flex-wrap:nowrap;justify-content:flex-start;gap:0 1px;margin:2px -10px 0;padding:5px 12px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
-}
-.phone #main .options .chip {flex:none;height:28px;padding-inline:8px;gap:5px;font-size:11.8px;overflow:visible}
+/* What the agent is and where it works, see choices.js. */
+.phone #main .compose-stack .options {flex-wrap:nowrap;justify-content:flex-start;gap:8px;margin:2px 0 0;padding:5px 2px}
+.phone #main .options .chip {flex:none;height:28px;padding-inline:9px;gap:6px;font-size:11.8px;overflow:visible}
 .phone #main .options .chip .ico svg {width:14px;height:14px}
-/* The row goes on where it fades. */
-.phone:not(.home) #main .compose-stack .options {padding-right:28px;mask-image:linear-gradient(to left,transparent,#000 28px)}
-.phone #main .options #sessionInfo {order:1;flex:none;margin:0 0 0 10px;font-size:11.8px}
-.phone.home #main .compose-stack .options {flex-wrap:wrap;row-gap:8px}
-/* The place of a new chat fits into the row: long names end with dots. */
-.phone .launcher.place {flex:0 0 100%;min-width:0}
-.phone #main .place .chip {flex:0 1 auto;min-width:0}
-.phone .place .ico {flex:none}
-.phone .place .chip>span:not(.ico) {min-width:0;overflow:hidden;text-overflow:ellipsis}
 /* A new chat has its field at the lower edge, as each chat, and the greeting has the middle of the rest. */
 .phone.home:not(.editing) #main .dockwrap {bottom:0;justify-content:flex-end;gap:0;padding-bottom:7px}
 .phone.home .hello {flex:1;min-height:0;justify-content:center;padding-bottom:10px;overflow:hidden}

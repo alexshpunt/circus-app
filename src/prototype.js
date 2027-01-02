@@ -190,7 +190,13 @@ function showConnection(){
   $('machine').innerHTML=textIcon('machine')+`<span>${esc(machine.name)}</span>`;
   $('folder').innerHTML=textIcon('folder')+'<span class="path">'+esc(cfg.synthetic&&!real&&st.folder==='~'?'Automatic':st.folder)+'</span>';
   $('agent').textContent=pickedAgent().name;
+  phoneChoices?.paint();
 }
+const phoneChoices=require('phone/choices')({Pop,row:$('agent').parentElement,icon:textIcon,
+  agent:{plates:{agent:$('agent'),model:$('modelChip'),level:$('levelChip')},agents:offeredAgents,agent:pickedAgent,changeAgent:h=>pickAgent(h),
+    models:agent=>modelCatalog.list(agent),modelMenu,model:()=>picked().model,levelChoice},
+  place:{machines:()=>MACHINES.map(m=>({...m,chosen:m.id===st.machine,run:()=>changeMachine(m)})),folder:()=>$('folder').textContent,
+    folders:()=>pickFolder.rowsOf(folderChoice()),openSession:()=>$('openSession').click()}});
 // A page beside the side panel can stand over a new chat, which has no panel of its own.
 const isHome=()=>home&&!windowPages.isBeside()&&!require('panels/alone');
 // A clown that comes with Circus says who it is before the first message, without its agent.
@@ -270,14 +276,20 @@ function configure(h){
   chooseModel(choices.get(h.id)??(h.models.includes(st.model)?st.model:h.models[0]));
   context();
 }
-$('machine').onclick=()=>menu($('machine'),MACHINES.map(m=>({...m,current:m.id===st.machine})),m=>{if(real)return chooseMachine(m);st.machine=m.id;st.folder=folderSource.recent(m.id)[0]??'~';configure(HARNESSES[m.id]?.find(h=>!h.missing)||HARNESSES['laptop-wsl'][0])});
+function changeMachine(m){
+  if(real)return chooseMachine(m);
+  st.machine=m.id;st.folder=folderSource.recent(m.id)[0]??'~';
+  configure(HARNESSES[m.id]?.find(h=>!h.missing)||HARNESSES['laptop-wsl'][0]);
+}
+$('machine').onclick=()=>menu($('machine'),MACHINES.map(m=>({...m,current:m.id===st.machine})),changeMachine);
 const pickFolder=require('folders/index')({root:document.body,folders:folderSource});
-$('folder').onclick=()=>{
+const folderChoice=()=>{
   const automatic=cfg.synthetic&&!real;
-  pickFolder({at:$('folder'),button:$('folder'),machine:st.machine,automatic:automatic&&'~',
-    current:automatic&&st.folder==='~'?'':st.folder,choose:path=>chooseFolder(path||'~')});
+  return {machine:st.machine,automatic:automatic&&'~',current:automatic&&st.folder==='~'?'':st.folder,choose:path=>chooseFolder(path||'~')};
 };
-$('agent').onclick=()=>menu($('agent'),offeredAgents().map(h=>({...h,desc:'',current:h.id===picked().harness})),h=>home?configure(h):changeAgent(h));
+$('folder').onclick=()=>pickFolder({at:$('folder'),button:$('folder'),...folderChoice()});
+const pickAgent=h=>home?configure(h):changeAgent(h);
+$('agent').onclick=()=>menu($('agent'),offeredAgents().map(h=>({...h,desc:'',current:h.id===picked().harness})),pickAgent);
 // The agent gets the chat with the next message, so the user can still choose the former one again, see real/agent-change.js.
 // sampleAgents: the agents in a chat of the samples, by the number of their first turn.
 const sampleAgents=new Map();
