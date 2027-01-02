@@ -371,7 +371,10 @@ Every button has a tooltip, because an icon alone does not say what it does.
 Each field in which the user writes free text is the message field: [the same element](../src/editor/answer-field.js) with files, a recording and the emoji. It is so for the answer to a question, for the change of a message that was sent and for a message that waits. The user decided this on 2027-01-02. A field with less looks like the same thing and then refuses what the user does everywhere else. And who cannot type, or does not want to, must be able to speak in every place and not only in one.
 
 - **A place only takes away.** If a text goes where no file can go, the field there has no plus. Nothing is added or drawn in another way for one place.
-- **Dictation stays in each field.** Where a recording cannot go, its words go into the field.
+- **Dictation stays in each field.** Where a recording cannot go, its words go into the field. So [a field that holds only text](../src/editor/text-field.js), such as the instructions in the settings, the prompt of the work summaries, the task of a clown or a message in Feedback, has the microphone **Dictate** and the emoji, but no files and no GIFs. The words also arrive when the user opened another page meanwhile.
+- **No emoji in a dialog of the sidebar.** The dialog covers the whole page, so the list of the emoji cannot open above it.
+- **The window of a comment keeps its own tools.** It has the same files and the same recording, but its reactions stand in place of the emoji.
+- **A secret has no microphone,** because a service could get it with the recording.
 - **A conversation by voice stays in the message field,** because it belongs to the chat and not to one answer.
 - **Send works during a recording.** The recording ends and goes along. If it got lost, nothing goes, and the field says why.
 - **A short value is another thing.** A name, an address, a key, a number and a search have a field of one line without buttons.

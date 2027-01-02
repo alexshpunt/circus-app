@@ -399,3 +399,4 @@ module.exports = {place:'Voice',states:[
     await see(['.chat-options','Voice']);
   }}
 ]};
+module.exports.parts = {useVoice,openMicrophone,runs,NO_CREDIT,WORDS};

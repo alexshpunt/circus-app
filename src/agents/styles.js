@@ -36,13 +36,7 @@ module.exports = `
   margin:0;padding:8px 12px;max-height:120px;overflow:auto;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);
   font:var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere;
 }
-/* The own field of the card. The answer field of a question draws its edge itself. */
-.ask>textarea {
-  display:block;width:100%;min-height:96px;max-height:40vh;margin:0;padding:8px 12px;border:0;border-radius:6px;background:var(--sunken-fill);
-  box-shadow:var(--sunken-edge);color:var(--text);font:inherit;resize:none;field-sizing:content;overflow-wrap:anywhere;outline:none;
-}
-.ask>textarea:focus-visible {outline:var(--field-outline);outline-offset:-1px}
-.ask>textarea::placeholder {color:var(--muted)}
+.ask>.draft-shell .only-text textarea {min-height:72px;max-height:40vh;overflow-wrap:anywhere}
 .ask-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .ask-actions button {width:auto;height:32px;padding:0 14px;border-radius:6px;font:inherit}
 .ask-actions .mainbtn {min-width:120px}

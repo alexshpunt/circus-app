@@ -12,21 +12,23 @@ module.exports = function startEmoji(circus) {
   circus.addStyles(require('./styles'));
   // The field whose button opened the popup.
   let field;
+  const addEmoji = popup => createEmojiList({kit,choose(sign, stays) {
+    if (!stays) popup().close();
+    field.insert(sign);
+    // The field takes the focus.
+    if (stays) popup().focus();
+  }});
+  const signs = createPicker(kit,{align:'right',lists:{Emoji:addEmoji(() => signs)}});
   const picker = createPicker(kit,{align:'right',lists:{
-    Emoji:createEmojiList({kit,choose(sign, stays) {
-      if (!stays) picker.close();
-      field.insert(sign);
-      // The field takes the focus.
-      if (stays) picker.focus();
-    }}),
+    Emoji:addEmoji(() => picker),
     GIFs:createGifList({kit,service,choose(file) {
       picker.close();
       field.attach([file]);
     }})
   }});
-  message.addButton({icon:'emoji',title:'Emoji and GIFs',press(button, own) {
+  message.addButton({icon:'emoji',title:'Emoji and GIFs',textTitle:'Emoji',press(button, own) {
     field = own;
-    picker.toggle(button);
+    (field.attach ? picker : signs).toggle(button);
   }});
   let react;
   const reactions = createPicker(kit,{align:'left',lists:{Emoji:createEmojiList({kit,choose(sign) {

@@ -16,7 +16,7 @@ transcription??=require('speech/source')(host,chatId);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('mcp/styles')+require('agents/setup-styles')+require('chat-options').css+require('memory/chat-recall').css+require('export/index').css}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('speech/row-styles')+require('window-pages/styles')+require('settings/styles')+require('mcp/styles')+require('agents/setup-styles')+require('chat-options').css+require('memory/chat-recall').css+require('export/index').css}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
@@ -50,10 +50,12 @@ mcpServers.watch(()=>appSettings.paint());
 window.addEventListener('pagehide',mcpServers.stop);
 const scriptAgents=()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)}));
 const tips=require('tips')();
+// The fields that hold only text. They get the microphone and the buttons of extensions below.
+const textFields=require('editor/text-fields')(),textField=textFields.add;
 const appSettings=require('settings/index')({
   pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
-  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
-    require('settings/instructions')({source:settingsSource}),
+  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon,textField}),
+    require('settings/instructions')({source:settingsSource,textField}),
     require('settings/codemode')({source:settingsSource,agents:scriptAgents,stepHtml:callHtml,harnessIcon,esc,toast}),
     require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
@@ -79,7 +81,7 @@ let agentInstall=null;
 let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = false, disconnected = false, timer, attachment = '';
 require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
 const agentTurn=Object.assign(require('agents/turn')({
-  chat:$('chat'),ask:$('ask'),clock,agent:currentAgent,asleep:cfg.asleep,
+  chat:$('chat'),ask:$('ask'),textField,clock,agent:currentAgent,asleep:cfg.asleep,
   live:real&&{connecting:()=>real.connecting()&&!launch,answer:text=>real.answer(text),restart:()=>restart(),goOn:()=>real.goOn(),login:real.login},
   player:{
     turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>disconnected,harness:()=>st.harness,
@@ -649,11 +651,17 @@ let beginMessage=()=>{};
 const keptRecordings=require('speech/kept-recordings')({recordings:host.recordings??require('speech/sample-recordings'),assets:host.images,save:saveRecording});
 require('speech/recording-list')({button:$('dictate'),kept:keptRecordings,icon:textIcon,Pop,actions:keptActions});
 function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
-const voiceNotes=require('speech/voice-note')({
-  assets:host.images,save:saveRecording,discard:discardRecording,recordings:host.recordings,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),isTaken:()=>!!speechMode,
+const noteParts={microphone:{},isTaken:()=>!!speechMode,drawSound,clock,reasonOf};
+const voiceNotes=require('speech/voice-note')({...noteParts,
+  assets:host.images,save:saveRecording,discard:discardRecording,recordings:host.recordings,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),
   isDeaf:()=>!!real&&!real.takesAudio(),prepare:src=>real.prepareRecording(src),
-  drawSound,clock,reasonOf,changed(){if(voiceNotes.isRecording())beginMessage();extensions.emit('recording')}
+  changed(){if(voiceNotes.isRecording())beginMessage();extensions.emit('recording')}
 });
+const wordsOnly=require('speech/words-only')({...noteParts,transcription,recordings:host.recordings,drop:name=>host.recordings.ask('drop',{name}),
+  canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice(),changed(){extensions.emit('recording')}
+});
+// The popups of extensions belong to the page, so they cannot open over a modal dialog.
+textFields.start((field,{isInDialog}={})=>require('editor/text-field')({field,textIcon,voice:wordsOnly,...(isInDialog?{look:'icon-button'}:{tools:messageTools})}));
 // During a conversation the user marks things too, so Escape first closes the window of a comment or stops the tool.
 function givesEscape(e){
   if(document.querySelector('.feedback-popup:popover-open,.inspect[aria-pressed=true]'))return true;

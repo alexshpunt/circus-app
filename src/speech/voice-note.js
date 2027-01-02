@@ -8,17 +8,15 @@ const voiceText = require('speech/voice-text');
  * the user does not want it. recordings: the recorder of the Windows app, if there is one.
  * canRecord(): somebody hears recordings or writes them down, and no conversation runs. isTaken(): the message field or a call has the microphone.
  * isDeaf(): the agent gets only the text. prepare(src): makes the text. changed(): the microphone went on or off.
- * drawSound, reasonOf: see sound-row.js.
+ * drawSound, reasonOf: see sound-row.js. microphone: an object that all notes of a page share, because only one can record.
  */
-module.exports = function createVoiceNotes({assets,save,discard,recordings,canRecord,isTaken,isDeaf,prepare,drawSound,clock,reasonOf,changed}) {
-  // The recording that has the microphone.
-  let running;
+module.exports = function createVoiceNotes({assets,save,discard,recordings,canRecord,isTaken,isDeaf,prepare,drawSound,clock,reasonOf,changed,microphone = {}}) {
   const isVoice = src => assets.get(src)?.name === voiceText.NAME;
   const write = src => isVoice(src) ? voiceText.write(src) : `![Attachment](${src})`;
 
   return {
     canRecord,isVoice,discard,
-    isRecording:() => !!running,
+    isRecording:() => !!microphone.running,
     /** An attachment as Markdown for the message. */
     write,
     /** The files of a field at the start of a message, as Markdown. */
@@ -35,22 +33,22 @@ module.exports = function createVoiceNotes({assets,save,discard,recordings,canRe
      * resolves with the reference.
      */
     start({row,left,started,failed}) {
-      if (running || isTaken()) return;
-      const own = running = {left},opening = startRecorder(recordings);
+      if (microphone.running || isTaken()) return;
+      const own = microphone.running = {left},opening = startRecorder(recordings);
       let recorder;
       const timer = drawSound(row,() => recorder && [recorder.level()]);
       changed();
       function end() {
         clock.cancel(timer);
-        if (running !== own) return;
-        running = null;
+        if (microphone.running !== own) return;
+        microphone.running = null;
         changed();
       }
       opening.then(opened => {
         recorder = opened;
-        if (running === own) started();
+        if (microphone.running === own) started();
       },error => {
-        if (running !== own) return;
+        if (microphone.running !== own) return;
         end();
         failed(reasonOf(error));
       });
@@ -69,8 +67,8 @@ module.exports = function createVoiceNotes({assets,save,discard,recordings,canRe
       };
     },
     /** The chat leaves the screen. No microphone stays open. */
-    leave:() => running?.left(),
+    leave:() => microphone.running?.left(),
     /** Something with this recording goes to the agent. It ends and stays in its field. Resolves with false when it got lost. */
-    finish:async () => running ? running.left() : true
+    finish:async () => microphone.running ? microphone.running.left() : true
   };
 };

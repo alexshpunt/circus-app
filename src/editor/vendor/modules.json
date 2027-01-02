@@ -296,6 +296,18 @@
   "speech/voice-note": [
     "../../speech/voice-note.js"
   ],
+  "speech/row-styles": [
+    "../../speech/row-styles.js"
+  ],
+  "speech/words-only": [
+    "../../speech/words-only.js"
+  ],
+  "editor/text-field": [
+    "../text-field.js"
+  ],
+  "editor/text-fields": [
+    "../text-fields.js"
+  ],
   "speech/voice-row": [
     "../../speech/voice-row.js"
   ],
