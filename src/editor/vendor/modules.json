@@ -218,9 +218,6 @@
   "edition": [
     "../../edition.js"
   ],
-  "edition-development": [
-    "../../edition-development.js"
-  ],
   "machine-locks": [
     "../../machine-locks.js"
   ],

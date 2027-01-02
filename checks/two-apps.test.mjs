@@ -13,12 +13,12 @@ import { assembleStates } from '../src/states/assemble.mjs';
 const createMachineLocks = createRequire(import.meta.url)('../src/machine-locks.js');
 const read = file => readFileSync(new URL('../src/' + file,import.meta.url),'utf8');
 
-test('only the development app has its name and its header',() => {
+test('the development app has a name of its own and the look of the finished one',() => {
   const stable = assembleApp(read),development = assembleApp(read,undefined,0,{isDevelopment:true});
-  for (const mark of ['Circus Dev','#14908a']) {
-    assert.equal(stable.includes(mark),false,mark);
-    assert.ok(development.includes(mark),mark);
-  }
+  assert.equal(stable.includes('Circus Dev'),false);
+  assert.ok(development.includes('Circus Dev'));
+  const lookOf = html => html.match(/--head-(?:paper|strip|rule):[^;]*|exports\.tent = '[^']*'/g);
+  assert.deepEqual(lookOf(development),lookOf(stable));
 });
 
 test('the prototype has a name of its own only as an app',() => {

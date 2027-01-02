@@ -181,7 +181,7 @@ If your projects and agents are in WSL, build Circus there. It then starts the a
 
 ### Circus Dev
 
-To work on Circus, run `bash windows/install.sh` without `stable`. This installs a second app, **Circus Dev**, which gets each commit of your checkout as an update. Its tent and its headers are teal. Both apps can run at the same time and show the same projects and chats. So when a commit breaks Circus Dev, open Circus and go on in the same chat.
+To work on Circus, run `bash windows/install.sh` without `stable`. This installs a second app, **Circus Dev**, which gets each commit of your checkout as an update. It looks like Circus, but its icon has the plate **DEV** and its header says **Circus Dev**. Both apps can run at the same time and show the same projects and chats. So when a commit breaks Circus Dev, open Circus and go on in the same chat.
 
 To use Circus Dev with another checkout, run the script there.
 

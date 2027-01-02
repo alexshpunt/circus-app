@@ -1,10 +1,6 @@
-// The app that follows each commit. Its name, its tent and its teal headers tell it from the finished one.
+// The app that follows each commit. It looks like the finished one, so the user judges the real look. Only its name and
+// the plate DEV on its Windows icon tell them apart.
 exports.name = 'Circus Dev';
-exports.tent = '#14908a';
-// The headers that are the caption of the window. assembleApp() puts these colors after the ones of kit.css.
-exports.css = `
-:root, [data-theme] {
-  --head-paper:color-mix(in srgb,#14908a 24%,var(--sidebar-paper)); --head-strip:var(--head-paper);
-  --head-rule:color-mix(in srgb,#14908a 38%,var(--sidebar-rule));
-}
-`;
+exports.tent = '#282049';
+// Only windows/icon.py reads it.
+exports.plate = '#14908a';

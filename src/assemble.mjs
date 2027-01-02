@@ -48,18 +48,15 @@ export function assemble(read, fixture, scenario = 'demo', validate) {
   });
 }
 
-const developmentCss = read => read('edition-development.js').match(/exports\.css = `([^`]*)`/)[1];
-
 /**
  * The app: the same page without all of that. See app/stand-ins.mjs. version: a number that grows with the page. Without
  * it the page counts as older than all others, such as the one that the Windows app shows until its watcher works. isDevelopment:
- * the page gets the name and the look of the app that shows each commit, see edition-development.js. edition: another file with a name.
+ * the page gets the name of the app that shows each commit, see edition-development.js. edition: another file with a name.
  */
 export function assembleApp(read, validate, version = 0, {isDevelopment = false, edition = isDevelopment ? 'edition-development.js' : 'edition.js'} = {}) {
   const readApp = file => {
     const {pathname} = new URL(file, 'file:///'), path = pathname.slice(1);
     if (path === 'edition.js') return read(edition);
-    if (isDevelopment && path === 'kit.css') return read(file) + developmentCss(read);
     const text = standIns[path];
     return text === undefined ? read(file) : text.file ? read(text.file) : text;
   };

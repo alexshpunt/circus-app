@@ -716,7 +716,7 @@ The theme preview and the sidebar header use the same tent. The Circus tent has 
 
 The kit defines the tokens on each theme root, not just the document. This lets a preview show another theme and keeps the window, its shadow trees and its chat frames in sync. Use semantic tokens, not the colors of the default theme. [Theme files](../src/built-in/guide/pages/settings.md#themes) contain differences from a built-in style, never selectors or executable code.
 
-The app that shows each commit has the name Circus Dev, a teal tent and teal headers. The color of the headers shows also with a closed sidebar and in the preview of the taskbar. A badge on the icon would look like a number of new messages, and a plate in the header like a button.
+The app that shows each commit looks like the finished one, because the user judges the real look in it. Only its name, Circus Dev, and a teal plate with the word DEV on its Windows icon tell them apart. The plate has letters and a wide shape, so it does not look like a number of new messages. Until 2027-01-02 the tent and the headers were teal, and the app felt different from the finished one.
 
 ### Panels
 
