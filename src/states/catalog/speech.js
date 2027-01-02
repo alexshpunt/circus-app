@@ -45,7 +45,7 @@ const hc = (given = {}) => {
     return typeof answer === 'function' ? answer(words) : structuredClone(answer);
   };
 };
-const page = (section, title) => (name, given, open) => ({name:`${title}: ${name}`,world:{host:hostWith({runCommand:hc(given)})},async open(stage) {
+const page = (section, title) => (name, {start,...given} = {}, open) => ({name:`${title}: ${name}`,world:{start,host:hostWith({runCommand:hc(given)})},async open(stage) {
   await openPage(stage,section);
   await open?.(stage);
 }});
@@ -81,6 +81,9 @@ module.exports = {place:'Speech',states:[
   messages('model of this computer writes them',{show:texts({used:'small',models:{small:{isReady:true}}})},sees('On this computer.')),
   messages('service writes them',{show:ALL},sees('Each new recording goes to')),
   messages('nobody writes them',{show:{...ALL,used:'nobody'}},sees('Voice messages stay without text')),
+  messages('Super Whisper is on this computer',{show:ALL,start:{superWhisper:true}},press('.voice [data-do=choose]')),
+  messages('Super Whisper writes them',{show:{...ALL,used:'super-whisper'},start:{superWhisper:true}},({see}) => see('.voice [data-source=super-whisper]').then(down)),
+  messages('Super Whisper is gone',{show:{...ALL,used:'super-whisper'}},({see}) => see(['.voice [data-source=super-whisper]','not on this computer']).then(down)),
   messages('model downloads',{show:texts({models:{large:{loaded:640}}})},({see}) => see('.voice progress')),
   messages('choice of the one who writes',{show:ALL},press('.voice [data-do=choose]')),
   messages('service asks for the credit',{show:ALL,credit:never},sees('Asking for the credit…')),

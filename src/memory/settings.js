@@ -22,6 +22,6 @@ module.exports = function createMemorySettings({source,ask,Pop,esc,toast,setting
 module.exports.css = createRecall.css + `
 #settings .settings-memory :is(p,h3,label) {font:var(--font-body)}
 #settings .settings-memory h2 {font:var(--font-title)}
-#settings .settings-memory h3 {font-weight:600}
+#settings .settings-memory h3 {font-weight:var(--strong,600)}
 #settings .settings-memory [hidden] {display:none}
 `;

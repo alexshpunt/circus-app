@@ -41,6 +41,8 @@ What the user said stands in italics below the player, because it is a reading o
 - **No recording gets lost.** A person cannot say the same again, and the page is often busy with the agents. So [a process of its own](./architecture.md#the-recorder-of-windows) records, and the sound is on the disk while the user speaks. The file stays for one day, also when the page or the app crashes.
 - **The row says “Starting…” until the first sound is there.** Before, it drew a recording while the microphone was still closed, and the first words were missing.
 - **Escape and the cross delete the recording at once**, also its file, because the user decided against it. The end of a recording by another chat is no such decision, so that file stays for the day.
+- **Super Whisper can make the text.** Who has it on this computer has set up its models and words already. It stands below **Other programs** in **Settings → Voice messages** and not in the list of the services, because Circus can neither add it nor remove it. Circus records, so the recording stays for the day also when the program fails. It works in a mode of its own, “Circus”, which does not paste: the text belongs into the message, and not into the window that is in front by then. The mode and the clipboard of the user come back after each recording. Its window stays out of sight for the recordings of Circus, because the message field shows the progress already. Circus never gives it a recording in another mode, and the error then says what to do.
+- **The list has of a conversation only what did not arrive.** A conversation makes a recording with each sentence, and these would hide the others. What the agent got is in the chat.
 - **The last recordings stand over the microphone.** A long press or the right button opens them, and a short press records as before. Nobody finds a long press alone, so the title of the button names both. Each row has the time, the length, the first words and whether an agent got it, because the user looks for the one that did not arrive. The buttons are Listen, Send, Insert as text and Delete. Send and Insert as text go through the row of a recording, so they show the same progress and the same failures. Delete asks nothing: the file would go after a day in any case.
 - **Hold to talk is not there.** The long press has a meaning already.
 - A recording that still runs ends when the user leaves the chat, so no microphone stays open by mistake. After Send it is a message: it arrives also when the user is in another chat by then, and a failure waits in the row of its chat.
@@ -92,7 +94,7 @@ The agents keep their tasks in Circus Core with `circus tasks`. The user runs ma
 ### Where a chat comes from
 
 - **Breadcrumbs stand before the name of the chat, only if it belongs to another one**: **Backend › Retry tests** for a helper, **Pip › Morning digest** for a routine. More levels stand in one row. Each name is a button with the icon of its chat, so the user sees that it leads somewhere. A press opens this chat. An ordinary chat has only its name, and its project is in the sidebar.
-- **A copy has the icon of Fork in place of the arrow**, because it is no helper of its source. A source in the archive opens there. A deleted source has no breadcrumb. The list stores the source when the copy is made. A copy without it has only its name.
+- **A copy has the icon of Fork in place of the arrow**, because it is no helper of its source, although it [stands inside it](./helpers.md#forks). A source in the archive opens there. A deleted source has no breadcrumb. The list stores the source when the copy is made. A copy without it has only its name.
 - **The tabs of a group do not move.** With several tabs in one group, the breadcrumbs stand after them.
 - **The name of the chat keeps its room.** The names before it get shorter. Then they show only their icon, and at last they go into the list behind **…**, the outermost one first.
 - **The tab Memory has the same breadcrumbs** above a catalog and a record, with the icon of the project and of the catalog.
@@ -352,7 +354,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - `--font-title` is for the title of a panel or of a page in it. `--font-code` is for code, commands and paths.
 - `--font-large` is for a short text that stands alone in an empty window, such as the greeting of a new chat.
 - `--font-small` stays in the tooltips, menus and hints that have it. A new view does not take it.
-- Weight and color show what is more important: a name is semibold, and a note is muted. A smaller size does not show this.
+- Weight and color show what is more important: a name is semibold, and a note is muted. Write `font-weight:var(--strong,600)` for a name, because Minimal has the lighter 500. The user chose it on 2027-01-02. Segoe UI draws 500 as semibold, so [the theme](../src/themes/look.js) takes the variable file of Segoe there. Windows 10 does not have this file and keeps the semibold. A smaller size does not show this.
 - If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/` and names the exceptions, such as an emoji, a sample page and the headings of a document.
 
 ## Gaps and sizes
@@ -576,6 +578,15 @@ A message field without an agent makes no sense. So on a computer without any of
 - One installation runs at a time, and all of them have one log below the list. So no row changes its height, and nothing moves under the pointer.
 - **Settings → All agents** has the same list, and the menu of a chat has only the installed agents.
 
+Below it, **Added agents** has what the user added: each agent that speaks ACP can work in Circus.
+
+- **The list to choose from comes from the public registry of ACP,** with some known agents that are not in it. Circus asks for it only when the user opens **Add an agent…**, so no window goes to the web for it on its own. What is on the computer already comes first.
+- **Circus installs such an agent for itself**, in its own folder, and takes the program of the user if there is one. The list does not log in, because each maker has its own way. The chat does: its card has a button for each login that the agent offers, with the name that the maker gave it. If the agent offers none, the card repeats what the agent says about its login. **Try again** is there in each case, because the user can log in outside of Circus.
+- **Circus starts an agent once before it takes it into the list.** So a wrong command gives its reason in the form and not in the first chat.
+- **The mark of an added agent has the color of the text.** The registry has only shapes, and a shape in one color fits each theme.
+- **An added agent has no page of its own.** Circus does not know its login or its options before a chat has them. Its command and its variables are in its row.
+- **An agent from an extension has no buttons.** It comes and goes with its extension.
+
 Each installed agent has a page of its own below **All agents**. It has only what belongs to one agent: the version, the login and the options that no other agent has. The model and the reasoning stay in the chat, and scripts stay in **Tools**.
 
 - **The version is that of the chats.** Claude Code and Codex run inside an adapter, which brings its own version. The program of the user is named beside it only if it differs.
@@ -677,7 +688,7 @@ The user decided on 2027-01-01 that the agent of each chat can change at any tim
 - **The projects around a hidden row stand there too,** in pale rows of their own, so the tree in the block reads like the tree above it.
 - **Each row has the eye.** It brings back that row alone, and the rest of a hidden project stays hidden. The eye of a project, also of a pale one, brings back all that is hidden in it.
 - **No notice after Hide and Show.** Each of them undoes the other in one step.
-- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or runs something in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. A terminal that the user started in the chat counts as well. Circus knows only these and the terminals that the agent reports, and no other processes.
+- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or an active fork, or runs something in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. A terminal that the user started in the chat counts as well. Circus knows only these and the terminals that the agent reports, and no other processes.
 - **A drag does not hide.** A drag out of Hidden puts the row at the new place, and its Undo hides the row again.
 
 ## Comments on everything
@@ -705,7 +716,7 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font with lighter names, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
 
 ### Coding palettes
 

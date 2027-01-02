@@ -50,8 +50,9 @@ const {openView} = require('./lib/panel.cjs');
 
   // A pane at the side makes the panel wide enough, and the chat stays next to it.
   await at('#divider').press('End');
+  // The header sets the least width, see panel-header.cjs.
   const before = (await box('.panel-tiles')).width;
-  assert.equal(before,320);
+  assert.equal(before,Number(await at('#divider').getAttribute('aria-valuemin')));
   await drag('Files',...await side('#docFiles',.95,.5));
   assert.deepEqual(await rows(),['Changes*','Files**','shell*']);
   assert((await box('.panel-tiles')).width > before);

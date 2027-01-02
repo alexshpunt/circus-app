@@ -67,6 +67,8 @@ const PAGE = '<body style="margin:0;background:#fbe9d0"><h1>Winter menu</h1><scr
   await page.keyboard.press('Escape');
   await page.keyboard.type(' more');
   assert.match(await at('#input').inputValue(),/two more/);
+  const sight = at('#rich .document-tile[title="Preview menu.html"] .file-sight');
+  assert.ok(await sight.evaluate(box => box.querySelector('img').getBoundingClientRect().top - box.getBoundingClientRect().top < 1),'the picture of the page does not fill its tile');
   await shot('text');
   await at('#rich .inline-file').first().hover();
   await at('#rich .remove-image').first().click();

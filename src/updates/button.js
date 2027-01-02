@@ -63,7 +63,7 @@ module.exports.css = `
 #titlebar #updateButton[hidden] {display:none}
 #titlebar #updateButton {--raised-fill:color-mix(in srgb,var(--accent) 20%,transparent);--raised-hover:color-mix(in srgb,var(--accent) 34%,transparent);cursor:pointer;color:var(--text)}
 #titlebar #updateButton:is(:hover,:active) {background:none}
-#titlebar #updateButton:not(.icon-button) {display:flex;align-items:center;gap:6px;height:32px;padding:var(--named-padding);font:var(--font-body);font-weight:600;white-space:nowrap}
+#titlebar #updateButton:not(.icon-button) {display:flex;align-items:center;gap:6px;height:32px;padding:var(--named-padding);font:var(--font-body);font-weight:var(--strong,600);white-space:nowrap}
 #titlebar #updateButton[hidden]:not(.icon-button) {display:none}
 #titlebar #updateButton.icon-button span {display:none}
 #updateButton svg {flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}

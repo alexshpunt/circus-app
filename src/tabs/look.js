@@ -55,8 +55,8 @@ exports.css = `
 /* In a short row the chosen tab stays between the fades, so that its cross is clear. */
 .tab${chosen}:has(.long):not(:only-child) {min-width:calc-size(max-content,min(size,216px,100% - ${2*FADE}px))}
 /* The name keeps the width of its bold form, so that a choice moves nothing. */
-.tab bdi::after {content:attr(data-name);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}
-.tab${chosen} bdi {font-weight:600}
+.tab bdi::after {content:attr(data-name);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:var(--strong,600)}
+.tab${chosen} bdi {font-weight:var(--strong,600)}
 .tab.tab>.dismiss {
   position:relative;display:grid;place-items:center;flex:none;width:24px;min-width:0;height:24px;margin-right:3px;padding:0;
   border-radius:5px;color:inherit;zoom:1;

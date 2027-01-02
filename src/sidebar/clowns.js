@@ -366,7 +366,7 @@ function makeClown(item) {
  * process cannot end.
  */
 const makeClownRow = item => {
-  if (!clowns?.canCreate() || isClown(item) || ownerOf(item) || !item.harness || item.parked) return [];
+  if (!clowns?.canCreate() || isClown(item) || isHelper(item) || !item.harness || item.parked) return [];
   const session = shell.sessionOf(item),isFar = !!session?.machine;
   return [{name:'Make Clown',icon:actionIcon('clown'),off:isFar || !!busyWith(item) || !!item.launching || !!shell.agents && !session,
     title:isFar ? 'A clown works only on this computer' : 'Keep this agent as a clown, with its chat',run:() => makeClown(item)}];

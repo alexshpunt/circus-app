@@ -15,10 +15,10 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-who:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px;border-radius:6px}
 .setup-who>:is(svg,img) {flex:none;width:20px;height:20px}
 .setup-name {display:grid;flex:1;min-width:0}
-.setup-name b {display:flex;align-items:center;gap:6px;font-weight:600}
+.setup-name b {display:flex;align-items:center;gap:6px;font-weight:var(--strong,600)}
 .setup-name small {overflow:hidden;color:var(--muted);font:var(--font-body);text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}
 .setup-rows .failed small {color:var(--err)}
-.setup-rows .asks small {color:var(--text);font-weight:600}
+.setup-rows .asks small {color:var(--text);font-weight:var(--strong,600)}
 .setup-done {display:flex;padding-inline:8px}
 .setup-done>* {width:18px;height:18px}
 .setup-progress {position:absolute;inset:-1px 0 auto;height:2px;background:repeating-linear-gradient(90deg,var(--chosen-ink) 0 30%,transparent 0 100%);background-size:200% 100%;animation:setup-progress 1.6s linear infinite}
@@ -33,7 +33,7 @@ button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-log.open {height:var(--log);overflow:auto;visibility:visible;box-shadow:var(--sunken-edge)}
 .setup-log:focus-visible {outline:1px solid var(--row-focus);outline-offset:0}
 .setup-log section {padding-bottom:8px}
-.setup-log h4 {position:sticky;top:0;z-index:1;margin:0;padding:6px 10px 3px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text);font:var(--font-body);font-weight:600}
+.setup-log h4 {position:sticky;top:0;z-index:1;margin:0;padding:6px 10px 3px;background:var(--bg) linear-gradient(var(--sunken-fill),var(--sunken-fill));color:var(--text);font:var(--font-body);font-weight:var(--strong,600)}
 .setup-log pre {margin:0;padding:0 10px;border:0;background:none;box-shadow:none;font:var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
 .setup-log pre b {color:var(--text);font-weight:400}
 :is(.setup-command,.setup-log) pre,.setup-question>span {font-variant-ligatures:none}

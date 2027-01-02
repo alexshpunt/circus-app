@@ -4,6 +4,8 @@ function chatMenu(item) {
   if (item.view) return tabMenu(item);
   if (isLauncher(item) || item.forking) return;
   const busy = !!busyWith(item),starts = item.launching,stops = stopping.has(item);
+  // A fork inside gets its session now, so its source stays until then.
+  const forks = workersOf(item).some(chat => chat.forking);
   const noProcess = !item.awake || item.parked || starts || stops,noAddress = noProcess || !shell.sessionOf(item);
   return [
     {head:item.name,icon:chatIcon(item),note:stateWord(agentState(item),item.agent?.quiet),color:colorValue(item.appearance?.color)},
@@ -20,8 +22,8 @@ function chatMenu(item) {
     ...extensionRows(item),
     ...visibilityRow(item),
     {},
-    ...(keepsClosed() && !item.parked ? [{name:'Archive',icon:actionIcon('archive'),off:starts || stops,run:() => closeChat(item)}] : []),
-    {name:'Delete',danger:true,icon:actionIcon('trash'),off:starts || stops,run:() => askToDelete(item)}
+    ...(keepsClosed() && !item.parked ? [{name:'Archive',icon:actionIcon('archive'),off:starts || stops || forks,run:() => closeChat(item)}] : []),
+    {name:'Delete',danger:true,icon:actionIcon('trash'),off:starts || stops || forks,run:() => askToDelete(item)}
   ];
 }
 // Only an opened chat can reach its agent. Its page loads out of sight.
@@ -123,15 +125,11 @@ function tabBarMenu(item, tabRows, tab) {
   return [...own.slice(0,end),{},...drawn,...own.slice(end)];
 }
 
-// The fork belongs to the user, so it is no helper, also when its chat is one.
+// The fork stands inside its source, as a helper does. The user made it, so the source opens to show it.
 function addFork(item, more) {
   operation('Fork');
-  const {path,harness,appearance} = item,parent = projectOf(item);
-  const row = chatsOf(parent).find(chat => !ownerOf(chat) && [chat,...descendants(chat)].includes(item));
-  const fork = topic('Fork: '+item.name,path,{harness,source:coreIdOf(item.id),...more,...(appearance && {appearance:{...appearance}})});
-  fork.parent = parent;
-  parent.children.splice(parent.children.indexOf(row) + 1,0,fork);
-  return fork;
+  const {path,harness,appearance} = item;
+  return attach(item,topic('Fork: '+item.name,path,{harness,source:coreIdOf(item.id),...more,...(appearance && {appearance:{...appearance}})}));
 }
 // A copy of the chat of a clown is an ordinary chat. The agent that the user chose for the next message (`next`) is only for the source.
 const forkedChat = ({name}, {state:{clown,next,...state},...stored}, history) =>
@@ -143,7 +141,7 @@ function forkFrom(item, {history,...stored}) {
   Object.assign(fork,forkedChat(fork,stored,history));
   selectTopic(fork);
 }
-// The row of the fork stands below its chat at once. An agent needs some seconds to copy its session.
+// The row of the fork stands inside its chat at once. An agent needs some seconds to copy its session.
 async function forkChat(item) {
   const before = state.selected;
   const fork = addFork(item,{forking:true,agent:{state:'working'}});

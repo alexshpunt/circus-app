@@ -51,6 +51,7 @@ internal sealed class RecorderDesk : IDisposable
     /// <summary>
     /// Answers { op } of a page. "start" gives { name } or { problem }, "stop" gives { problem } after the file is complete,
     /// "drop" deletes the recording, also while it runs, "list" gives the recordings, and "note" keeps { about } with one.
+    /// "keep" makes a recording of { data, about }, a WAV file in Base64 that the page recorded, and gives { name }.
     /// </summary>
     public async Task<(object? Result, string? Error)> Answer(SessionWindow window, JsonElement message)
     {
@@ -71,10 +72,13 @@ internal sealed class RecorderDesk : IDisposable
                 case "note":
                     await Task.Run(() => folder.Note(Name(), message.GetProperty("about")));
                     return (null, null);
+                case "keep":
+                    var sound = message.GetProperty("data").GetBytesFromBase64();
+                    return (new { name = await Task.Run(() => folder.Keep(sound, DateTime.UtcNow, message.GetProperty("about"))) }, null);
                 default: throw new ArgumentException("Circus does not know this operation of the recordings.");
             }
         }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException)
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or ArgumentException or FormatException)
         {
             return (null, e.Message);
         }

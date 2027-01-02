@@ -28,8 +28,10 @@ function findJudge(){
 }
 function openThought(own){
   return createThought({clock,isFinished:transcription.isFinished,transcribe:samples=>transcription.forChat.transcribe(toWav(samples,RATE)),
-    send:(samples,words,goesOn)=>deliverPart(own,samples,words,goesOn)});
+    send:(samples,words,goesOn,files)=>deliverPart(own,samples,words,goesOn,files),keep:keepPiece,forget:keptRecordings.forget});
 }
+// What the user said is a file at once, because a crash or an agent that does not answer must not lose it.
+const keepPiece=samples=>keptRecordings.keep(toWav(samples,RATE));
 function startCall(){
   if(connecting||disconnected||speechMode||voiceNotes.isRecording())return;
   openSoundRow(callRow,'voice');
@@ -76,9 +78,11 @@ function soundOfCall(own){
 }
 // What the user said goes to the agent also when the conversation ends in the meantime.
 // known: a promise of the words, if somebody read them already. goesOn: the rest of the thought comes after a mark.
-async function deliverPart(own,samples,known,goesOn=own.inPieces&&!own.thought){
+// files: those of keepPiece() with these samples.
+async function deliverPart(own,samples,known,goesOn=own.inPieces&&!own.thought,files=[keepPiece(samples)]){
   own.parts++;
   const before=own.last,key=saveRecording(toWav(samples,RATE),{mark:goesOn?voiceText.PIECE_OF_CONVERSATION:voiceText.IN_CONVERSATION});
+  keptRecordings.join(host.images.get(key),files);
   own.last=(async()=>{
     try{
       const words=(async()=>{
@@ -96,7 +100,7 @@ async function deliverPart(own,samples,known,goesOn=own.inPieces&&!own.thought){
       if(call===own)messageTools.speaker()?.overtake();
     }catch(error){
       // A sound without words was no message.
-      if(!error.isEmpty)failPart(reasonOf(error),key);
+      if(error.isEmpty)discardRecording(key);else failPart(reasonOf(error),key);
     }finally{
       own.parts--;
     }

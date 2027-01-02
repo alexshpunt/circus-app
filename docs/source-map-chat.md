@@ -376,6 +376,10 @@
 - [switch](../src/built-in/voice/index.js) with [the page of the settings](../src/built-in/voice/page.js)
 - [the form of a service](../src/built-in/voice/editor.js)
 - [check](../checks/voice-transcripts.cjs)
+- [Super Whisper](../src/speech/super-whisper.js) and its [check](../checks/super-whisper.cjs)
+- host: [its modes and texts](../windows/SuperWhisper.cs) with [a played one](../checks/recorder/PlayedWhisper.cs)
+- [its program and the clipboard](../windows/SuperWhisperDesk.cs)
+- [its window, out of sight meanwhile](../windows/SuperWhisperWindow.cs)
 
 ## Settings of a chat
 

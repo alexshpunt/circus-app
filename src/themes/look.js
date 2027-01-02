@@ -25,11 +25,21 @@ function inks({palette,mode,accent}) {
   return own.includes(palette) ? Object.fromEntries(Object.keys(values).map(key => [key,null])) : values;
 }
 
+/**
+ * A font with each weight between regular and bold. Segoe UI draws 500 as semibold, and only its variable file has more.
+ * Windows 10 does not have this file: system-ui takes its place there, and names stay semibold.
+ */
+function addLightFace({fonts,defaultView}) {
+  if ([...fonts].some(({family}) => family.includes('Segoe Names'))) return;
+  fonts.add(new defaultView.FontFace('Segoe Names',"local('Segoe UI Variable Text')",{weight:'300 700'}));
+}
+const faces = {Classic:"'Segoe UI', system-ui, sans-serif",System:'system-ui, sans-serif',Light:"'Segoe Names', system-ui, sans-serif"};
+
 function paint(root,theme) {
   const {style,mode,palette,accent,mascots = style} = theme;
   const minimal = style === 'Minimal',dark = mode === 'Dark';
   const compact = (theme.spacing ?? (minimal ? 'Compact' : 'Regular')) === 'Compact';
-  const system = (theme.typography ?? (minimal ? 'System' : 'Classic')) === 'System';
+  const typography = theme.typography ?? (minimal ? 'Light' : 'Classic');
   const {page,sidebar,accent:automatic} = colorsOf(palette,mode);
   root.dataset.theme = dark ? 'ink' : 'paper';
   root.dataset.style = style;
@@ -42,7 +52,9 @@ function paint(root,theme) {
   const set = (key,value) => root.style.setProperty('--'+key,value ?? '');
   set('corner',theme.radius !== undefined ? theme.radius+'px' : minimal ? '6px' : 'initial');
   set('control-gap',compact ? '6px' : '8px');
-  set('ui-face',system ? 'system-ui, sans-serif' : "'Segoe UI', system-ui, sans-serif");
+  if (typography === 'Light') addLightFace(root.ownerDocument);
+  set('ui-face',faces[typography]);
+  set('strong',typography === 'Light' ? '500' : '600');
   for (const [key,value] of Object.entries(inks(theme))) set(key,value);
   if (theme.success) set('ok',theme.success);
   if (theme.error) set('err',theme.error);

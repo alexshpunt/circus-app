@@ -16,7 +16,7 @@ transcription??=require('speech/source')(host,chatId);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('speech/row-styles')+require('window-pages/styles')+require('settings/styles')+require('mcp/styles')+require('agents/setup-styles')+require('chat-options').css+require('memory/chat-recall').css+require('export/index').css}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('speech/row-styles')+require('window-pages/styles')+require('settings/styles')+require('mcp/styles')+require('own-agents/styles')+require('agents/setup-styles')+require('chat-options').css+require('memory/chat-recall').css+require('export/index').css}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
@@ -48,13 +48,16 @@ const mcpServers=require('mcp/client')(mcpSamples||{
 });
 mcpServers.watch(()=>appSettings.paint());
 window.addEventListener('pagehide',mcpServers.stop);
+const ownSamples=!host.agents&&(sampleShelf.sampleOwnAgents??=require('own-agents/samples')({after:(ms,run)=>clock.after(run,ms)}));
+const ownAgents=require('own-agents/client')(ownSamples||{ask:request=>host.agents.on('').list(request)});
+ownAgents.watch(()=>appSettings.paint());
 const scriptAgents=()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)}));
 const tips=require('tips')();
 // The fields that hold only text. They get the microphone and the buttons of extensions below.
 const textFields=require('editor/text-fields')(),textField=textFields.add;
 const appSettings=require('settings/index')({
   pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
-  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon,textField}),
+  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,own:{agents:ownAgents,working:id=>window.demo.projects?.working(id)??[],esc,settingsStep},page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon,textField}),
     require('settings/instructions')({source:settingsSource,textField}),
     require('settings/codemode')({source:settingsSource,agents:scriptAgents,stepHtml:callHtml,harnessIcon,esc,toast}),
     require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast}),
@@ -565,7 +568,7 @@ function actions(){
   const busy=!sessionIdle();
   return {
     File:[action('window',()=>host.open()),action('open',searchSessions),
-      {...action('recent',searchSessions),submenu:recentMenu},action('export',exports.chat,home),action('close',closeWindow)],
+      {...action('recent',searchSessions),submenu:recentMenu},action('export',exports.chat,home),...host.inBrowser?[]:[action('close',closeWindow)]],
     Edit:[action('copy',()=>copy(getSelection().toString()||$('input').value)),action('paste',paste,!host.clip),
       action('all',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
     View:[...(window.demo?.projects?[action('sidebar',()=>window.demo.projects.toggle())]:[]),action('palette',palette),
@@ -761,7 +764,7 @@ shortcutTitles();
 bindings.watch(()=>{shortcutTitles();renderComposer()});
 icons();menus();variant(host.compact);
 if(!panels)toggleAct();
-require('links/index').start({pages:panels&&host.pages,Pop,composerIcon,textIcon,ico,copy});
+require('links/index').start({pages:panels&&host.pages,openElsewhere:host.openOutside,Pop,composerIcon,textIcon,ico,copy});
 context();render();
 agentTurn.ready();
 /*REVIEW*/

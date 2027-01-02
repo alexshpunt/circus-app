@@ -261,6 +261,7 @@
   "speech/sample-recorder": ["../../speech/sample-recorder.js"],
   "speech/sample-recordings": ["../../speech/sample-recordings.js"],
   "speech/source": ["../../speech/source.js"],
+  "speech/super-whisper": ["../../speech/super-whisper.js"],
   "speech/talk-rules": ["../../speech/talk-rules.js"],
   "speech/thought": ["../../speech/thought.js"],
   "speech/transcript": ["../../speech/transcript.js"],

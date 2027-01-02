@@ -59,5 +59,9 @@ module.exports = {place:'Errors and notes',states:[
     host.restartHost();
     await pause(400);
   }},
+  {name:'Server of the page does not run',about:'Only a page in an ordinary browser has a server.',async open({host,see}) {
+    host.loseServer('The server of Circus does not run. Start it again, and this page goes on by itself. The agents work on.');
+    await see(['#status','does not run']);
+  }},
   {name:'No agent host on the computer',world:{start:{agents:false},host:{}},open:({pause}) => pause(300)}
 ]};

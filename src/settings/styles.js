@@ -18,7 +18,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-page>div {display:grid;gap:12px;max-width:640px;margin-inline:auto}
 .settings-page :is(h2,h3,p,ul) {margin:0}
 .settings-page h2 {font:var(--font-title)}
-.settings-page h3 {font:var(--font-body);font-weight:600}
+.settings-page h3 {font:var(--font-body);font-weight:var(--strong,600)}
 .settings-page p {color:var(--ink-secondary)}
 .settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 .settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
@@ -55,7 +55,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-agents>li {display:grid;gap:8px}
 .settings-page .settings-codemode label.settings-agent {min-height:32px}
 .settings-agent {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.settings-agent .who {display:flex;align-items:center;gap:8px;flex:1 1 120px;min-width:0;font-weight:600}
+.settings-agent .who {display:flex;align-items:center;gap:8px;flex:1 1 120px;min-width:0;font-weight:var(--strong,600)}
 .settings-agent .minibtn {display:inline-flex;align-items:center;gap:6px;max-width:100%}
 .settings-agent .minibtn[hidden] {display:none}
 .settings-agent .minibtn>span:first-child {overflow:hidden;text-overflow:ellipsis}
@@ -65,7 +65,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-providers[hidden] {display:none}
 .settings-agent-page.is-adding>.settings-agent-part {display:none}
 .providers-view {display:grid;gap:12px}
-.provider-who>.provider-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.provider-who>.provider-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--strong,600)}
 .provider-code {font:var(--font-title);font-family:var(--code-family,monospace);letter-spacing:.08em;user-select:text}
 /* The field shows the focus, not the input in it. */
 #settings .find-field input:focus-visible {outline:none}

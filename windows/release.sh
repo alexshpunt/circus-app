@@ -6,8 +6,6 @@ set -euo pipefail
 export LC_ALL=C
 
 readonly CORE_RELEASES=https://github.com/alexshpunt/circus-core/releases/download
-# fork-install.ps1 expects this name.
-readonly CORE=herdr-core-windows-x86_64.zip
 
 main() {
   local checkout=$1 commit=$2 address=$3 out=$4
@@ -33,10 +31,11 @@ main() {
   pack "$work/runtime" "$out/$runtime"
   local core
   core=$(core_version "$work/source")
-  download_core "$core" "$out"
+  local package
+  package=$(download_core "$core" "$out")
   jq --arg url "$address/$app" --arg sha256 "$(hash_of "$out/$app")" \
     --arg runtimeUrl "$address/$runtime" --arg runtimeSha256 "$(hash_of "$out/$runtime")" --arg list "$(hash_of "$work/runtime/runtime.json")" \
-    --arg core "$core" --arg coreUrl "$address/$CORE" --arg coreSha256 "$(hash_of "$out/$CORE")" \
+    --arg core "$core" --arg coreUrl "$address/$package" --arg coreSha256 "$(hash_of "$out/$package")" \
     '. + {targets: {"windows-x86_64": {url: $url, sha256: $sha256, runtime: {url: $runtimeUrl, sha256: $runtimeSha256, list: $list},
       core: {version: $core, url: $coreUrl, sha256: $coreSha256}}}}' \
     "$work/app/version.json" >"$out/manifest.json"
@@ -49,13 +48,17 @@ core_version() {
 }
 
 # The files stay as Circus Core published them. Its own installer, which get.ps1 runs, downloads the other two.
+# Prints the name of the package. fork-install.ps1 of the same release expects it.
 download_core() {
-  local version=$1 out=$2 tag file
+  local version=$1 out=$2 tag file package=circus-core-windows-x86_64.zip
   tag="fork-$(tr . - <<<"${version#*-fork.}")"
-  for file in "$CORE" "$CORE.sha256" fork-install.ps1; do
+  # A release of Circus Core from before this name has only the former one.
+  curl -fsIL --retry 3 -o /dev/null "$CORE_RELEASES/$tag/$package" || package=herdr-core-windows-x86_64.zip
+  for file in "$package" "$package.sha256" fork-install.ps1; do
     curl -fsSL --retry 3 -o "$out/$file" "$CORE_RELEASES/$tag/$file"
   done
-  [[ "$(hash_of "$out/$CORE")" == "$(cut -d' ' -f1 "$out/$CORE.sha256")" ]] || { echo "The download of Circus Core $version is damaged." >&2; exit 1; }
+  [[ "$(hash_of "$out/$package")" == "$(cut -d' ' -f1 "$out/$package.sha256")" ]] || { echo "The download of Circus Core $version is damaged." >&2; exit 1; }
+  echo "$package"
 }
 
 # Microsoft wants its texts next to its files. Those of .NET go with the runtime, because they change together.

@@ -13,6 +13,8 @@ No page is in Git. The Windows build embeds `windows/app.html` for Circus, `wind
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. At `/states` it serves [the states of the program](./states.md). The server listens on loopback only.
 
+`node src/server.mjs` shows [Circus in your browser](./architecture.md#circus-in-a-browser-without-the-app) with your real chats, and `--window` opens it without tabs and an address bar. It assembles the page for each load from the files on disk. Its checks are [server.test.mjs](../checks/server.test.mjs) for the access and [server.cjs](../checks/server.cjs) for the page, with Circus Core and an agent of their own.
+
 Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window. Its watcher moves the checkout forward with `develop` once in a minute.
 
 ## A change
@@ -209,7 +211,7 @@ The nightly run also calls [release.yml](../.github/workflows/release.yml). It r
 
 - `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads and one into a chosen folder, takes a picture of the screen and closes the window. Then it starts the program again with a watcher of its own and checks that a newer page waits for **Update**. The same program in the folder `CircusPrototype` must show the page at once. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/agent-place` checks where the app looks for its agents, local diagnostics, crash notes and the report ZIP. On Windows it also checks crash dumps. To drop a real ZIP into a local Chromium form on Linux, run `FEEDBACK_WRITER="$PWD/checks/agent-place/bin/Debug/net10.0/AgentPlace" node checks/feedback.cjs` after that check.
-- `dotnet run --project checks/recorder -- <Circus.exe>` checks the files of the recordings and the process that records. Without the program it checks only the files, on each system. CI has no microphone, so a real recording needs a computer with one: the check records two seconds and deletes them.
+- `dotnet run --project checks/recorder -- <Circus.exe>` checks the files of the recordings, the way to a played Super Whisper and the process that records. Without the program it checks only the files, on each system. CI has no microphone, so a real recording needs a computer with one: the check records two seconds and deletes them.
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.
 - `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux in WSL 1 for it, because WSL 2 can freeze the runners of GitHub.

@@ -151,7 +151,7 @@ module.exports = function agentTurn({chat,ask,textField,clock,player,agent:curre
 
   chat.addEventListener('click',event => {
     const button = event.target.closest('[data-login]');
-    if (button) logIn(button.dataset.login);
+    if (button) logIn(button.dataset.login,undefined,button.dataset.offer);
   });
   chat.addEventListener('submit',event => {
     const form = event.target.closest('[data-login-key]');
@@ -164,8 +164,8 @@ module.exports = function agentTurn({chat,ask,textField,clock,player,agent:curre
     if (event.key === 'Tab' && event.shiftKey && event.target.closest('.launch-error')) event.stopPropagation();
   });
   // The card changes with each step, so the focus goes to what comes next in it.
-  function logIn(action, key) {
-    live?.login.act(action,key);
+  function logIn(action, key, offer) {
+    live?.login.act(action,key,offer);
     setTimeout(() => {
       const next = chat.querySelector('.login-card input') ?? chat.querySelector('.login-card button:last-of-type');
       if (next) next.focus();

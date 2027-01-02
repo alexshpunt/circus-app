@@ -4,7 +4,8 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
   const bridge=window.chrome.webview;
   const post=(type,data={})=>bridge.postMessage({type,...data});
   const {open:openFrame,save:saveFrame,caption,changed}=runner;
-  let main, soon=0, reviewId=0, deferred=false, takeAgentMessage, memory, firstWindow, loaded=false, startState=null;
+  const shown=createWindowState(openFrame),{isKept,hasFiles,chatsWithFiles,hasAttachments}=shown;
+  let soon=0, reviewId=0, deferred=false, takeAgentMessage, memory, firstWindow, startState=null;
   // Each window asks for the agents again after a reload.
   const agentTransport={
     post(message){post('agents',{message})},
@@ -67,15 +68,6 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       receive(data){if('power' in data)heard=data;else receive(data)}
     };
   }
-  const hasFiles=draft=>!!(draft?.attached?.length||draft?.refs?.length||draft?.fields?.hasFiles);
-  function* chatsWithFiles(){
-    for(const [frame,session] of frames){
-      const chat=api(frame),draft=chat?.draft(),sending=chat?.isSendingFiles();
-      if(hasFiles(draft)||sending)yield {name:frame.topic?.name||session.title||'New chat',draft,sending};
-    }
-  }
-  const hasAttachments=()=>!chatsWithFiles().next().done;
-  const isKept=c=>!c.synthetic&&!c.review&&c.title&&(c.history||c.real);
   Object.assign(runner,{
     native:true,
     updates:connectUpdates(request=>post('update',request)),
@@ -86,7 +78,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       post('open',{session,simulate});
     },
     openRecent(id){
-      if(frames.get(main)?.id===id)return select(main);
+      if(frames.get(shown.main())?.id===id)return select(shown.main());
       if(id<0)return openFrame({id});
       post('recent',{id});
     },
@@ -125,16 +117,16 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
   // Capture before Alt+F4 and live reload as well as a click on Close.
   window.captureSession=()=>{
     // Two source edits in a row reload a page that is not complete yet. Its state would replace the real one.
-    if(!loaded)return startState;
+    if(!shown.isLoaded())return startState;
     memory?.remember();
     // Blob URLs belong to this document. Never restore dangling references.
     deferred=hasAttachments();
     if(deferred)return {deferred};
-    return captureWindow();
+    return shown.capture();
   };
   // What the next start of the app does not bring back. The app asks before it restarts for an update.
   window.restartLosses=()=>{
-    if(!loaded)return null;
+    if(!shown.isLoaded())return null;
     // An app from before 2026-12-28 brings back only the first window.
     if(!memory)return [`The window “${document.title}” closes and does not open again.`];
     const losses=[];
@@ -149,67 +141,6 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     }
     return losses;
   };
-  function captureWindow(){
-    const w=main.contentWindow;
-    w.save();
-    const projects=main.projects?.snapshot();
-    if(projects){
-      projects.sessions={...main.savedChats};
-      for(const [frame,session] of frames){
-        // Until a chat has its draft back, its saved state stays.
-        if(!session.synthetic||!api(frame)?.projects)continue;
-        frame.contentWindow.save();
-        projects.sessions[session.id]={session:{...session,state:api(frame).snapshot()},draft:api(frame).draft()};
-      }
-    }
-    return {zoom:api(main.current||main).zoom.percent,state:w.demo.snapshot(),draft:main.topic?.gone?undefined:w.demo.draft(),review:frames.get(active)?.review,projects};
-  }
-  // A review state is a throwaway view, and the app itself keeps the chat of the window only while it runs.
-  function captureForRestart(){
-    if(!loaded)return;
-    const state=captureWindow(),session=frames.get(main);
-    const {projects}=state;
-    if(projects)for(const [id,chat] of Object.entries(projects.sessions)){
-      projects.sessions[id]={...chat,draft:storedDraft(chat.draft)};
-    }
-    if(main.topic?.gone)return {zoom:state.zoom,projects};
-    return {...state,draft:storedDraft(state.draft),review:undefined,session:isKept(session)?session:undefined};
-  }
-  // The files of a draft exist only while the page is open.
-  function storedDraft(draft){
-    return hasFiles(draft)?{attached:[],refs:[],text:'',start:0,end:0,fields:draft.fields,answer:draft.answer}:draft;
-  }
-  // The app keeps the state only for a reload of the page. So each window stores a copy in the profile of
-  // the app, and its projects and chats come back after a restart. The first window has the name without a number.
-  const STATE='circus.window';
-  const storedWindow=(key=STATE)=>JSON.parse(localStorage.getItem(key));
-  // kept: the windows that the app brings back. The numbers of closed ones can be given again.
-  function forgetWindows(isGone){
-    for(const key of Object.keys(localStorage))if(key.startsWith(STATE+'.')&&isGone(Number(key.slice(STATE.length+1))))localStorage.removeItem(key);
-  }
-  function createWindowMemory(id,key,capture){
-    const REMEMBER_MS=30_000;
-    function remember(){
-      const state=capture();
-      if(!state)return;
-      // A full storage must not stop a reload or the closing of the window.
-      try{localStorage.setItem(key,JSON.stringify({...state,id}))}
-      catch(error){console.error('The window was not stored:',error)}
-    }
-    setInterval(remember,REMEMBER_MS);
-    const stored=storedWindow(key);
-    return {remember,restore:stored&&renumber(stored,id)};
-  }
-  // A chat in a project has the number of its window in its ID, and the app can give another number.
-  function renumber({id:old,...state},id){
-    const {projects}=state;
-    if(!projects||old===id)return state;
-    const sessions=Object.values(projects.sessions).map(({session,...chat})=>{
-      const own=id+session.id.slice(String(old).length);
-      return [own,{...chat,session:{...session,id:own}}];
-    });
-    return {...state,projects:{...projects,sessions:Object.fromEntries(sessions)}};
-  }
   function catalog({entries,hidden}){
     for(const id of historyList.keys())if(id>0&&!entries.some(e=>e.id===id))historyList.delete(id);
     for(const entry of entries){
@@ -231,6 +162,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(data.type==='folderDialog')runner.folderDialog?.receive(data);
     if(data.type==='exportFolder')runner.exportFolder?.receive(data);
     if(data.type==='recordings')runner.recordings?.receive(data);
+    if(data.type==='superWhisper')runner.superWhisper?.receive(data);
     if(data.type==='locks')runner.locks?.receive(data);
     if(data.type==='feedback')runner.feedback?.receive(data);
     if(data.type==='feedbackState'&&runner.feedback){
@@ -241,7 +173,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(data.type==='size'){
       runner.maximized=data.maximized;
       for(const f of frames.keys())f.contentWindow?.showSize?.(!data.maximized);
-      main?.box?.showSize?.(!data.maximized);
+      shown.main()?.box?.showSize?.(!data.maximized);
     }
     if(data.type==='start'){
       // Where the agents of this computer run. An older app has them in WSL.
@@ -265,6 +197,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       if(data.folderDialog)runner.folderDialog=connectService('folderDialog');
       if(data.exportFolder)runner.exportFolder=connectService('exportFolder');
       if(data.recordings)runner.recordings=connectRecordings();
+      if(data.superWhisper)runner.superWhisper=connectService('superWhisper');
       if(data.locks)runner.locks=connectService('locks');
       const {id,simulate}=data;
       let {session,restore}=data;
@@ -272,25 +205,13 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       // Until its next start, an app from before 2026-12-27 has another number for the first window.
       const {kept}=data,isFirst=id===firstWindow||storedWindow()?.id===id;
       if(data.agents&&(isFirst||kept)){
+        // The numbers of closed windows can be given again.
         if(kept)forgetWindows(other=>!kept.includes(other)&&(isFirst||other===id));
-        memory=createWindowMemory(id,isFirst?STATE:STATE+'.'+id,captureForRestart);
+        memory=shown.remember(id,isFirst?WINDOW_STATE:WINDOW_STATE+'.'+id);
         // After a reload the app has the newer state.
         if(!restore&&memory.restore)({session=session,...restore}=memory.restore);
       }
-      const current={...historyList.get(id),...session,id};
-      if(session?.history)delete current.replay;
-      if(restore?.state)current.state=restore.state;
-      openFrame(current,simulate);
-      main=active;
-      main.restoreProjects=restore?.projects;
-      main.addEventListener('load',()=>{
-        if(restore?.zoom)api(main).zoom.restore(restore.zoom);
-        if(restore?.draft)api(main)?.restoreDraft(restore.draft,main.topic?.parked);
-        if(restore?.review)reviewBar?.restore(restore.review);
-        // Without its projects the page is broken, such as by a source edit. Its state would replace the real one.
-        loaded=!!main.projects;
-        if(data.crash)main.projects?.offerCrashReport(data.crash);
-      },{once:true});
+      shown.open({id,session,restore,simulate,crash:data.crash});
     }
   });
   const seeds=runner.list().reverse().map(({id,title})=>({id,title}));

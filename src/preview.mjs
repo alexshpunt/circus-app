@@ -1,7 +1,8 @@
 import { createServer } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { preview, statesPreview, watchPreview } from './live.mjs';
-import { liveRoutes } from './real/routes.mjs';
+import { createLiveRoutes } from './real/routes.mjs';
+const liveRoutes = createLiveRoutes();
 const clients = new Set();
 // The port 0 takes a free one.
 const wanted = Number(process.env.PORT ?? 41783);
