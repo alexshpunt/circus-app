@@ -176,6 +176,7 @@
 - [rules](./development.md#a-change)
 - [start, finish and list](../tools/change.mjs)
 - [check](../checks/change.test.mjs)
+- [order of the lists of modules](../checks/module-lists.test.mjs)
 
 ## Keeper of develop
 
