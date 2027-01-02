@@ -13,7 +13,7 @@ const page = exports.page = (() => {
   }
 })();
 
-// ?phone in the address shows a phone on a computer, see phone/sizes.html. A state says it itself.
+// ?phone in the address shows a phone on a computer, see tools/phone-sizes.html. A state says it itself.
 exports.isPhone = page.isPhone ?? (new URLSearchParams(page.location.search).has('phone')
   || page.matchMedia('(pointer:coarse) and (hover:none)').matches && Math.min(page.screen.width,page.screen.height) < SHORT_SIDE);
 

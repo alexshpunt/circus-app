@@ -3,14 +3,17 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 
-// The sizes of phone/sizes.html.
+// The sizes of tools/phone-sizes.html.
 const PHONES = [[320,568],[375,667],[360,800],[393,852],[412,915],[440,956]];
+const LEAST_TARGET = 43; // px, 44 without the rest of a division
 const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
 
 (async () => {
   const browser = await chromium.launch();
   try {
-    const context = await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    const context = await browser.newContext({viewport:{width:393,height:852},isMobile:true,hasTouch:true,reducedMotion:'reduce',
+      // An iPhone sends no contextmenu, so the page watches for a finger that stays.
+      userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 Version/18.0 Mobile Safari/604.1'});
     const page = await context.newPage(),errors = [];
     page.on('pageerror',error => errors.push(error.message));
     page.setDefaultTimeout(5000);
@@ -105,6 +108,32 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
     await page.waitForFunction(() => phoneSheets.length === 1 && history.state.phone === 2);
     await page.goBack();
     await closed();
+
+    // Each button of the list is large enough, and a finger that stays on a row opens its menu.
+    await page.setViewportSize({width:393,height:852});
+    await chat.getByTitle('Back to the chats').tap();
+    await places.chats();
+    const list = page.locator('#projects'),backend = list.getByTitle(/^Open Backend( · |$)/);
+    await backend.waitFor();
+    assert.deepEqual(await list.locator('button,input[type=text]').evaluateAll((all,least) => all.filter(button => {
+      // The button of a field also takes a press on the field around it.
+      const {width,height} = (button.matches('input') ? button.parentElement : button).getBoundingClientRect();
+      return width && button.checkVisibility({visibilityProperty:true}) && getComputedStyle(button).pointerEvents !== 'none' && Math.min(width,height) < least;
+    }).map(button => button.title),LEAST_TARGET),[],'these targets are too small');
+    const {x,y} = await backend.boundingBox();
+    await finger.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:x + 20,y:y + 10}]});
+    const menu = page.locator('.sidebar-menu.phone-sheet:not(.leaves)');
+    await menu.waitFor();
+    await finger.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await menu.getByText('Change Color').tap();
+    const colors = list.locator('.piece.phone-sheet:not(.leaves)');
+    await colors.waitFor();
+    assert.equal(Math.round((await colors.boundingBox()).width),393,'the card of a row has the whole width');
+    await page.goBack();
+    await colors.waitFor({state:'detached'});
+    await places.chats();
+    await backend.tap();
+    await places.chat();
 
     for (const size of PHONES) for (const [width,height] of [size,[...size].reverse()]) {
       await page.setViewportSize({width,height});

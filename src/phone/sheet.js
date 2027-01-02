@@ -1,6 +1,6 @@
 // Each menu and each short window of a phone is a sheet: it comes from below and takes the whole width. A press above it, a pull down and
 // the back of the phone close it. A place that opens a menu calls open() and close(), and on a computer both do nothing.
-const {isPhone,page} = require('phone/index');
+const {isPhone,page,scale} = require('phone/index');
 const LEAVE = 200; // ms, as in sheet-styles.js
 const DECIDE = 6,FAR = 90; // px until the direction is clear, and until the sheet goes
 const FLICK = .5; // px per ms
@@ -15,6 +15,12 @@ function addStyles(root) {
   const style = Object.assign(document.createElement('style'),{textContent:require('phone/sheet-styles')});
   style.dataset.phoneSheets = '';
   place.append(style);
+}
+/** A chat and the list have the size of a phone already. The window around them has not, and its menus need it. */
+function fitSize(element) {
+  let zoom = 1;
+  for (let part = element.parentNode; part; part = part.host ?? part.parentNode) if (part.nodeType === 1) zoom *= getComputedStyle(part).zoom || 1;
+  if (zoom < scale) element.style.zoom = scale;
 }
 /** The finger pulls the sheet down. What scrolls in it does so first. */
 function follow(element) {
@@ -57,6 +63,7 @@ exports.openDialog = function openDialog(dialog) {
   if (!isPhone) return;
   if (!dialog.matches('.whole')) {
     addStyles(dialog.getRootNode());
+    fitSize(dialog);
     dialog.classList.add('phone-sheet');
   }
   const sheet = {element:dialog,close:() => dialog.close()};
@@ -78,6 +85,7 @@ exports.open = function open(element, close) {
   }
   const shade = document.createElement('div');
   shade.className = 'phone-shade';
+  fitSize(element);
   shade.addEventListener('click',() => close());
   element.before(shade);
   element.classList.add('phone-sheet');

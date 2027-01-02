@@ -35,6 +35,7 @@ A phone gets a composition of its own, in [src/phone](../src/phone/index.js). Th
 - **Each menu and each short window comes from below,** over the whole width, with its rows in reach of the thumb. A press above it, a pull down or the back of the phone closes it. The places that open a menu stay the same: they tell [the sheet](../src/phone/sheet.js), and it does nothing on a computer. A filter in a menu gets the focus only from a press, because it brings the keyboard.
 - **Below a message only Copy and the three dots stay.** The other buttons are the first rows of that menu. In the same way, the buttons of the extensions are rows of the menu of the plus.
 - **The settings below the field are one row** that a finger moves. With the keyboard they go away, as the plates above the field do, so that the last message stays in sight. Pulling the messages down puts the keyboard away.
+- **The list of the chats shows one button per project,** the one for a new chat. All else is in the menu of the row, also the archive of a chat, so that a finger does not do it by mistake. The icons of the helpers below a chat only show their state. Settings and Feedback share one line, and on the side the whole list scrolls.
 - **A finger that stays is the right button,** except on text, where the phone selects.
 - **The page stands still.** Only what is in it scrolls, and it ends at the keyboard.
 - **Circus opens where the user was,** because a phone often drops a page that it does not show. So the list opens only when it was open.

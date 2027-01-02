@@ -26,7 +26,7 @@ const server = createServer(async (req, res) => {
     clients.add(res); notify(res); res.on('close', () => clients.delete(res)); return;
   }
   // ?phone shows the prototype as on a phone, and /phone has it in the sizes of real phones.
-  const page = {'/':preview,'/prototype.html':preview,'/states':statesPreview,'/phone':() => readFile(new URL('./phone/sizes.html',import.meta.url),'utf8')}[req.url.split('?')[0]];
+  const page = {'/':preview,'/prototype.html':preview,'/states':statesPreview,'/phone':() => readFile(new URL('../tools/phone-sizes.html',import.meta.url),'utf8')}[req.url.split('?')[0]];
   if (!page) return res.writeHead(404).end();
   try {
     const html = await page();

@@ -39,7 +39,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [menus from below](../src/phone/sheet.js) with [styles](../src/phone/sheet-styles.js)
 - [menu of a finger that stays](../src/phone/long-press.js)
 - [page that stands still](../src/phone/still-page.js)
-- [phones on a computer](../src/phone/sizes.html)
+- [phones on a computer](../tools/phone-sizes.html)
 - [states](../src/states/catalog/phone.js)
 - [check](../checks/phone.cjs)
 

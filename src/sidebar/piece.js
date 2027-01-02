@@ -35,6 +35,7 @@ function closePiece(back) {
   if (!piece) return;
   const {box,item} = piece;
   piece = null;
+  sheet.close(box);
   box.remove();
   if (back) focusBack(box,item);
 }

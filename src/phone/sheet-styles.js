@@ -18,6 +18,8 @@ module.exports = `
 .phone-sheet .pop-row.sel:not(.chosen,:active) {background:none;box-shadow:none}
 /* A finger needs 44px, which are 36px here. The scale of phone/index.js makes the rest. */
 .phone-sheet.phone-sheet .pop-row {min-height:38px;padding-inline:10px}
+.phone-sheet.phone-sheet .icon-button {--plate-x:5px;--plate-y:5px}
+.phone-sheet.find-settings label {min-height:36px;align-items:center}
 .phone-sheet .pop-list {max-height:none!important;overflow:visible}
 .phone-sheet .pop-filter {height:36px}
 .phone-sheet .menu-head {height:38px;margin:0 0 4px;padding-inline:10px;border-radius:8px}

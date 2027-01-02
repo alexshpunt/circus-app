@@ -129,7 +129,9 @@ function drawSettings() {
   if (part) settings.querySelector('[data-part='+part+']')?.focus();
 }
 function showSettings(open) {
+  if (!open) sheet.close(settings);
   settings.hidden = !open;
+  if (open) sheet.open(settings,() => showSettings(false));
   settingsButton.setAttribute('aria-expanded',open);
   if (open) settings.querySelector('input').focus();
 }

@@ -1,8 +1,32 @@
-// The list of the chats as a panel of a phone.
+// The list of the chats as a panel of a phone. A finger needs 44px, which are 36px here: the scale of phone/index.js makes the rest.
 module.exports = `
 /* A finger scrolls the list. A chat moves with its menu. */
 #tree :is(.group,.topic) .primary :is(.name,svg,img) {touch-action:pan-y!important}
-#tree,#sections {overscroll-behavior:contain}
+#tree,#sections,#found {overscroll-behavior:contain}
+nav :not(input,textarea) {-webkit-touch-callout:none}
 /* No keys and no edge to drag. */
 kbd,#sidebarEdge {display:none!important}
+/* No button of the window stands on the right. */
+.sidebar-head {padding-right:calc(var(--edge-gap) - 3px)}
+.sidebar-head .icon-button {--plate-x:5px;--plate-y:5px}
+.row .icon-button {--plate-x:5px}
+/* A chat goes into the archive from its menu, so that a finger does not do it by mistake. */
+.row [data-action=park] {display:none}
+/* The icons of the helpers only show their state. The chevron opens them as rows. */
+:is(.crew button,.edge) {pointer-events:none!important}
+.fold {width:36px}
+#found .hits button,#found .rest {min-height:36px}
+.find-field {height:36px}
+.find-field .icon-button {--tool-slot:36px;margin-right:-4px}
+#foot {grid-template-columns:1fr 1fr}
+/* On its side a phone has no room for parts that stay. The list scrolls with all of them. */
+@media (height < 480px) {
+  /* No state: each state has the height of the window. */
+  :host>nav {container-type:normal;overflow:hidden auto;overscroll-behavior:contain}
+  .sidebar-head {position:sticky;top:0;z-index:2;background:linear-gradient(var(--head-paper),var(--head-paper)) var(--paper)}
+  :is(#list,#sections,#found) {flex:none;overflow:visible}
+  /* No state: each state has the height of the window. */
+  #clowns:not([hidden]),#shelf:not([hidden]) {max-height:none}
+  :is(#clowns,#shelf)>.entry>.children {overflow:visible}
+}
 `;
