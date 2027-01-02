@@ -29,15 +29,16 @@ function sessionIn(commit) {
   return read(commit) || merged && read(merged);
 }
 
+/** The address of the terminal of a chat, or `closed`. */
+export const addressOf = session => hc('ls', '--label', `${LABEL}=${session}`).terminals[0]?.address ?? 'closed';
+
 /**
  * The chat that made a commit.
  * @returns {string|undefined} The address of its terminal, `closed`, or nothing if the commit names no chat.
  */
 export function chatOf(commit) {
   const session = sessionIn(git('rev-parse', '--verify', commit + '^{commit}'));
-  if (!session) return;
-  const [terminal] = hc('ls', '--label', `${LABEL}=${session}`).terminals;
-  return terminal?.address ?? 'closed';
+  return session && addressOf(session);
 }
 
 if (import.meta.main) {

@@ -1,152 +1,52 @@
 {
-  "clowns/built-in": [
-    "../../clowns/built-in.js"
-  ],
-  "clowns/client": [
-    "../../clowns/client.js"
-  ],
-  "clowns/face": [
-    "../../clowns/face.js"
-  ],
-  "clowns/routines": [
-    "../../clowns/routines.js"
-  ],
-  "clowns/schedule": [
-    "../../clowns/schedule.js"
-  ],
-  "clowns/samples": [
-    "../../clowns/samples.js"
-  ],
-  "mcp/settings": [
-    "../../mcp/settings.js"
-  ],
-  "mcp/add": [
-    "../../mcp/add.js"
-  ],
-  "mcp/client": [
-    "../../mcp/client.js"
-  ],
-  "mcp/styles": [
-    "../../mcp/styles.js"
-  ],
-  "mcp/samples": [
-    "../../mcp/samples.js"
-  ],
-  "tasks/index": [
-    "../../tasks/index.js"
-  ],
-  "tasks/client": [
-    "../../tasks/client.js"
-  ],
-  "tasks/start": [
-    "../../tasks/start.js"
-  ],
-  "tasks/copy-settings": [
-    "../../tasks/copy-settings.js"
-  ],
-  "tasks/words": [
-    "../../tasks/words.js"
-  ],
-  "tasks/styles": [
-    "../../tasks/styles.js"
-  ],
-  "tasks/view": [
-    "../../tasks/view.js"
-  ],
-  "tasks/milestones": [
-    "../../tasks/milestones.js"
-  ],
-  "tasks/folds": [
-    "../../tasks/folds.js"
-  ],
-  "tasks/fold-row": [
-    "../../tasks/fold-row.js"
-  ],
-  "tasks/peek": [
-    "../../tasks/peek.js"
-  ],
-  "tasks/graph": [
-    "../../tasks/graph.js"
-  ],
-  "tasks/graph-order": [
-    "../../tasks/graph-order.js"
-  ],
-  "tasks/samples-many": [
-    "../../tasks/samples-many.js"
-  ],
-  "tasks/progress": [
-    "../../tasks/progress.js"
-  ],
-  "tasks/samples-spent": [
-    "../../tasks/samples-spent.js"
-  ],
-  "tasks/spent": [
-    "../../tasks/spent.js"
-  ],
-  "tasks/statistics": [
-    "../../tasks/statistics.js"
-  ],
-  "usage/amounts": [
-    "../../usage/amounts.js"
-  ],
-  "tasks/filter": [
-    "../../tasks/filter.js"
-  ],
-  "tasks/list": [
-    "../../tasks/list.js"
-  ],
-  "tasks/page": [
-    "../../tasks/page.js"
-  ],
-  "tasks/steps": [
-    "../../tasks/steps.js"
-  ],
-  "tasks/samples": [
-    "../../tasks/samples.js"
-  ],
-  "memory/index": [
-    "../../memory/index.js"
-  ],
-  "memory/client": [
-    "../../memory/client.js"
-  ],
-  "memory/words": [
-    "../../memory/words.js"
-  ],
-  "memory/dom": [
-    "../../memory/dom.js"
-  ],
-  "memory/places": [
-    "../../memory/places.js"
-  ],
-  "memory/view": [
-    "../../memory/view.js"
-  ],
-  "memory/page": [
-    "../../memory/page.js"
-  ],
-  "memory/notes": [
-    "../../memory/notes.js"
-  ],
-  "memory/chat-recall": [
-    "../../memory/chat-recall.js"
-  ],
-  "memory/early-start": [
-    "../../memory/early-start.js"
-  ],
-  "memory/recall-notes": [
-    "../../memory/recall-notes.js"
-  ],
-  "memory/recall-settings": [
-    "../../memory/recall-settings.js"
-  ],
-  "memory/settings": [
-    "../../memory/settings.js"
-  ],
-  "memory/styles": [
-    "../../memory/styles.js"
-  ],
-  "memory/samples": [
-    "../../memory/samples.js"
-  ]
+  "clowns/built-in": ["../../clowns/built-in.js"],
+  "clowns/client": ["../../clowns/client.js"],
+  "clowns/face": ["../../clowns/face.js"],
+  "clowns/routines": ["../../clowns/routines.js"],
+  "clowns/samples": ["../../clowns/samples.js"],
+  "clowns/schedule": ["../../clowns/schedule.js"],
+  "mcp/add": ["../../mcp/add.js"],
+  "mcp/client": ["../../mcp/client.js"],
+  "mcp/samples": ["../../mcp/samples.js"],
+  "mcp/settings": ["../../mcp/settings.js"],
+  "mcp/styles": ["../../mcp/styles.js"],
+  "memory/chat-recall": ["../../memory/chat-recall.js"],
+  "memory/client": ["../../memory/client.js"],
+  "memory/dom": ["../../memory/dom.js"],
+  "memory/early-start": ["../../memory/early-start.js"],
+  "memory/index": ["../../memory/index.js"],
+  "memory/notes": ["../../memory/notes.js"],
+  "memory/page": ["../../memory/page.js"],
+  "memory/places": ["../../memory/places.js"],
+  "memory/recall-notes": ["../../memory/recall-notes.js"],
+  "memory/recall-settings": ["../../memory/recall-settings.js"],
+  "memory/samples": ["../../memory/samples.js"],
+  "memory/settings": ["../../memory/settings.js"],
+  "memory/styles": ["../../memory/styles.js"],
+  "memory/view": ["../../memory/view.js"],
+  "memory/words": ["../../memory/words.js"],
+  "tasks/client": ["../../tasks/client.js"],
+  "tasks/copy-settings": ["../../tasks/copy-settings.js"],
+  "tasks/filter": ["../../tasks/filter.js"],
+  "tasks/fold-row": ["../../tasks/fold-row.js"],
+  "tasks/folds": ["../../tasks/folds.js"],
+  "tasks/graph": ["../../tasks/graph.js"],
+  "tasks/graph-order": ["../../tasks/graph-order.js"],
+  "tasks/index": ["../../tasks/index.js"],
+  "tasks/list": ["../../tasks/list.js"],
+  "tasks/milestones": ["../../tasks/milestones.js"],
+  "tasks/page": ["../../tasks/page.js"],
+  "tasks/peek": ["../../tasks/peek.js"],
+  "tasks/progress": ["../../tasks/progress.js"],
+  "tasks/samples": ["../../tasks/samples.js"],
+  "tasks/samples-many": ["../../tasks/samples-many.js"],
+  "tasks/samples-spent": ["../../tasks/samples-spent.js"],
+  "tasks/spent": ["../../tasks/spent.js"],
+  "tasks/start": ["../../tasks/start.js"],
+  "tasks/statistics": ["../../tasks/statistics.js"],
+  "tasks/steps": ["../../tasks/steps.js"],
+  "tasks/styles": ["../../tasks/styles.js"],
+  "tasks/view": ["../../tasks/view.js"],
+  "tasks/words": ["../../tasks/words.js"],
+  "usage/amounts": ["../../usage/amounts.js"]
 }

@@ -15,6 +15,7 @@ node tools/change.mjs finish                # in that folder, after your commits
 - Change and commit nothing in the shared checkout. It only follows `develop`. Changes that you find there belong to another agent.
 - Finish as soon as one part works, and start again for the next part. An old worktree gets conflicts.
 - Bring only a complete change to `develop`, never to `main`. Circus Dev, one of [the two apps](./docs/architecture.md#two-apps-next-to-each-other), offers it to the user at once, behind the button **Update**.
+- `start` tells which files others change now, and a commit tells who else changes the files in it. Before you change a file much, ask with `node tools/change.mjs others src/chat.js`. At **the same lines**, read the other version and agree with its chat. Nobody has to wait.
 - Do not wait for others or for CI. [The rules](./docs/development.md#branches) say which failures are your work.
 - Each commit names its chat. `node .githooks/chat.mjs <commit>` gives you its address, so ask there about a change of another agent.
 
@@ -24,10 +25,10 @@ node tools/change.mjs finish                # in that folder, after your commits
 - Give each screen, panel, control and state a module of its own. Keep its markup, styles and behavior together. Keep the composition in the parent and shared elements in the kit.
 - No tracked file has more than 1,000 lines, except lock files. The [hook](./docs/development.md) refuses it. Split by responsibility, and do not compress source to meet the limit.
 - `prototype.html` is built by `node src/build.mjs` and is not in Git. Never edit it by hand.
-- Register a new file in `src/editor/vendor/modules.json`, or next to it in `agent-modules.json` for a file of `src/real/` or `src/agents/` and in `work-modules.json` for a view of what the agents keep in Circus Core and in `settings-modules.json` for a page of the settings, a theme or a tip, and update [the list of the files](./docs/source-map.md).
+- Register a new file in `src/editor/vendor/modules.json`, or next to it in `agent-modules.json` for a file of `src/real/` or `src/agents/` and in `work-modules.json` for a view of what the agents keep in Circus Core and in `settings-modules.json` for a page of the settings or a tip. `node checks/module-lists.test.mjs --write` puts it into its place. Also update [the list of the files](./docs/source-map.md).
 - A new file that the watcher imports also goes into `windows/watcher-files.txt`.
-- What the agent must know about Circus is in `circus.instructions`. When you add or change something that an answer can show, change these lines with an example in the same commit. They are in [the guide](./src/built-in/guide/package.json), or in the `package.json` of the extension that draws it.
-- What the agent must know about `circus` is in its manual `circus --skill`. A new or changed command of Circus Core changes the manual in the same commit. The guide has only the start and the end of a helper, and that `circus` can get new commands.
+- What the agent must know about an extension is in its `circus.instructions`, which are short, and in its skill, `skill/SKILL.md`, which has all the rest: see [docs](./docs/extensions.md#what-the-agent-has-to-know). Change both in the same commit as the behavior. When you add or change something that an answer can show, the instructions also need an example.
+- What the agent must know about `circus` itself is in the skills of Circus Core, which `circus --skill` lists. A new or changed command of Circus Core changes its skill in the same commit. The guide has only the start and the end of a helper, and that `circus` can get new commands.
 - Put samples only into files that [the list of stand-ins](./src/app/stand-ins.mjs) replaces in the app.
 
 ## Reuse elements

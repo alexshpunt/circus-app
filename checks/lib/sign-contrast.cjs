@@ -20,12 +20,12 @@ async function measure(nav,{png,states}) {
     });
     return .05 + .2126*r + .7152*g + .0722*b;
   }
-  const grounds = ['.row.topic:not(.current)','.row.topic.current'].map(row => {
+  const grounds = ['.row.topic:not(.current)','.row.current'].map(row => {
     const {x,y,height} = nav.querySelector(row+' .primary').getBoundingClientRect();
     return pixel(x+5,y+height/2);
   });
   const ratios = {};
-  ['.row.topic:not(.current)','.row.topic.current'].forEach((selector,i) => {
+  ['.row.topic:not(.current)','.row.current'].forEach((selector,i) => {
     const row = nav.querySelector(selector),before = row.className;
     const lamp = row.querySelector('.light') || row.appendChild(Object.assign(document.createElement('span'),{className:'light'}));
     const word = row.appendChild(Object.assign(document.createElement('span'),{className:'word'}));
@@ -49,8 +49,7 @@ async function measure(nav,{png,states}) {
 /** The signs of Minimal have 3:1, the limit of WCAG for graphics, and their words 4.5:1. */
 module.exports = async function signContrast(page) {
   const nav = page.locator('.shell #projects nav'),failures = [];
-  await nav.locator('.row.topic .primary').filter({hasText:'Budget'}).click();
-  await nav.locator('.row.topic.current .primary').filter({hasText:'Budget'}).waitFor();
+  await nav.locator('.row.current .primary').waitFor();
   await page.mouse.move(900,400);
   for (const palette of choices.palette) for (const mode of choices.mode) {
     await change(page,{style:'Minimal',palette,mode});

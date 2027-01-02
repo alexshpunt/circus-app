@@ -1,4 +1,4 @@
-<!-- Describes: src/frame.html, src/sidebar/create.js, src/sidebar/draft-rows.js, src/prototype.js, src/settings/installed-agents.js, src/server.mjs, src/browser-window/index.js, src/browser-window/transport.js -->
+<!-- Describes: src/frame.html, src/sidebar/create.js, src/sidebar/draft-rows.js, src/prototype.js, src/settings/installed-agents.js, src/server.mjs, src/server/shortcut.mjs, src/server/tailscale.mjs, src/server/no-key.mjs, src/browser-window/index.js, src/browser-window/transport.js -->
 # Circus and the first chat
 
 What Circus is, the parts of the window, and how to begin.
@@ -35,3 +35,20 @@ Circus also works without its Windows app, in an ordinary browser. For now this 
 - Ctrl+C in the terminal stops the server, and the agents keep working. The page says that the server does not run. It goes on by itself after the next start.
 - If a page says that this browser has no key, run the command again. It opens the address with the key.
 - Web pages inside Circus, saved passwords, recordings, databases of extensions and updates need the Windows app. A link to a site opens in the browser.
+
+### A shortcut
+
+`node src/server.mjs shortcut` makes the shortcut **Circus in the browser**. It opens Circus in a window without tabs and starts the server if it does not run. From WSL it goes to the desktop and the start menu of Windows. `shortcut --remove` removes it. On macOS there is no shortcut yet.
+
+### Circus on a phone
+
+The phone and the computer must be in the same Tailscale network, and the computer must be on.
+
+1. Run `node src/server.mjs phone` on the computer. It shows a QR code, an address and a code of eight characters.
+2. Scan the QR code with the phone, or open the address and type the code. The code works once and for 10 minutes.
+3. Add the page to the home screen: on an iPhone with **Share → Add to Home Screen**, on Android in the menu of the browser. Circus then starts from there like an app.
+
+- If Tailscale says that the access is denied on Linux or in WSL, run `sudo tailscale set --operator=$USER` once.
+- The address stays the same, and the server starts at each login. Run `phone` again for each other device.
+- `node src/server.mjs phone --off` takes the access from all devices.
+- A viewer of Creative Studio and other local addresses do not open on the phone.

@@ -6,14 +6,20 @@ import { AgentHosts } from './hosts.mjs';
 const FLAG = '<script>window.circusLive=true</script>';
 const KEEP_ALIVE_MS = 15000;
 
-// This page does not reload after a change of the source: the reload would close the chats.
-export async function sendLivePage(_, res) {
-  const html = await appPreview();
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html.replace('<script',() => FLAG + '<script'));
+/** Returns the page of the app, see appPreview(), for the connection with real agents. */
+export const asLive = page => page.replace('<script',() => FLAG + '<script');
+export function sendHtml(res, html) {
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);
 }
 
-/** Returns a function that answers a request and tells whether the request was for the live page. */
-export function createLiveRoutes(agents = new AgentHosts()) {
+// Another site must not start agents: a browser sends its origin, and JSON needs a permission first.
+const isSameOrigin = ({headers:{host,origin}}) => origin === 'http://' + host;
+
+/**
+ * Returns a function that answers a request and tells whether the request was for the live page. isOwnPage(req): whether the page of
+ * this server sent it.
+ */
+export function createLiveRoutes(agents = new AgentHosts(), isOwnPage = isSameOrigin) {
   const pages = new Set();
   setInterval(() => pages.forEach(page => page.write(': alive\n\n')),KEEP_ALIVE_MS).unref();
 
@@ -22,10 +28,14 @@ export function createLiveRoutes(agents = new AgentHosts()) {
 
   async function liveRoutes(req, res) {
     const extension = req.method === 'GET' && req.url.startsWith('/extensions/') && sendExtension;
-    const route = extension || {'GET /live':sendLivePage,'GET /live/lines':sendLines,'POST /live/messages':takeMessage}[`${req.method} ${req.url}`];
+    const route = extension || {'GET /live':sendPreview,'GET /live/lines':sendLines,'POST /live/messages':takeMessage}[`${req.method} ${req.url}`];
     if (!route) return false;
     await route(req,res);
     return true;
+  }
+  // This page does not reload after a change of the source: the reload would close the chats.
+  async function sendPreview(_, res) {
+    sendHtml(res,asLive(await appPreview()));
   }
   async function sendExtension(req, res) {
     const text = await agents.readExtension(req.url);
@@ -37,10 +47,8 @@ export function createLiveRoutes(agents = new AgentHosts()) {
     res.on('close',() => pages.delete(res));
     res.on('close',agents.open(writeTo(res)));
   }
-  // Another site must not start agents: a browser sends its origin, and JSON needs a permission first.
   async function takeMessage(req, res) {
-    const own = req.headers.origin === `http://${req.headers.host}`;
-    if (!own || req.headers['content-type'] !== 'application/json') return res.writeHead(403).end();
+    if (!isOwnPage(req) || req.headers['content-type'] !== 'application/json') return res.writeHead(403).end();
     let body = '';
     for await (const part of req.setEncoding('utf8')) body += part;
     res.writeHead(202).end();

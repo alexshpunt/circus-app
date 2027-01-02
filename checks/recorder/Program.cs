@@ -151,11 +151,23 @@ async Task CheckWhisper()
     Check(played.Modes.SequenceEqual(["circus", "mail"]) && played.Active == "mail", "the mode of the user did not come back");
     var mode = played.Read("modes/circus.json");
     Check((string?)mode["voiceModelID"] == "fast" && (bool?)mode["autoPaste"] == false, "the mode is no copy of the usual one, or it pastes");
+    Check((bool?)mode["overridesGlobal"] == true, "the general setting of Super Whisper decides about the pasting");
+    Check(played.WasVeiled && !played.IsVeiled, "the window of Super Whisper shows, or the user does not get it back");
     Check(!File.Exists(OperatingSystem.IsWindows() ? played.Sound! : "/" + played.Sound), "the file stays");
 
     played.IsSilent = true;
     Check((await Refusal(played)).Contains("made no text"), "a recording without words has another reason");
     Check(played.Active == "mail", "the mode of the user did not come back after a failure");
+    Check(!played.IsVeiled, "the user does not get the window back after a failure");
+
+    // Version 1.8.3 took the setting out of a mode that was there before it.
+    played.IsSilent = false;
+    played.Sound = null;
+    played.Write("modes/circus.json", """{"key":"circus","name":"Circus","voiceModelID":"own","autoPaste":null,"overridesGlobal":false}""");
+    Check((await Refusal(played)).Contains("turned that off") && played.Sound == null, "a mode that pastes got a recording");
+    mode = played.Read("modes/circus.json");
+    Check((bool?)mode["autoPaste"] == false && (string?)mode["voiceModelID"] == "own", "the mode pastes still, or the choice of the user is gone");
+    Check(await played.Whisper.Transcribe(new byte[700]) == "700 bytes", "the repaired mode gives no text");
 }
 
 async Task<string> Refusal(PlayedWhisper played)

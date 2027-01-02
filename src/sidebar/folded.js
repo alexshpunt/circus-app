@@ -64,8 +64,8 @@ function helperEdges(chat) {
 }
 
 function foldTitle(chat) {
-  const helpers = helpersOf(chat).length,terminals = terminalsOf(chat).length;
-  return `${chat.expanded ? 'Hide' : 'Show'} ${[helpers && helperCount(helpers),terminals && terminalCount(terminals)].filter(Boolean).join(' and ')} of ${chat.name}`;
+  const terminals = terminalsOf(chat).length,crew = [...crewCounts(helpersOf(chat)),terminals && terminalCount(terminals)];
+  return `${chat.expanded ? 'Hide' : 'Show'} ${listOf(crew)} of ${chat.name}`;
 }
 function foldButton(chat) {
   const title = esc(foldTitle(chat));

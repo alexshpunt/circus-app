@@ -13,16 +13,17 @@ const kitOf = read => `// The parts of Circus that need no page.\nmodule.exports
  * read: reads a file of src. Returns [{name, title, source, window, example, instructions, packages, files}]. source is the body of a function
  * that gets `circus` in each chat. window is one for the window, or undefined. example: one
  * that shows in the settings what the extension adds, or undefined if the user sees nothing of it. instructions: lines for the agents, or
- * undefined. packages: what the agent host downloads, or undefined. files: {path: text} of the half for circus, or undefined: the files in TypeScript and Markdown, those in `shared`,
- * which both halves use, and circus.cjs if a file imports it. The require() of a script
+ * undefined. packages: what the agent host downloads, or undefined. files: {path: text} for circus: the skill of the extension, and those of its
+ * half for circus, which are the files in TypeScript and Markdown, those in `shared`, which both halves use, and circus.cjs if a file imports it. The require() of a script
  * knows only the files of the extension, so an extension cannot reach into Circus.
  */
 export function bundleBuiltIn(read) {
   return JSON.parse(read(FOLDER + 'index.json')).map(folder => {
     const {circus: {name, title, extensions, window, instructions, packages, core, shared = []}, files} = JSON.parse(read(`${FOLDER}${folder}/package.json`));
     const isOfCore = file => /\.(ts|md)$/.test(file);
-    const forCore = core && Object.fromEntries(['package.json',...files.filter(isOfCore),...shared].map(file => [file,read(`${FOLDER}${folder}/${file}`)]));
-    if (core && Object.values(forCore).some(text => text.includes(`"./${KIT}"`))) forCore[KIT] = kitOf(read);
+    const ofCore = core ? ['package.json',...files.filter(isOfCore),...shared] : files.filter(file => file.startsWith('skill/'));
+    const forCore = Object.fromEntries(ofCore.map(file => [file,read(`${FOLDER}${folder}/${file}`)]));
+    if (Object.values(forCore).some(text => text.includes(`"./${KIT}"`))) forCore[KIT] = kitOf(read);
     // The watcher runs the programs in this folder, see circus.servers.
     const factories = files.filter(file => !isOfCore(file) && !file.startsWith('server/')).map(file =>
       JSON.stringify(file) + ':function(module,exports,require){\n' + read(`${FOLDER}${folder}/${file}`) + '\n}');

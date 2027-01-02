@@ -36,6 +36,7 @@ export default function framePage(thing){
         const value=values[key];
         root.style.setProperty('--'+key,/^\d{1,2}px$/.test(value)?value:'');
       }
+      // No state: the viewer is a page of its own server.
       root.style.setProperty('--ui-face',/^(system-ui|["']Segoe Names)/.test(values['ui-face'])?'system-ui, sans-serif':'');
     }else if(data.type==='follow'){marks=data.marks;told='';thing.marked?.(marks);thing.open?.(marks.find(({open})=>open)?.place??null);drawn()}
     else if(data.type==='look')thing.look(data.place);

@@ -2,7 +2,7 @@
 // choice, and the Windows app gives the recording to the program, see windows/SuperWhisper.cs.
 const ID = 'super-whisper';
 const PROGRAM = {id:ID,name:'Super Whisper',isReady:true,
-  about:'Its mode “Circus” has the model, the words and the instructions. Its window shows for a moment with each recording.'};
+  about:'Its mode “Circus” has the model, the words and the instructions.'};
 
 /**
  * source: see speech/source.js. app: the service of the Windows app, or nothing when Super Whisper is not here. The state

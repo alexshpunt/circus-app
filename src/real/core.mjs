@@ -2,10 +2,10 @@
 import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { createReadStream } from 'node:fs';
-import { access, copyFile, mkdtemp, rm } from 'node:fs/promises';
+import { access, copyFile, mkdtemp, rename, rm } from 'node:fs/promises';
 import { connect } from 'node:http2';
 import { connect as connectSocket, createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, join } from 'node:path';
 import { buffer, text } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
@@ -223,6 +223,8 @@ async function updateFrom(program, archive) {
     // The tar of Windows does not find each path of a user, so it gets only a name. Another tar can be first on PATH.
     await copyFile(archive,join(folder,'core.zip'));
     await run(IS_WINDOWS ? join(process.env.SystemRoot,'System32','tar.exe') : 'tar',['-xf','core.zip'],{cwd:folder});
+    // A core from before the command circus takes only a program with the former file name.
+    if (await exists(join(folder,PROGRAM))) await rename(join(folder,PROGRAM),join(folder,FORMER));
     await run(program,['update','--from',join(folder,FORMER)],{timeout:LIMIT_MS});
   } finally {
     // A virus scanner can hold a new program for a moment.
@@ -248,7 +250,7 @@ function relay(program, words, socket) {
 }
 
 const ENDING = IS_WINDOWS ? '.exe' : '',PROGRAM = 'circus-core' + ENDING;
-/** An older core has this file until it moves, and the archives of all cores have it. An original Herdr Core has the same. */
+/** An older core has this file until it moves, and the archives of older releases have it. An original Herdr Core has the same. */
 const FORMER = 'herdr-core' + ENDING;
 const MISSING = 'Circus needs Circus Core. It is not on this computer.';
 
@@ -270,14 +272,18 @@ function findOnWindows() {
     [join(process.env.LOCALAPPDATA,'Programs',basename(name,ENDING)),...folders].map(folder => join(folder,name))));
 }
 
-/** The Windows app starts this without the profile of the user. The profile can print a greeting first. */
-async function findProgram() {
+/**
+ * Resolves with the path of Circus Core. The Windows app starts this without the profile of the user, and the profile can print a
+ * greeting first.
+ */
+export async function findProgram() {
   if (IS_WINDOWS) return findOnWindows();
   // An interactive shell takes the terminal of this program and stops it. In a session of its own it has no terminal.
   const shell = spawn(process.env.SHELL ?? '/bin/bash',['-lic',`echo; command -v ${PROGRAM}; command -v ${FORMER}`],{detached:true,stdio:['ignore','pipe','ignore']});
   const [output] = await Promise.all([text(shell.stdout),once(shell,'close')]);
   const paths = output.trimEnd().split('\n').slice(-2);
-  return firstCore(paths.filter(path => path.startsWith('/')));
+  // The installer puts it there, also when the PATH of the user has not got this folder.
+  return firstCore([...paths.filter(path => path.startsWith('/')),join(homedir(),'.local','bin',PROGRAM)]);
 }
 
 /** Circus Core tells an error as JSON or as text. */

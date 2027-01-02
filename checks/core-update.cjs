@@ -11,7 +11,8 @@ const {getTools,OLDER_CORE} = require('./lib/real-tools.cjs');
 /** Serves the release of Circus Core. state: missing, silent or there. An answer waits for `held`. */
 async function startReleases(version) {
   const {hc} = await getTools(),build = `/core/${version}/core.tar.gz`;
-  const archive = execFileSync('tar',['-cz','-C',path.dirname(hc),path.basename(hc)],{maxBuffer:1e9});
+  // Laid out as in the manifest of a release: an older core looks for the former file name.
+  const archive = execFileSync('tar',['-cz','-C',path.dirname(hc),'--transform=s/^circus-core$/herdr-core/',path.basename(hc)],{maxBuffer:1e9});
   const target = {url:build.slice(1),sha256:createHash('sha256').update(archive).digest('hex')};
   const manifest = JSON.stringify({version,generation:1,targets:{[`linux-${process.arch === 'arm64' ? 'aarch64' : 'x86_64'}`]:target}});
   const releases = {state:'missing'},server = createServer(async (request,response) => {
