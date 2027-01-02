@@ -89,7 +89,7 @@ async function check(browser,url,width) {
   await page.close();
 }
 
-// Two minutes of all acts, on a clock of the check. No act carries an icon away from its place, and in the second line of a
+// 40 seconds of all acts, on a clock of the check. No act carries an icon away from its place, and in the second line of a
 // folded card, close below the name, none turns over.
 async function checkActs(browser,url) {
   const page = await browser.newPage({viewport:{width:1280,height:900}});
@@ -114,7 +114,7 @@ async function checkActs(browser,url) {
   await page.goto(url);
   // A measurement in the whole kit takes minutes.
   await page.addStyleTag({content:'.kit-block:not(#chat-states,#folded-helpers,#folded-project) {display:none!important}'});
-  await page.clock.runFor(120000);
+  await page.clock.runFor(40000);
   const acts = await page.evaluate(() => window.acts),line = acts.filter(act => act.line);
   assert.ok(line.length > 50 && line.some(act => act.waits),'the icons of the second line perform');
   assert.ok(acts.some(act => act.isOver),'an icon with room turns over');

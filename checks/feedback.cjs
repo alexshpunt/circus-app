@@ -297,7 +297,7 @@ async function incidents(page) {
   await answer(page,second.id,false);
   await dialog.locator('.feedback-error').waitFor();
   assert.equal(await dialog.locator('textarea').inputValue(),'Chat closed');
-  await dialog.getByText('Try again',{exact:true}).click();
+  await dialog.getByRole('button',{name:'Try again'}).click();
   const sent = await requests(page);
   assert.equal(sent.length,3);
   assert.equal(sent.at(-1).url,second.url);

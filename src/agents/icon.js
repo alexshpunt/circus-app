@@ -6,4 +6,6 @@ function setAgents({piLogo,harnesses}) {
   harnessImages = brandImages(piLogo);
   harnessNames = new Map(harnesses.map(({id,name}) => [id,name]));
 }
-module.exports = {harnessIcon,pairedMark,setAgents,harnessMarks,PI_MARK:() => piMark};
+/** How the user knows the agent. */
+const nameOfHarness = id => harnessNames?.get(id) ?? id;
+module.exports = {harnessIcon,nameOfHarness,pairedMark,setAgents,harnessMarks,PI_MARK:() => piMark};

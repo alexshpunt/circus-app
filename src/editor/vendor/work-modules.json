@@ -77,6 +77,18 @@
   "tasks/progress": [
     "../../tasks/progress.js"
   ],
+  "tasks/samples-spent": [
+    "../../tasks/samples-spent.js"
+  ],
+  "tasks/spent": [
+    "../../tasks/spent.js"
+  ],
+  "tasks/statistics": [
+    "../../tasks/statistics.js"
+  ],
+  "usage/amounts": [
+    "../../usage/amounts.js"
+  ],
   "tasks/filter": [
     "../../tasks/filter.js"
   ],

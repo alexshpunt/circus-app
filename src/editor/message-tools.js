@@ -12,12 +12,13 @@ module.exports = function createMessageTools({main,drawing,changed}) {
   const handleOf = ({canWrite,insert,attach}) => ({
     /** Puts a text at the cursor. */
     insert(text) { if (canWrite()) insert(text); },
-    attach(files) { if (canWrite()) attach(files); }
+    // A field that holds only text has no such function.
+    attach:attach && (files => {if (canWrite()) attach(files)})
   });
   function drawButtons(row) {
     const {handle} = fields.get(row);
-    row.replaceChildren(...[...buttons].map(({icon,title,press}) => {
-      const button = Object.assign(document.createElement('button'),{type:'button',className:'iconbtn plate voice-action',title,innerHTML:drawing(icon)});
+    row.replaceChildren(...[...buttons].map(({icon,title:full,textTitle = full,press}) => {
+      const title = handle.attach ? full : textTitle,button = Object.assign(document.createElement('button'),{type:'button',className:'iconbtn plate voice-action',title,innerHTML:drawing(icon)});
       button.setAttribute('aria-label',title);
       button.onclick = () => press(button,handle);
       return button;
@@ -31,7 +32,7 @@ module.exports = function createMessageTools({main,drawing,changed}) {
     }
   }
   /**
-   * row: the element for the buttons. insert(text) and attach(files) change the field. canWrite(): the user can change it
+   * row: the element for the buttons. insert(text) and attach(files) change the field. Without attach it holds only text. canWrite(): the user can change it
    * now. paint(): the microphone can come or go.
    */
   function addField({row,insert,attach,canWrite,paint}) {
@@ -44,7 +45,7 @@ module.exports = function createMessageTools({main,drawing,changed}) {
   return {
     addField,
     hasVoice:() => voices > 0,
-    /** Returns what takes the button away. press(button, field) runs with a press. */
+    /** Returns what takes the button away. press(button, field) runs with a press. textTitle: in a field without files. */
     addButton(button) {
       buttons.add(button);
       eachRow(drawButtons);

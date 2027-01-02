@@ -63,7 +63,7 @@ module.exports=`
 .thread-status:not(:empty){display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:9px;color:var(--muted)}
 .thread-status:not(:empty):has(+textarea:not([hidden])){margin-bottom:4px}
 .thread-status button{color:var(--text);margin-left:auto}
-/* The recording stands between the field and the buttons. The parts of the row are in sound-row.css. */
+/* The recording stands between the field and the buttons. The parts of the row are in speech/row-styles.js. */
 .feedback-popup .sound-row:not([hidden]){margin:6px 0 2px}
 .feedback-popup .sound-row .minibtn{height:28px;padding:0 10px}
 .feedback-popup .sound-row:not([data-phase=failed]) .minibtn,.feedback-popup .sound-row[data-phase=failed] :is(.take-wave,.time){display:none}

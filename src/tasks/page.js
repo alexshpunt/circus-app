@@ -2,6 +2,7 @@
 const {createCard} = require('cards');
 const {STATUSES,PRIORITIES,countOf,timeOf,plainOf} = require('tasks/words');
 const drawSteps = require('tasks/steps');
+const {MEASURES,sumsOf,costWords,isLate,show} = require('tasks/spent');
 const {chatButton,chatLine} = require('chat-button');
 const esc = text => String(text).replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 const TEXTS = {
@@ -88,6 +89,22 @@ module.exports = function createTaskPage({page,ui,client,chat,holderOf,isFree,ne
     made.body.append(drawSteps(todo,icon,ui.folds));
     return [made.element];
   }
+  /** spent: what the task took with the tasks in it, see spent.js. */
+  function usageCard(spent, {parts}) {
+    if (!spent) return [];
+    const {started,ended,usage,sums} = spent,valueOf = name => show(name,MEASURES[name].of(spent));
+    const made = card('usage','Usage','statistics',[valueOf('clock'),sums.cost !== undefined && valueOf('cost')].filter(Boolean).join(' · ')),{name,note} = costWords(usage);
+    const row = (title, value, look = '') => `<dt${look && ` class="${look}"`}>${esc(title)}</dt><dd${look === 'sum' ? ' class="sum"' : ''}>${esc(value)}</dd>`;
+    const helpers = usage.filter(one => one.is_helper),theirs = sumsOf(helpers),byHelpers = key => helpers.length ? row('of it by helpers',show(key,theirs[key]),'within') : '';
+    const models = [...new Set(usage.map(({model}) => model).filter(Boolean))];
+    const words = [note,parts && 'The values of all tasks in this epic are in the sums.',isLate(spent) && 'An agent recorded this task after the work, so the averages leave it out.'].filter(Boolean);
+    made.body.append(nodeOf(`<div class="task-usage amounts"><dl>${row('Start',timeOf(started))}${row('End',ended ? timeOf(ended) : 'Still in work')}
+      ${row('Clock time',valueOf('clock'))}${row('of it the agent worked',valueOf('worked'),'within')}
+      ${models.length ? row(models.length > 1 ? 'Models' : 'Model',models.join(', ')) : ''}
+      ${row('Input',valueOf('input'))}${row('of it from the cache',valueOf('cached'),'within')}${byHelpers('input')}${row('Output',valueOf('output'))}${byHelpers('output')}
+      ${row(name,valueOf('cost'),'sum')}${byHelpers('cost')}</dl>${words.map(text => `<p>${esc(text)}</p>`).join('')}</div>`));
+    return [made.element];
+  }
   function linksCard(full) {
     const links = Object.entries(LINKS).flatMap(([kind,name]) => full[kind].map(link => ({...link,...client().get(link.number),kind:name})));
     if (!links.length) return [];
@@ -110,9 +127,9 @@ module.exports = function createTaskPage({page,ui,client,chat,holderOf,isFree,ne
   }
   return {
     /** full: the texts, when they are there. */
-    draw(task, full) {
+    draw(task, full, spent) {
       page.replaceChildren(top(task),...!full ? [] : [...textCard(full,'description'),...partsCard(task),...textCard(full,'state'),...todoCard(full),
-        ...['findings','deviations','verification'].flatMap(key => textCard(full,key)),...linksCard(full),...logCard(full)]);
+        ...['findings','deviations','verification'].flatMap(key => textCard(full,key)),...usageCard(spent,task),...linksCard(full),...logCard(full)]);
       way.fit();
     }
   };

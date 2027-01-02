@@ -10,6 +10,8 @@ const OPEN = ['working','next','backlog'],GATHER_MS = 100,READERS = 6,TRIES = 8,
 module.exports = function createTaskClient({ask,watch,addressOf}) {
   const listeners = new Set(),texts = new Map(),reading = new Map(),queue = [];
   let tasks = [],milestones,byNumber = new Map(),state = 'waiting',error = '',running = 0,round = 0,timer;
+  // spent: {state, error, of: the values by the number of their task}. state is one of those of the tasks. spentRound: when they were read.
+  let spent = {state:'waiting',error:'',of:new Map()},spentRound = -1;
   const tell = () => {for (const listener of [...listeners]) listener()};
 
   async function request(path, body) {
@@ -32,6 +34,21 @@ module.exports = function createTaskClient({ask,watch,addressOf}) {
       // A Circus Core from before the tasks. It becomes newer while the window is open.
       if (fault.status === 404) [tasks,milestones,byNumber,state,error] = [[],undefined,new Map(),'old',''];
       else [state,error] = [state === 'here' ? 'here' : 'failed',fault.message];
+    }
+    tell();
+  }
+  /** What the tasks took, once after each change. Only the open tab needs it. */
+  async function readStatistics() {
+    if (state !== 'here' || spentRound === round) return;
+    const mine = spentRound = round;
+    try {
+      const {tasks:found} = await request('/tasks/statistics');
+      if (mine === spentRound) spent = {state:'here',error:'',of:new Map(found.map(one => [one.number,one]))};
+    } catch (fault) {
+      if (mine !== spentRound) return;
+      // A Circus Core from before the values looks for a task with this name.
+      if ([400,404].includes(fault.status)) spent = {state:'old',error:'',of:new Map()};
+      else spent = {...spent,state:spent.state === 'here' ? 'here' : 'failed',error:fault.message};
     }
     tell();
   }
@@ -79,7 +96,8 @@ module.exports = function createTaskClient({ask,watch,addressOf}) {
   });
   read();
   return {
-    read,load,take,isFresh,
+    read,load,take,isFresh,readStatistics,
+    statistics:() => spent,
     stop() {
       stop?.();
       clearTimeout(timer);

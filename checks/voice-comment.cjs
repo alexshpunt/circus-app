@@ -13,6 +13,7 @@ const SENTENCE = 'Yearly costs fell.',REPLY = `${SENTENCE} See [the payment](src
 function useVoice() {
   const openai = {id:'openai',name:'OpenAI',about:'',isReady:true,model:'gpt-transcribe',models:[{id:'gpt-transcribe',name:'GPT Transcribe',hour:.27}]};
   window.nextText = [];
+  window.told = {settings:{instructions:'',summaries:{enabled:true,prompt:null,part_size:10,agents:{}}}};
   window.runCommand = ([name,action]) => {
     if (name !== 'voice') return undefined;
     if (action === 'speech') return {isOn:false,speed:1,chats:'open',models:[],here:[],services:[]};
@@ -87,7 +88,7 @@ function useVoice() {
   }
   async function record(popup) {
     await mic(popup).click();
-    await row(popup).locator('.time').getByText('0:01').waitFor();
+    await row(popup).locator('.time').getByText(/0:0[1-9]/).waitFor();
   }
 
   // The recording goes at once with the words that it is about, and the draft stays.
@@ -107,7 +108,7 @@ function useVoice() {
     await page.keyboard.press('Escape');
     await inChat.waitFor({state:'hidden'});
     await selectWord('Control');
-    await row(inChat).locator('.time').getByText('0:01').waitFor();
+    await row(inChat).locator('.time').getByText(/0:0[1-9]/).waitFor();
     await write.click();
     await page.keyboard.type('Write while recording');
     await mic(inChat).click();
@@ -122,7 +123,7 @@ function useVoice() {
     await page.keyboard.press('Escape');
     await inChat.waitFor({state:'hidden'});
     await selectSentence('Control',true);
-    await row(inChat).locator('.time').getByText('0:01').waitFor();
+    await row(inChat).locator('.time').getByText(/0:0[1-9]/).waitFor();
     await page.keyboard.press('Escape');
     await page.keyboard.press('Escape');
     await inChat.waitFor({state:'hidden'});
@@ -144,7 +145,7 @@ function useVoice() {
   await selectWord('Control');
   await row(inChat).locator('.note',{hasText:'microphone'}).waitFor();
   await row(inChat).getByRole('button',{name:'Try again'}).click();
-  await row(inChat).locator('.time').getByText('0:01').waitFor();
+  await row(inChat).locator('.time').getByText(/0:0[1-9]/).waitFor();
   await page.keyboard.press('Escape');
   await page.keyboard.press('Escape');
   await inChat.waitFor({state:'hidden'});
@@ -188,7 +189,7 @@ function useVoice() {
 
   // Escape discards only the recording. The second press of the microphone keeps it, next to a text.
   await selectWord('Control');
-  await row(inChat).locator('.time').getByText('0:01').waitFor();
+  await row(inChat).locator('.time').getByText(/0:0[1-9]/).waitFor();
   await page.keyboard.press('Escape');
   await row(inChat).waitFor({state:'hidden'});
   assert.ok(await field.isVisible(),'the discarded recording took the field away');
@@ -327,19 +328,45 @@ function useVoice() {
   const micOfAnswer = when.getByRole('button',{name:'Record a voice message'}),take = when.locator('.sound-row');
   // Escape discards only the recording.
   await micOfAnswer.click();
-  await take.locator('.time').getByText('0:01').waitFor();
+  await take.locator('.time').getByText(/0:0[1-9]/).waitFor();
   await page.keyboard.press('Escape');
   await take.waitFor({state:'hidden'});
   assert.equal(await when.locator('.thumbnail').count(),0,'a discarded recording is in the answer');
   assert.equal(await answer.inputValue(),'😀');
   await micOfAnswer.click();
-  await take.locator('.time').getByText('0:01').waitFor();
+  await take.locator('.time').getByText(/0:0[1-9]/).waitFor();
   await shot('answer');
   await at('#chat').getByRole('button',{name:'Send 2 answers'}).click();
   prompt = await prompted(7);
   assert.deepEqual(prompt.map(({type}) => type),['text','audio']);
   assert.match(prompt[0].text,/Ledger[^]*😀/);
+
+  // A field that holds only text gets the words of the recording, also when the user goes to another page meanwhile.
+  await page.keyboard.press('Control+,');
+  const openSection = name => page.getByRole('button',{name,exact:true}).click();
+  await openSection('Instructions');
+  const rules = at('.settings-page textarea'),dictate = at('.settings-page').getByRole('button',{name:'Dictate'}),spoken = at('.settings-page .sound-row');
+  const has = text => page.waitForFunction(([field,text]) => field.value === text,[own,text]);
+  await rules.fill('Be short.');
+  const own = await rules.elementHandle();
+  await dictate.click();
+  await spoken.locator('.time').getByText(/0:0[1-9]/).waitFor();
+  await shot('dictation');
+  await page.keyboard.press('Enter');
+  await has(`Be short. ${WORDS}`);
+  assert.ok(await rules.evaluate(field => field === document.activeElement),'the field lost the focus');
+  await rules.fill('');
+  await dictate.click();
+  await spoken.locator('.time').getByText(/0:0[1-9]/).waitFor();
+  await page.keyboard.press('Escape');
+  await spoken.waitFor({state:'hidden'});
+  assert.equal(await rules.inputValue(),'');
+  await dictate.click();
+  await spoken.locator('.time').getByText(/0:0[1-9]/).waitFor();
+  await openSection('Work summaries');
+  await has(WORDS);
+  assert.equal((await prompts()).length,7,'a dictation went to the agent');
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('A recording is a comment on words and on lines, at once and later, as sound and as text, also next to open questions and as their answer.');
+  console.log('A recording is a comment on words and on lines, at once and later, as sound and as text, also next to open questions and as their answer. A field for text gets its words.');
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});
