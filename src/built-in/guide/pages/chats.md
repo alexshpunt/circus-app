@@ -26,7 +26,7 @@ To fork from an earlier place, press **Fork** below an answer. The new chat has 
 What a chat in the sidebar shows:
 
 - An icon that hops and does tricks: the agent works.
-- An icon that moves slowly, with long rests: the agent waits for something else than the user, such as a build, a helper or a service. It breathes, looks around, taps its foot or turns over. Point at the chat to read what it waits for.
+- An icon that moves slowly, with long rests: the agent waits for something else than the user, such as a build, a helper or a service. It breathes, looks around, taps its foot or turns over. A small icon in the second line of a folded chat or project does not turn over. Point at the chat to read what it waits for.
 - An icon that stands still: the agent does nothing and waits for a message.
 - Warm light and **Needs you**: the agent waits for an answer or a permission.
 - Green light: the agent finished its task, and the user did not look yet.

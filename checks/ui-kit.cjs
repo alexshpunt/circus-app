@@ -89,6 +89,42 @@ async function check(browser,url,width) {
   await page.close();
 }
 
+// Two minutes of all acts, on a clock of the check. No act carries an icon away from its place, and in the second line of a
+// folded card, close below the name, none turns over.
+async function checkActs(browser,url) {
+  const page = await browser.newPage({viewport:{width:1280,height:900}});
+  await page.clock.install();
+  await page.addInitScript(() => {
+    window.acts = [];
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function(frames,options) {
+      const rest = this.getBoundingClientRect().top,motion = animate.call(this,frames,options);
+      if (!this.matches('.harness') || !this.checkVisibility()) return motion;
+      let rise = 0,isOver = false;
+      for (let at = 0; at < 1; at += .04) {
+        motion.currentTime = options.duration * at;
+        rise = Math.max(rise,rest - this.getBoundingClientRect().top);
+        isOver ||= new DOMMatrix(getComputedStyle(this).transform).d < 0;
+      }
+      const dot = this.closest('.crew .dot');
+      window.acts.push({rise,isOver,line:!!dot,waits:!!dot?.matches('.s-waiting')});
+      return motion;
+    };
+  });
+  await page.goto(url);
+  // A measurement in the whole kit takes minutes.
+  await page.addStyleTag({content:'.kit-block:not(#chat-states,#folded-helpers,#folded-project) {display:none!important}'});
+  await page.clock.runFor(120000);
+  const acts = await page.evaluate(() => window.acts),line = acts.filter(act => act.line);
+  assert.ok(line.length > 50 && line.some(act => act.waits),'the icons of the second line perform');
+  assert.ok(acts.some(act => act.isOver),'an icon with room turns over');
+  assert.equal(line.filter(act => act.isOver).length,0,'an icon of the second line turns over');
+  const highest = list => Math.max(...list.map(act => act.rise));
+  assert.ok(highest(line) < 6,'an icon of the second line rises by '+highest(line)+' px');
+  assert.ok(highest(acts) < 10,'an icon rises by '+highest(acts)+' px');
+  await page.close();
+}
+
 async function main() {
   const folder = mkdtempSync(join(tmpdir(),'ui-kit-'));
   const file = join(folder,'ui-kit.html');
@@ -97,6 +133,7 @@ async function main() {
   const browser = await chromium.launch();
   try {
     for (const width of [1280,360]) await check(browser,pathToFileURL(file).href,width);
+    await checkActs(browser,pathToFileURL(file).href);
     console.log('The UI kit opens, and its controls work in wide and narrow windows.');
   } finally {
     await browser.close();
