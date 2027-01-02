@@ -2,17 +2,16 @@
 // One change of Circus from its start to develop, in a worktree of its own. docs/development.md, "A change", has the reasons.
 //   node tools/change.mjs start <name>        makes the worktree ../<checkout>-<name> with the branch <name> from develop
 //   node tools/change.mjs finish [--checked]  in that worktree: merges develop, tests, pushes to develop and removes the worktree
+//   node tools/change.mjs others [file...]     who else changes these files now. Without a file: those that you changed
 //   node tools/change.mjs list                the worktrees, and what each has that develop does not have
 import { execFileSync, spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, symlinkSync } from 'node:fs';
-import { homedir } from 'node:os';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { parseArgs, parseEnv } from 'node:util';
 import { sessionOf } from '../.githooks/chat.mjs';
+import { tellOthers, tellOverlaps } from './overlaps.mjs';
+import { ask, BRANCH, git, lines, readChats, readWorktrees, REMOTE, WORKTREES } from './worktrees.mjs';
 
-const BRANCH = 'develop', REMOTE = 'origin/' + BRANCH;
-// The view Changes reads it, see src/real/changes.mjs.
-const WORKTREES = join(homedir(), '.circus/worktrees');
 /** Another agent can push between a merge and its push. */
 const TRIES = 8;
 /** A shorter line, such as a bracket, says nothing about whose work it is. */
@@ -20,23 +19,11 @@ const LEAST_LETTERS = 6, MOST_SHOWN = 40;
 const HELP = `Usage:
   node tools/change.mjs start <name>
   node tools/change.mjs finish [--checked]
+  node tools/change.mjs others [file...]
   node tools/change.mjs list`;
 
-const git = (folder, ...args) => execFileSync('git', ['-C', folder, ...args], { encoding: 'utf8', maxBuffer: Infinity, stdio: ['ignore', 'pipe', 'pipe'] }).trim();
-const ask = (folder, ...args) => spawnSync('git', ['-C', folder, ...args], { encoding: 'utf8', maxBuffer: Infinity });
-const lines = text => text.split('\n').filter(Boolean);
 const fail = text => { throw Object.assign(new Error(text), { isAnswer: true }); };
 
-/** The worktrees of the repository. The first one is the shared checkout. */
-const readWorktrees = folder => git(folder, 'worktree', 'list', '--porcelain').split('\n\n').map(part => ({
-  folder: /^worktree (.+)$/m.exec(part)[1], branch: /^branch refs\/heads\/(.+)$/m.exec(part)?.[1],
-}));
-
-/** The chats with their worktrees: [{key, folder}]. */
-function readChats() {
-  const { stdout } = spawnSync('git', ['config', '--file', WORKTREES, '--get-regexp', '^chat\\..*\\.folder$'], { encoding: 'utf8' });
-  return lines(stdout ?? '').map(line => ({ key: line.slice(0, line.indexOf(' ')), folder: line.slice(line.indexOf(' ') + 1) }));
-}
 function rememberChat(folder) {
   let session;
   try {
@@ -49,7 +36,7 @@ function rememberChat(folder) {
   execFileSync('git', ['config', '--file', WORKTREES, `chat.${session}.folder`, folder]);
 }
 
-function start(name) {
+async function start(name) {
   if (!/^[a-z0-9][a-z0-9-]*$/.test(name ?? '')) fail('Give the change a short name of small letters, digits and hyphens, such as: start keep-the-cart');
   const [shared] = readWorktrees('.'), folder = `${shared.folder}-${name}`;
   if (existsSync(folder)) fail(`${folder} is there already. Take another name.`);
@@ -63,6 +50,14 @@ function start(name) {
   }
   rememberChat(folder);
   console.log(`${folder}\nChange and commit only there. Then run in it: node tools/change.mjs finish`);
+  const others = await tellOthers(folder);
+  if (others) console.log(`Others change now:\n${others}\nBefore you change one of these files, run: node tools/change.mjs others <file>`);
+}
+
+async function others(files) {
+  const folder = git('.', 'rev-parse', '--show-toplevel');
+  const paths = files.map(file => relative(folder, resolve(file)).replaceAll('\\', '/'));
+  console.log(await tellOverlaps(folder, paths.length ? paths : undefined) || 'Nobody else changes them now.');
 }
 
 /** Merges develop. A conflict stays in the worktree for the agent. */
@@ -172,15 +167,16 @@ function list() {
   if (!rest.length) console.log('No worktrees.');
   for (const { folder, branch } of rest) {
     const [count, age] = [git(shared.folder, 'rev-list', '--count', '--no-merges', `${REMOTE}..${branch ?? git(folder, 'rev-parse', 'HEAD')}`), git(folder, 'log', '-1', '--format=%cr')];
-    const open = lines(git(folder, 'status', '--porcelain')).length, chat = chats.find(entry => entry.folder === folder)?.key.split('.')[1];
+    const open = lines(git(folder, 'status', '--porcelain')).length, chat = chats.find(entry => entry.folder === folder)?.session;
     console.log([basename(folder), count === '0' ? 'all in develop' : `${count} commits not in develop`, `${open} files without a commit`, `last commit ${age}`, ...(chat ? ['chat ' + chat] : [])].join(' · '));
   }
 }
 
 try {
   const { values, positionals: [command, ...words] } = parseArgs({ allowPositionals: true, options: { checked: { type: 'boolean' } } });
-  if (command === 'start' && words.length < 2) start(words[0]);
+  if (command === 'start' && words.length < 2) await start(words[0]);
   else if (command === 'finish' && !words.length) finish(values);
+  else if (command === 'others') await others(words);
   else if (command === 'list' && !words.length) list();
   else fail(HELP);
 } catch (error) {

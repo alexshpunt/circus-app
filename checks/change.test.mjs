@@ -27,9 +27,9 @@ function begin(t) {
     git(folder, 'commit', '-qm', 'Work');
   };
   for (const folder of [home, join(root, 'bin'), join(app, 'tools'), join(app, '.githooks'), join(app, 'checks')]) mkdirSync(folder, { recursive: true });
-  put(root, { 'bin/circus': '#!/bin/sh\necho \'{"labels":{"circus":"session-one"}}\'\n' });
+  put(root, { 'bin/circus': '#!/bin/sh\nif [ "$1" = ls ]; then echo \'{"terminals":[{"address":"t7"}]}\'; else echo \'{"labels":{"circus":"session-one"}}\'; fi\n' });
   chmodSync(join(root, 'bin/circus'), 0o755);
-  for (const name of ['tools/change.mjs', '.githooks/chat.mjs']) cpSync(new URL(name, source), join(app, name));
+  for (const name of ['tools/change.mjs', 'tools/overlaps.mjs', 'tools/worktrees.mjs', '.githooks/chat.mjs', '.githooks/pre-commit']) cpSync(new URL(name, source), join(app, name));
   git(root, 'init', '-q', '--bare', '-b', 'develop', 'server.git');
   git(app, 'init', '-q', '-b', 'develop');
   git(app, 'remote', 'add', 'origin', join(root, 'server.git'));
@@ -49,7 +49,7 @@ function begin(t) {
     assert.equal(status, 0, text);
     return `${app}-${name}`;
   };
-  return { app, git, put, commit, run, begun, chats, develop: name => git(join(root, 'server.git'), 'show', 'develop:' + name) };
+  return { app, env, git, put, commit, run, begun, chats, develop: name => git(join(root, 'server.git'), 'show', 'develop:' + name) };
 }
 
 test('a change goes to develop, and its worktree goes away', t => {
@@ -119,4 +119,23 @@ test('a failed smoke test, a file without a commit and the shared checkout stop 
   assert.ok(existsSync(tree));
   assert.match(run(app, 'start', 'cart').text, /is there already/);
   assert.match(run(app, 'start', 'Two words').text, /short name/);
+});
+
+test('an agent sees who else changes its files, also before the other one commits, and nothing is refused', t => {
+  const { app, env, put, git, commit, run, begun } = begin(t), one = begun('one');
+  commit(one, { 'list.txt': 'first line\nsecond line of one\nthird line\n', 'one.js': 'one();' });
+  const start = run(app, 'start', 'two'), two = app + '-two';
+  assert.match(start.text, /Others change now:\n {2}app-one · .* · list\.txt, one\.js/);
+  assert.match(run(two, 'others', 'list.txt').text, /list\.txt · other lines · app-one/);
+  assert.match(run(two, 'others', 'new.js').text, /Nobody else/);
+
+  put(two, { 'list.txt': 'first line\nsecond line of two\nthird line\n' });
+  assert.match(run(one, 'others').text, /list\.txt · the same lines · app-two · chat t7/);
+  // The hook of the commit says it too.
+  git(two, 'config', 'core.hooksPath', '.githooks');
+  git(two, 'add', '.');
+  const { status, stderr } = spawnSync('git', ['-C', two, 'commit', '-qm', 'Work'], { encoding: 'utf8', env });
+  assert.equal(status, 0, stderr);
+  assert.match(stderr, /list\.txt · the same lines · app-one/);
+  assert.equal(git(two, 'status', '--porcelain'), '');
 });
