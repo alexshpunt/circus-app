@@ -130,26 +130,25 @@ const {openView} = require('./lib/panel.cjs');
   await shot('quote');
 
   // A sheet and a terminal work the same.
-  await openView(app,'Terminals');
+  await openView(app,'shell');
   // A drawing goes when the text under it changes. The server prints all the time, so the check draws on the quiet shell.
-  await at('.term-names').getByRole('tab',{name:'shell'}).click();
   await at('.term-pane:visible .term-row').filter({hasText:/\S/}).first().waitFor();
   await at('.review-frame:visible .draw-view').click();
-  // At the start of the view the wheel brings out what lies under the tools, and takes it back.
+  // The tools stand above the last line. At the end of the view the wheel brings out what lies under them, and takes it back.
   const start = await at('.term-pane:visible').boundingBox();
   const wheel = async by => {
-    await page.mouse.move(start.x + 100,start.y + 200);
+    await page.mouse.move(start.x + 100,start.y + 100);
     await page.mouse.wheel(0,by);
     await page.waitForTimeout(100);
     return (await at('.term-pane:visible').boundingBox()).y - start.y;
   };
-  assert.ok(await wheel(-500) >= 0);
-  assert.ok(await wheel(-60) > 30,'The top stays under the tools');
-  await draw('.term-pane:visible',[.05,.02],[.5,.03]);
+  assert.ok(await wheel(500) <= 0);
+  assert.ok(await wheel(60) < -30,'The end stays under the tools');
+  await draw('.term-pane:visible',[.05,.4],[.5,.45]);
   await done();
   await layers.first().waitFor();
   assert.equal(await layers.count(),1);
-  assert.equal(await wheel(60),0);
+  assert.equal(await wheel(-60),0);
 
   // With the message all drawings leave the view, and the next one gets a picture of its own.
   await openView(app,'Changes');

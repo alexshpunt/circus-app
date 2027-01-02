@@ -25,7 +25,8 @@ let failed;
     await shot('failed');
     console.error(errors.join('\n'));
   };
-  const marked = name => find('body').evaluate((body,name) => [...CSS.highlights.get(name) ?? []].map(range => String(range).trim()),name);
+  // Each terminal has its own view, and a hidden one keeps its marks.
+  const marked = name => find('body').evaluate((body,name) => [...CSS.highlights.get(name) ?? []].filter(range => range.startContainer.parentElement.checkVisibility()).map(range => String(range).trim()),name);
   const waitMarked = async (name,wanted) => {
     for (let i = 0; i < 40 && JSON.stringify(await marked(name)) !== JSON.stringify(wanted); i++) await page.waitForTimeout(100);
     assert.deepEqual(await marked(name),wanted);
@@ -57,11 +58,11 @@ let failed;
   const tell = (...updates) => page.evaluate(updates => {for (const update of updates) tell('shop',update)},updates);
   await tell(terminal('server','dev-server'),terminal('tests','unit-tests'),
     {sessionUpdate:'state_update',state:'running',background:['server','tests'].map(id => ({type:'terminal',terminalId:id}))});
-  await find('.term-call').click();
-  const terminals = find('#docExtension-terminals'),log = terminals.locator('.term-pane:visible .term-row'),names = terminals.locator('.term-names');
-  const shown = names.locator('[aria-selected=true]'),wordsOf = log.filter({hasText:LINE}).first();
+  const log = find('.term-pane:visible .term-row'),terminals = find('.review-frame:visible').filter({has:find('.term-tab')});
+  const shown = find('#paneTabs [aria-selected=true]'),wordsOf = log.filter({hasText:LINE}).first();
   const open = async name => {
-    await names.getByRole('tab',{name}).click();
+    await find('.term-call').click();
+    await find('.pop:visible').getByText(name,{exact:true}).click();
     await wordsOf.waitFor();
     assert.equal(await shown.innerText(),name);
   };
@@ -86,14 +87,13 @@ let failed;
   const last = () => talks.shop.findLast(({from_user,text}) => from_user && text.includes('Look'))?.text;
   await page.waitForFunction(last);
   const text = await page.evaluate(last);
-  assert.match(text,/Terminals tab · dev-server\s*\n.*ready on port 3000/);
+  assert.match(text,/Terminal tab · dev-server\s*\n.*ready on port 3000/);
 
   // Without comments the tabs work as before.
   await page.keyboard.press('Control+,');
   await find('#sections').getByRole('button',{name:'Extensions'}).click();
   await find('[data-extension=annotations]').uncheck();
   await page.keyboard.press('Escape');
-  await openView(app,'Terminals');
   await open('unit-tests');
   assert.equal(await terminals.locator('.inspect').count(),0);
   assert.deepEqual(errors,[]);

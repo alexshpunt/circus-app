@@ -61,7 +61,7 @@ const LEAST_WINDOW = 340,NO_TASK_BUTTON = 380;
     await narrow('window',page.locator('html'),'#titlebar,.chat-tab',{widths:WIDTHS.filter(width => width >= LEAST_WINDOW)});
     await unfold('#chat');
     await narrow('chat',chat,wideChat);
-    for (const name of ['History','Changes','Terminals','Browser']) {
+    for (const name of ['History','Changes','shell','Browser']) {
       await openView(app,name);
       await at('#divider').press('Home');
       if (name === 'History') await unfold('#activity');

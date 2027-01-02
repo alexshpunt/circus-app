@@ -48,21 +48,21 @@ const {openView} = require('./lib/panel.cjs');
   await at('#chat .acts button[title="Show in history"]').last().click();
   assert.equal(await shown(),'History');
 
-  // Terminals has one row. The plus starts one more, and each is its own.
-  await openView(app,'Terminals');
+  // A terminal of the agent has a row in a new tab. The row Terminal starts one more, and each has a tab of its own.
+  await openView(app,'shell');
   const line = text => at('.term-pane:visible .term-row').filter({hasText:text}).first();
-  await at('.term-names').getByRole('tab',{name:'shell'}).click();
   await page.keyboard.type('ls');
   await page.keyboard.press('Enter');
   await line('package.json').waitFor();
   await shot('terminal');
-  await at('.term-bar').getByRole('button',{name:'Start a terminal of your own'}).click();
-  await at('.term-names').getByRole('tab',{name:'Terminal, yours',selected:true}).waitFor();
+  await at('#addPane').click();
+  await at('#docNew .view-row').filter({hasText:/^\s*Terminal\s*$/}).click();
   await line('shop').waitFor();
   assert.equal(await line('package.json').count(),0);
-  assert.deepEqual(await tabs(),['History','Terminals 5']);
+  assert.deepEqual(await tabs(),['History','shell','Terminal']);
   await at('#addPane').click();
-  assert.equal(await at('#docNew .view-row').filter({hasText:'Terminal'}).count(),1);
+  assert.equal(await at('#docNew .view-row').filter({hasText:/^\s*Terminal\s*$/}).count(),1);
+  assert.equal(await at('#docNew .view-row').filter({hasText:'shell'}).count(),0,'It has a tab already');
 
   assert.deepEqual(errors,[]);
   await browser.close();
