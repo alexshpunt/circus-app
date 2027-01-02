@@ -42,7 +42,9 @@
   /* The text styles. All text of the interface takes one of them. Weight and color
      show what is more important, and never a size of its own. */
   --font-body: 13.2px/18.7px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
-  --font-title: 600 14px/20px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
+  /* The weight of a name. A theme can make it lighter. */
+  --strong: 600;
+  --font-title: var(--strong) 14px/20px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
   --font-large: 26px/34px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
   --font-small: 12px/18px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
   --mono: RunnerMono, 'FiraCode NFM', 'Fira Code Retina', 'Fira Code', monospace;
@@ -322,12 +324,12 @@ dialog:not(#imageViewer), .toast { box-shadow: var(--shadow); }
   border-radius: var(--corner,6px); background: var(--composer); color: var(--text); font: var(--font-small); white-space: pre-line;
   overflow-wrap: anywhere; box-shadow: var(--raised-edge), 0 8px 26px var(--lift), 0 2px 6px var(--lift); }
 .tooltip:has(strong) { max-width: 460px; color: var(--ink-secondary); }
-.tooltip strong { color: var(--text); font-weight: 600; }
+.tooltip strong { color: var(--text); font-weight:var(--strong,600); }
 /* A chat (sidebar/agent-tip.js). Each part has a limit, so that no agent can fill the window with its words. */
 .tooltip:has(.agent-tip) { padding: 8px 11px; }
 .agent-tip { display: grid; gap: 3px; }
 .agent-tip > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.tip-name { font-weight: 600; }
+.tip-name { font-weight:var(--strong,600); }
 .tip-state { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tip-state.s-needs { color: var(--call-ink); }
 .tip-state.s-failed { color: var(--fault-ink); }
@@ -394,7 +396,7 @@ kbd { font: var(--font-code); border: 1px solid var(--composer-border); border-r
 
 /* Activity rows. */
 .a-card { background: var(--card); border-radius: 6px; margin: 0 6px 10px 18px; padding: 10px; }
-.k { color: var(--code-word); font-weight: 600; } .s { color: var(--code-string); }
+.k { color: var(--code-word); font-weight:var(--strong,600); } .s { color: var(--code-string); }
 .code-constant { color: var(--code-constant); } .code-number { color: var(--code-number); }
 .code-name { color: var(--code-name); } .code-property { color: var(--code-property); } .code-key { color: var(--code-key); }
 .code-call { color: var(--code-call); } .code-type { color: var(--code-type); } .code-note { color: var(--code-note); font-style: italic; }
@@ -427,7 +429,7 @@ input[list]:hover::-webkit-calendar-picker-indicator {background:var(--icon-hove
 .minibtn:is(:active,[aria-pressed=true])  { background: var(--sunken-fill); box-shadow: var(--sunken-edge); }
 .mainbtn  { --fill: oklch(from var(--chat-accent, var(--main-tone)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
-  height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
+  height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight:var(--strong,600); white-space: nowrap;
   background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: var(--main-ink); }
 .mainbtn:hover  { background: var(--fill-hover); }
 .mainbtn:active  { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: var(--flat-effect,inset 0 1px 2px #0006, var(--ring)); }

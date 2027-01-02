@@ -7,7 +7,7 @@
 .subagent:hover {background:var(--hover)}
 .subagent.on {background:var(--selected)}
 .subagent .sender {display:flex;align-self:center;flex:none}
-.subagent strong {flex:0 1 auto;min-width:0;max-width:46%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600}
+.subagent strong {flex:0 1 auto;min-width:0;max-width:46%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:var(--strong,600)}
 .subagent .task {flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .subagent time {flex:none;font-variant-numeric:tabular-nums}
 .subagent.failed time {color:var(--err)}

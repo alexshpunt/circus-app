@@ -354,7 +354,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - `--font-title` is for the title of a panel or of a page in it. `--font-code` is for code, commands and paths.
 - `--font-large` is for a short text that stands alone in an empty window, such as the greeting of a new chat.
 - `--font-small` stays in the tooltips, menus and hints that have it. A new view does not take it.
-- Weight and color show what is more important: a name is semibold, and a note is muted. A smaller size does not show this.
+- Weight and color show what is more important: a name is semibold, and a note is muted. Write `font-weight:var(--strong,600)` for a name, because Minimal has the lighter 500. The user chose it on 2027-01-02. Segoe UI draws 500 as semibold, so [the theme](../src/themes/look.js) takes the variable file of Segoe there. Windows 10 does not have this file and keeps the semibold. A smaller size does not show this.
 - If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/` and names the exceptions, such as an emoji, a sample page and the headings of a document.
 
 ## Gaps and sizes
@@ -707,7 +707,7 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font with lighter names, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
 
 ### Coding palettes
 

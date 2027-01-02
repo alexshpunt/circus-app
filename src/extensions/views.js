@@ -31,7 +31,7 @@ module.exports = {
   display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;margin-bottom:8px;padding:12px 14px;border-radius:11px;
   background:var(--bg);box-shadow:var(--raised-edge);font:var(--font-body);
 }
-.extension-error strong {font-weight:600;color:var(--err);overflow-wrap:anywhere}
+.extension-error strong {font-weight:var(--strong,600);color:var(--err);overflow-wrap:anywhere}
 .extension-error span {grid-row:2;color:var(--ink-secondary);overflow-wrap:anywhere;user-select:text}
 .extension-error .minibtn {grid-row:1/3;grid-column:2}
 `

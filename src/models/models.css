@@ -1,7 +1,7 @@
 /* The scale of reasoning levels */
 .pop.levels{padding:9px 13px 8px}
 .pop.levels :is(.now,.ends){display:flex;justify-content:space-between;color:var(--muted)}
-.pop.levels .now b{font-weight:600;color:var(--text)}
+.pop.levels .now b{font-weight:var(--strong,600);color:var(--text)}
 .pop.levels .track{position:relative;height:24px;margin:7px 0 4px;border-radius:12px;cursor:pointer;touch-action:none;background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
 .pop.levels .track:focus-visible{outline:1.5px solid color-mix(in srgb,var(--ink-secondary) 70%,transparent);outline-offset:1px;border-radius:12px}
 .pop.levels .track i{position:absolute;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:color-mix(in srgb,var(--muted) 70%,transparent)}

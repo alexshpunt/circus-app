@@ -46,7 +46,7 @@
 :is(#chat,.answer-page) .reply{display:flex;flex-direction:column;gap:var(--part)}
 :is(#chat,.answer-page) .response>:first-child{margin-top:0}
 :is(#chat,.answer-page) .response>:last-child{margin-bottom:0}
-:is(#chat,.answer-page) :is(h1,h2,h3,h4,h5,h6){font-size:inherit;line-height:inherit;font-weight:600}
+:is(#chat,.answer-page) :is(h1,h2,h3,h4,h5,h6){font-size:inherit;line-height:inherit;font-weight:var(--strong,600)}
 #chat .history-shots{flex-direction:column;align-items:flex-start;margin:6.6px 0 0}
 #chat .history-shots img{width:auto;height:auto;max-width:min(100%,220px);max-height:154px;border:0;border-radius:6.6px;cursor:zoom-in}
 :is(#main,.window-page) :is(.md,.call) :is(pre,code),#main .mono{font:var(--font-code);font-variant-ligatures:none}

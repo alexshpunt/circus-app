@@ -29,7 +29,7 @@
 /* The main button with a label. It is darker than the icon button of the composer, because small letters need more contrast. */
 .mainbtn { --fill: oklch(from var(--chat-accent, var(--main-tone)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
-  height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
+  height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight:var(--strong,600); white-space: nowrap;
   background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: var(--main-ink); }
 .mainbtn:hover { background: var(--fill-hover); }
 .mainbtn:active { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: var(--flat-effect,inset 0 1px 2px #0006, var(--ring)); }
@@ -109,7 +109,7 @@ body:not(.home) .dockwrap{padding-bottom:10px}
   .options .place{flex-basis:100%}
 }
 .launch-error{margin:22px 0 0;display:grid;justify-items:start;gap:8px}
-.launch-error strong{font-weight:600;color:var(--err);overflow-wrap:anywhere}
+.launch-error strong{font-weight:var(--strong,600);color:var(--err);overflow-wrap:anywhere}
 /* The buttons stand on the right, and the main one is the last. */
 .launch-error>:is(.minibtn,div){justify-self:end}
 .launch-error div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
@@ -170,7 +170,7 @@ body.editing #rich{flex:1;min-height:0}
 .ProseMirror img.ProseMirror-separator{width:0;height:0;margin:0;border:0}
 .bubble.md{white-space:normal;overflow-wrap:anywhere}
 :is(.md,.ProseMirror) :is(p,ul,ol,pre,blockquote){margin:0 0 .65em}
-:is(.md,.ProseMirror) :is(h1,h2,h3,h4,h5,h6){line-height:1.3;font-weight:600;margin:1em 0 .42em}
+:is(.md,.ProseMirror) :is(h1,h2,h3,h4,h5,h6){line-height:1.3;font-weight:var(--strong,600);margin:1em 0 .42em}
 :is(.md,.ProseMirror) h1{font-size:1.65em}
 :is(.md,.ProseMirror) h2{font-size:1.35em}
 :is(.md,.ProseMirror) :is(ul,ol){padding-left:1.6em}
@@ -192,7 +192,7 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
 .pop .pop-row:has(.attach-icon) .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 #dropHint{position:fixed;inset:10px;display:grid;place-items:center;z-index:90;pointer-events:none;border:2px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--bg) 68%,transparent)}
 #dropHint[hidden]{display:none}
-#dropHint span{padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);background:var(--bg);color:var(--text);font:var(--font-body);font-weight:600}
+#dropHint span{padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);background:var(--bg);color:var(--text);font:var(--font-body);font-weight:var(--strong,600)}
 #dropHint.inline{background:transparent;align-items:start;padding-top:22px}
 .resource .filename .ico{height:16px;width:16px}
 .picker-search{display:flex;gap:5px;align-items:center;margin-bottom:6px}

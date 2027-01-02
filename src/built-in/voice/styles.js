@@ -19,7 +19,7 @@ module.exports = `
 .chat-voice [hidden] {display:none}
 .chat-field>span {white-space:nowrap}
 .chat-field .settings-pick {max-width:none}
-.chat-field .own {font-weight:600}
+.chat-field .own {font-weight:var(--strong,600)}
 .chat-field small {grid-column:2;margin-top:3px;color:var(--muted)}
 .chat-voice small:empty {display:none}
 .pop.choice.chat-voices {--groups:156px;--rows:272px;--foot:64px}

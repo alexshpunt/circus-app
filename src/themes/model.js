@@ -6,7 +6,7 @@ const styles = ['Circus','Minimal'];
 const choices = {style:styles,mode:['Light','Dark'],palette:names,code:['Auto',...names],terminals:['Auto',...names],terminalMode:['Auto','Light','Dark'],
   icons:['Auto','Relief','Flat','Line'],status:['Auto','Signs','Motion']};
 const isColor = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value);
-const options = {...choices,mascots:styles,typography:['Classic','System'],spacing:['Regular','Compact']};
+const options = {...choices,mascots:styles,typography:['Classic','System','Light'],spacing:['Regular','Compact']};
 
 function validate(value) {
   if (!value || Array.isArray(value) || typeof value !== 'object' || !Object.hasOwn(value,'style')) {
