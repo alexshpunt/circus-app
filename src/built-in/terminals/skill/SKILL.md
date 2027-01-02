@@ -11,6 +11,9 @@ of them, type there and close it.
 - You start, read and end terminals with the commands of `circus --skill run`. What you start in a chat appears there at once.
 - Your user can type into a terminal of yours. So read it again before you write into it.
 - A terminal that your user started is not yours: read it if your user asks for it, and do not type there.
+- A program in a terminal that your user started can send a notification of Windows with `OSC 9` or `OSC 777`, such as
+  `printf '\e]9;Build is done\a'`. It comes only while another window is in front. From your own terminals none comes: tell your
+  user the result yourself.
 
 ## Settings
 

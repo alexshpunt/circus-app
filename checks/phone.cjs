@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 
-// The sizes of tools/phone-sizes.html.
-const PHONES = [[320,568],[375,667],[360,800],[393,852],[412,915],[440,956]];
+// The sizes of tools/phone-sizes.html, and two old phones with a small screen.
+const PHONES = [[320,568],[375,667],[402,874],[420,912],[440,956],[390,844],[360,800],[412,915]];
 const LEAST_TARGET = 43; // px, 44 without the rest of a division
 const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
 
@@ -53,6 +53,22 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
       await touch('touchEnd');
     }
     await places.chat();
+    await chat.locator('#machine span:last-child').evaluate(name => {name.textContent = 'A computer with a long name';});
+    for (const [width,height] of PHONES) {
+      await page.setViewportSize({width,height});
+      await page.waitForTimeout(150);
+      const {far,cut,below} = await chat.locator('.place').evaluate(place => {
+        const chips = [...place.querySelectorAll('.chip')].map(chip => chip.getBoundingClientRect());
+        return {
+          far:innerHeight - document.querySelector('.compose-stack').getBoundingClientRect().bottom,
+          cut:chips.some(({right}) => right > innerWidth),
+          below:[...place.querySelectorAll('.chip>span')].some(part => part.getBoundingClientRect().right > part.parentElement.getBoundingClientRect().right)
+        };
+      });
+      assert.ok(far < 20,width + ': the field of a new chat stands at the lower edge, and not ' + far + 'px above it');
+      assert.deepEqual([cut,below],[false,false],width + ': the place of a new chat fits into its row');
+    }
+    await page.setViewportSize({width:393,height:852});
     await chat.getByTitle('Back to the chats').tap();
     await places.chats();
     isTouched = true;

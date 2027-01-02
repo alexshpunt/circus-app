@@ -187,7 +187,7 @@ document.addEventListener('keydown',e=>{
 },true);
 function showConnection(){
   const machine=MACHINES.find(m=>m.id===st.machine);
-  $('machine').innerHTML=textIcon('machine')+esc(machine.name);
+  $('machine').innerHTML=textIcon('machine')+`<span>${esc(machine.name)}</span>`;
   $('folder').innerHTML=textIcon('folder')+'<span class="path">'+esc(cfg.synthetic&&!real&&st.folder==='~'?'Automatic':st.folder)+'</span>';
   $('agent').textContent=pickedAgent().name;
 }
@@ -346,7 +346,7 @@ const openSession=require('open-session/index')({
     host.changed(window);
   }
 });
-$('openSession').innerHTML=textIcon('history')+'Open Session…';
+$('openSession').innerHTML=textIcon('history')+'<span>Open Session…</span>';
 const renderPrimary = require('editor/primary')($('send'), textIcon, startCall, begin);
 /*EDITOR*/
 // After a failed start, the line keeps the reason, see frame.html.
@@ -836,7 +836,7 @@ if(panels&&(cfg.synthetic||real)){
     }});
 }
 extensions.begin({
-  panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
+  panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:{...require('links/index'),files:fileParts&&require('links/files').createNamed({...filesOf(),open:target=>filesReview.openFile(target)})},settings:appSettings,pages:windowPages,chatOptions,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,finishRecording:voiceNotes.finish,writeFiles:voiceNotes.writeAll,isRecording:()=>recorder.dataset.phase==='recording'||voiceNotes.isRecording(),isTalking:()=>speechMode==='voice'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},

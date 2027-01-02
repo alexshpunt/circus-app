@@ -305,6 +305,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,lastL
       if (shell.agents) {
         startSharing();
         shell.agents.watchShells(followTerminals);
+        shell.agents.watchShellNotices(tellNotice);
       }
       startClowns(agents);
       const current = reviewSample

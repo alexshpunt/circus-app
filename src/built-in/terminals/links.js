@@ -1,6 +1,7 @@
-// The web addresses in the output of a terminal: those that stand there as text, and those that a program put behind other words.
+// The web addresses and files in the output of a terminal: those that stand there as text, and those that a program put behind other words.
 // Nothing looks for them until the pointer comes, so a noisy program costs nothing. And a long address that the terminal broke into
 // several rows is whole, also when its last part came later.
+const {pathIn,pathOf,createLook} = require('./paths');
 const ADDRESS = /\bhttps?:\/\/[^\s<>"'`{}|\\^\u2500-\u259f]+/gi;
 // A sentence or a list goes on behind the address.
 const TAIL = /[.,;:!?*]+$/;
@@ -38,7 +39,7 @@ function lineAt(bridge, row) {
   return cells;
 }
 
-/** The link at a place {row, col} of the engine, or nothing. cells: where it stands. */
+/** What stands at a place {row, col} of the engine: {url, cells} or {names, cells}, or nothing. names: of a file, see pathIn(). */
 function linkIn(bridge, {row,col}) {
   const cells = lineAt(bridge,row),at = cells.findIndex(cell => cell.row === row && col >= cell.col && col < cell.col + cell.width);
   if (at < 0) return;
@@ -47,7 +48,9 @@ function linkIn(bridge, {row,col}) {
     let from = at,to = at + 1;
     while (cells[from - 1]?.uri === uri) from--;
     while (cells[to]?.uri === uri) to++;
-    return /^https?:/i.test(uri) && URL.canParse(uri) ? {url:uri,cells:cells.slice(from,to)} : undefined;
+    const own = cells.slice(from,to);
+    if (!URL.canParse(uri)) return;
+    return /^https?:/i.test(uri) ? {url:uri,cells:own} : /^file:/i.test(uri) ? {names:[pathOf(uri)],cells:own} : undefined;
   }
   // A sign can be longer than one unit of the text.
   const starts = [];
@@ -56,25 +59,36 @@ function linkIn(bridge, {row,col}) {
     starts.push(text.length);
     text += sign;
   }
+  const between = (from, to) => cells.filter((_, one) => starts[one] >= from && starts[one] < to);
   for (const {0:found,index} of text.matchAll(ADDRESS)) {
     const url = trimmed(found),end = index + url.length;
-    if (starts[at] >= index && starts[at] < end && URL.canParse(url)) return {url,cells:cells.filter((_, one) => starts[one] >= index && starts[one] < end)};
+    if (starts[at] >= index && starts[at] < end && URL.canParse(url)) return {url,cells:between(index,end)};
   }
+  const path = pathIn(text,starts[at]);
+  return path && {names:path.names,cells:between(path.from,path.to)};
 }
 
 /**
  * Lets the user open the links: a press as in the chat, with Ctrl in the browser of the system, and the right button for the menu.
  * A program that takes the mouse gets each press without Ctrl. stage: the element around host, the one of the engine.
- * links: see circus.links. signal: ends it. Returns {refresh()}: the output or its place changed.
+ * links: see circus.links. terminal(): as in chat.terminals. signal: ends it. Returns {refresh()}: the output or its place changed.
  */
-module.exports = function followLinks({stage,host,engine,links,signal}) {
+module.exports = function followLinks({stage,host,engine,links,terminal,signal}) {
   const {bridge} = engine,marks = [];
+  const look = createLook({files:links.files,terminal,changed:refresh});
   let pointer,waits = false;
-  function linkAt({target,clientX,ctrlKey,metaKey}) {
+  function partAt({target,clientX,ctrlKey,metaKey}) {
     const place = target instanceof Element && engine.renderer.positionAt(target,clientX,engine._charWidth);
     if (!place) return;
     const isForProgram = bridge.mouseTracking() && place.row >= bridge.getScrollbackCount();
     return isForProgram && !ctrlKey && !metaKey ? undefined : linkIn(bridge,place);
+  }
+  /** As linkIn(), but only with a file that is there: {file, cells}. */
+  function linkAt(event) {
+    const part = partAt(event);
+    if (!part?.names) return part;
+    const {file} = look(part.names);
+    return file && {file,cells:part.cells};
   }
   function mark(link) {
     marks.splice(0).forEach(one => one.remove());
@@ -129,17 +143,25 @@ module.exports = function followLinks({stage,host,engine,links,signal}) {
   listen(stage,'click',event => {
     if (event.button || event.detail > 1 || event.shiftKey || event.altKey || engine.getSelectionText()) return;
     const link = linkAt(event);
-    if (!link) return;
+    if (!link) {
+      // A finger comes without a move before it, so the disk has no answer yet.
+      const {names} = partAt(event) ?? {};
+      if (names) look(names).done?.then(file => { if (file && !signal.aborted) links.files.open(file); });
+      return;
+    }
     take(event);
     engine.focus();
-    links.open(link.url,event.ctrlKey || event.metaKey);
+    if (link.file) links.files.open(link.file);
+    else links.open(link.url,event.ctrlKey || event.metaKey);
   });
   listen(stage,'contextmenu',event => {
     const link = !engine.getSelectionText() && linkAt(event);
     if (!link) return;
     take(event);
     // The menu key has no pointer. Then the menu opens below the terminal.
-    links.menu(link.url,{anchor:host,point:event.button === 2 ? {x:event.clientX,y:event.clientY} : undefined});
+    const place = {anchor:host,point:event.button === 2 ? {x:event.clientX,y:event.clientY} : undefined};
+    if (link.file) links.files.menu(link.file,place);
+    else links.menu(link.url,place);
   });
   host.addEventListener('scroll',refresh,{passive:true,signal});
   return {refresh};

@@ -19,6 +19,8 @@ const CAUGHT_UP = ': caught up';
 const HELPERS_CHANGED = '_circus/helpers_changed';
 /** The user started a terminal, or one of them ended. */
 const SHELLS_CHANGED = '_circus/shells_changed';
+// A program in such a terminal wants to tell the user something.
+const SHELL_NOTIFIED = '_circus/shell_notified';
 /** An agent finished the task of its user, or the user gave it the next one. */
 const DONE_CHANGED = '_circus/done_changed';
 /** Something in the list of projects and chats changed. The note has only the number of the change. */
@@ -574,6 +576,11 @@ export class AgentHost {
     if (this.#isNewJournal) return;
     if (line.direction === 'host' && line.message?.method === HELPERS_CHANGED) return this.#tellHelpers().catch(() => {});
     if (line.direction === 'host' && line.message?.method === SHELLS_CHANGED) return this.#tellShells().catch(() => {});
+    if (line.direction === 'host' && line.message?.method === SHELL_NOTIFIED) {
+      // What came before this program is no news.
+      if (!this.#isReading) this.#broadcast({op:'shell_notified',notice:line.message.params});
+      return;
+    }
     if (line.direction === 'host' && line.message?.method === DONE_CHANGED) return this.#tellDone().catch(() => {});
     if (line.direction === 'host' && line.message?.method === LIST_CHANGED) {
       this.#onProjects?.();

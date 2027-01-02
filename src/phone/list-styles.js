@@ -1,5 +1,6 @@
-// The list of the chats as a panel of a phone. A finger needs 44px, which are 36px here: the scale of phone/index.js makes the rest.
+// The list of the chats as a panel of a phone. A finger needs 44px, which are 39px here: the scale of phone/index.js makes the rest.
 module.exports = `
+:host>nav {--row:39px!important;--indent:18px}
 /* A finger scrolls the list. A chat moves with its menu. */
 #tree :is(.group,.topic) .primary :is(.name,svg,img) {touch-action:pan-y!important}
 #tree,#sections,#found {overscroll-behavior:contain}
@@ -8,16 +9,16 @@ nav :not(input,textarea) {-webkit-touch-callout:none}
 kbd,#sidebarEdge {display:none!important}
 /* No button of the window stands on the right. */
 .sidebar-head {padding-right:calc(var(--edge-gap) - 3px)}
-.sidebar-head .icon-button {--plate-x:5px;--plate-y:5px}
-.row .icon-button {--plate-x:5px}
+.sidebar-head .icon-button {--plate-x:6.5px;--plate-y:6.5px}
+.row .icon-button {--plate-x:6.5px}
 /* A chat goes into the archive from its menu, so that a finger does not do it by mistake. */
 .row [data-action=park] {display:none}
 /* The icons of the helpers only show their state. The chevron opens them as rows. */
 :is(.crew button,.edge) {pointer-events:none!important}
-.fold {width:36px}
-#found .hits button,#found .rest {min-height:36px}
-.find-field {height:36px}
-.find-field .icon-button {--tool-slot:36px;margin-right:-4px}
+.fold {width:39px}
+#found .hits button,#found .rest {min-height:39px}
+.find-field {height:39px}
+.find-field .icon-button {--tool-slot:39px;margin-right:-4px}
 #foot {grid-template-columns:1fr 1fr}
 /* The rows of a page, such as the settings, come as a panel of their own. */
 nav.on-page #sections {animation:phone-rows .24s cubic-bezier(.2,.8,.2,1)}

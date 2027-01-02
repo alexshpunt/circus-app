@@ -25,6 +25,12 @@ function showTerminal({terminal,parent}) {
   openFound(parent);
   whenShown(parent,++jump,() => openTerminal(terminal,jump));
 }
+/** A program in the terminal wants to tell the user something. It can have ended since, so the chat is found by its own name. */
+function tellNotice({id,chat:name,title,body}) {
+  const chat = away && ownChats().find(chat => shell.placeOf(chat).terminals?.chat === name);
+  // No state: Windows draws it, see checks/notifications.cjs.
+  if (chat) tellNews({id:chat.id,name:chat.name,text:title ? `${title}: ${body}` : body,open:() => showTerminal({terminal:id,parent:chat})});
+}
 // As the cross on its name in the side panel, it asks nothing.
 function endTerminal({terminal,name,machine,parent}) {
   focusItem(parent);

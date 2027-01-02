@@ -35,7 +35,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Shortcuts**: change, disable or reset the keys of a command or the clicks for comments. See the page shortcuts.
 - **Tips**: turn the tips off or on, all of them or one. See the page shortcuts.
 - **Questions**: which questions Circus asks. Turn offers to report a bug on or off here. **Feedback** stays available either way.
-- **Notifications**: a notification of Windows and a sound when an agent needs the user or failed while another window is in front. Each has a switch, and **Listen** plays the sound. A press on the notification opens the chat. **Tell also when an agent finished its task** is off at first. If no notification comes, look at “Do not disturb” and at the notifications of Circus in the settings of Windows.
+- **Notifications**: a notification of Windows and a sound when an agent needs the user or failed while another window is in front. Each has a switch, and **Listen** plays the sound. A press on the notification opens the chat. A program in a terminal of the user can send one too: `printf '\e]9;Build is done\a'` after a long command does it. **Tell also when an agent finished its task** is off at first. If no notification comes, look at “Do not disturb” and at the notifications of Circus in the settings of Windows.
 - **Extensions**: turn the parts of Circus on and off.
 - **History**: deleted chats.
 - **Clowns**: show a clown as a moving figure in its chat.

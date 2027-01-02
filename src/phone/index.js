@@ -18,5 +18,5 @@ exports.isPhone = page.isPhone ?? (!!page.document && (new URLSearchParams(page.
   // No state: a state says it itself.
   || page.matchMedia('(pointer:coarse) and (hover:none)').matches && Math.min(page.screen.width,page.screen.height) < SHORT_SIDE));
 
-// The text of the interface has 13.2px. An iPhone zooms into each field with less than 16px, and people read a phone at that size.
-exports.scale = exports.isPhone ? 1.22 : 1;
+// The text of the interface has 13.2px, and 15px on a phone. Messages and fields have 16px there, see chat-styles.js.
+exports.scale = exports.isPhone ? 1.14 : 1;

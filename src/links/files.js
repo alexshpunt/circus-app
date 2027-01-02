@@ -37,15 +37,27 @@ function namesAt(event) {
   return [...new Set([code,word])].filter(name => name && name.length < 400 && (name === word || !name.includes('\n')) && LIKE_PATH.test(name));
 }
 
-/** find(name) resolves with the target of the menu, or with nothing when there is no such file. open(target) shows it in Files. */
-module.exports = function startFileLinks({boxes,openWith,open,find,toast}) {
+/**
+ * The files that a text names. find(name) resolves with the target of the menu, or with nothing when there is no such file.
+ * open(target) shows it in Files. The result does the same for a list of names and for a folder.
+ */
+function createNamed({openWith,open,find}) {
   const kindOf = path => TEXT.test(path) || !/\.\w+$/.test(path) ? 'code' : 'other';
-  async function targetOf(names) {
-    for (const name of names) {
-      const found = await find(name);
-      if (found) return {name:nameOf(found.path),kind:kindOf(found.path),...found};
-    }
-  }
+  return {
+    async find(names) {
+      for (const name of names) {
+        const found = await find(name);
+        if (found) return {name:nameOf(found.path),kind:kindOf(found.path),...found};
+      }
+    },
+    open:target => target.folder ? openWith.openChosen(target) : open(target),
+    menu:(target, place) => openWith.menu(place,target)
+  };
+}
+
+/** The links in these boxes, see createNamed(). */
+function startFileLinks({boxes,toast,...options}) {
+  const named = createNamed(options);
   const missing = link => toast(`No file ${nameOfLink(link)}`);
   const failed = error => toast(error.message);
   let asked;
@@ -53,10 +65,10 @@ module.exports = function startFileLinks({boxes,openWith,open,find,toast}) {
   async function openMenu(event,anchor,names,link) {
     const point = event.button === 2 && {x:event.clientX,y:event.clientY};
     const mine = asked = {};
-    const target = await targetOf(names);
+    const target = await named.find(names);
     // A later press has its own answer.
     if (mine !== asked) return;
-    if (target) openWith.menu({anchor,point},target);
+    if (target) named.menu(target,{anchor,point});
     else if (link) missing(link);
   }
   function showMenu(event) {
@@ -71,10 +83,9 @@ module.exports = function startFileLinks({boxes,openWith,open,find,toast}) {
     if (!link) return;
     event.preventDefault();
     try {
-      const target = await targetOf([nameOfLink(link)]);
-      if (!target) missing(link);
-      else if (target.folder) openWith.openChosen(target);
-      else open(target);
+      const target = await named.find([nameOfLink(link)]);
+      if (target) named.open(target);
+      else missing(link);
     } catch (error) {
       failed(error);
     }
@@ -83,4 +94,5 @@ module.exports = function startFileLinks({boxes,openWith,open,find,toast}) {
     box.addEventListener('contextmenu',showMenu);
     box.addEventListener('click',follow);
   }
-};
+}
+module.exports = Object.assign(startFileLinks,{createNamed});

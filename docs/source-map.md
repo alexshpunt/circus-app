@@ -592,7 +592,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [their tabs](../src/built-in/terminals/tabs.js)
 - [a terminal with its line](../src/built-in/terminals/pane.js)
 - [its screen](../src/built-in/terminals/screen.js)
-- [its web addresses](../src/built-in/terminals/links.js) with [their check](../checks/terminal-links.test.mjs)
+- [its links](../src/built-in/terminals/links.js) and [the files among them](../src/built-in/terminals/paths.js) with [their check](../checks/terminal-links.test.mjs)
 - [copy of a selection](../src/built-in/terminals/selected.js)
 - [its buttons](../src/built-in/terminals/tools.js)
 - [what runs, ends and fails](../src/built-in/terminals/work.js)
