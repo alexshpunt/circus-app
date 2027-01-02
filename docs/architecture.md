@@ -152,6 +152,15 @@ A mark goes through `pointInCall()` in [talk.js](../src/speech/talk.js). It take
 
 For the agent, the pieces and the marks stay messages of their own, in this order. Only the chat joins them, in [pieces.js](../src/speech/pieces.js). It knows them by the line for the agent in each of them, so a chat that opens again shows the same.
 
+### The recorder of Windows
+
+The Windows app starts `Circus.exe --record` after its first page. [This process](../windows/RecorderProgram.cs) opens the microphone only for a recording, writes [the WAV file](../windows/SoundFile.cs) and has a high priority. One thread takes the sound from Windows, which keeps two seconds of it, and another one writes. The header of the file is right after each second, so a crash costs at most the sound after that. The process is there before the first press, because its start would cost the first words. It ends when its pipe closes, and a recording that runs then stays as a file.
+
+[The app](../windows/RecorderDesk.cs) answers the page with the message `recordings` and has the files in `WebView2/recordings` next to the program. It deletes them after 24 hours. The page gets a file from `https://runner.invalid/recordings/<name>`. Sound never goes through the page before the end, so a slow page only draws the wave late.
+
+- The process has the name of the app. So the installer knows its number, or it would take it for another copy of Circus and wait.
+- Without the process, and in an older app, [the page records itself](../src/speech/recorder.js) as before. A conversation always listens in the page, because the browser takes the voice of the agent out of the sound.
+
 ### Voice messages as text
 
 [The transcripts of a chat](../src/speech/transcripts.js) belong to the page, and the agent host of the chat keeps them next to its history. The computer of the user makes them, with the command `circus voice transcribe` of its Circus Core. So a key never goes to another machine, and each window gives the same result.

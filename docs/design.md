@@ -38,6 +38,9 @@ What the user said stands in italics below the player, because it is a reading o
 
 - An agent that hears gets the recording at once and never the transcript. The transcript comes later. **Try again** makes only the transcript, and the message does not go again.
 - An agent that does not hear gets only the transcript, as an ordinary message. So it is made first, while the recording stays in its row. If it fails, nothing goes to the agent, and the row has the reason with **Try again**.
+- **No recording gets lost.** A person cannot say the same again, and the page is often busy with the agents. So [a process of its own](./architecture.md#the-recorder-of-windows) records, and the sound is on the disk while the user speaks. The file stays for one day, also when the page or the app crashes.
+- **The row says “Starting…” until the first sound is there.** Before, it drew a recording while the microphone was still closed, and the first words were missing.
+- **Escape and the cross delete the recording at once**, also its file, because the user decided against it. The end of a recording by another chat is no such decision, so that file stays for the day.
 - A recording that still runs ends when the user leaves the chat, so no microphone stays open by mistake. After Send it is a message: it arrives also when the user is in another chat by then, and a failure waits in the row of its chat.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 

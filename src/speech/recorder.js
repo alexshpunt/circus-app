@@ -1,15 +1,9 @@
 // Records the microphone as a WAV file. The models that hear take this format, and it needs no program on the machine
 // of the agent.
+const {loudness} = require('speech/loudness');
+const startInApp = require('speech/app-recorder');
 const RATE = 16000;
-// Speech from close by is at about -20 dB, and a quiet room at about -60 dB.
-const QUIET_DB = -60,LOUD_DB = -10;
 const HEADER_BYTES = 44;
-
-/** How loud these samples sound, from 0 to 1. */
-function loudness(samples) {
-  const power = samples.reduce((sum,sample) => sum + sample * sample,0) / samples.length;
-  return Math.max(0,Math.min(1,(10 * Math.log10(power) - QUIET_DB) / (LOUD_DB - QUIET_DB)));
-}
 
 /** samples: numbers from -1 to 1, for one channel. */
 function toWav(samples, rate) {
@@ -44,8 +38,23 @@ async function joinWav(files) {
   return new Blob([header,...sounds],{type:'audio/wav'});
 }
 
-/** Fails without a microphone. Returns {level(), stop(), cancel()}. stop() gives the file. */
-async function startRecorder() {
+/**
+ * Fails without a microphone, and resolves when it records. recordings: the recorder of the Windows app. Without one, or when
+ * it does not answer, the page records, and then only Send keeps the sound. Returns {name, level(), stop(), cancel(), leave()}:
+ * stop() gives the file, cancel() also deletes it, and leave() only closes the microphone, because something else ended the
+ * recording and not the user.
+ */
+async function startRecorder(recordings) {
+  if (!recordings) return startInPage();
+  try {
+    return await startInApp(recordings);
+  } catch (error) {
+    if (error.name !== 'NoRecorder') throw error;
+    return startInPage();
+  }
+}
+
+async function startInPage() {
   const stream = await navigator.mediaDevices.getUserMedia({audio:{channelCount:1}});
   const context = new AudioContext(),analyser = context.createAnalyser(),now = new Float32Array(analyser.fftSize);
   context.createMediaStreamSource(stream).connect(analyser);
@@ -75,8 +84,9 @@ async function startRecorder() {
       const sound = await new OfflineAudioContext(1,1,RATE).decodeAudioData(await recording.arrayBuffer());
       return toWav(sound.getChannelData(0),RATE);
     },
-    cancel:end
+    cancel:end,
+    leave:end
   };
 }
 
-module.exports = {startRecorder,toWav,joinWav,loudness,RATE};
+module.exports = {startRecorder,toWav,joinWav,RATE};

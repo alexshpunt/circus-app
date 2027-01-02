@@ -648,7 +648,7 @@ let beginMessage=()=>{};
 /*SPEECH*/
 function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
 const voiceNotes=require('speech/voice-note')({
-  assets:host.images,save:saveRecording,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),isTaken:()=>!!speechMode,
+  assets:host.images,save:saveRecording,discard:discardRecording,recordings:host.recordings,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),isTaken:()=>!!speechMode,
   isDeaf:()=>!!real&&!real.takesAudio(),prepare:src=>real.prepareRecording(src),
   drawSound,clock,reasonOf,changed(){if(voiceNotes.isRecording())beginMessage();extensions.emit('recording')}
 });
@@ -666,7 +666,8 @@ function givesEscape(e){
 document.addEventListener('keydown',e=>{
   if(speechMode&&e.key==='Escape'&&!Pop.isOpen()&&!document.querySelector('dialog[open]')){
     if(speechMode==='voice'&&givesEscape(e))return;
-    e.preventDefault();e.stopImmediatePropagation();leaveSpeech()
+    e.preventDefault();e.stopImmediatePropagation();
+    if(speechMode==='dictate')$('dropTake').click();else leaveSpeech()
   }
 },true);
 /*DOCUMENT_REVIEW*/

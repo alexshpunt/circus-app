@@ -302,6 +302,12 @@
   "speech/sample-recorder": [
     "../../speech/sample-recorder.js"
   ],
+  "speech/loudness": [
+    "../../speech/loudness.js"
+  ],
+  "speech/app-recorder": [
+    "../../speech/app-recorder.js"
+  ],
   "speech/recorder": [
     "../../speech/recorder.js"
   ],

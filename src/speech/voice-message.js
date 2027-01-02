@@ -30,13 +30,15 @@ function failTake(reason){
 }
 function startTake(){
   if(connecting||disconnected||speechMode||voiceNotes.isRecording())return;
-  openSoundRow(recorder,'dictate');showTake('recording');
-  const own=take={opening:startRecorder()};
-  own.timer=drawSound(recorder,()=>[own.recorder?.level()??0]);
+  // The words before the first sound would be lost, so the user sees when the microphone is there.
+  openSoundRow(recorder,'dictate');showTake('recording','Starting…');
+  const own=take={opening:startRecorder(host.recordings)};
+  own.timer=drawSound(recorder,()=>own.recorder&&[own.recorder.level()]);
   own.opening.then(started=>{
-    // The user discarded it before the microphone was there.
-    if(take!==own)return started.cancel();
+    // The row closed before the microphone was there.
+    if(take!==own)return own.isDiscarded?started.cancel():started.leave();
     own.recorder=started;
+    if(recorder.dataset.phase==='recording')recorder.querySelector('.note').textContent='';
   },error=>{if(take===own)failTake(reasonOf(error))});
   sendTake.focus();
 }
@@ -45,9 +47,9 @@ async function finishTake(){
   clock.cancel(own.timer);
   showTake('working');$('dropTake').focus();
   try{
-    const file=await (await own.opening).stop();
+    const started=await own.opening,file=await started.stop();
     if(take!==own)return;
-    own.key=saveRecording(file);
+    own.key=saveRecording(file,{recording:started.name});
     await prepareTake(own);
   }catch(error){if(take===own)failTake(reasonOf(error))}
 }
@@ -86,12 +88,18 @@ function keepFailed(reason,{key,again}){
   openSoundRow(recorder,'dictate');
   take={key,again};failTake(reason);
 }
+// Ends also a recording that still runs, such as when the user opens another chat. Its file stays for a day.
 function closeDictation(){
-  clock.cancel(take.timer);take.recorder?.cancel();take=null;recorder.dataset.phase='';
+  clock.cancel(take.timer);take.recorder?.leave();take=null;recorder.dataset.phase='';
   closeSoundRow(recorder);
 }
 $('dictate').onclick=startTake;
-$('dropTake').onclick=closeDictation;
+$('dropTake').onclick=()=>{
+  const own=take;
+  own.isDiscarded=true;
+  closeDictation();
+  if(own.recorder)own.recorder.cancel();else discardRecording(own.key);
+};
 sendTake.onclick=finishTake;
 retryTake.onclick=()=>{
   const own=take;

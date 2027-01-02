@@ -54,6 +54,10 @@ const record = (name, {voice,microphone,about,draft,host,world,last} = {}) => ({
   if (!microphone?.fails && microphone?.opens !== false) await runs(stage,'#dictation .time');
   await last?.(stage);
 }});
+/** The Windows app records: each start gives the recording or this problem. */
+const recordedByApp = (name, problem, words) => record(name,{microphone:{opens:false},world:{start:{recordings:true},
+  services:{recordings:({op}) => op === 'start' ? problem ? {problem} : {name:'20270102-070000-000'} : op === 'stop' ? {problem:null} : null}},
+  last:({see,until,find}) => words ? see(['#dictation',words]) : until(() => find('#dictation .note')[0]?.textContent === '','the first sound')});
 const send = then => async stage => {
   await stage.press('#sendTake');
   await then?.(stage);
@@ -135,6 +139,10 @@ module.exports = {place:'Voice',states:[
   record('There is no microphone',{microphone:{fails:'NotFoundError'},last:({see}) => see(['#dictation','There is no microphone'])}),
   record('Windows does not let Circus record',{microphone:{fails:'NotAllowedError'},last:({see}) => see(['#dictation','privacy settings'])}),
   record('Another program has the microphone',{microphone:{fails:'NotReadableError'},about:'The reason comes from the browser.',last:({see}) => see(['#dictation','Could not start audio source'])}),
+  recordedByApp('The Windows app records'),
+  recordedByApp('Microphone of Windows gives no sound',{reason:'silent'},'The microphone gives no sound.'),
+  recordedByApp('The disk is full during a recording',{reason:'disk',message:'There is not enough space on the disk.'},'not enough space'),
+  recordedByApp('The microphone of Windows did not open',{reason:'other',message:'The device is in use.'},'The device is in use.'),
   record('Microphone gave no sound',{microphone:{isEmpty:true},last:send(({see}) => see(['#dictation','gave no sound']))}),
   record('Recording becomes text',{about:'The agent does not hear, so it gets the text.',voice:{written:never()},microphone:{hears:false},last:send(({see}) => see(['#dictation','Transcribing']))}),
   record('Recording has no words',{voice:{written:{text:''}},microphone:{hears:false},last:send(({see}) => see(['#dictation','No words in this recording.']))}),

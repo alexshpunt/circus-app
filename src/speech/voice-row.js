@@ -31,11 +31,11 @@ module.exports = function createVoiceRow({voice,icon,label,target,changed,look =
   }
   function start() {
     const own = take = {target:target()};
-    own.recording = voice.start({row,left:ready,failed(reason) {
+    own.recording = voice.start({row,left:ready,started:() => show('recording'),failed(reason) {
       take = null;
       fail(reason,start);
     }});
-    if (own.recording) return show('recording');
+    if (own.recording) return show('recording','Starting…');
     take = null;
     fail('Something else uses the microphone.',start);
   }
@@ -99,7 +99,10 @@ module.exports = function createVoiceRow({voice,icon,label,target,changed,look =
     const own = take;
     take = null;
     if (own && !own.src) own.recording?.cancel();
-    if (own?.src) own.target.attachments = own.target.attachments.filter(src => src !== own.src);
+    if (own?.src) {
+      own.target.attachments = own.target.attachments.filter(src => src !== own.src);
+      voice.discard(own.src);
+    }
     show('');
     return true;
   }
