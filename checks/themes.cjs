@@ -93,6 +93,7 @@ async function check(profile) {
   });
   await start();
   await require('./lib/sidebar-contrast.cjs')(page);
+  await require('./lib/sign-contrast.cjs')(page);
   await require('./lib/theme-contrast.cjs').mascots(page,app);
   // The contrast check leaves the pointer on Website. Its tooltip can take the title.
   await app.locator('#projects .row.topic .primary').filter({hasText:'Website'}).click();

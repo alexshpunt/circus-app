@@ -68,7 +68,7 @@ function performIn(root){
 const paneButton=(svg,label,cls='',attrs='')=>`<button class="icon-button ${cls}" title="${label}" aria-label="${label}" ${attrs}>${svg}</button>`;
 const button=(label,cls='',attrs='')=>`<button class="ui-btn ${cls}" ${attrs}>${label}</button>`;
 const check=(label,type,attrs='',cls='')=>`<label class="ui-check"><input type="${type}" class="${cls}" ${type==='checkbox'&&cls?'role="switch"':''} ${attrs}>${label}</label>`;
-const chatIcon=name=>require('action-icons').library(name,'data:image/svg+xml,'+encodeURIComponent(sidebar.chatIconSources[name]),'harness');
+const chatIcon=name=>require('action-icons').library(name,'data:image/svg+xml,'+encodeURIComponent(sidebar.chatIconSources[name]),'harness',{svg:sidebar.chatIconSources[name]});
 
 // A press on the anchor of an open menu closes it, as in the product.
 function menu(button,options){
