@@ -37,7 +37,8 @@ function undoMove() {
   render();
 }
 function moveItem(item,parent,before,remember = true) {
-  if (!accepts(parent,item)) return;
+  // No chat takes another one by a drag. Undo puts a helper or a fork back into the chat that it came from.
+  if (remember && !accepts(parent,item)) return;
   operation('Move');
   const from = item.parent;
   const index = from.children.indexOf(item);

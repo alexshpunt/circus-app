@@ -9,6 +9,7 @@ An agent can start other agents. Such a helper is a chat below the chat that sta
 - The name of the chat that started a helper stands before the name of the helper, at the top. A press opens it. A fork shows its source there in the same way, with the icon of Fork.
 - The user can read a helper and write to it. After that its answers are for the user. **Give back** returns it to the agent that started it.
 - An agent closes a helper that it does not need any more. The search still finds its chat.
-- **Archive** and **Delete** of a chat take its helpers along.
+- A fork stands inside its source too, but it works for the user. Drag it out to make it a chat of its own.
+- **Archive** and **Delete** of a chat take its helpers and forks along.
 
 **Settings → Workflow** has kinds of helpers: when to use one, and with which agent, model and level. The agents choose from this list. **Settings → Helpers** changes how helpers look in the sidebar.

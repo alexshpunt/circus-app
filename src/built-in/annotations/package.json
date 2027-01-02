@@ -38,6 +38,7 @@
     "styles.js",
     "thread.js",
     "toolbar.js",
-    "window.js"
+    "window.js",
+    "skill/SKILL.md"
   ]
 }

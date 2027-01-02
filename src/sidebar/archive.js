@@ -66,16 +66,16 @@ function putAway(item, closing) {
     selectTopic(next ? get(next) : near ?? launcher(state.root));
   } else withoutRow(item,park);
 }
-// The helpers of a chat work for it, so they close with it. Answers whether the agent of the chat stopped.
+// The helpers and forks of a chat stand inside it, so they close with it. Answers whether the agent of the chat stopped.
 function archiveChat(item) {
   const helpers = workersOf(item),chats = [item,...helpers],selected = state.selected;
   const stops = chats.map(chat => chat.awake ? stopAgent(chat) : true);
   putAway(item,chats);
-  if (helpers.length && !leaving.has(item)) offerUndo({chats,restore:() => undoArchive(chats,selected)},`Archived ${item.name} and ${helperCount(helpers.length)}`);
+  if (helpers.length && !leaving.has(item)) offerUndo({chats,restore:() => undoArchive(chats,selected)},'Archived '+listOf([item.name,...crewCounts(helpers)]));
   // A helper that does not stop must be back in sight before its owner goes for good.
   return Promise.all(stops).then(([stopped]) => stopped);
 }
-// All helpers under a chat, also those of its helpers.
+// All helpers and forks under a chat, at any depth.
 const workersOf = chat => helpersOf(chat).flatMap(helper => [helper,...workersOf(helper)]);
 // The agents sleep until a message wakes them.
 function undoArchive(chats, selected) {
@@ -96,7 +96,7 @@ function workOf(item) {
 }
 // Nothing goes on in the chat and in its helpers. A question to the user stays open also while its agent sleeps.
 const rests = item => !isLauncher(item) && !item.launching && !item.forking && [item,...workersOf(item)].every(chat =>
-  !workOf(chat) && agentState(chat) !== 'needs' && !stopping.has(chat) && !activities.has(chat.id));
+  !chat.forking && !workOf(chat) && agentState(chat) !== 'needs' && !stopping.has(chat) && !activities.has(chat.id));
 const activeIn = item => (item.type === 'group' ? topics(item) : [item,...workersOf(item)]).filter(workOf);
 // An agent can start to work while the question is open. Then the question comes again and names it.
 function unlessNewWork(item, askAgain, run) {
@@ -104,8 +104,8 @@ function unlessNewWork(item, askAgain, run) {
   return () => activeIn(item).every(chat => named.includes(chat)) ? run() : askAgain(item);
 }
 function workText(item) {
-  const own = workOf(item),helpers = workersOf(item).filter(workOf).length,name = `<strong>${esc(item.name)}</strong>`;
-  const theirs = helpers && `${helperCount(helpers)} ${own ? '' : `of ${name} `}${helpers === 1 ? 'has' : 'have'} work in progress${own ? ' too' : ''}.`;
+  const own = workOf(item),helpers = workersOf(item).filter(workOf),name = `<strong>${esc(item.name)}</strong>`;
+  const theirs = helpers.length && `${listOf(crewCounts(helpers))} ${own ? '' : `of ${name} `}${helpers.length === 1 ? 'has' : 'have'} work in progress${own ? ' too' : ''}.`;
   return [own && `${name} ${own}.`,theirs].filter(Boolean).join(' ');
 }
 // An idle chat goes at once, because it comes back from the archive as it was.
@@ -143,8 +143,9 @@ async function leave(item, close) {
 // Resolves when the host knows the chats as deleted.
 function removeChat(item, byAgent = false) {
   operation('Delete');
-  for (const helper of item.children.filter(helper => byAgent || !helper.parked)) {
-    item.children.splice(item.children.indexOf(helper),1);
+  const staying = byAgent ? [...item.children] : descendants(item).filter(helper => !helper.parked && (helper.parent === item || helper.parent.parked));
+  for (const helper of staying) {
+    helper.parent.children.splice(helper.parent.children.indexOf(helper),1);
     attach(projectOf(item),helper);
   }
   const chats = [...descendants(item),item],kept = byAgent ? undefined : keepDeleted(chats);
@@ -184,7 +185,9 @@ function askToDelete(item) {
   if (isDraft(item)) return askToDeleteDraft(item);
   if (isClown(item)) return askToDeleteClown(item);
   const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
+  // A fork is a chat of the user, so the question names it. One that came back from the archive alone stays.
+  const along = workersOf(item),forks = descendants(item).filter(chat => isFork(chat) && (chat.parked || along.includes(chat))).length;
   const endsTerminals = windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning);
   ask({item,key:work ? undefined : 'delete',label:'Delete chat',yes:'Delete',run:unlessNewWork(item,askToDelete,() => deleteChat(item)),
-    text:(work && work+' ') + `Delete ${what}? You can restore it in Settings → History.${endsTerminals ? ' Your terminals in it end.' : ''}`});
+    text:(work && work+' ') + `Delete ${what}${forks ? ' with '+forkCount(forks) : ''}? You can restore ${forks ? 'them' : 'it'} in Settings → History.${endsTerminals ? ' Your terminals in it end.' : ''}`});
 }

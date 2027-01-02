@@ -11,7 +11,10 @@ sealed class PlayedWhisper
     public string? Sound;
     /// <summary>Nobody speaks in the next recording.</summary>
     public bool IsSilent;
+    /// <summary>Circus keeps its window out of sight now, and how it was when a recording came.</summary>
+    public bool IsVeiled, WasVeiled;
     HashSet<string> known = [];
+    int made = 1;
     public readonly SuperWhisper Whisper;
 
     public PlayedWhisper(string data, int bytesPerSecond)
@@ -22,7 +25,7 @@ sealed class PlayedWhisper
         Write("modes/default.json", """{"key":"default","name":"Default","voiceModelID":"fast","autoPaste":null}""");
         Write("recordings/1/meta.json", """{"modeName":"Circus","recordingDevice":"From File","result":"An old text"}""");
         Active = "mail";
-        Whisper = new SuperWhisper(data, bytesPerSecond, link => Task.Run(() => Open(new Uri(link))), TimeSpan.FromSeconds(2));
+        Whisper = new SuperWhisper(data, bytesPerSecond, link => Task.Run(() => Open(new Uri(link))), isOn => { IsVeiled = isOn; return Task.CompletedTask; }, TimeSpan.FromSeconds(2));
         Restart();
     }
 
@@ -36,7 +39,7 @@ sealed class PlayedWhisper
     }
 
     public JsonNode Read(string file) => JsonNode.Parse(File.ReadAllText(Path.Combine(data, file)))!;
-    void Write(string file, string text) => File.WriteAllText(Path.Combine(data, file), text);
+    public void Write(string file, string text) => File.WriteAllText(Path.Combine(data, file), text);
 
     void Open(Uri link)
     {
@@ -46,12 +49,14 @@ sealed class PlayedWhisper
             if (known.Contains(key)) Modes.Add(Active = key);
             return;
         }
+        WasVeiled = IsVeiled;
         Sound = link.AbsolutePath.TrimStart('/');
         if (IsSilent) return;
         var bytes = File.ReadAllBytes(OperatingSystem.IsWindows() ? Sound : "/" + Sound);
         var own = (string)Read($"modes/{Active}.json")["name"]!;
-        foreach (var (name, mode, recordingDevice, result) in new[] { ("2", "Mail", "Microphone", "Words of the user"), ("3", own, "Microphone", "Words of the user"), ("4", own, "From File", $"{bytes.Length} bytes") })
+        foreach (var (mode, recordingDevice, result) in new[] { ("Mail", "Microphone", "Words of the user"), (own, "Microphone", "Words of the user"), (own, "From File", $"{bytes.Length} bytes") })
         {
+            var name = $"{++made}";
             Directory.CreateDirectory(Path.Combine(data, "recordings", name));
             // The file is there before its text.
             Write($"recordings/{name}/meta.json", "{\"modeName\":");

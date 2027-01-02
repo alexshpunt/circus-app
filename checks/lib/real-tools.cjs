@@ -48,13 +48,17 @@ async function getTools(version) {
   version ??= (await import('../../src/real/core.mjs')).VERSION;
   const core = await kept('core-' + version,async folder => {
     const [,build] = version.split('-fork.'),archive = path.join(folder,'core.tar.gz');
-    await download('curl',['-fsSL','-o',archive,`${RELEASES}/fork-${build.replace('.','-')}/herdr-core-linux-x86_64.tar.gz`]);
+    const release = `${RELEASES}/fork-${build.replace('.','-')}`;
+    // A release from before the name circus-core has only the former archive.
+    const name = await run('curl',['-fsIL','-o','/dev/null',`${release}/circus-core-linux-x86_64.tar.gz`]).then(() => 'circus-core',() => 'herdr-core');
+    await download('curl',['-fsSL','-o',archive,`${release}/${name}-linux-x86_64.tar.gz`]);
     await run('tar',['-xzf',archive,'-C',folder]);
     await rm(archive);
   });
   const pi = await kept('pi-' + PI,folder =>
     download('npm',['install','--prefix',folder,'--no-audit','--no-fund','@earendil-works/pi-coding-agent@' + PI]));
-  return {hc:path.join(core,'herdr-core'),pi:path.join(pi,'node_modules/.bin/pi')};
+  const program = ['circus-core','herdr-core'].map(name => path.join(core,name)).find(file => existsSync(file));
+  return {hc:program,pi:path.join(pi,'node_modules/.bin/pi')};
 }
 
 module.exports = {getTools,kept,download,OLDER_CORE};

@@ -5,6 +5,9 @@ const chatNameOf = title => title && (readTitle(title) ?? 'New helper');
 const ownerOf = chat => chat.parent.type === 'topic' ? chat.parent : null;
 /** The chat that this one is a copy of. A deleted one is no place to go to. */
 const sourceOf = chat => chat.source && descendants(state.root).find(other => other.type === 'topic' && coreIdOf(other.id) === chat.source && !other.gone && !isClosedChat(other));
+/** A fork stands inside its source like a helper, but it works for the user: its source neither waits for it nor hears from it. */
+const isFork = chat => !!chat.source && !!ownerOf(chat) && chat.source === coreIdOf(ownerOf(chat).id);
+const isHelper = chat => !!ownerOf(chat) && !isFork(chat);
 /** Where the chat comes from, the outermost first: [{chat, isCopied, open()}]. isCopied: the next one is a copy of it. */
 function originsOf(chat) {
   const origins = [];
@@ -12,7 +15,7 @@ function originsOf(chat) {
     const owner = ownerOf(item),from = owner && !owner.gone ? owner : sourceOf(item);
     // An agent can claim the chat that it is a copy of.
     if (!from || from === chat || origins.some(origin => origin.chat === from)) break;
-    origins.unshift({chat:from,icon:chatIcon(from),isCopied:from !== owner,open:() => openFound(from)});
+    origins.unshift({chat:from,icon:chatIcon(from),isCopied:from !== owner || isFork(item),open:() => openFound(from)});
     item = from;
   }
   return origins;
@@ -33,9 +36,15 @@ function standsAlone(chat) {
   return !owner || owner.gone || owner.parked !== chat.parked;
 }
 const helpersOf = chat => chat.children.filter(helper => helper.harness && !helper.gone && !standsAlone(helper));
-const helperCount = count => count === 1 ? '1 helper' : count+' helpers';
+const forkCount = count => count === 1 ? '1 fork' : count+' forks';
+const listOf = parts => new Intl.ListFormat('en-GB').format(parts.filter(Boolean));
+/** The parts of a list, such as "2 helpers" and "1 fork". */
+function crewCounts(chats) {
+  const forks = chats.filter(isFork).length,helpers = chats.length - forks;
+  return [helpers && (helpers === 1 ? '1 helper' : helpers+' helpers'),forks && forkCount(forks)];
+}
 
-// What stands under a chat: its helpers, and after them the terminals that the user started in it.
+// What stands under a chat: its helpers and forks, and after them the terminals that the user started in it.
 const crewSize = chat => helpersOf(chat).length + terminalsOf(chat).length;
 function ownerEntry(chat) {
   if (!chat.expanded) return foldedEntry(chat);

@@ -24,6 +24,7 @@ Each change has a short worktree of its own. In one checkout for all, the unfini
 ```sh
 node tools/change.mjs start keep-the-cart   # ../<checkout>-keep-the-cart with the branch keep-the-cart, from origin/develop
 node tools/change.mjs finish                # in the worktree, when all is committed
+node tools/change.mjs others src/chat.js    # who else changes this file now
 node tools/change.mjs list                  # the worktrees, and what develop does not have from them
 ```
 
@@ -34,6 +35,16 @@ node tools/change.mjs list                  # the worktrees, and what develop do
 3. It builds the page and runs the check `live`, except for a change of only documents. The full checks run after the push, in CI.
 4. It pushes to `develop`. If another agent was faster, it merges again and does not repeat the test.
 5. It moves the shared checkout forward, so Circus Dev offers the change at once. Then it removes the worktree with everything in it, also `.local/`, and the branch.
+
+### Changes of others
+
+Worktrees hide the work of others until the merge. So [overlaps.mjs](../tools/overlaps.mjs) compares them on the disk, also without a commit. `start` lists what others change now, `others` asks for some files, and the hook of a commit looks at its files. **The same lines** means that Git could not join the two versions by itself. A worktree of a closed chat does not count.
+
+It only warns, and nobody reserves a file. [Cursor](https://cursor.com/blog/scaling-agents) tried locks: agents held them too long or forgot to open them, and twenty agents became as slow as two or three.
+
+A list that many changes extend has one entry in each line, such as [the source map](./source-map.md) and [the places of the states](../src/states/catalog/index.js). In one long line, each two additions are a conflict.
+
+### No queue
 
 There is no pull request and no queue: with hundreds of commits on some days, each agent would wait for the checks of the others. The view **Changes** of the chat [shows the worktree](./architecture.md#git-tells-the-uncommitted-changes) until it is gone.
 
