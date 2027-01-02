@@ -74,3 +74,9 @@ test('a command that is no agent is refused with the reason of the core',async (
   const {agents} = start({'PUT /registered/cat':{status:400,body:{error:'cat ended'}}});
   await assert.rejects(agents.save('cat',{name:'Cat',command:['cat'],env:{}}),{message:'cat ended'});
 });
+test('the maker of an offered agent has no address and no account with a number',async () => {
+  const vendors = {'Augment Code <support@example.com>':'Augment Code','enquiries@example.com':'','tao12345666333':'','Google LLC':'Google LLC','Studio 54':'Studio 54'};
+  const {agents} = start({'GET /registry':{body:[...Object.keys(vendors),null].map((vendor,at) => ({id:`agent-${at}`,name:'Agent',vendor}))}});
+  await agents.readOffers();
+  assert.deepEqual(agents.offers().list.map(({vendor}) => vendor),[...Object.values(vendors),'']);
+});

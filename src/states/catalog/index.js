@@ -13,6 +13,7 @@ const places = [
   require('catalog/usage'),
   require('catalog/message-extras'),
   require('catalog/window'),
+  require('catalog/phone'),
   require('catalog/feedback'),
   require('catalog/history'),
   require('catalog/draft-format'),

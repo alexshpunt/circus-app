@@ -97,7 +97,8 @@ let failed;
   await line('plain words').click({position:{x:100,y:6}});
   await page.waitForTimeout(100);
   assert.equal(await clip(),'old');
-  await line('plain words').dblclick({position:{x:125,y:6}});
+  // The middle of the word, because each machine has letters of another width.
+  await line('plain words').dblclick({position:{x:112,y:6}});
   await until(async () => (await clip()).trim(),'plain');
   // A program writes there too.
   await print('\x1b]52;c;' + Buffer.from('from the program').toString('base64') + '\x07');

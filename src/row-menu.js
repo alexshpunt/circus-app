@@ -1,5 +1,6 @@
 // The one menu of rows over the window: the menus of the right button and the menu under a button. It needs no page
 // of a chat, so it also works in the window around the chats. The rules of its look are in docs/menus.md.
+const sheet = require('phone/sheet'),{isPhone} = require('phone/index');
 const escape = text => String(text).replace(/[&<>"]/g,char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'})[char]);
 
 // The object of the menu. Its row lies under the menu, so the menu names it.
@@ -22,6 +23,7 @@ module.exports = function createRowMenu({root,name}) {
   const menu = document.createElement('div');
   menu.className = 'pop row-menu ' + name;
   menu.setAttribute('role','menu');
+  menu.tabIndex = -1;
   root.append(menu);
   let items,button,before,isOpen = false;
   const rows = () => [...menu.querySelectorAll('button:enabled')];
@@ -57,13 +59,17 @@ module.exports = function createRowMenu({root,name}) {
     button?.setAttribute('aria-expanded','true');
     menu.classList.add('show');
     isOpen = true;
-    place(menu);
-    fill(place);
-    (rows().find(row => row.getAttribute('aria-checked') === 'true') ?? rows()[0]).focus({preventScroll:true});
+    const put = isPhone ? () => sheet.open(menu,leave) : place;
+    put(menu);
+    fill(put);
+    // No row of a sheet has a mark before a finger touches it.
+    if (isPhone) menu.focus({preventScroll:true});
+    else (rows().find(row => row.getAttribute('aria-checked') === 'true') ?? rows()[0]).focus({preventScroll:true});
   }
   function close() {
     if (!isOpen) return;
     isOpen = false;
+    sheet.close(menu);
     button?.setAttribute('aria-expanded','false');
     menu.classList.remove('show');
     // The gradients of an icon have fixed names. In a hidden menu they would take the color from the same icon elsewhere.

@@ -119,6 +119,7 @@ module.exports = function followLinks({stage,host,engine,links,signal}) {
     mark();
   });
   for (const name of ['keydown','keyup']) listen(document,name,({key,ctrlKey,metaKey}) => {
+    // No state: a held key shows nothing of its own, see checks/terminal-mouse.cjs.
     if (!pointer || !['Control','Meta'].includes(key)) return;
     Object.assign(pointer,{ctrlKey,metaKey});
     refresh();

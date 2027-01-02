@@ -1,6 +1,15 @@
 // The agents that the user added, and those that the registry of ACP offers. Circus Core keeps and installs them.
 
 /**
+ * The name of a maker for the user. The registry has what stands in the package: also an address for mail, or the account of a person
+ * with a number. Without a name in it the row shows only the description.
+ */
+function makerOf(vendor) {
+  const name = (vendor ?? '').replace(/\s*<[^>]*>/g,'').trim();
+  return name.includes('@') || /^\S*\d{4,}$/.test(name) ? '' : name;
+}
+
+/**
  * ask({method, path, body}): resolves with {status, body}, and rejects when Circus Core is not there.
  */
 module.exports = function createOwnAgents({ask}) {
@@ -31,7 +40,7 @@ module.exports = function createOwnAgents({ask}) {
   /** The list comes from the web, so Circus asks for it only when the user wants to see it. */
   function readOffers() {
     reading ??= request('GET','/registry').then(list => {
-      offers = list;
+      offers = list.map(offer => ({...offer,vendor:makerOf(offer.vendor)}));
       [offersState,offersReason] = ['here',''];
     },fault => {
       [offersState,offersReason] = [offers.length ? 'here' : 'failed',fault.message];

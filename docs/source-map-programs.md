@@ -100,6 +100,7 @@
 
 - [connection through Circus Core](../src/real/core.mjs)
 - [agents of one machine](../src/real/host.mjs)
+- [instructions of projects for another machine](../src/real/project-instructions.mjs)
 - [of all machines](../src/real/hosts.mjs)
 - [their check](../checks/host-restart.test.mjs)
 - [the line about a failed update](../src/real/core-notice.js) with [its check](../checks/core-update.test.mjs)

@@ -7,6 +7,7 @@ const {tmpdir} = require('node:os');
 const path = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const playScenarios = require('./lib/scenarios.cjs');
+const {chooseIn} = require('./lib/projects.cjs');
 const {startSpeech} = require('./lib/speech-server.cjs');
 const giveVoice = require('./lib/user-voice.cjs');
 const {phrase,silence,microphone} = require('./lib/wav.cjs');
@@ -290,6 +291,43 @@ const scenarios = {
     await row.getByRole('button',{name:'Undo'}).click();
     await row.filter({hasText:'Instructions not changed'}).waitFor();
     assert.ok(!(await shown()).includes(rule));
+  },
+
+  async 'a chat on another machine has the instructions of its project and hears a change'({page,app,chat,model,reload,addMachine}) {
+    const far = await addMachine('far');
+    await reload();
+    model.answer('How many mugs?','There are twelve mugs.');
+    model.answer('How many plates?','There are nine plates.');
+    await chat.open();
+    const tree = app.locator('#projects'),garden = tree.locator('.row',{hasText:'Garden'}).first();
+    await tree.locator('#clowns').waitFor();
+    await tree.getByTitle('New project',{exact:true}).click();
+    await tree.locator('#new-name').fill('Garden');
+    await page.keyboard.press('Enter');
+    const write = async text => {
+      await chooseIn(garden,'Instructions…');
+      const row = app.locator('.settings-page li',{hasText:'Garden'});
+      await row.locator('textarea').fill(text);
+      await row.getByRole('button',{name:'Save',exact:true}).click();
+      await row.locator('[data-cancel]:disabled').waitFor();
+      await page.keyboard.press('Escape');
+    };
+    await write('Count the blue ones twice.');
+    await garden.hover();
+    await tree.getByTitle('New chat in Garden',{exact:true}).click();
+    await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
+    await app.locator('#machine').click();
+    await app.locator('.pop.show').getByText('far',{exact:true}).click();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    assert.ok(model.systems.at(-1).includes('Count the blue ones twice.'),'the first message on the machine comes with the instructions');
+    const {terminals} = await far.hc('ls');
+    assert.ok(terminals.some(({agent}) => agent === 'pi'),'the agent works on the other machine');
+
+    await write('Count the red ones twice.');
+    await chat.send('How many plates?');
+    await chat.answered('There are nine plates.');
+    assert.ok(model.systems.at(-1).includes('Count the red ones twice.') && !model.systems.at(-1).includes('blue'),'and the next one has the change');
   },
 
   async 'a clown moves its figure with a command'({page,app,chat,model,hcIn,reload,agent}) {

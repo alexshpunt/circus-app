@@ -42,7 +42,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;",
 
 const harnessLogo = id => id === "pi" ? `<span class="harness-logo">${PI_LOGO}</span>`
   : `<span class="harness-logo" style="display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;border:1px solid var(--muted);border-radius:4px;color:var(--muted)">${{ claude: "C", codex: "X", gemini: "G", opencode: "O" }[id] || "?"}</span>`;
-// Popup list with optional filter, keyboard navigation and anchored placement.
+const sheet = require('phone/sheet'), {isPhone} = require('phone/index');
+// Popup list with optional filter, keyboard navigation and anchored placement. On a phone it is a sheet.
 const popup = {
   el: null, items: [], sel: 0, onPick: null, filter: false, anchor: null, onClose: null,
   open({ anchor, items = [], onPick, filter = false, placeholder = "Filter", desktop = false, back = null, width, onClose, align = "left", view, point, none, fit = false }) {
@@ -64,7 +65,9 @@ const popup = {
       anchor.classList.add("open");
       view.mount(this.el);
       this.position();
-      view.focus();
+      // On a phone a filter gets the focus only from a press, because it brings the keyboard.
+      if (isPhone) this.el.tabIndex = -1, this.el.focus();
+      else view.focus();
       return;
     }
     this.el.innerHTML = (filter ? `<input class="pop-filter" placeholder="${esc(placeholder)}">` : "") + `<div class="pop-list"></div>`;
@@ -86,10 +89,11 @@ const popup = {
     // As wide as its longest row. The filter then hides rows without a change of the width.
     if (fit) this.el.style.width = this.el.offsetWidth + 1 + "px";
     this.position();
-    if (filter) { const f = this.el.querySelector(".pop-filter"); f.oninput = () => { this.sel = 0; this.render(); this.sel = this.nextIdx(-1, 1); this.render(); }; f.focus(); }
-    else this.el.tabIndex = -1, this.el.focus();
+    if (filter) { const f = this.el.querySelector(".pop-filter"); f.oninput = () => { this.sel = 0; this.render(); this.sel = this.nextIdx(-1, 1); this.render(); }; if (!isPhone) f.focus(); }
+    if (!filter || isPhone) this.el.tabIndex = -1, this.el.focus();
   },
   position() {
+    if (isPhone) return sheet.open(this.el, () => Pop.close());
     const el=this.el, anchor=this.anchor.getBoundingClientRect();
     const scale=Number(getComputedStyle(document.body).zoom)||1;
     const edge=8, gap=el.classList.contains('desktop')?0:4;
@@ -125,7 +129,7 @@ const popup = {
     this.positionChild();
   },
   positionChild() {
-    if (!this.child) return;
+    if (!this.child || isPhone) return;
     const {el, anchor} = this.child;
     const scale = Number(getComputedStyle(document.body).zoom) || 1;
     const parent = this.el.getBoundingClientRect();
@@ -160,7 +164,8 @@ const popup = {
       const el = document.createElement("div");
       el.className = "pop desktop submenu show";
       el.innerHTML = '<div class="pop-list"></div>';
-      this.el.append(el);
+      if (isPhone) anchor.after(el);
+      else this.el.append(el);
       this.child = Object.assign(Object.create(popup), {
         el, anchor, index, desktop:true, items:this.items[index].submenu(), sel:-1
       });
@@ -237,6 +242,7 @@ const popup = {
   close(picked) {
     if (!this.el?.classList.contains("show")) return;
     this.hideChild();
+    sheet.close(this.el);
     this.el.classList.remove("show");this.anchor?.removeAttribute("aria-expanded"); this.anchor?.classList?.remove("open");
     const a = this.anchor, cb = this.onClose; this.anchor = null;
     if (!picked) cb?.(); a?.focus?.();

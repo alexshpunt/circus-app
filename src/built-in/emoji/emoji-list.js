@@ -26,7 +26,7 @@ module.exports = function createEmojiList({kit,choose}) {
     section.setAttribute('aria-label',name);
     section.innerHTML = `<h3>${name}</h3>`;
     section.append(...rows.blocks(emoji));
-    if (name === 'Favorites' && !emoji.length) section.insertAdjacentHTML('beforeend','<p class="emoji-hint">Right-click an emoji to keep it here.</p>');
+    if (name === 'Favorites' && !emoji.length) section.insertAdjacentHTML('beforeend',`<p class="emoji-hint">${document.body.classList.contains('phone') ? 'Hold' : 'Right-click'} an emoji to keep it here.</p>`);
     return section;
   }
   function readFavorites() {

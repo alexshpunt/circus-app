@@ -1,5 +1,6 @@
 // A question next to the row that it is about. The user can turn off each kind of question, but not one about work in progress
 // that would end.
+const sheet = require('phone/sheet');
 let confirming;
 // Unlike confirmations for this list, crash reports apply to all windows, including new ones.
 const [reportOffers,setReportOffers] = createLook('circus.feedback',['on','off']);
@@ -36,6 +37,8 @@ function standCard(box, item) {
   if (box.tab) box.style.pointerEvents = 'auto';
   (box.tab ? tabLayer() : nav).append(box);
   placeAtRow(box,item);
+  // Keeps the change or the answer No, as a press beside the card does.
+  sheet.open(box,() => piece?.box === box ? closePiece(true) : closeConfirm(true));
 }
 // The focus goes back to where the card came from.
 const focusBack = (box, item) => box.tab ? box.tab.querySelector('[role=tab]').focus() : focusItem(item);
@@ -43,10 +46,12 @@ function closeConfirm(back) {
   if (!confirming) return;
   const {box,item} = confirming;
   confirming = null;
+  sheet.close(box);
   box.remove();
   if (back) focusBack(box,item);
 }
 function placeAtRow(box, item) {
+  if (isPhone) return;
   const row = box.tab ?? tree.querySelector(`.row[data-id="${item.id}"]`),scale = box.tab ? 1 : dragScale();
   const area = box.parentElement.getBoundingClientRect(),place = row.getBoundingClientRect();
   const left = Math.min((place.left - area.left) / scale,area.width / scale - box.offsetWidth - 8);

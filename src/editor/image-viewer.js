@@ -9,6 +9,7 @@ const arrow = path => `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
 module.exports = function createImageViewer({opening}) {
   const element = document.createElement('dialog');
   element.id = 'imageViewer';
+  element.className = 'whole';
   element.setAttribute('aria-label','Preview');
   element.innerHTML = `<header><span></span><small></small><button class="close-preview" aria-label="Close preview" title="Close (Esc)">${cross}</button></header>
     <div class="photo-stage"><img alt=""></div>

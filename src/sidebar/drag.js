@@ -109,7 +109,8 @@ root.addEventListener('pointerdown',event => {
   suppressClick = false;
   const button = event.target.closest('#tree .primary:not(.renaming)');
   if (!button || event.button !== 0 || !event.isPrimary) return;
-  if (event.pointerType === 'touch' && !event.target.closest('.name,svg,img')) return;
+  // No state: a state has no touch. checks/phone.cjs has it.
+  if (event.pointerType === 'touch' && (isPhone || !event.target.closest('.name,svg,img'))) return;
   const item = rowItem(button);
   if (item.parked || isFixed(item) || item.type === 'history') return;
   drag = {pointer:event.pointerId,item,x:event.clientX,y:event.clientY};

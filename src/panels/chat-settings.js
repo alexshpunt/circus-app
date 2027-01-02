@@ -1,6 +1,8 @@
 // Click the chat title to rename the chat or give it an icon and a color.
 // Changes show in the header and the sidebar at once. Cancel restores them.
 const createIconPicker=require('icon-picker'),createColorChoice=require('color-choice'),createCardActions=require('card-actions');
+const sheet=require('phone/sheet'),{isPhone}=require('phone/index');
+
 module.exports=function createChatSettings({$,Pop,session}){
   const style=document.createElement('style');
   style.textContent=require('chat-settings/styles');
@@ -44,13 +46,19 @@ module.exports=function createChatSettings({$,Pop,session}){
     resetName.hidden=session.keepsName();
     resetName.disabled=!kept.named;
     panel.hidden=false;
+    sheet.open(panel,cancel);
     button.setAttribute('aria-expanded','true');
     session.shown(true);
-    name.focus();
-    name.select();
+    // On a phone the keyboard would hide the icons.
+    if(isPhone)panel.focus();
+    else{
+      name.focus();
+      name.select();
+    }
   }
   function close(){
     if(panel.hidden)return;
+    sheet.close(panel);
     panel.hidden=true;
     button.setAttribute('aria-expanded','false');
     session.shown(false);

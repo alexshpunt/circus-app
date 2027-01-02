@@ -20,7 +20,9 @@ The right button on a project opens its menu:
 
 **Instructions** are rules for all agents in the project, such as how to start the tests. They come after the rules in **Settings → Instructions**, and a project inside another one gets the rules of both. The user writes them in the row of the project in **Settings → Projects** and presses **Save**. Each chat gets a change with its next message. **Copy from AGENTS.md** puts the text of this file in the folder into the field. The file stays, so the agents read it too.
 
-An agent can change the instructions of its project. Then its answer has the row **Changed the instructions** with the difference and **Undo**. Below the field, the list of changes shows who changed the text and when. **Bring back this text** makes a former one the present one again.
+A chat on another machine gets the same instructions, if Circus there is up to date. Only a machine with a chat of the project gets them.
+
+An agent on this computer can change the instructions of its project. Then its answer has the row **Changed the instructions** with the difference and **Undo**. Below the field, the list of changes shows who changed the text and when. **Bring back this text** makes a former one the present one again.
 
 A private project: agents outside of it cannot read its chats and its memory with the commands of Circus, and Linear gets no copy of its tasks. What is in Linear already stays there. Everything inside a private project is private too. It is a rule and not a wall: an agent can still open the files on the disk.
 

@@ -1,0 +1,208 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="phone" name="Phone">
+<mxGraphModel dx="1460" dy="980" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1400" pageHeight="1332" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="mb-h0" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=24;" value="Circus on a phone: one panel on the screen" vertex="1">
+<mxGeometry height="36" width="760" x="40" y="20" as="geometry" />
+</mxCell>
+<mxCell id="mb-1" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Exists" vertex="1">
+<mxGeometry height="32" width="125" x="830" y="24" as="geometry" />
+</mxCell>
+<mxCell id="mb-2" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Decided" vertex="1">
+<mxGeometry height="32" width="125" x="965" y="24" as="geometry" />
+</mxCell>
+<mxCell id="mb-3" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Proposed" vertex="1">
+<mxGeometry height="32" width="125" x="1100" y="24" as="geometry" />
+</mxCell>
+<mxCell id="mb-4" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Alternative" vertex="1">
+<mxGeometry height="32" width="125" x="1235" y="24" as="geometry" />
+</mxCell>
+<mxCell id="mb-h5" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="1 · The phone shows one of these panels, and each one fills the screen" vertex="1">
+<mxGeometry height="36" width="1320" x="40" y="76" as="geometry" />
+</mxCell>
+<mxCell id="mb-1A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;1A · Chats&lt;/b&gt;&lt;br&gt;was the sidebar" vertex="1">
+<mxGeometry height="46" width="250" x="40" y="114" as="geometry" />
+</mxCell>
+<mxCell id="mb-6" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="" vertex="1">
+<mxGeometry height="440" width="250" x="40" y="170" as="geometry" />
+</mxCell>
+<mxCell id="mb-7" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Search" vertex="1">
+<mxGeometry height="42" width="226" x="52" y="182" as="geometry" />
+</mxCell>
+<mxCell id="mb-8" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Inbox · 2 need you" vertex="1">
+<mxGeometry height="42" width="226" x="52" y="234" as="geometry" />
+</mxCell>
+<mxCell id="mb-9" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Budget — Needs you" vertex="1">
+<mxGeometry height="42" width="226" x="52" y="286" as="geometry" />
+</mxCell>
+<mxCell id="mb-10" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Backend — works, 46 s" vertex="1">
+<mxGeometry height="42" width="226" x="52" y="338" as="geometry" />
+</mxCell>
+<mxCell id="mb-11" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Website" vertex="1">
+<mxGeometry height="42" width="226" x="52" y="390" as="geometry" />
+</mxCell>
+<mxCell id="mb-12" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Release notes" vertex="1">
+<mxGeometry height="42" width="226" x="52" y="442" as="geometry" />
+</mxCell>
+<mxCell id="mb-13" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="+ New chat" vertex="1">
+<mxGeometry height="42" width="226" x="52" y="556" as="geometry" />
+</mxCell>
+<mxCell id="mb-1B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;1B · Chat&lt;/b&gt;&lt;br&gt;the middle" vertex="1">
+<mxGeometry height="46" width="250" x="396" y="114" as="geometry" />
+</mxCell>
+<mxCell id="mb-14" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="" vertex="1">
+<mxGeometry height="440" width="250" x="396" y="170" as="geometry" />
+</mxCell>
+<mxCell id="mb-15" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="‹   Backend · works   ⋯   Work ›" vertex="1">
+<mxGeometry height="42" width="226" x="408" y="182" as="geometry" />
+</mxCell>
+<mxCell id="mb-16" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="How can we avoid charging twice?" vertex="1">
+<mxGeometry height="64" width="226" x="408" y="234" as="geometry" />
+</mxCell>
+<mxCell id="mb-17" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Use the same order ID on every retry…" vertex="1">
+<mxGeometry height="64" width="226" x="408" y="308" as="geometry" />
+</mxCell>
+<mxCell id="mb-18" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="To-do 4 of 6" vertex="1">
+<mxGeometry height="42" width="226" x="408" y="506" as="geometry" />
+</mxCell>
+<mxCell id="mb-19" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Write a message…   🎤   ↑" vertex="1">
+<mxGeometry height="42" width="226" x="408" y="556" as="geometry" />
+</mxCell>
+<mxCell id="mb-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;1C · Work&lt;/b&gt;&lt;br&gt;was the side panel" vertex="1">
+<mxGeometry height="46" width="250" x="752" y="114" as="geometry" />
+</mxCell>
+<mxCell id="mb-20" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="" vertex="1">
+<mxGeometry height="440" width="250" x="752" y="170" as="geometry" />
+</mxCell>
+<mxCell id="mb-21" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="‹   Work of Backend" vertex="1">
+<mxGeometry height="42" width="226" x="764" y="182" as="geometry" />
+</mxCell>
+<mxCell id="mb-22" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Tasks   DEV-14" vertex="1">
+<mxGeometry height="42" width="226" x="764" y="234" as="geometry" />
+</mxCell>
+<mxCell id="mb-23" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Files   23" vertex="1">
+<mxGeometry height="42" width="226" x="764" y="286" as="geometry" />
+</mxCell>
+<mxCell id="mb-24" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Changes   6" vertex="1">
+<mxGeometry height="42" width="226" x="764" y="338" as="geometry" />
+</mxCell>
+<mxCell id="mb-25" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Terminals   4" vertex="1">
+<mxGeometry height="42" width="226" x="764" y="390" as="geometry" />
+</mxCell>
+<mxCell id="mb-26" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Browser" vertex="1">
+<mxGeometry height="42" width="226" x="764" y="442" as="geometry" />
+</mxCell>
+<mxCell id="mb-27" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="Memory   11" vertex="1">
+<mxGeometry height="42" width="226" x="764" y="494" as="geometry" />
+</mxCell>
+<mxCell id="mb-1D" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;1D · One view&lt;/b&gt;&lt;br&gt;such as a file" vertex="1">
+<mxGeometry height="46" width="250" x="1108" y="114" as="geometry" />
+</mxCell>
+<mxCell id="mb-28" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="" vertex="1">
+<mxGeometry height="440" width="250" x="1108" y="170" as="geometry" />
+</mxCell>
+<mxCell id="mb-29" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=center;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="‹   Changes   ⋯" vertex="1">
+<mxGeometry height="42" width="226" x="1120" y="182" as="geometry" />
+</mxCell>
+<mxCell id="mb-30" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="webhook.js   +12 −3" vertex="1">
+<mxGeometry height="42" width="226" x="1120" y="234" as="geometry" />
+</mxCell>
+<mxCell id="mb-31" parent="1" style="rounded=1;arcSize=5;fillColor=#FFFFFF;strokeColor=#BBBBBB;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=13;" value="The text of the file. Wide lines scroll sideways inside their block only." vertex="1">
+<mxGeometry height="210" width="226" x="1120" y="286" as="geometry" />
+</mxCell>
+<mxCell id="mb-a32" parent="1" edge="1" style="endArrow=block;html=1;strokeColor=#555555;fontSize=12;fontColor=#222222;verticalAlign=bottom;labelBackgroundColor=none;" value="press or swipe">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="296" y="320" as="sourcePoint" />
+<mxPoint x="390" y="320" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="mb-a33" parent="1" edge="1" style="endArrow=block;html=1;strokeColor=#555555;fontSize=12;fontColor=#222222;verticalAlign=bottom;labelBackgroundColor=none;" value="back or swipe">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="390" y="420" as="sourcePoint" />
+<mxPoint x="296" y="420" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="mb-a34" parent="1" edge="1" style="endArrow=block;html=1;strokeColor=#555555;fontSize=12;fontColor=#222222;verticalAlign=bottom;labelBackgroundColor=none;" value="Work or swipe">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="652" y="320" as="sourcePoint" />
+<mxPoint x="746" y="320" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="mb-a35" parent="1" edge="1" style="endArrow=block;html=1;strokeColor=#555555;fontSize=12;fontColor=#222222;verticalAlign=bottom;labelBackgroundColor=none;" value="back or swipe">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="746" y="420" as="sourcePoint" />
+<mxPoint x="652" y="420" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="mb-a36" parent="1" edge="1" style="endArrow=block;html=1;strokeColor=#555555;fontSize=12;fontColor=#222222;verticalAlign=bottom;labelBackgroundColor=none;" value="press">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1008" y="320" as="sourcePoint" />
+<mxPoint x="1102" y="320" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="mb-a37" parent="1" edge="1" style="endArrow=block;html=1;strokeColor=#555555;fontSize=12;fontColor=#222222;verticalAlign=bottom;labelBackgroundColor=none;" value="back or swipe">
+<mxGeometry relative="1" as="geometry">
+<mxPoint x="1102" y="420" as="sourcePoint" />
+<mxPoint x="1008" y="420" as="targetPoint" />
+</mxGeometry>
+</mxCell>
+<mxCell id="mb-h38" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="2 · How you move" vertex="1">
+<mxGeometry height="36" width="1320" x="40" y="640" as="geometry" />
+</mxCell>
+<mxCell id="mb-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2A · Buttons&lt;/b&gt;&lt;br&gt;Back is always at the top left, and Work at the top right of a chat." vertex="1">
+<mxGeometry height="112" width="316" x="40" y="680" as="geometry" />
+</mxCell>
+<mxCell id="mb-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2B · Swipe&lt;/b&gt;&lt;br&gt;The panel follows the finger and returns if you stop early." vertex="1">
+<mxGeometry height="112" width="316" x="374" y="680" as="geometry" />
+</mxCell>
+<mxCell id="mb-2C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2C · Back of the phone&lt;/b&gt;&lt;br&gt;The edge of an iPhone and the button of Android go back one panel. They do not close Circus." vertex="1">
+<mxGeometry height="112" width="316" x="708" y="680" as="geometry" />
+</mxCell>
+<mxCell id="mb-2D" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;2D · Wide content first&lt;/b&gt;&lt;br&gt;A swipe over a wide table or code moves that block, not the panel." vertex="1">
+<mxGeometry height="112" width="316" x="1042" y="680" as="geometry" />
+</mxCell>
+<mxCell id="mb-h39" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="3 · What opens over a panel" vertex="1">
+<mxGeometry height="36" width="1320" x="40" y="808" as="geometry" />
+</mxCell>
+<mxCell id="mb-3A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3A · Sheet from below&lt;/b&gt;&lt;br&gt;Menus, model, emoji, comment and short questions. Pull it down to close it." vertex="1">
+<mxGeometry height="112" width="427.3333333333333" x="40" y="848" as="geometry" />
+</mxCell>
+<mxCell id="mb-3B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3B · Own panel&lt;/b&gt;&lt;br&gt;Settings, a picture or a terminal. Back closes it." vertex="1">
+<mxGeometry height="112" width="427.3333333333333" x="485.3333333333333" y="848" as="geometry" />
+</mxCell>
+<mxCell id="mb-3C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;3C · Keyboard&lt;/b&gt;&lt;br&gt;The message field stands on the keyboard, and the last message stays in sight." vertex="1">
+<mxGeometry height="112" width="427.3333333333333" x="930.6666666666666" y="848" as="geometry" />
+</mxCell>
+<mxCell id="mb-h40" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="4 · It feels like an app" vertex="1">
+<mxGeometry height="36" width="1320" x="40" y="976" as="geometry" />
+</mxCell>
+<mxCell id="mb-4A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4A · The page stands still&lt;/b&gt;&lt;br&gt;Only the list or the text inside scrolls. Nothing pulls the whole page." vertex="1">
+<mxGeometry height="112" width="316" x="40" y="1016" as="geometry" />
+</mxCell>
+<mxCell id="mb-4B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4B · No zoom by accident&lt;/b&gt;&lt;br&gt;Text fields have 16 px, so an iPhone does not zoom in. Two fingers enlarge only pictures and drawings." vertex="1">
+<mxGeometry height="112" width="316" x="374" y="1016" as="geometry" />
+</mxCell>
+<mxCell id="mb-4C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4C · For a finger&lt;/b&gt;&lt;br&gt;Each target has at least 44 px. Actions that came with the pointer are in the menu ⋯." vertex="1">
+<mxGeometry height="112" width="316" x="708" y="1016" as="geometry" />
+</mxCell>
+<mxCell id="mb-4D" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;4D · No desktop parts&lt;/b&gt;&lt;br&gt;No window buttons, rows of tabs, chats side by side, edges to drag or names of keys." vertex="1">
+<mxGeometry height="112" width="316" x="1042" y="1016" as="geometry" />
+</mxCell>
+<mxCell id="mb-h41" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=18;" value="5 · How we build it" vertex="1">
+<mxGeometry height="36" width="1320" x="40" y="1144" as="geometry" />
+</mxCell>
+<mxCell id="mb-5A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;5A · Same repository, own layer&lt;/b&gt;&lt;br&gt;src/phone/ has the panels, gestures and sheets. Messages, files and agents stay shared. Only a touch phone gets this layer." vertex="1">
+<mxGeometry height="112" width="427.3333333333333" x="40" y="1184" as="geometry" />
+</mxCell>
+<mxCell id="mb-5B" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;5B · Repository of its own&lt;/b&gt;&lt;br&gt;A second program. Each new feature must be built twice, and both can differ." vertex="1">
+<mxGeometry height="112" width="427.3333333333333" x="485.3333333333333" y="1184" as="geometry" />
+</mxCell>
+<mxCell id="mb-5C" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;align=left;verticalAlign=middle;whiteSpace=wrap;html=1;fontColor=#222222;fontSize=14;" value="&lt;b&gt;5C · Phones on the computer&lt;/b&gt;&lt;br&gt;A page shows Circus in the sizes 320×568, 375×667, 360×800, 393×852, 412×915 and 440×956, also on the side and with a keyboard." vertex="1">
+<mxGeometry height="112" width="427.3333333333333" x="930.6666666666666" y="1184" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

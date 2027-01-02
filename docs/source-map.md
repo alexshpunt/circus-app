@@ -27,6 +27,22 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [shared styles](../src/workspace/tile-styles.js)
 - [check](../checks/workspace.cjs)
 
+## Phone
+
+- [decision](./design-window.md#on-a-phone) and [drawing](./architecture/map/phone.drawio)
+- [what a phone is, and its scale](../src/phone/index.js)
+- [order of the panels and back](../src/phone/window.js) with [styles](../src/phone/window-styles.js)
+- [a chat and its work](../src/phone/chat.js) with [styles](../src/phone/chat-styles.js) and [Back](../src/phone/back-button.js)
+- [styles of the list](../src/phone/list-styles.js)
+- [swipe](../src/phone/swipe.js)
+- [motion of the panels](../src/phone/slide.js)
+- [menus from below](../src/phone/sheet.js) with [styles](../src/phone/sheet-styles.js)
+- [menu of a finger that stays](../src/phone/long-press.js)
+- [page that stands still](../src/phone/still-page.js)
+- [phones on a computer](../tools/phone-sizes.html)
+- [states](../src/states/catalog/phone.js)
+- [check](../checks/phone.cjs)
+
 ## Test sidebar
 
 - [tree](../src/sidebar/rows.js)

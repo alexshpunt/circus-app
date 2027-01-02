@@ -13,6 +13,8 @@ function creationLabel(label,parent) {
 }
 function creationActions(parent) {
   if (isClownsRow(parent)) return createClownButton();
+  // The others are in the menu of the project, see project-edit.js.
+  if (isPhone && parent !== state.root) return action('chat',creationLabel('New chat',parent));
   return action('tab',creationLabel('New tab',parent))
     + action('project',creationLabel('New project',parent))
     + action('chat',creationLabel('New chat',parent));

@@ -1,7 +1,7 @@
 // Search in the open chat. The bar opens under the header, and the conversation makes room for it. A long conversation
 // loads its older parts later, so the agent host counts the places there, and they load when the user goes to them.
 const icon = require('action-icons'),{cross} = require('cross'),{anyOf,phrase} = require('find-text'),{placesIn,unfold} = require('find-places');
-const {arrow,sliders} = require('find-icons');
+const {arrow,sliders} = require('find-icons'),sheet = require('phone/sheet');
 const css = require('find-field')+`
 #chatFind:not([hidden]) {grid-area:2/1;align-self:start;position:relative;z-index:3;padding:var(--edge-gap);border-bottom:1px solid var(--rule);background:var(--paper-fill,var(--bg))}
 #main.finding #chat {margin-top:var(--find-height)}
@@ -174,7 +174,9 @@ module.exports = ({main,area,button,restoreButton,turns,history,showChat,focusDr
     show();
   }
   function showSettings(open) {
+    if (!open) sheet.close(settings);
     settings.hidden = !open;
+    if (open) sheet.open(settings,() => showSettings(false));
     options.setAttribute('aria-expanded',open);
     if (open) settings.querySelector('input').focus();
   }
