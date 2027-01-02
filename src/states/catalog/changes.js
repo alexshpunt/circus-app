@@ -33,6 +33,8 @@ const file = name => ['#docChanges .changed-file',name];
 
 module.exports = {place:'Changes',states:[
   changes('No changes',[],undefined,said('no uncommitted changes')),
+  changes('Changes in the worktree of the chat',{isRepository:true,worktree:'/home/ada/dev/shop-keep-the-cart',files:[pay]},undefined,{sees:['#docChanges .files-count','1 file in shop-keep-the-cart']}),
+  changes('No changes in the worktree of the chat',{isRepository:true,worktree:'/home/ada/dev/shop-keep-the-cart',files:[]},undefined,said('The folder shop-keep-the-cart has no')),
   changes('Folder without Git',{isRepository:false},undefined,said('not in a Git repository')),
   changes('Changes still load',[],undefined,{...said('Loading'),slow:['changes']}),
   changes('Git failed',[],undefined,{...said('Git does not answer'),fails:{changes:'Git does not answer'}}),

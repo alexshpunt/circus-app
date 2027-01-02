@@ -2,7 +2,7 @@
 // heading. The heading separates the blocks and folds its own, as in the chat. The arrow leads to the chat.
 function workBlockHtml({key='',heading,summary='',duration='',rows,live=false,open=live||!summary}){
   return `<details class="work-block" id="block-${key}" data-work="${key}" data-live="${live}" ${open?'open':''}>
-    <summary class="work-mark ${summary?'summarized':''}">${summary?summaryHeading(summary,duration,'Go to in Chat'):`<span class="work-heading">${heading}</span>${chevron()}<button class="work-jump" title="Go to in Chat">${ICONS.goto}</button>`}</summary>
+    <summary class="work-mark ${summary?'summarized':''}">${summary?summaryHeading(summary,duration,'Go to in Chat'):`<span class="work-heading">${heading}</span>${chevron()}<button class="work-jump" title="Go to in Chat">${stepSigns.sign('goto')}</button>`}</summary>
     <div class="work-list" role="group" aria-label="Steps">${rows}</div></details>`;
 }
 function historyHtml(groups,turn,index){
@@ -24,6 +24,31 @@ function historyHtml(groups,turn,index){
     preference.unnamed=!summary;
     return workBlockHtml({key,heading,summary,duration:live?spentTime(turn):workDuration(heading),rows,live,open:preference.open});
   }).join('');
+}
+// History shows the same steps as the chat, so its rows stay empty until the user opens it. Otherwise each chat has all of its
+// steps twice, and the browser walks through the hidden ones for each picture that it draws.
+let keepsHistory=false;
+const isHistoryShown=()=>!$('main').classList.contains('noact');
+const hasWork=groups=>groups.some(({parts})=>parts.some(({kind,memberIds})=>kind==='work'&&memberIds.length));
+function drawHistoryRow(side,groups,number,progress=''){
+  side.isBehind=!keepsHistory&&!isHistoryShown();
+  if(!side.isBehind)patchContent(side,receipt(side.turn,true)+historyHtml(groups,side.turn,number)+progress);
+}
+/** Draws what came while History was closed. */
+function drawHistory(){
+  if(!keepsHistory&&!isHistoryShown())return;
+  turns.forEach((turn,index)=>{
+    const side=$('activity').children[index+1];
+    if(!side?.isBehind||side.turn!==turn)return;
+    drawHistoryRow(side,markLastWork(agentGroups(turn,workRows(turn)),turn),firstTurn()+index);
+    embeds.paint(side,{isRunning:!!st.running&&turn===turns.at(-1)});
+  });
+}
+/** A comment stands on a step in History, and its words must be found also while History is closed. */
+function keepHistory(){
+  if(keepsHistory)return;
+  keepsHistory=true;
+  drawHistory();
 }
 // A jump from another place. The targets go to the center together, or their start to the top when
 // they are too tall, and light up for a moment.

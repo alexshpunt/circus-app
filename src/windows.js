@@ -162,6 +162,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(data.type==='folderDialog')runner.folderDialog?.receive(data);
     if(data.type==='exportFolder')runner.exportFolder?.receive(data);
     if(data.type==='recordings')runner.recordings?.receive(data);
+    if(data.type==='superWhisper')runner.superWhisper?.receive(data);
     if(data.type==='locks')runner.locks?.receive(data);
     if(data.type==='feedback')runner.feedback?.receive(data);
     if(data.type==='feedbackState'&&runner.feedback){
@@ -196,6 +197,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       if(data.folderDialog)runner.folderDialog=connectService('folderDialog');
       if(data.exportFolder)runner.exportFolder=connectService('exportFolder');
       if(data.recordings)runner.recordings=connectRecordings();
+      if(data.superWhisper)runner.superWhisper=connectService('superWhisper');
       if(data.locks)runner.locks=connectService('locks');
       const {id,simulate}=data;
       let {session,restore}=data;

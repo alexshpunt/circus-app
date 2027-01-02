@@ -47,7 +47,7 @@ module.exports = `
 .review-bar .file-steps button {min-width:28px;padding:0}
 .file-steps [data-step="1"] svg {rotate:180deg}
 .diff-page .changed-file[hidden] {display:none}
-.files-count {margin:0 6px;color:var(--muted)}
+.files-count {margin:0 6px;min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--muted)}
 .files-total {margin:0 auto 0 6px;overflow:hidden;white-space:nowrap}
 /* In a narrow bar the sum stands below the buttons. */
 @container (max-width:419px) {

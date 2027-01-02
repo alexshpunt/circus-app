@@ -41,11 +41,11 @@ section('navigation','Navigation','The window frame, the sidebar and the side pa
         require('updates/button')({caption:box,root:box,updates,resized(){}}).room(kind==='narrow');
       }
     }},
-  {id:'settings-page',name:'Settings page',note:'In the place of all chats. A change applies at once, so there is no Save. The sections stand here only while the sidebar is hidden, and in a narrow window above the page.',html:()=>'<div id="settings" class="window-page" style="position:static"><div class="settings-body"><nav aria-label="Sections"><h2>Chat</h2><button class="pop-row chosen" aria-current="true">Work summaries</button></nav><div class="settings-page"></div></div></div>',
+  {id:'settings-page',name:'Settings page',note:'In the place of all chats. A change applies at once, so there is no Save. The sections stand here only while the sidebar is hidden, and in a narrow window above the page.',html:()=>'<div class="app"><div id="settings" class="window-page" style="position:static"><div class="settings-body"><nav aria-label="Sections"><h2>Chat</h2><button class="pop-row chosen" aria-current="true">Work summaries</button></nav><div class="settings-page"></div></div></div></div>',
     setup:root=>{
       const source=require('settings/source')({}),agents={list:()=>[{...product.piAgent,models:product.modelCatalog.list(product.piAgent),recent:[],levels:()=>product.sharedLevels}]};
       // The buttons as in the answer field. Here nothing records.
-      const tools={addField({row}){row.innerHTML=[['Emoji','emoji'],['Dictate','mic']].map(([title,icon])=>'<button type="button" class="iconbtn plate voice-action" title="'+title+'">'+textIcon(icon)+'</button>').join('')}};
+      const tools={addField({row}){row.className='message-tools';row.innerHTML=[['Emoji','emoji'],['Dictate','mic']].map(([title,icon])=>'<button type="button" class="iconbtn plate voice-action" title="'+title+'">'+textIcon(icon)+'</button>').join('')}};
       const textField=field=>require('editor/text-field')({field,textIcon,tools});
       const section=require('settings/summaries')({source,agents,groupHtml:product.workGroupHtml,partHtml:product.workPartHtml,chevron,esc,toast(){},harnessIcon:harness,pickers:{model:product.modelPicker,level:product.levelPicker},textField});
       source.watch(section.paint);

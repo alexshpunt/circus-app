@@ -1,7 +1,7 @@
 import { appPreview, statesPreview } from './live.mjs';
 import { watchCommits, withCommit } from './committed.mjs';
 import { Script } from 'node:vm';
-import { FEED, FOLLOWED, IS_PROTOTYPE } from './checkout.mjs';
+import { APP, FEED, FOLLOWED, IS_PROTOTYPE } from './checkout.mjs';
 import { follow } from './follow.mjs';
 import { connectApp } from './app-pipe.mjs';
 import { createPublisher } from './publisher.mjs';
@@ -41,4 +41,4 @@ async function send() {
 let sending = send();
 sending.then(() => publisher?.check());
 watchCommits(() => { sending = sending.then(send).then(() => publisher?.check()); });
-if (FOLLOWED) follow(FOLLOWED);
+if (APP) follow(FOLLOWED || 'develop');

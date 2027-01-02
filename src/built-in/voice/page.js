@@ -19,6 +19,7 @@ module.exports = function createPage({transcription,kit}) {
       <p class="settings-foot" data-note></p><p class="settings-error" role="alert"></p>
       <h3>On this computer</h3><p>Free. The recordings stay here.</p><ul class="settings-agents" data-list="models"></ul>
       <h3>Services</h3><p>With your own key. Each new recording goes to the service that you choose.</p><ul class="settings-agents" data-list="services"></ul>
+      <h3 data-programs>Other programs</h3><p data-programs>A program of this computer gets each new recording and answers with the text.</p><ul class="settings-agents" data-programs data-list="programs"></ul>
     </div>`;
   const find = query => box.querySelector(query),chooser = find('[data-do=choose]');
   const examples = kit.examples({label:'Your voice message in the chat',place:'chat',options:[
@@ -33,9 +34,12 @@ module.exports = function createPage({transcription,kit}) {
   box.append(editor.form);
 
   const state = () => transcription.state();
-  const ready = () => [...state().models,...state().services].filter(({isReady}) => isReady);
+  // Before the first answer of Circus Core there are none.
+  const programs = () => state().programs ?? [];
+  const ready = () => [...state().models,...state().services,...programs()].filter(({isReady}) => isReady);
   const inUse = () => ready().find(({id}) => id === state().used);
   const isLocal = source => state().models.includes(source);
+  const isProgram = source => programs().some(({id}) => id === source.id);
   const say = text => {find('.voice-sources .settings-error').textContent = text};
 
   function drawService(service) {
@@ -48,6 +52,7 @@ module.exports = function createPage({transcription,kit}) {
     if (!source) return ready().length ? 'Voice messages stay without text, and only agents that hear can get them.' :
       'Voice messages stay without text. Download a model or set up a service below.';
     if (isLocal(source)) return 'On this computer.';
+    if (isProgram(source)) return `Each new recording goes to ${source.name}. Its mode “Circus” decides if the sound leaves this computer.`;
     const price = source.models?.find(({id}) => id === source.model)?.hour;
     return `Each new recording goes to ${source.address ?? source.name}.${price ? ` An hour of speech costs about $${price.toFixed(2)}.` : ''}`;
   }
@@ -61,6 +66,8 @@ module.exports = function createPage({transcription,kit}) {
     say(state().problem ?? '');
     drawList(find('[data-list=models]'),state().models.map(drawModel).join(''));
     drawList(find('[data-list=services]'),state().services.map(drawService).join(''));
+    for (const part of box.querySelectorAll('[data-programs]')) part.hidden = !programs().length;
+    drawList(find('[data-list=programs]'),programs().map(program => row(program,'',`<p>${esc(program.isReady ? program.about : 'It is not on this computer, so new recordings stay without text.')}</p>`)).join(''));
     if (edited) unfold(box.querySelector(`[data-source="${edited.id}"]`),editor.form);
   }
   async function run(action, id) {
@@ -77,7 +84,7 @@ module.exports = function createPage({transcription,kit}) {
   }
   chooser.onclick = () => menu({anchor:chooser,width:260,items:[
     {name:NOBODY,current:!inUse(),id:null},
-    ...ready().map(source => ({name:source.name,lead:icon(isLocal(source) ? 'machine' : 'browser'),current:source === inUse(),id:source.id}))
+    ...ready().map(source => ({name:source.name,lead:icon(isLocal(source) || isProgram(source) ? 'machine' : 'browser'),current:source === inUse(),id:source.id}))
   ],onPick:({id}) => run('use',id)});
   box.onclick = ({target}) => {
     const {edit,...actions} = target.closest('li button')?.dataset ?? {},[[action,id] = []] = Object.entries(actions);

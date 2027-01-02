@@ -5,14 +5,14 @@
 const {offsetOf,rangeIn,selectedIn,wordAt} = require('contents/text');
 const sentences = new Intl.Segmenter(undefined,{granularity:'sentence'});
 
-module.exports = function createChatPlaces({chat,history,openStep}) {
+module.exports = function createChatPlaces({chat,history,keepHistory,openStep}) {
   const repliesOf = row => [...row.querySelectorAll('.reply .response')];
   const messageOf = row => row.querySelector(':scope > .u-wrap .bubble');
   // A sample has no IDs, and nothing comes before its first turn.
   const isOf = (mark,row,index) => mark.turn ? row.turn === mark.turn :
     typeof mark.message === 'number' ? mark.message === index : !!row.turn?.responses?.some(({agentId}) => agentId === mark.message);
   const rowOf = mark => [...chat.children].find((row,index) => isOf(mark,row,index));
-  const steps = require('contents/step-places')({columns:{chat,history},rowFor:rowOf,openStep});
+  const steps = require('contents/step-places')({columns:{chat,history},keepHistory,rowFor:rowOf,openStep});
   const isOnStep = mark => mark.step !== undefined;
   // A step stands in both columns. Without a column it is the one where the user commented.
   const sideOf = column => column && column === history;

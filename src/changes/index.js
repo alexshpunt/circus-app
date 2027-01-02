@@ -43,6 +43,9 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
 
   // The diff has the order of the tree.
   let rows = rowsOf([]), docs = [];
+  // The folder of the changes, if the chat works in a worktree of its own.
+  let worktree;
+  const inWorktree = () => worktree ? ` in ${fileName(worktree)}` : '';
   // A drawing belongs to the page as a whole, because the screen can show several files. The lines take the selected text (line-notes.js).
   const sheet = {name:'Changes',page};
   const comments = contents.add({root,stage:find('.review-stage'),current:() => sheet,takesText:false,
@@ -72,7 +75,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
   const {annotations,show,close,refresh} = notes;
   const treeBox = find('.file-tree');
   const tree = createTree({element:treeBox,rows,show:choose,leave:() => treePlace.leave(),composerIcon,fileFate,esc});
-  openWith.rows(treeBox,tree,file => fileFate(file) === 'deleted',disk && (row => disk.find(row.path)));
+  openWith.rows(treeBox,tree,file => fileFate(file) === 'deleted',disk && (row => disk.find(worktree ? `${worktree}/${row.path}` : row.path)));
   const docOf = element => docs.find(doc => doc.element === element?.closest('.changed-file'));
   const {rowsAt,place,noteAt,create} = require('changes/line-notes')({page,docOf,fileName,notes,anchor:{changes:true},pressed(event) {
     const button = event.target.closest('.change-note'), doc = docOf(button);
@@ -176,7 +179,9 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     const at = docs.indexOf(doc);
     stepper.children[0].disabled = at <= 0;
     stepper.children[1].disabled = at === docs.length - 1;
-    find('.files-count').textContent = !docs.length ? isKnown ? 'No changes' : 'Changes' : only ? `${at + 1} of ${docs.length}` : counted(docs.length,'file');
+    const words = !docs.length ? isKnown ? 'No changes' : 'Changes' : only ? `${at + 1} of ${docs.length}` : counted(docs.length,'file');
+    find('.files-count').textContent = words + inWorktree();
+    find('.files-count').title = worktree ?? '';
   }
   function jump(doc) {
     doc.element.open = true;
@@ -280,8 +285,9 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     if (now) page.scrollTop += now.getBoundingClientRect().top - (now === same ? before : fileTop);
     if (jumped) jumped = {top:page.scrollTop};
   }
-  /** Shows these changes. problem: why there are none. */
-  function setFiles(edits,problem) {
+  /** Shows these changes. problem: why there are none. folder: the worktree that has them. */
+  function setFiles(edits,problem,folder) {
+    worktree = folder;
     const known = new Map(docs.map(doc => [doc.name,doc])),changed = new Set();
     holdPlace(() => {
       rows = keepRows(rowsOf(edits));
@@ -311,7 +317,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     isRead = true;
     isKnown = !problem;
     empty.hidden = !!docs.length;
-    empty.textContent = problem || (disk ? 'This folder has no uncommitted changes.' : 'The agent has not changed any files yet.');
+    empty.textContent = problem || (worktree ? `The folder ${fileName(worktree)} has no uncommitted changes.` : disk ? 'This folder has no uncommitted changes.' : 'The agent has not changed any files yet.');
     facts.facts = docs.length ? counted(docs.length,'file') : '';
     refreshHead();
     refresh();
