@@ -25,6 +25,31 @@ function historyHtml(groups,turn,index){
     return workBlockHtml({key,heading,summary,duration:live?spentTime(turn):workDuration(heading),rows,live,open:preference.open});
   }).join('');
 }
+// History shows the same steps as the chat, so its rows stay empty until the user opens it. Otherwise each chat has all of its
+// steps twice, and the browser walks through the hidden ones for each picture that it draws.
+let keepsHistory=false;
+const isHistoryShown=()=>!$('main').classList.contains('noact');
+const hasWork=groups=>groups.some(({parts})=>parts.some(({kind,memberIds})=>kind==='work'&&memberIds.length));
+function drawHistoryRow(side,groups,number,progress=''){
+  side.isBehind=!keepsHistory&&!isHistoryShown();
+  if(!side.isBehind)patchContent(side,receipt(side.turn,true)+historyHtml(groups,side.turn,number)+progress);
+}
+/** Draws what came while History was closed. */
+function drawHistory(){
+  if(!keepsHistory&&!isHistoryShown())return;
+  turns.forEach((turn,index)=>{
+    const side=$('activity').children[index+1];
+    if(!side?.isBehind||side.turn!==turn)return;
+    drawHistoryRow(side,markLastWork(agentGroups(turn,workRows(turn)),turn),firstTurn()+index);
+    embeds.paint(side,{isRunning:!!st.running&&turn===turns.at(-1)});
+  });
+}
+/** A comment stands on a step in History, and its words must be found also while History is closed. */
+function keepHistory(){
+  if(keepsHistory)return;
+  keepsHistory=true;
+  drawHistory();
+}
 // A jump from another place. The targets go to the center together, or their start to the top when
 // they are too tall, and light up for a moment.
 function showTargets(targets){
