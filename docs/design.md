@@ -205,7 +205,10 @@ An extension of Pi can write into the message field, or ask for a long text.
 - **They do not go back to the shelf** when the draft gets shorter, because the field would jump. The next empty draft begins with the shelf again.
 - **A file in the text has the cross of the shelf** under the pointer. Undo brings the file back. Backspace takes a file out too, so Tab does not stop at the cross.
 - **A skill or a prompt stays on the shelf.** An agent takes only one, and only at the start of the message, so it has no place in the text.
-- **In the low field a picture is 64px high, as on the shelf**, and a film or a sound shows only its name. The expanded field shows them large and with their players.
+- **A file that Circus can show has its preview before it goes.** A film shows its first frame and its length, a text, code or a web page shows its start next to the name, and a sound has its player. Before, all of them had only a name, and a name such as `20270102-0809.mp4` does not tell if it is the right file. A file without a preview, such as an archive, keeps its name.
+- **A press on the tile opens the large preview**, the one of the pictures, with the other files next to it. A page runs there without the web. In the tile it is a picture, because many running pages would slow the chat down.
+- **A web link stays text.** To show its page, Circus would have to open each address that the user pastes.
+- **In the low field the files are 64px high, as on the shelf.** The expanded field shows pictures and films large, and films and sounds with their players.
 
 ## Suggestions of the agent
 

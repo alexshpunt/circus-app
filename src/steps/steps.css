@@ -40,19 +40,19 @@
 #main .action-row .verb {flex:none;min-width:4.2em}
 #main .tool-section>summary>span {font-variant-numeric:tabular-nums}
 
-/* Code with line numbers. The numbers and the signs stay out of a selection. */
-#main .code-rows {
+/* Code with line numbers. The numbers and the signs stay out of a selection. A file in a draft can show outside of the chat. */
+:is(#main,.file-sheet,.small-sheet) .code-rows {
   padding-block:6.6px;color:var(--ink-secondary);background:var(--quiet-fill);
   font:var(--font-code);
 }
-#main .code-row {display:grid;grid-template-columns:4ch 1ch minmax(0,1fr);column-gap:1ch;padding-inline:8.8px}
-#main .code-row :is(.number,.sign) {color:var(--muted);text-align:right;user-select:none}
-#main .code-row .number {opacity:.7}
-#main .code-row code {padding:0;color:inherit;background:none;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
-#main .code-rows:not(.diff) .code-row {grid-template-columns:4ch minmax(0,1fr)}
-#main .code-rows:not(.diff) .sign {display:none}
-#main .code-rows.plain .code-row {display:block}
-#main .code-rows.plain .number {display:none}
+:is(#main,.file-sheet,.small-sheet) .code-row {display:grid;grid-template-columns:4ch 1ch minmax(0,1fr);column-gap:1ch;padding-inline:8.8px}
+:is(#main,.file-sheet,.small-sheet) .code-row :is(.number,.sign) {color:var(--muted);text-align:right;user-select:none}
+:is(#main,.file-sheet,.small-sheet) .code-row .number {opacity:.7}
+:is(#main,.file-sheet,.small-sheet) .code-row code {padding:0;color:inherit;background:none;white-space:pre-wrap;overflow-wrap:anywhere;user-select:text}
+:is(#main,.file-sheet,.small-sheet) .code-rows:not(.diff) .code-row {grid-template-columns:4ch minmax(0,1fr)}
+:is(#main,.file-sheet,.small-sheet) .code-rows:not(.diff) .sign {display:none}
+:is(#main,.file-sheet,.small-sheet) .code-rows.plain .code-row {display:block}
+:is(#main,.file-sheet,.small-sheet) .code-rows.plain .number {display:none}
 #main .code-row.added {background:color-mix(in srgb,var(--ok) 11%,transparent)}
 #main .code-row.removed {background:color-mix(in srgb,var(--err) 9%,transparent)}
 #main .code-row.added .sign {color:var(--ok)}

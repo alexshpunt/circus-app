@@ -243,6 +243,9 @@
 
 - [draft](../src/editor/draft.js)
 - [shelf of its files](../src/editor/attachment-shelf.js)
+- [the tile of a file](../src/editor/file-tile.js)
+- [what a file shows before it goes](../src/editor/file-sight.js)
+- [check of the previews](../checks/attachment-previews.cjs)
 - [a file in its text](../src/editor/inline-file.js)
 - [their cross](../src/editor/remove-cross.js)
 - [the base of each field for text](../src/editor/text-field.js) with [those that hold only text](../src/editor/text-fields.js)
