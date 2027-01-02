@@ -6,6 +6,12 @@ const css = `
   margin-bottom:8px;border-radius:6px;overflow:hidden;box-shadow:var(--raised-edge);
   background:linear-gradient(var(--raised-fill) 0 0) var(--bg);color:var(--text);font:var(--font-body);
 }
+/* In Minimal these rows lie on the page, with a line above each. */
+[data-style=Minimal] #main :is(.field-row,.view-row.term-call) {
+  margin-bottom:0;border-radius:0;background:none;box-shadow:none;border-top:1px solid var(--hairline);
+}
+[data-style=Minimal] #main .field-row {--raised-fill:color-mix(in srgb,var(--text) 5%,var(--bg))}
+[data-style=Minimal] #main .view-row.term-call:hover {background:var(--action-hover)}
 .field-row>.view-row {list-style:none;background:none;box-shadow:none}
 .field-row>.view-row::-webkit-details-marker {display:none}
 .field-row>summary:hover {background:var(--raised-hover)}

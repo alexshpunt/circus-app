@@ -123,9 +123,9 @@ async function check(page) {
   await field.fill('More detail');
   assert.equal(await height(), twoLines);
   const previous = await at('html').evaluate(root => {
-    const style = root.dataset.style;
-    root.dataset.style = 'Minimal';
-    return style;
+    const {icons} = root.dataset;
+    root.dataset.icons = 'Line';
+    return icons;
   });
   const thumb = popup.locator('[data-act="👍"] .reaction-icon');
   assert.equal(await thumb.locator('img').isVisible(), false);
@@ -134,7 +134,7 @@ async function check(page) {
   await key('Enter');
   await tags.waitFor();
   assert.match(await tags.evaluate(el => getComputedStyle(el, '::before').fontFamily), /Noto Emoji/);
-  await at('html').evaluate((root, style) => { root.dataset.style = style; }, previous);
+  await at('html').evaluate((root, icons) => { root.dataset.icons = icons; }, previous);
   // Mark an earlier word second: reply order follows the user, not the source.
   await select(page, reply, 'again');
   await press('👎');

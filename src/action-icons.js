@@ -111,12 +111,21 @@ const ink = {
   smile:[2,2,12,12], people:[1.906,2.156,12.188,12.188], person:[2.141,1.891,11.719,11.719], paw:[1.203,1.203,13.594,13.594], food:[1.438,1.438,13.125,13.125], planet:[0.5,0.5,15,15], sport:[1.438,1.438,13.125,13.125], lightbulb:[2.365,2.375,11.25,11.25], heart:[2.376,2.546,11.278,11.278], flag:[2.635,2.375,11.25,11.25]
 };
 const lines = require('minimal-icons');
-// Keep both drawings in the same box. The style can change in a preview or a shadow tree without a redraw.
-function pair(color,line,classes = '',transform = '') {
+const flat = require('flat-icon');
+// Keep all drawings in the same box. The style can change in a preview or a shadow tree without a redraw.
+// plain: the flat drawing. A logo has none: it keeps its own colors in each set but the lines.
+function pair(color,line,classes = '',transform = '',plain = '') {
+  const own = plain ? 'var(--relief-drawing,inline)' : 'var(--color-drawing,inline)';
   return `<svg class="color-icon${classes}" viewBox="0 0 16 16" aria-hidden="true">` +
-    `<g style="display:var(--color-drawing,inline)" fill="none" stroke="none" ${transform}>${color}</g>` +
+    `<g style="display:${own}" fill="none" stroke="none" ${transform}>${color}</g>` +
+    (plain && `<g style="display:var(--flat-drawing,none)" fill="none" stroke="none" ${transform}>${plain}</g>`) +
     `<g style="display:var(--line-drawing,none);stroke-width:var(--line-weight,1.35)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${line}</g>` +
     `</svg>`;
+}
+const flatDrawings = new Map();
+function flatOf(name,svg,middle) {
+  if (!flatDrawings.has(name)) flatDrawings.set(name,flat(svg,middle));
+  return flatDrawings.get(name);
 }
 module.exports = name => {
   // A package can bring its own SVG.
@@ -124,13 +133,15 @@ module.exports = name => {
   if (!Object.hasOwn(drawings,name)) return;
   const [x,y,width,height] = ink[name];
   const transform = `translate(8 8) scale(${15/Math.max(width,height)}) translate(${-x-width/2} ${-y-height/2})`;
-  return pair(drawings[name],lines[name],'',`transform="${transform}"`);
+  return pair(drawings[name],lines[name],'',`transform="${transform}"`,flatOf(name,drawings[name],[x+width/2,y+height/2]));
 };
 
 module.exports.pair = pair;
 
 // The picker passes a slice of one sheet. Other places use the individual color image.
-module.exports.library = (name,url,kind = '',{offset = 0,width = 16} = {}) => {
+module.exports.library = (name,url,kind = '',{offset = 0,width = 16,svg} = {}) => {
   if (!url || !Object.hasOwn(lines.library,name)) return;
-  return pair(`<image href="${url}" x="${-offset}" width="${width}" height="16"/>`,lines.library[name],kind ? ' '+kind : '');
+  const [x,y,w,h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
+  const plain = `<g transform="translate(8 8) scale(${16/Math.max(w,h)}) translate(${-x-w/2} ${-y-h/2})">${flatOf('library '+name,svg.replace(/^<svg[^>]*>|<\/svg>$/g,''),[x+w/2,y+h/2])}</g>`;
+  return pair(`<image href="${url}" x="${-offset}" width="${width}" height="16"/>`,lines.library[name],kind ? ' '+kind : '','',plain);
 };

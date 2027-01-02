@@ -159,20 +159,20 @@ async function check(page) {
   assert.equal(await dialog.locator('#validation').textContent(),'','a new name takes the fault away');
   const faces = () => dialog.locator('.clown-faces .harness > image').evaluateAll(all => all.map(image => image.getAttribute('href')).join());
   const marks = dialog.locator(':is(.clown-faces,.clown-agents) .harness');
-  const root = page.locator('.shell'),style = await root.getAttribute('data-style');
-  for (const mode of ['Minimal','Circus']) {
-    await root.evaluate((el,mode) => el.dataset.style = mode,mode);
+  const root = page.locator('.shell'),icons = await root.getAttribute('data-icons');
+  for (const mode of ['Line','Relief']) {
+    await root.evaluate((el,mode) => el.dataset.icons = mode,mode);
     const count = await marks.count();
     assert.ok(count > 6);
-    assert.equal(await marks.locator('> image:visible').count(),mode === 'Circus' ? count : 0);
-    assert.equal(await marks.locator('> g:visible').count(),mode === 'Minimal' ? count : 0);
-    if (mode === 'Minimal') {
+    assert.equal(await marks.locator('> image:visible').count(),mode === 'Relief' ? count : 0);
+    assert.equal(await marks.locator('> g:visible').count(),mode === 'Line' ? count : 0);
+    if (mode === 'Line') {
       const hats = await dialog.locator('.clown-faces .harness > g > path:first-child').evaluateAll(all => all.map(path => path.getAttribute('d')));
       assert.equal(new Set(hats).size,6,'the six hats differ without color');
       await shot(page,'minimal');
     }
   }
-  await root.evaluate((el,style) => style ? el.dataset.style = style : el.removeAttribute('data-style'),style);
+  await root.evaluate((el,icons) => icons ? el.dataset.icons = icons : el.removeAttribute('data-icons'),icons);
   const before = await faces();
   await dialog.locator('.clown-agents label').last().click();
   assert.notEqual(await faces(),before,'the shape tells the agent');

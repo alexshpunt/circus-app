@@ -137,6 +137,9 @@
   "fit-picture": [
     "../../fit-picture.js"
   ],
+  "flat-icon": [
+    "../../flat-icon.js"
+  ],
   "minimal-icons": [
     "../../minimal-icons.js"
   ],
