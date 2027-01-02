@@ -78,7 +78,7 @@ test('Ten wrong codes end the open one',async t => {
   assert.equal((await site.there('POST','/ticket',{ticket:code})).status,401);
 });
 test('After the user turned it off, all devices lose the access at once',async t => {
-  const site = await startSite(t),key = await site.pair(),{answer} = await site.there('GET','/live/lines',undefined,key),ended = once(answer,'close');
+  const site = await startSite(t),key = await site.pair(),{answer} = await site.there('GET','/live/lines',undefined,key),ended = new Promise(resolve => answer.on('close',resolve));
   answer.on('error',() => {}).resume();
   assert.equal((await site.here('POST','/outside',{})).status,204);
   await ended;

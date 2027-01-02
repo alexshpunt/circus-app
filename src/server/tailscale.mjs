@@ -27,10 +27,10 @@ async function serve(program, ...words) {
 }
 /** Leads an address of the network to a port of this computer. Resolves with the address. It stays the same at each call. */
 export async function openAddress(port) {
-  const {program,name} = await findConnected(),target = `http://127.0.0.1:${port}`,{Web:web = {}} = await ask(program,'serve','status') ?? {};
+  const {program,name} = await findConnected(),target = `http://127.0.0.1:${port}`,{Web:web = {},TCP:used = {}} = await ask(program,'serve','status') ?? {};
   // Another program of the user can have an address here.
   const leadsTo = outer => web[`${name}:${outer}`]?.Handlers?.['/']?.Proxy;
-  const outer = PORTS.find(each => leadsTo(each) === target) ?? PORTS.find(each => !web[`${name}:${each}`]);
+  const outer = PORTS.find(each => leadsTo(each) === target) ?? PORTS.find(each => !used[each]);
   if (!outer) throw new Error(`Other programs have the ports ${PORTS.join(', ')} of Tailscale. \`tailscale serve status\` shows them.`);
   if (leadsTo(outer) !== target) await serve(program,'--bg',`--https=${outer}`,target);
   return `https://${name}${outer === 443 ? '' : ':' + outer}`;
