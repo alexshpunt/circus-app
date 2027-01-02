@@ -43,6 +43,7 @@ function createLook({files,terminal,changed}) {
     const {folder,isElsewhere} = terminal();
     if (!files || isElsewhere) return {};
     // Without a folder of its own the name begins in that of the chat.
+    // No state: the folder draws nothing, see checks/terminal-links.test.mjs.
     const paths = names.map(name => !folder || FULL.test(name) ? name : folder.replace(/[\\/]$/,'') + '/' + name),key = paths.join('\n');
     const last = known.get(key),now = performance.now();
     if (last && now - last.at < KEPT_MS) return last;
