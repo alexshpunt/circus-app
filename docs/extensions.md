@@ -206,7 +206,7 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 - **A reaction is a small answer.** The user puts an emoji under an answer with the button next to Copy, and the agent puts one on a message of the user with `circus emoji react`. Each side has one emoji on a message. A press on it takes it back. It is a tinted plate with the mark of who put it, as in Telegram, because an emoji alone in the row of buttons looks like one more button. The emoji is [measured](../src/built-in/emoji/centered-sign.js), because the font does not put it in the middle.
 - **A reaction of the user wakes the agent.** It gets the emoji with the start of its answer, because 👍 is often the yes to a question. The notice goes three seconds after the press, so a wrong press costs nothing. To take a reaction back later is silent.
 - **The chat shows this notice as a step**, because the user did not write it.
-- **The agent searches and downloads GIFs** with `circus gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path. `circus gifs save` prints an `<img>` with `frame="none"`, so the GIF stands in the answer [without a frame](./design.md#files-and-pages-in-an-answer).
+- **The agent searches and downloads GIFs** with `circus gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path. `circus gifs save` prints an `<img>` with `frame="none"`, so the GIF stands in the answer [without a frame](./design-chat.md#files-and-pages-in-an-answer).
 - **The prototype has samples** and no network.
 
 ### Web search
@@ -235,7 +235,7 @@ An agent tells with [`circus work`](../src/built-in/work/core.ts) what its chat 
 
 ### Spoken messages
 
-An agent says a short message aloud with `circus voice say`, only during a [voice conversation](./design.md#a-conversation-without-buttons). **Settings → Spoken messages** has the switch and the voice.
+An agent says a short message aloud with `circus voice say`, only during a [voice conversation](./design-voice.md#a-conversation-without-buttons). **Settings → Spoken messages** has the switch and the voice.
 
 - **Nobody speaks before the user turns it on**, and until then no text leaves the computer and no agent hears of the command. The first model or service that the user sets up on the page turns it on.
 - **Outside of a conversation nobody speaks.** The user reads the chat then, so a voice only disturbs. The command answers that there is no conversation, the text does not go into the chat, and no sound is made.
@@ -246,7 +246,7 @@ An agent says a short message aloud with `circus voice say`, only during a [voic
 - **Words after other work wait for it.** In `npm test && circus voice say "The tests passed."` the sound is made ahead, but it speaks only when the message comes. Otherwise the agent would tell of a result that is not there yet. After `cd` or another spoken message nothing waits.
 - **Nobody pays twice.** The computer joins the sounds of the sentences to the sound of the message. Between two sentences its player in the chat takes over. The pieces of an answer that the user read aloud stay, because a longer version of the answer begins with the same ones.
 - **One message at a time**, in all windows of the computer.
-- **In a conversation the agent answers each message aloud.** See [the design](./design.md#a-conversation-without-buttons).
+- **In a conversation the agent answers each message aloud.** See [the design](./design-voice.md#a-conversation-without-buttons).
 - **The text of a spoken message stays in the chat.** Its player is there at once, also when nobody heard it, and the sound comes as soon as the user sees the message. A button in place of the player looked like a message that was not there yet. The computer keeps the last 1000 sounds in `~/.circus/speech`, so the user pays once, and nothing for a chat that nobody opens. Only a message from the time when speech was off, or one without a sound, has the button **Listen**: its text must not go to a service without a press.
 - **Two models speak without a service.** Supertonic 3 runs with ONNX Runtime in Node.js. It speaks 31 languages, also Russian with English words. Silero 5.5 puts the Russian stress better, but it needs PyTorch with its own Python, 1.2 GB on the disk, and its license excludes commercial use. It leaves out digits and Latin letters, so the chat shows the words that it said.
 - **A model of this computer is one folder** in `~/.local/share/circus/voice`, with the program that runs it, so **Remove** leaves nothing behind. Each version is fixed, and a file with another checksum is refused. Each sound has a process of its own: it takes 3 to 4 seconds for 8 seconds of speech, and the memory is free after it.
@@ -255,7 +255,7 @@ An agent says a short message aloud with `circus voice say`, only during a [voic
 
 ### The voice of one chat
 
-The card under the three dots of a chat has **Voice** and **Transcribed by**. See [the design](./design.md#settings-of-one-chat) for the rules of the card.
+The card under the three dots of a chat has **Voice** and **Transcribed by**. See [the design](./design-chat.md#settings-of-one-chat) for the rules of the card.
 
 - **The choice is for exactly this chat.** Its helpers use the general settings, because a helper has another task and no own place in the talk.
 - **A sound that the computer has stays**, also after a change of the voice. A second one would cost money again.

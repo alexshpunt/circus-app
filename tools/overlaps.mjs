@@ -57,17 +57,18 @@ function meets(own, other, file) {
 /** What the agent in the worktree `own` must know before it changes or commits these files. Without files: all that it changed. Empty if it is alone. */
 export async function tellOverlaps(own, files) {
   const [others, mine] = await Promise.all([readOthers(own), files ?? changedFiles(own)]);
-  const found = others.flatMap(tree => {
-    const same = mine.filter(file => tree.files.includes(file));
-    const owner = same.length && nameOwner(tree);
-    if (!owner) return [];
-    const where = `${relative(join(own, '..'), tree.folder)} · ${owner}`;
-    return same.map(file => ({ file, where, isSame: meets(own, tree.folder, file) }));
-  }).sort((a, b) => b.isSame - a.isSame);
-  if (!found.length) return '';
-  return `Others change these files now too:
-${found.map(({ file, where, isSame }) => `  ${file} · ${isSame ? 'the same lines' : 'other lines'} · ${where}`).join('\n')}
-Read their version in that folder. If both change the same lines or the same behavior, agree with the chat now: circus send <chat> "…"`;
+  const same = [], other = [];
+  for (const tree of others) {
+    const shared = mine.filter(file => tree.files.includes(file)), owner = shared.length && nameOwner(tree);
+    if (!owner) continue;
+    const where = `${relative(join(own, '..'), tree.folder)} · ${owner}`, { meeting = [], apart = [] } = Object.groupBy(shared, file => meets(own, tree.folder, file) ? 'meeting' : 'apart');
+    if (meeting.length) same.push(`  ${where} · ${meeting.join(', ')}`);
+    if (apart.length) other.push(`  ${where} · ${apart.join(', ')}`);
+  }
+  return [
+    ...(same.length ? ['Others change the same lines now. Read their version in that folder and agree with the chat: circus send <chat> "…"', ...same] : []),
+    ...(other.length ? ['Others change other lines of these files now. Git joins them, so look only if you change the same behavior:', ...other] : []),
+  ].join('\n');
 }
 
 /** What all others change now, a line for each worktree. */
