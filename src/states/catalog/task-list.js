@@ -101,6 +101,11 @@ module.exports = {place:'List of the tasks',states:[
   all('Linear refused a task',openTask('SHOP-5'),{facts:{linear:{url:LINK,copied:null,fault:'The title is too long'}}}),
   {name:'All tasks: chat without a project, no tasks',world:{selected:'tiles'},open:openAll},
   {name:'All tasks: chat on another computer, no tasks',world:w => ({list:[newChat(),project('Shop',[chat('retry','Payment retries','pi',{machine:'studio'})])],disks:{'':w.createDisk(w.SHOP,w.files),studio:w.createDisk(w.SHOP,w.files)}}),open:openAll},
+  {name:'Task of this chat: linked task is open, with the way back',world:{host:answers(TASKS,{related:[{number:'SHOP-5',title:'Turn the retries on again',status:'next'}]})},async open(stage) {
+    await openView(stage,'Tasks');
+    await stage.press('.tasks-view [data-key="open-link-SHOP-5"]');
+    await stage.see('.tasks-view .task-title');
+  }},
   ...[['in work','SHOP-4'],['with a helper','SHOP-21'],['paid with an API key','SHOP-22'],['under one minute','SHOP-23'],['without tokens and cost','SHOP-2'],['of an epic','SHOP-20']].map(([name,number]) =>
     all('usage of a task ' + name,async stage => {
       // The finished ones are folded until a word looks for them.
@@ -121,6 +126,8 @@ module.exports = {place:'List of the tasks',states:[
   statistics('filter fits no task',null,{tasks:FINISHED.slice(0,1)}),
   statistics('no values yet',null,{spent:[]}),
   statistics('values are read',null,{spent:'never'}),
+  statistics('task is open, with the way back',openTask('link-SHOP-21')),
+  statistics('task took longer than a day, and nobody knows who pays',openTask('link-SHOP-21'),{spent:[spent('SHOP-21',1700,[used('opencode','deepseek-v4',3.4,{on_subscription:null})])]}),
   statistics('values did not come',null,{spent:'fails'}),
   linear('nothing waits',[copyOf('Shop',0)]),
   linear('tasks wait, one copy is off',[copyOf('Shop',3),copyOf('Website',1),copyOf('Bakery',0,{copies:false})]),
