@@ -74,6 +74,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     return {
       receive,
       isCircusInFront:()=>ask('isInFront'),
+      // No state: Windows draws it, see checks/notifications.cjs.
       show({key,name,text,open}){shown.set(key,open);return ask('show',{key,title:name,text})},
       press(key){shown.get(key)?.()}
     };

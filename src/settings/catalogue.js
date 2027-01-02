@@ -32,6 +32,7 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
     {name:'clown.figure',title:'Moving figure of a clown',about:'A clown stands in its chat as a moving figure and shows what it does.',values:['on','off'],get:sidebar.clownFigure,set:sidebar.setClownFigure},
     ...Object.entries(QUESTIONS).map(([key,[title]]) => toggle({name:'ask.' + key.replace(/[A-Z]/g,letter => '-' + letter.toLowerCase()),title,about:title + '. Off: Circus acts at once.',
       get:() => sidebar.asks(key),set:value => sidebar.setAsks(key,value)})),
+    // No state: the list is for `circus settings`, and the page of the notifications shows the switch.
     ...sidebar.canNotify() ? [toggle({name:'notifications.windows',title:'Notifications of Windows',about:'Windows shows a notification when an agent needs the user or failed while another window is in front.',get:sidebar.notifies,set:sidebar.setNotifies})] : [],
     toggle({name:'notifications.sound',title:'Sound of notifications',about:'Circus plays a sound when an agent needs the user or failed while another window is in front.',get:sidebar.sounds,set:sidebar.setSounds}),
     width('alone','Width of the text','The width of the text in a chat without its side panel.'),

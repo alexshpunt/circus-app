@@ -20,6 +20,7 @@ async function tellNews(news) {
   await locks.request('circus.notification.' + key,{ifAvailable:true},async lock => {
     // In another window of Circus the user sees the same sidebar.
     if (!lock || await notifications?.isCircusInFront()) return;
+    // No state: Windows draws it, see checks/notifications.cjs.
     if (notifies()) notifications?.show({...news,key}).catch(error => console.warn('Windows did not show the notification:',error));
     if (sounds()) locks.request('circus.notification-sound',{ifAvailable:true},async free => {
       if (!free) return;
