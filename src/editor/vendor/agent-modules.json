@@ -266,5 +266,23 @@
   ],
   "settings/installed-agents": [
     "../../settings/installed-agents.js"
+  ],
+  "own-agents/client": [
+    "../../own-agents/client.js"
+  ],
+  "own-agents/command": [
+    "../../own-agents/command.js"
+  ],
+  "own-agents/form": [
+    "../../own-agents/form.js"
+  ],
+  "own-agents/samples": [
+    "../../own-agents/samples.js"
+  ],
+  "own-agents/settings": [
+    "../../own-agents/settings.js"
+  ],
+  "own-agents/styles": [
+    "../../own-agents/styles.js"
   ]
 }
