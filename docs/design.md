@@ -578,6 +578,15 @@ A message field without an agent makes no sense. So on a computer without any of
 - One installation runs at a time, and all of them have one log below the list. So no row changes its height, and nothing moves under the pointer.
 - **Settings → All agents** has the same list, and the menu of a chat has only the installed agents.
 
+Below it, **Added agents** has what the user added: each agent that speaks ACP can work in Circus.
+
+- **The list to choose from comes from the public registry of ACP,** with some known agents that are not in it. Circus asks for it only when the user opens **Add an agent…**, so no window goes to the web for it on its own. What is on the computer already comes first.
+- **Circus installs such an agent for itself**, in its own folder, and takes the program of the user if there is one. It does not log in: each maker has its own way, so the chat tells what the agent asks for.
+- **Circus starts an agent once before it takes it into the list.** So a wrong command gives its reason in the form and not in the first chat.
+- **The mark of an added agent has the color of the text.** The registry has only shapes, and a shape in one color fits each theme.
+- **An added agent has no page of its own.** Circus does not know its login or its options before a chat has them. Its command and its variables are in its row.
+- **An agent from an extension has no buttons.** It comes and goes with its extension.
+
 Each installed agent has a page of its own below **All agents**. It has only what belongs to one agent: the version, the login and the options that no other agent has. The model and the reasoning stay in the chat, and scripts stay in **Tools**.
 
 - **The version is that of the chats.** Claude Code and Codex run inside an adapter, which brings its own version. The program of the user is named beside it only if it differs.
