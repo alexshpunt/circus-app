@@ -121,6 +121,7 @@ body.side-edit #main.split.compact-pane .dockwrap {grid-column:1}
 .grouped #main.split.compact-pane::before {grid-area:2/1/-1/-1}
 .grouped #main.split.compact-pane #chatHeader {display:flex}
 .grouped #main.split.compact-pane #closePane {display:none}
+/* No state: only a change of the variable. It is the same room as in the other headers. */
 .grouped.room-right #main.split.compact-pane #chatHeader {padding-right:calc(var(--caption-room,90px) + var(--edge-gap))}
 .grouped #main.split.compact-pane #panelHeader {grid-row:2;padding-inline:calc(var(--edge-gap) - 2px)}
 .grouped #main.split.compact-pane :is(#activity,#documents),.grouped.side-edit #main.split.compact-pane .dockwrap {grid-row:3}

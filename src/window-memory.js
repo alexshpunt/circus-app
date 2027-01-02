@@ -14,6 +14,7 @@ function createWindowState(openFrame){
   function* chatsWithFiles(){
     for(const [frame,session] of frames){
       const chat=api(frame),draft=chat?.draft(),sending=chat?.isSendingFiles();
+      // No state: this is a list for the questions before an update.
       if(hasFiles(draft)||sending)yield {name:frame.topic?.name||session.title||'New chat',draft,sending};
     }
   }
@@ -57,6 +58,7 @@ function createWindowState(openFrame){
       if(!state)return;
       // A full storage must not stop a reload or the closing of the window.
       try{localStorage.setItem(key,JSON.stringify({...state,id,at:Date.now()}))}
+      // No state: only the console has it.
       catch(error){console.error('The window was not stored:',error)}
     }
     setInterval(remember,REMEMBER_MS);

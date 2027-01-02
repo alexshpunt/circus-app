@@ -12,21 +12,25 @@ function readAddress(){
 }
 /** Returns {send(path, value), transport}. onReturn(): the server is there again after it was gone. */
 function connectServer({onReturn}){
+  // No state: the states show the page of the app, and checks/server.cjs shows this one.
   const RETRY_MS=1000,GONE='The server of Circus does not run. Start it again, and this page goes on by itself. The agents work on.';
   const ticket=readAddress(),opened=ticket?redeem():Promise.resolve();
   let take,last=Promise.resolve(),isGone=false;
   async function redeem(){
+    // No state: the states show the page of the app, and checks/server.cjs shows this one.
     const answer=await fetch('/ticket',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ticket})});
     if(answer.ok)localStorage.setItem(KEY,(await answer.json()).key);
   }
   async function ask(path,options={}){
     await opened;
     const key=localStorage.getItem(KEY);
+    // No state: the states show the page of the app, and checks/server.cjs shows this one.
     const answer=await fetch(path,{...options,headers:{...options.headers,...key&&{authorization:'Bearer '+key}}});
     // The page cannot do anything without the key, and this page tells how to get it.
     if(answer.status===401)location.replace('/key');
     return answer;
   }
+  // No state: the states show the page of the app, and checks/server.cjs shows this one.
   const send=(path,value)=>ask(path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(value)});
   async function post(message){
     try{await send('/live/messages',message)}
@@ -35,6 +39,7 @@ function connectServer({onReturn}){
   // An EventSource cannot send the key.
   async function readLines(){
     const answer=await ask('/live/lines');
+    // No state: the states show the page of the app, and checks/server.cjs shows this one.
     if(!answer.ok)throw new Error('The server answered '+answer.status);
     if(isGone){
       isGone=false;
@@ -60,6 +65,7 @@ function connectServer({onReturn}){
     take=receive;
     for(;;){
       try{await readLines()}
+      // No state: the states show the page of the app, and checks/server.cjs shows this one.
       catch(error){console.warn('The server of Circus is gone:',error)}
       if(!isGone){
         isGone=true;

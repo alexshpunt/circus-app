@@ -48,8 +48,10 @@ if(window.circusLive){
     keep(){memory?.remember()},
   });
   // In a window without an address bar, a link would open in the browser of this window. The user can have another one.
+  // No state: the states show the page of the app, and checks/server.cjs shows this one.
   if(sessionStorage.getItem(STANDALONE))runner.openOutside=url=>{server.send('/live/outside',{url}).catch(error=>console.warn('The link did not open:',error))};
   window.addEventListener('pagehide',()=>memory?.remember());
+  // No state: the states show the page of the app, and checks/server.cjs shows this one.
   document.addEventListener('visibilitychange',()=>{if(document.hidden)memory?.remember()});
   // The browser asks before it closes the page.
   window.addEventListener('beforeunload',event=>{if(shown.isLoaded()&&shown.hasAttachments())event.preventDefault()});
