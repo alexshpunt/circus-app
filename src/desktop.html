@@ -11,9 +11,6 @@ iframe,.window{position:absolute;inset:0;width:100%;height:100%;border:0}
 :is(iframe,.window).restored{width:88%;height:88%;border-radius:8px;box-shadow:0 6px 24px #0006;inset:6% auto auto 6%}
 button,select,input{font:inherit;background:#393b3e;color:white;border:1px solid #525457;padding:3px 7px;border-radius:5px;min-height:26px;cursor:pointer;max-width:180px}button:hover,select:hover{background:#53555a}button:disabled{opacity:.5;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid #ffce75}
 /*REVIEW_CSS*/
-/* The screen of an old monitor lies over the whole window. */
-[data-screen=CRT]::after {content:'';position:fixed;inset:0;z-index:2147483000;pointer-events:none;
-  background:repeating-linear-gradient(#0000 0 2px,#00000038 2px 3px),radial-gradient(ellipse at center,#0000 62%,#00000066 100%)}
 </style><body>
 <main id="desktop"><button id="restore" hidden>Restore window</button></main>
 /*REVIEW_HTML*/

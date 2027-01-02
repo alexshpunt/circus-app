@@ -1,5 +1,5 @@
 // The window of the runner: the caption, the sidebar and the workspace. The styles of the kit come from the chat.
-module.exports = `
+module.exports = `${require('themes/old-monitor')('.shell')}
 :host {display:block;overflow:hidden}
 :host([hidden]) {display:none}
 .shell {

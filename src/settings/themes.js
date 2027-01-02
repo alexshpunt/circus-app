@@ -154,8 +154,8 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
   return {id:'themes',group:'App',name:'Themes',icon:'Paint brush',box,paint,known:() => !!themes()};
 };
 
-module.exports.css = `
-.theme-preview {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:12px;color:var(--text);font:var(--font-body)}
+module.exports.css = `${require('themes/old-monitor')('.theme-preview')}
+.theme-preview {position:relative;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(224px,100%),1fr));gap:12px;color:var(--text);font:var(--font-body)}
 .theme-preview .example {border-radius:var(--corner,8px)}
 .theme-chat {position:relative}
 .theme-chat .example.in-chat {padding-left:52px}

@@ -289,6 +289,7 @@
   "themes/former-terminals": ["../../themes/former-terminals.js"],
   "themes/look": ["../../themes/look.js"],
   "themes/model": ["../../themes/model.js"],
+  "themes/old-monitor": ["../../themes/old-monitor.js"],
   "themes/palettes": ["../../themes/palettes.js"],
   "themes/store": ["../../themes/store.js"],
   "themes/terminal-sidebar": ["../../themes/terminal-sidebar.js"],

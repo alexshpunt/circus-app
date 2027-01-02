@@ -63,6 +63,12 @@ module.exports = {place:'List of chats',states:[
     await stage.see('[data-style=Circus][data-theme=ink]');
     await stage.see(['.row.s-needs:not(.current)','Budget']);
   },{stored:{'circus.themes':{current:{style:'Circus',mode:'Dark'}}}}),
+  day('Each state of a chat in Terminal',async stage => {
+    act(stage,{budget:'needs',import:'works',search:'failed',landing:'silent'});
+    await stage.see('[data-style=Terminal]');
+    await stage.see(['.row.s-needs','Budget']);
+  },{stored:{'circus.themes':{current:{style:'Terminal',mode:'Dark'}}}}),
+  {name:'New chat in Terminal',world:{selected:'new'},stored:{'circus.themes':{current:{style:'Terminal',mode:'Dark'}}},open:({see}) => see('.hello .terminal-face')},
   word('Chat failed',{budget:'failed'},'Failed'),
   word('Agent is silent for a long time',{import:'silent'},'Silent'),
   {name:'Finished and not read',world:() => ({list:busyDay(),host:{told:{done:[done('tax')]}}}),open:({see}) => see('.row.unread')},

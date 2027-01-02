@@ -2,9 +2,10 @@
 [data-style=Terminal] {
   --font-body: 12.5px/19px var(--ui-face); --font-title: 700 12.5px/19px var(--ui-face); --font-small: 11.5px/18px var(--ui-face); --font-large: 700 17px/26px var(--ui-face);
   --mono: var(--ui-face); --strong: 700; --line-weight: 1.2;
+  font-variant-ligatures: none;
   --rule: color-mix(in srgb,var(--text) 26%,var(--bg));
   --shadow: 0 0 0 1px var(--rule);
-  --composer-shadow: 0 0 transparent; --raised-fill: var(--bg); --raised-hover: color-mix(in srgb,var(--text) 14%,var(--bg));
+  --composer-shadow: 0 0 transparent; --raised-fill: var(--bg); --raised-hover: color-mix(in srgb,var(--text) 17%,var(--bg));
   --raised-edge: inset 0 0 0 1px var(--rule); --sunken-fill: transparent; --sunken-edge: inset 0 0 0 1px var(--rule);
   --sidebar-rule: var(--rule); --hairline: var(--rule); --divider: var(--rule);
 }
@@ -13,18 +14,18 @@
 /* The accent for letters, and for the ground of a name in reverse. The one of some palettes is too near to the page for it. */
 [data-style=Terminal][data-theme=paper][data-palette] { --button-lightness: .5; --send-lightness: .5; --clear-accent: oklch(from var(--accent) min(l,.5) c h); }
 [data-style=Terminal][data-theme=ink][data-palette=Paper] {
-  --bg: #0b0e0c; --composer: #0b0e0c; --sidebar-paper: #0b0e0c; --strip: #0b0e0c; --strip-in: #0b0e0c; --chrome: #0b0e0c; --card: #0f1411; --card-inner: #151b17;
-  --composer-border: #37413b; --bubble: #121814; --message-paper: #121814; --hover: #18201b; --code: #0f1411; --input: #55625a;
+  --bg: #0b0e0c; --composer: #0b0e0c; --sidebar-paper: #0b0e0c; --strip: #0b0e0c; --strip-in: #0b0e0c; --chrome: #0b0e0c; --card: #141b17; --card-inner: #1a231e;
+  --composer-border: #37413b; --bubble: #121814; --message-paper: #121814; --hover: #202b24; --code: #141b17; --input: #55625a;
   --text: #cfd8d1; --ink-secondary: #b6c1b9; --muted: #8b988f; --icon-hover: #fff; --strong-ink: #fff; --chosen: #143d27; --chosen-ink: #d9ffe8; --selected: #143d27;
-  --side-ink: #cfd8d1; --side-muted: #8b988f; --side-line: #9aa79e; --side-hover: #18201b; --well: #000; --progress: #3ddc84;
+  --side-ink: #cfd8d1; --side-muted: #8b988f; --side-line: #9aa79e; --side-hover: #202b24; --well: #000; --progress: #3ddc84; --pressed: #29352d;
   --ok: #3ddc84; --err: #ff6f66; --call-ink: #ffc04d; --fault-ink: #ff8078; --kw: #ff8ac6; --str: #7cc4ff;
 }
 [data-style=Terminal][data-theme=ink][data-palette=Paper]:not([data-accent]) { --accent: #3ddc84; --panel-accent: #3ddc84; --row-focus: #3ddc84; --main-tone: #3ddc84; }
 [data-style=Terminal][data-theme=paper][data-palette=Paper] {
   --bg: #f7f7f2; --composer: #f7f7f2; --sidebar-paper: #f7f7f2; --strip: #f7f7f2; --strip-in: #f7f7f2; --chrome: #f7f7f2; --card: #f0f0ea; --card-inner: #e8e8e1;
-  --composer-border: #b9bdb6; --bubble: #ededE6; --message-paper: #ededE6; --hover: #e4e5dd; --code: #f0f0ea; --input: #a5aaa2;
+  --composer-border: #b9bdb6; --bubble: #ededE6; --message-paper: #ededE6; --hover: #dbddd3; --code: #f0f0ea; --input: #a5aaa2;
   --text: #1b1f1c; --ink-secondary: #353b36; --muted: #5b645d; --strong-ink: #000; --chosen: #cfe9d8; --chosen-ink: #0b2a17; --selected: #cfe9d8;
-  --side-ink: #1b1f1c; --side-muted: #5b645d; --side-line: #535b55; --side-hover: #e4e5dd; --progress: #0a6e38;
+  --side-ink: #1b1f1c; --side-muted: #5b645d; --side-line: #535b55; --side-hover: #dbddd3; --progress: #0a6e38;
   --ok: #0a6e38; --err: #c02626; --call-ink: #925400; --fault-ink: #b42318;
 }
 [data-style=Terminal][data-theme=paper][data-palette=Paper]:not([data-accent]) { --accent: #0a6e38; --panel-accent: #0a6e38; --row-focus: #0a6e38; --main-tone: #0a6e38; }
@@ -63,6 +64,8 @@
 /* A chosen tab is the name in reverse. */
 [data-style=Terminal] .tab:has(>[aria-selected=true]) {border-color:var(--rule);box-shadow:inset 0 2px var(--accent)}
 
+[data-style=Terminal] .embed-head.embed-head {--raised-hover:var(--hover);--sunken-fill:var(--pressed,color-mix(in srgb,var(--text) 9%,var(--bg)))}
+
 /* A question has an edge in its color, and no fill. */
 [data-style=Terminal] .ask.ask {background:none;box-shadow:inset 0 0 0 1px var(--call-ink)}
 [data-style=Terminal] .ask .mainbtn.mainbtn:not(:hover) {background:none}
@@ -99,10 +102,12 @@
 [data-style=Terminal] .now.s-working::before {content:'|';display:grid;place-items:center;background:none;-webkit-mask:none;mask:none;animation:console-spin .5s steps(1) infinite!important;color:var(--sign-ink);font-weight:700}
 @keyframes console-spin {0% {content:'|'} 25% {content:'/'} 50% {content:'-'} 75% {content:'\\'}}
 
-.terminal-face {margin:0;max-width:none!important;color:var(--clear-accent);font:700 15px/17px var(--ui-face);text-align:left;white-space:pre}
+.terminal-face {margin:0;max-width:none!important;color:var(--clear-accent);font:700 15px/17px var(--ui-face);text-align:left;white-space:pre;font-variant-ligatures:none}
 .terminal-face::after {content:'█';animation:console-cursor 1.1s steps(1) infinite}
 @keyframes console-cursor {50% {opacity:0}}
 @media (prefers-reduced-motion:reduce) {.terminal-face::after {animation:none}}
 
 /* The screen of an old monitor: lines, a glow of the letters and a darker edge. */
-[data-screen=CRT] body {text-shadow:0 0 5px color-mix(in srgb,currentColor 55%,transparent)}
+[data-screen=CRT] body,.theme-preview[data-screen=CRT] {text-shadow:0 0 5px color-mix(in srgb,currentColor 55%,transparent)}
+/* Dark letters on a light ground do not glow. */
+[data-screen=CRT] :is(.mainbtn,.button-plate>button:is([aria-pressed=true],[aria-checked=true]),.pop-row:is(:hover,:focus)) {text-shadow:none}

@@ -11,6 +11,7 @@ module.exports = `
   & .dot>.light.light.light.light.light.light {animation:none!important;border:0;width:6px;height:6px;background:var(--sign-ink)}
   & .entry:has(>.row.current)>.crew .dot:not(:hover) :is(.harness,.project-icon) {color:var(--bg)!important}
   & .row.topic[style*=--local-tint]:not(.current) {background:none}
+  & .row.current {text-shadow:none}
   & .row.current .name {font-weight:700}
   & .entry:has(>.row.current)>.crew {--dot-ground:var(--clear-accent)}
   & .entry:has(>.row.current)>.crew .light.light.light.light.light.light {box-shadow:none;outline:0}
