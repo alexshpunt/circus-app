@@ -1,4 +1,4 @@
-// The page next to the tree: the last changes, a part of the memory, a catalog or one record.
+// The page next to the tree, and in Settings: the last changes, a part of the memory, a catalog or one record.
 const {create,button,drawing,createActions} = require('memory/dom');
 const {KINDS,WHATS,LINK,dayOf,dateOf,clockOf,nearDayOf} = require('memory/words');
 const {createCard} = require('cards');
@@ -109,7 +109,21 @@ module.exports = function createPages({chat,client,places,go,source,needs}) {
       ...near.length ? [cardOf('Records that link here','links',near.map(recordRow))] : [],history];
   }
   const pages = {recent,scope,catalog,record};
+  /** What stands in place of a page as long as the memory is not here. */
+  function missing() {
+    const known = client(),phase = known.state(),words = {waiting:'Reading the memory…',old:'The Circus Core of this chat has no memory yet. It shows here after its update.',
+      failed:'The memory did not come: ' + known.error()}[phase];
+    return [create('p',{textContent:words,...phase === 'failed' && {role:'alert'}}),...phase === 'failed' ? [button('minibtn','Try again','Read the memory again',known.read)] : []];
+  }
+  /** Changes with everything that the page of this place shows. */
+  function print({number}) {
+    const known = client();
+    // Each chat once, because the search for a chat goes through the whole sidebar.
+    const authors = [...new Map(known.steps().filter(({by}) => by).map(({by}) => [by.agent + ' ' + by.session,by])).values()];
+    return [known.records(),known.steps(),number && known.stepsOf(number),authors.map(by => needs.chatOf(by)?.name)];
+  }
   return {
+    missing,print,
     isActing:() => actions.isActing(),
     draw:place => pages[place.type](place),
     nameOf:place => place.type === 'recent' ? 'Recent changes' : place.type === 'scope' ? places.nameOf(place.scope) : place.type === 'catalog' ? client().catalog(place.catalog)?.name ?? 'Catalog' : client().get(place.number)?.name ?? 'Record'

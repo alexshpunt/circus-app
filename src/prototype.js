@@ -54,7 +54,7 @@ const textFields=require('editor/text-fields')(),textField=textFields.add;
 const memorySettings=require('memory/settings')({source:settingsSource,Pop,esc,toast,textField,
   // Another machine keeps the memory of its projects itself.
   projects:()=>demo.projects?.kept.all().filter(({machine})=>!host.agents?.machineOf(machine))??[],
-  ask:()=>sampleMemory()?.ask??host.agents?.list,settingsStep});
+  ask:()=>sampleMemory()?.ask??host.agents?.list,memory:()=>chatMemory,settingsStep});
 const mcpSamples=!host.agents&&(sampleShelf.sampleMcp??=require('mcp/samples')({after:(ms,run)=>clock.after(run,ms)}));
 const mcpServers=require('mcp/client')(mcpSamples||{
   ask:request=>host.agents.on('').list(request),watch:run=>host.agents.on('').watchWork(topic=>{if(!topic||topic==='mcp')run()}),
@@ -910,14 +910,14 @@ if(panels&&(cfg.synthetic||real)){
   chatMemory=require('memory/index')({
     shared:parent.runner,panels,documents:$('documents'),icon:composerIcon,esc,toast,markdown:drawAnswer,openSettings:()=>appSettings.open('memory'),entries:extensions.answerEntries,showPlace,
     repaint:()=>extensions.emit('entries'),agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
-    chatOf({agent,session}){
-      const found=samples?projects()?.chats().find(({name})=>name===session):projects()?.withSession({agent,session,machine:machineOf()});
+    chatOf({agent,session},isOwn){
+      const found=samples?projects()?.chats().find(({name})=>name===session):projects()?.withSession({agent,session,machine:isOwn?undefined:machineOf()});
       return found&&!found.gone?{name:found.name,icon:projects().iconOf(found),open:()=>projects().select(found)}:undefined;
     },
-    source(){
+    source(isOwn){
       if(samples)return samples;
-      const link=host.agents.on(st.machine);
-      return {key:machineOf()??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='memory')run()})};
+      const link=host.agents.on(isOwn?'':st.machine);
+      return {key:isOwn?'':machineOf()??'',ask:request=>link.list(request),watch:run=>link.watchWork(topic=>{if(!topic||topic==='memory')run()})};
     },
     chat(){
       return {agent:samples?'pi':st.harness,session:samples?item()?.name:cfg.real?.session,isFar:!samples&&!!machineOf(),isClown:!!item()?.clown,

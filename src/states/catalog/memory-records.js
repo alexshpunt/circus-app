@@ -13,12 +13,13 @@ const CATALOGS = [{id:'writing',project:'global',name:'Writing',description:'How
 const FOUND = {records:[{number:1,name:'Retries',summary:'Every retry of a payment uses the same order ID',score:0.94},{number:2,name:'Keys of the bank',summary:'The bank wants a new key each month',score:0.71}],
   isUnchecked:false,reason:null,wordsOnly:null,steps:{meaning:62,search:9,decision:840}};
 /** rules: how they are picked, or null for an older Circus Core. catalogs: of the memory. tries: the answer to Try it. keeps: the answer to a change of the rules. chosen: the model. isOn: the switch. local: how far the local model is. fails: why a model or a key is refused. */
-const recalls = ({chosen = 'typesafe',isOn = true,local = LOCAL,fails,refused,bad,choose,status = 200,rules = RULES,catalogs = CATALOGS,tries = () => answer(FOUND),keeps,...more} = {}) => {
+const recalls = ({chosen = 'typesafe',isOn = true,local = LOCAL,fails,refused,bad,choose,status = 200,rules = RULES,catalogs = CATALOGS,steps = [],tries = () => answer(FOUND),keeps,...more} = {}) => {
   let model = chosen;
   const now = {rules},projects = {};
   return {keptSettings:{...SETTINGS,memory_model:chosen ?? 'nobody',memory_recall:isOn},...more,answerList({method,path,body}) {
     if (path === '/memory/models') return status === 200 ? answer({models:MODELS,chosen:model,local,...rules && {...now,projects}}) : answer(null,status);
     if (path === '/memory' && rules) return typeof catalogs === 'function' ? catalogs() : answer({records:[],catalogs});
+    if (path.startsWith('/memory/steps')) return answer(steps);
     if (path === '/memory/trial') return tries();
     if (path === '/memory/rules' || path === '/memory/own') {
       if (keeps) return keeps();
@@ -77,6 +78,16 @@ const tryIt = async ({type,press}) => {
 const trial = (name, found, text, host) => page('try: ' + name,{tries:() => answer({...FOUND,...found}),...host},async stage => {
   await tryIt(stage);
   await stage.see(['.recall-found',text]);
+});
+/** The memory behind the records that a try found. more: other answers of Circus Core. */
+const BY = {agent:'pi',session:'retry'};
+const KEPT = {id:'r1',number:1,version:1,from:BY,added:minutesAgo(900),project:'elsewhere',catalog:'bank',name:'Retries',kind:'lesson',summary:FOUND.records[0].summary,text:'A new ID charged a customer twice.\n\n**Reason:** the bank knows an order only by its ID.',is_deleted:false,date:'2026-12-29'};
+const KEYS = {...KEPT,id:'r2',number:2,version:2,name:'Keys of the bank',kind:'fact',summary:FOUND.records[1].summary,text:'See [[m1]].'};
+const openTried = (name, memory, open) => page('try: ' + name,{catalogs:() => memory.all ?? answer({catalogs:CATALOGS,records:[KEPT,KEYS]}),
+  steps:memory.steps ?? [KEYS,KEPT].map(now => ({number:now.number,version:now.version,time:now.added,what:'added',by:BY,now,before:null}))},async stage => {
+  await tryIt(stage);
+  await stage.press(['.recall-found button','Retries']);
+  await open(stage);
 });
 /** The card under the three dots of the chat. own: the choice of this chat. */
 const card = (name, host, text, open) => ({name:'Chat: ' + name,world:{host:hostWith(recalls(host))},async open(stage) {
@@ -254,6 +265,19 @@ module.exports = {place:'Records of the memory with a message',states:[
   trial('the extension failed',{isUnchecked:true,records:FOUND.records.map(record => ({...record,score:null})),reason:'the extension topics failed: no wiki',steps:{search:9,extension:20,nearest:4}},'The extension did not check them',{chosen:'extension:topics'}),
   trial('an extension gives no scores',{records:FOUND.records.map(record => ({...record,score:null})),steps:{search:9,extension:20}},'2 records',{chosen:'extension:topics'}),
   trial('nothing found, and the model did not answer',{isUnchecked:true,records:[],reason:'TypeSafe cannot be reached'},'did not answer: TypeSafe'),
+  openTried('a record',{},({see}) => see(['.settings-memory .memory-page','A new ID charged'])),
+  openTried('the catalog of a record',{},async ({press,see}) => {
+    await press(['.settings-memory .memory-crumbs button','The bank']);
+    await see(['.settings-memory .memory-row','Keys of the bank']);
+  }),
+  openTried('back from a record',{},async ({press,see}) => {
+    await press(['.settings-memory .memory-crumbs button','The bank']);
+    await press(['.breadcrumbs button','Memory']);
+    await see(['.recall-found','94% sure']);
+  }),
+  openTried('the record is gone',{all:answer({catalogs:CATALOGS,records:[]}),steps:[]},({see}) => see(['.settings-memory .memory-page','not there any more'])),
+  openTried('the memory is loading',{all:never()},({see}) => see(['.settings-memory .memory-page','Reading the memory'])),
+  openTried('the memory did not come',{all:answer({error:FULL},500)},({see}) => see(['.settings-memory .memory-page','did not come: ' + FULL])),
   page('try: the settings changed after it',{},async stage => {
     await tryIt(stage);
     await stage.see(['.recall-found','94% sure']);

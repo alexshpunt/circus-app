@@ -41,4 +41,16 @@ function createActions(before) {
   };
 }
 
-module.exports = {create,button,drawing,createActions};
+/** A new drawing during a press would take the pressed button away. waits(): a press is there, so draw() runs after it. */
+function createPressGuard(root, draw) {
+  let isPressed = false,isLate = false;
+  root.addEventListener('pointerdown',() => {isPressed = true},true);
+  root.addEventListener('click',() => {isPressed = false},true);
+  for (const name of ['pointerup','pointercancel']) window.addEventListener(name,() => setTimeout(() => {
+    isPressed = false;
+    if (isLate) draw();
+  }),true);
+  return {waits:() => isLate = isPressed,drawn() {isLate = false}};
+}
+
+module.exports = {create,button,drawing,createActions,createPressGuard};

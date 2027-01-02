@@ -16,9 +16,9 @@ const serviceOf = ({by}) => by.startsWith('Pi, ') ? by.slice(4) + ', with your l
 /**
  * ask(): the function of the memory of this machine, see memory/client.js, or nothing before Circus Core is there.
  * settings(), turn(isOn): the switch, which keeps the model. projects(): those of this computer, in the order of the sidebar:
- * [{place, name, depth}], see sidebar/closed-projects.js. textField: see editor/text-fields.js.
+ * [{place, name, depth}], see sidebar/closed-projects.js. textField: see editor/text-fields.js. openRecord(): see memory/recall-trial.js.
  */
-module.exports = function createRecallSettings({ask,settings,turn,projects,textField,esc,Pop,settingsStep}) {
+module.exports = function createRecallSettings({ask,settings,turn,openRecord,projects,textField,esc,Pop,settingsStep}) {
   const box = create('div',{className:'memory-recall'});
   box.innerHTML = `<h3>Records with each message</h3>
     <p>Your agent gets the names and summaries of the records that help with your message. A decision model picks the right ones best. It does not chat. Messages between agents bring none: agents search with circus memory.</p>
@@ -61,7 +61,7 @@ module.exports = function createRecallSettings({ask,settings,turn,projects,textF
     if (kept) kept.rules = changed;
     trial.outdated();
   }});
-  const trial = createTrial({projects,textField,Pop,esc,run:body => request('POST','/memory/trial',body)});
+  const trial = createTrial({openRecord,projects,textField,Pop,esc,run:body => request('POST','/memory/trial',body)});
   box.append(rules.box,trial.box);
   const chosen = () => told.models.find(({id}) => id === (choosing === undefined ? choice().chosen : choosing));
 
