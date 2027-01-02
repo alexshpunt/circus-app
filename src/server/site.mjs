@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { promisify } from 'node:util';
@@ -5,7 +6,7 @@ import { gzip } from 'node:zlib';
 import { asLive, createLiveRoutes, sendHtml } from '../real/routes.mjs';
 import { createAccess } from './access.mjs';
 import { noKeyPage } from './no-key.mjs';
-import { readPage, VERSION } from './release.mjs';
+import { readPage as readOwnPage, VERSION } from './release.mjs';
 
 /** Only the page sends more than this, and it has the key. */
 const TICKET_LENGTH = 1000;
@@ -25,10 +26,12 @@ const PNG = new URL('icon.png',import.meta.url);
  * access.mjs. keepOutside(outside) stores a change. agents: see AgentHosts. openOutside(url) opens an address in the browser of the
  * system. stop() ends the server. Returns an HTTP server that does not listen yet.
  */
-export function createSite({key,outside,keepOutside,agents,openOutside,stop}) {
+export function createSite({key,outside,keepOutside,agents,openOutside,stop,readPage = readOwnPage}) {
   const access = createAccess(key,{outside,keep:keepOutside}),live = createLiveRoutes(agents,access.isOwnPage);
   /** The answers that other devices still read. */
   const far = new Set();
+  /** The page that the last browser got: {tag, body}. */
+  let compressed;
 
   async function answer(req, res) {
     for (const [name,value] of Object.entries(HEADERS)) res.setHeader(name,value);
@@ -56,12 +59,15 @@ export function createSite({key,outside,keepOutside,agents,openOutside,stop}) {
     }
     if (!await live(req,res)) res.writeHead(404).end();
   }
-  // It has about 9 MB, and a phone can be far away.
+  // It has about 9 MB, and a phone can be far away. So it goes there compressed, and only again after a change.
   async function sendPage(req, res) {
-    const html = asLive(await readPage());
+    const html = asLive(await readPage()),tag = `"${createHash('sha256').update(html).digest('base64url')}"`;
+    res.setHeader('Cache-Control','no-cache').setHeader('ETag',tag).setHeader('Vary','Accept-Encoding');
+    if (req.headers['if-none-match'] === tag) return res.writeHead(304).end();
     if (!/\bgzip\b/.test(req.headers['accept-encoding'])) return sendHtml(res,html);
+    if (compressed?.tag !== tag) compressed = {tag,body:await compress(html)};
     res.setHeader('Content-Encoding','gzip');
-    sendHtml(res,await compress(html));
+    sendHtml(res,compressed.body);
   }
   async function takeTicket(req, res) {
     if (!access.isOwnPage(req)) return res.writeHead(403).end();

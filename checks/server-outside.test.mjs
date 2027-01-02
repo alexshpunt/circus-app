@@ -12,7 +12,8 @@ async function startSite(t, outside) {
   const taken = [];
   let kept = outside,stopped = 0;
   const agents = {open(send) { send({op:'machines',machines:[]}); return () => {}; },receive:each => { taken.push(each); },readExtension:async () => {}};
-  const site = createSite({key:KEY,outside,keepOutside:next => { kept = next; },agents,openOutside:async () => {},stop:() => stopped++}).listen(0,'127.0.0.1');
+  let page = '<script></script>';
+  const site = createSite({key:KEY,readPage:async () => page,outside,keepOutside:next => { kept = next; },agents,openOutside:async () => {},stop:() => stopped++}).listen(0,'127.0.0.1');
   await once(site,'listening');
   t.after(() => { site.closeAllConnections(); site.close(); });
   const {port} = site.address();
@@ -22,12 +23,13 @@ async function startSite(t, outside) {
         if (path === '/live/lines' && answer.statusCode === 200) return resolve({status:200,answer});
         let text = '';
         for await (const part of answer) text += part;
-        resolve({status:answer.statusCode,text});
+        resolve({status:answer.statusCode,text,headers:answer.headers});
       }).on('error',reject).end(body && JSON.stringify(body));
     });
   }
   const own = {host:`localhost:${port}`,origin:`http://localhost:${port}`,authorization:'Bearer ' + KEY};
   return {
+    change(next) { page = next; },
     taken,kept:() => kept,stopped:() => stopped,
     here:(method, path, body, headers) => ask(method,path,{...own,...headers},body),
     there:(method, path, body, key, headers) => ask(method,path,{...OUTSIDE,...key && {authorization:'Bearer ' + key},...headers},body),
@@ -86,6 +88,16 @@ test('After the user turned it off, all devices lose the access at once',async t
   assert.equal((await site.there('GET','/')).status,403);
   await site.code();
   assert.equal((await site.there('GET','/live/lines',undefined,key)).status,401);
+});
+test('The page goes to a device again only after a change',async t => {
+  const site = await startSite(t);
+  await site.code();
+  const load = tag => site.there('GET','/',undefined,undefined,tag && {'if-none-match':tag}),{etag} = (await load()).headers;
+  assert.equal((await load(etag)).status,304);
+  site.change('<script>1</script>');
+  const next = await load(etag);
+  assert.equal(next.status,200);
+  assert.notEqual(next.headers.etag,etag);
 });
 test('The installed page starts with the key of its device, and with no other text',async t => {
   const site = await startSite(t),key = await site.pair(),startOf = async told => JSON.parse((await site.there('GET','/manifest.webmanifest?key=' + told)).text).start_url;
