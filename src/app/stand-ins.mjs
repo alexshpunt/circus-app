@@ -29,6 +29,7 @@ export const standIns = {
   'panels/shot-list.js':'function attachShotList(){}',
   'tasks/samples.js':'module.exports=()=>null;',
   'mcp/samples.js':'module.exports=()=>null;',
+  'own-agents/samples.js':'module.exports=()=>null;',
   'tasks/samples-many.js':'module.exports=()=>null;',
   'tasks/samples-spent.js':'module.exports=()=>null;',
   'memory/samples.js':'module.exports=()=>null;',

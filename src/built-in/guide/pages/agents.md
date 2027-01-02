@@ -1,4 +1,4 @@
-<!-- Describes: src/settings/agents.js, src/settings/agent-page.js, src/settings/providers.js, src/agents/login-card.js, src/settings/limits.js, src/open-session, src/models, src/real/agent-change.js -->
+<!-- Describes: src/settings/agents.js, src/settings/agent-page.js, src/settings/providers.js, src/agents/login-card.js, src/own-agents/settings.js, src/own-agents/form.js, src/settings/limits.js, src/open-session, src/models, src/real/agent-change.js -->
 # Agents, models and other machines
 
 Install an agent, log in, see its limits, and work on another machine.
@@ -6,6 +6,10 @@ Install an agent, log in, see its limits, and work on another machine.
 **Settings → All agents** lists the agents that Circus supports and installs them. Each installed agent has a page of its own there, with its version, its login and its options. A change of an option applies to new chats.
 
 Pi and OpenCode work with many providers, and their pages list them with the state of each login. **Add a provider…** opens a list with a search. The user logs in there with **Log in**, which opens the browser, or with **Use an API key…**. The page shows what the login asks, such as a code or a key. The agent keeps the login, and Circus does not. **Log out** removes one provider. Only a computer with a current Circus Core has this list.
+
+Circus can also work with other agents, if they speak ACP, the Agent Client Protocol. **Add an agent…** in **Settings → All agents** opens a list with a search: Gemini CLI, GitHub Copilot, Cursor, Goose, Cline, Qwen Code and many more. **Install** installs one for Circus. **Add** takes the program that is on the computer already. **Website** opens the page of an agent that Circus cannot install: install it from there, and then it has **Add** here. Most of these agents need an account at their maker. Log in with the program of the agent in a terminal, or press **Edit…** and enter its API key as a variable, such as `GEMINI_API_KEY=…`.
+
+For an agent that is not in the list, press **Enter a command…** and give the command that starts it with ACP, such as `my-agent acp`. Circus starts it once to see if it answers. The added agents are in `~/.circus/agents.json`, which the user can also edit, and below **Added agents** with **Update**, **Edit…** and **Remove…**. An extension can bring an agent too. Some functions of Circus need more than ACP, so an added agent does not have all that Claude Code, Codex, Pi and OpenCode have: for example, it has no scripts and no limits.
 
 When a chat finds no login, its card says so. **Log in** there starts the login, or for Pi and OpenCode opens their page. The message of the chat waits and goes out after the login.
 

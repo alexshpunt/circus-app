@@ -52,7 +52,9 @@ function connect(link) {
       learn(id);
     }
   }
-  const isAny = () => [...states.values()].some(({step}) => step === 'ready');
+  // Circus Core started an agent of the user before it took it into the list.
+  const isAdded = id => here().agents().some(agent => agent.id === id && agent.registered);
+  const isAny = () => [...states.values()].some(({step}) => step === 'ready') || here().agents().some(({registered}) => registered);
 
   function take(found) {
     for (const {id,program,version,chat_version,command} of found) {
@@ -208,7 +210,7 @@ function connect(link) {
       await looking;
       return this.knows(machine) && !this.isThere(id);
     },
-    isThere:id => states.get(id)?.step === 'ready',
+    isThere:id => states.get(id)?.step === 'ready' || isAdded(id),
     watch(watcher) {
       watchers.add(watcher);
       return () => watchers.delete(watcher);
