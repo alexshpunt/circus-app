@@ -41,7 +41,7 @@ function setFront(front){
   $('other').hidden=front;
   $('otherWindow').setAttribute('aria-pressed',String(!front));
   if(front)$('toasts').replaceChildren();
-  for(const f of frames.keys())if(f.owner===f)f.projects.front(front);
+  runner.setFront(front);
 }
 function showNews({id,name,text,open}){
   const toast=document.createElement('button');

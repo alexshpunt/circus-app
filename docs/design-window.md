@@ -62,7 +62,7 @@ The styles are at the end of [styles.js](../src/settings/styles.js).
 - **A result with many values has a live sample,** such as the font and the size of the terminals, or the theme. It follows each choice at once.
 - **A list of switches has an example at each switch,** as in **Questions** and **Extensions**. It fades when the switch is off. A built-in extension draws its own in `example.js`.
 - **An example has the markup and the styles of the product.** It does nothing itself and takes no focus. In code: [examples.js](../src/settings/examples.js) and [samples.js](../src/sidebar/samples.js).
-- **What nobody sees has no example:** passwords, the keys for GIFs and for the web search, the profiles of Workflow and the updates. A voice has **Listen**.
+- **What nobody sees has no example:** passwords, the keys for GIFs and for the web search, the profiles of Workflow and the updates. A voice and the sound of a notification have **Listen**.
 
 ### Installation of agents
 

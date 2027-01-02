@@ -1,4 +1,4 @@
-<!-- Describes: src/sidebar/feedback.js, src/sidebar/feedback-diagnostics.js, src/sidebar/feedback-files.js, src/settings, src/themes, src/mcp, src/built-in -->
+<!-- Describes: src/sidebar/notifications.js, src/sidebar/feedback.js, src/sidebar/feedback-diagnostics.js, src/sidebar/feedback-files.js, src/settings, src/themes, src/mcp, src/built-in -->
 # Settings
 
 Which page of the settings has what.
@@ -26,7 +26,7 @@ To attach files to an issue:
 
 Inside a section, **Back** or Esc goes back one step. To go farther, press a name at the top. For example, from **All agents → Codex → Tools**, press **All agents** to go straight to the list. Leaving a form this way discards unsaved edits. At the top level, **Back** returns to the chats.
 
-The user can also ask an agent in any chat: “Turn the archive off” or “Make the text in the terminals larger.” The chat shows the change with **Undo**. An agent can change the theme, the archive, the helpers and projects in the sidebar, the moving figure of a clown, the questions, the width of the text, the limits, the work summaries, the records that come with each message, the terminals and the extensions. The user changes all others, such as private projects, passwords and keys.
+The user can also ask an agent in any chat: “Turn the archive off” or “Make the text in the terminals larger.” The chat shows the change with **Undo**. An agent can change the theme, the archive, the helpers and projects in the sidebar, the moving figure of a clown, the questions, the notifications and their sound, the width of the text, the limits, the work summaries, the records that come with each message, the terminals and the extensions. The user changes all others, such as private projects, passwords and keys.
 
 - **All agents**: install agents, log in, and their options.
 - **Instructions**: write the rules for every agent and helper in Circus, including those on other machines. The field starts empty. Press **Save**, and each chat gets the change with its next message. To remove the rules, clear the field and save. The list of changes below the field brings a former text back. Rules for only one project are in **Settings → Projects**. This does not change any `AGENTS.md` file.
@@ -35,6 +35,7 @@ The user can also ask an agent in any chat: “Turn the archive off” or “Mak
 - **Shortcuts**: change, disable or reset the keys of a command or the clicks for comments. See the page shortcuts.
 - **Tips**: turn the tips off or on, all of them or one. See the page shortcuts.
 - **Questions**: which questions Circus asks. Turn offers to report a bug on or off here. **Feedback** stays available either way.
+- **Notifications**: a notification of Windows and a sound when an agent needs the user or failed while another window is in front. Each has a switch, and **Listen** plays the sound. A press on the notification opens the chat. Nothing comes when an agent only finished. If no notification comes, look at “Do not disturb” and at the notifications of Circus in the settings of Windows.
 - **Extensions**: turn the parts of Circus on and off.
 - **History**: deleted chats.
 - **Clowns**: show a clown as a moving figure in its chat.

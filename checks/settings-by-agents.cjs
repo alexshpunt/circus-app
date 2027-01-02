@@ -38,7 +38,7 @@ const FOLDER = '/home/ada/shop';
   const rows = app.locator('#chat .setting-change');
 
   const {settings} = await ask({action:'list'}),names = settings.map(({name}) => name);
-  for (const name of ['archive','theme.preset','sidebar.helpers','ask.delete','text.width','summaries','terminals.size','extension.terminals']) assert.ok(names.includes(name),name);
+  for (const name of ['archive','theme.preset','sidebar.helpers','ask.delete','notifications.sound','text.width','summaries','terminals.size','extension.terminals']) assert.ok(names.includes(name),name);
   assert.ok(!names.includes('extension.settings'));
   assert.ok(!names.some(name => /private|read|password|key/.test(name)),names.join());
   assert.equal(await rows.count(),0,'a look at the settings has a row');

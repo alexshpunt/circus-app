@@ -145,7 +145,7 @@ function withSession(session) {
   return bySession.get(sessionKey(session));
 }
 const {harnessIcon,setAgents} = require('agents/icon');
-module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,announce,lastLaunch,extensionSwitches,folders:source,agents}) {
+module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,lastLaunch,extensionSwitches,folders:source,agents}) {
   shell = frames;
   folders = source;
   lastAnywhere = lastLaunch;
@@ -172,7 +172,6 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     changed:() => {if (state) patchAgents()}
   }});
   setAgents({piLogo,harnesses});
-  notify = announce;
   state = example(initial);
   // Backfill older live snapshots by stable sample ID, even after a move.
   const defaults = new Map(descendants(state.root).map(item => [item.id,item]));
@@ -260,7 +259,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     zoom:zoomPanel,
     toggle:togglePanel,
     tabs:workspace.tabs,
-    // The simulated desktop: another window is in front, or the time stands still.
+    // Whether this window is in front, and in the prototype also whether the time stands still.
     front(value) {
       away = !value;
       readChat();
@@ -284,7 +283,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },history:keptHistory,kept:keptProjects,
     /** The ID of a row in Circus Core. */
     sharedId:coreIdOf,around:projectsAround,
-    asks,setAsks,keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
+    asks,setAsks,keepsClosed,setKeepsClosed,canNotify,notifies,setNotifies,sounds,setSounds,playNotification,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,startFor,startWork,
     select:requestTopic,takePanel:workspace.takePanel,
     // A stored session of an agent gets its row next to the chat in use.

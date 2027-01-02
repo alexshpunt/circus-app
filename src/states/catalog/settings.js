@@ -87,6 +87,11 @@ const exportPage = (name, folder = {path:'C:\\Users\\ada\\Downloads',chosen:fals
   return folder;
 }}});
 
+const notifications = (name, start, open) => page('Notifications',name,async stage => {
+  await stage.see(['.settings-page','Play a sound']);
+  await open?.(stage);
+},{},{start});
+
 const terminals = (name, open) => page('Terminals',name,async stage => {
   await stage.see('.term-sample');
   await open?.(stage);
@@ -325,6 +330,9 @@ module.exports = {place:'Settings',states:[
   }),
   page('Helpers','second line'),
   page('Helpers','stack of cards',({press}) => press(['.settings-page label','Stack of cards'])),
+  notifications('on',{notifications:true,front:true}),
+  notifications('sound is off',{notifications:true,front:true},({press}) => press('.settings-page [data-of=sound] input')),
+  notifications('window in the browser',{}),
   exportPage('saves into Downloads'),
   exportPage('saves into a chosen folder',{path:'D:\\Exports of the shop',chosen:true}),
   exportPage('dialog for the folder did not open',undefined,async ({press,see}) => {

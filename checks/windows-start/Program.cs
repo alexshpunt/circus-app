@@ -1,4 +1,4 @@
-// Starts the built app as on a computer without WSL, waits until its window shows the page, saves a file from it, and closes it as a user does.
+// Starts the built app as on a computer without WSL, waits until its window shows the page, saves a file from it, presses a notification, and closes it as a user does.
 // Then a newer page comes during the work, see NewPage.cs.
 // Usage, from the root of the checkout: WindowsStart.exe <Circus.exe> <picture of the window>
 // The app keeps its data next to its file, so give it a build of its own and not the installed app.
@@ -27,18 +27,19 @@ internal static partial class Check
     {
         var (program, picture) = (args[0], args[1]);
         var folder = Path.GetDirectoryName(Path.GetFullPath(program))!;
-        var isGood = Run(program, picture, port => SaveFiles(port, folder), "Circus started, showed its page, saved a file and closed without an error.");
+        var isGood = Run(program, picture, async (port, app) => { await SaveFiles(port, folder); await PressNotification(port, app); },
+            "Circus started, showed its page, saved a file, opened from a notification and closed without an error.");
         using (var pages = new PagesOfWatcher(folder))
-            isGood &= Run(program, picture, port => TakeNewPage(port, pages), "A newer page waited for the user, and Update showed it.");
+            isGood &= Run(program, picture, (port, _) => TakeNewPage(port, pages), "A newer page waited for the user, and Update showed it.");
         // Only the name of its folder makes the app the prototype.
         var prototype = Path.Combine(Path.GetDirectoryName(folder)!, "CircusPrototype");
         CopyApp(folder, prototype);
         using (var pages = new PagesOfWatcher(prototype, "app-prototype.html"))
-            isGood &= Run(Path.Combine(prototype, "Circus.exe"), picture, port => FollowPages(port, pages), "The prototype started without agents and showed a newer page by itself.");
+            isGood &= Run(Path.Combine(prototype, "Circus.exe"), picture, (port, _) => FollowPages(port, pages), "The prototype started without agents and showed a newer page by itself.");
         return isGood ? 0 : 1;
     }
 
-    static bool Run(string program, string picture, Func<int, Task> check, string success)
+    static bool Run(string program, string picture, Func<int, Process, Task> check, string success)
     {
         // The installer waits for the same event to learn whether a build works.
         var name = "Circus.Started." + Guid.NewGuid().ToString("N");
@@ -52,7 +53,7 @@ internal static partial class Check
             WaitForStart(app, started);
             var field = WaitForMessageField(app);
             Console.WriteLine($"The page shows its message field at {field}.");
-            check(port).GetAwaiter().GetResult();
+            check(port, app).GetAwaiter().GetResult();
             SavePicture(picture);
             Close(app);
             Console.WriteLine(success);

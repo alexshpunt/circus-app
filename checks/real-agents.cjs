@@ -445,9 +445,20 @@ const scenarios = {
     await isClosedToPip();
 
     await garden.click({button:'right'});
+    // Its only chat is a clown now, so the project is empty and closes without a question.
     await page.getByRole('menuitem',{name:'Close Project',exact:true}).click();
-    await tree.locator('.confirm').getByRole('button',{name:'Close Project',exact:true}).click();
     await garden.waitFor({state:'detached'});
+    await bob.waitFor();
+    assert.equal(await bob.locator('.of').innerText(),'Garden','a closed project keeps its clown');
+    await isClosedToPip();
+
+    await tree.getByRole('button',{name:'Settings',exact:true}).click();
+    await app.locator('#sections button').filter({hasText:/^\s*Projects\s*$/}).click();
+    const kept = app.locator('.settings-projects'),remove = kept.getByTitle('Delete Garden',{exact:true});
+    await remove.click();
+    await kept.getByRole('button',{name:'Delete project'}).click();
+    await remove.waitFor({state:'detached'});
+    await page.keyboard.press('Escape');
     await bob.waitFor();
     assert.equal(await bob.locator('.of').count(),0,'the clown stays and is bound to no project');
     await reload();

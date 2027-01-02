@@ -68,6 +68,17 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       receive(data){if('power' in data)heard=data;else receive(data)}
     };
   }
+  // A press on a notification of Windows brings the window to the front and opens the chat.
+  function connectNotifications(){
+    const {ask,receive}=connectService('notifications'),shown=new Map();
+    return {
+      receive,
+      isCircusInFront:()=>ask('isInFront'),
+      // No state: Windows draws it, see checks/notifications.cjs.
+      show({key,name,text,open}){shown.set(key,open);return ask('show',{key,title:name,text})},
+      press(key){shown.get(key)?.()}
+    };
+  }
   Object.assign(runner,{
     native:true,
     updates:connectUpdates(request=>post('update',request)),
@@ -164,6 +175,9 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(data.type==='recordings')runner.recordings?.receive(data);
     if(data.type==='superWhisper')runner.superWhisper?.receive(data);
     if(data.type==='locks')runner.locks?.receive(data);
+    if(data.type==='notifications')runner.notifications?.receive(data);
+    if(data.type==='notificationPressed')runner.notifications?.press(data.key);
+    if(data.type==='front')runner.setFront(data.value);
     if(data.type==='feedback')runner.feedback?.receive(data);
     if(data.type==='feedbackState'&&runner.feedback){
       runner.feedback.state=data.state;
@@ -199,6 +213,10 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       if(data.recordings)runner.recordings=connectRecordings();
       if(data.superWhisper)runner.superWhisper=connectService('superWhisper');
       if(data.locks)runner.locks=connectService('locks');
+      if(data.notifications){
+        runner.notifications=connectNotifications();
+        runner.isFront=data.front;
+      }
       const {id,simulate}=data;
       let {session,restore}=data;
       startState=restore??null;

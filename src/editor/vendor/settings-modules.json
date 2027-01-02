@@ -9,6 +9,7 @@
   "settings/helpers": ["../../settings/helpers.js"],
   "settings/history": ["../../settings/history.js"],
   "settings/index": ["../../settings/index.js"],
+  "settings/notifications": ["../../settings/notifications.js"],
   "settings/pick": ["../../settings/pick.js"],
   "settings/projects": ["../../settings/projects.js"],
   "settings/questions": ["../../settings/questions.js"],

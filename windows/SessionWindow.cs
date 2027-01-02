@@ -45,12 +45,17 @@ internal sealed class SessionWindow : WindowFrame
             preview.AgentMessage -= OnAgentMessage;
             locks.Dispose();
             recorder.Leave(this);
+            // Their page is gone, so a press could not open the chat.
+            Toasts.HideAll();
         };
         Shown += Initialize;
         Activated += (_, _) =>
         {
+            Post(new { type = "front", value = true });
+            Toasts.HideAll();
             if (ready && hasProfile) Post(new { type = "feedbackState", state = FeedbackDiagnostics.Current.State });
         };
+        Deactivate += (_, _) => Post(new { type = "front", value = false });
         Resize += (_, _) => Post(new { type = "size", maximized = Maximized });
     }
 
@@ -181,6 +186,7 @@ internal sealed class SessionWindow : WindowFrame
             case "recordings": AnswerFromRecorder(message); break;
             case "superWhisper": AnswerFromSuperWhisper(message); break;
             case "locks": Post(new { type = "locks", id = message.GetProperty("id").GetInt64(), result = locks.Answer(message) }); break;
+            case "notifications": AnswerNotifications(message); break;
             case "feedback" when !Edition.Current.IsPrototype: AnswerFeedback(message); break;
             case "outside":
                 var opened = WebPages.OpenOutside(message.GetProperty("url").GetString());
@@ -206,7 +212,7 @@ internal sealed class SessionWindow : WindowFrame
         {
             type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = isReal,
             feedback = isReal ? FeedbackDiagnostics.Current.State : null,
-            crash, outside = isReal, pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, recordings = isReal, superWhisper = isReal && SuperWhisperDesk.IsHere, system = preview.Distribution == null ? "windows" : "wsl", locks = true
+            crash, outside = isReal, pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, recordings = isReal, superWhisper = isReal && SuperWhisperDesk.IsHere, system = preview.Distribution == null ? "windows" : "wsl", locks = true, notifications = true, front = ActiveForm == this
         });
         restore = null;
         OnPageChanged(false);
@@ -215,6 +221,37 @@ internal sealed class SessionWindow : WindowFrame
     public void Post(object message)
     {
         if (ready && !IsDisposed) view.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(message));
+    }
+
+    void AnswerNotifications(JsonElement message)
+    {
+        bool result = true;
+        string? error = null;
+        switch (message.GetProperty("op").GetString())
+        {
+            case "isInFront": result = IsCircusInFront(); break;
+            case "show":
+                var key = message.GetProperty("key").GetString()!;
+                try
+                {
+                    Toasts.Show(key, message.GetProperty("title").GetString()!, message.GetProperty("text").GetString()!, () =>
+                    {
+                        if (IsHandleCreated && !IsDisposed) BeginInvoke(() => OpenNotified(key));
+                    });
+                }
+                catch (Exception e) when (e is ExternalException or UnauthorizedAccessException)
+                {
+                    error = e.Message;
+                }
+                break;
+        }
+        Post(new { type = "notifications", id = message.GetProperty("id").GetInt64(), result, error });
+    }
+
+    void OpenNotified(string key)
+    {
+        BringForward();
+        Post(new { type = "notificationPressed", key });
     }
 
     async void AnswerFeedback(JsonElement message)
