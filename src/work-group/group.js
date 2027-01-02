@@ -2,7 +2,7 @@
 // open while the agent works and folds after, unless the reader has set it or reads further up.
 function workGroupHtml({key='',heading,summary='',duration='',warnings='',rows,live=false,open=false}){
   return `<details class="work-group" data-work="${key}" data-live="${live}" ${open?'open':''}>
-    <summary class="${summary?'summarized':''}">${summary?summaryHeading(summary+(warnings&&' · '+warnings),duration,historyAction):`<span class="work-heading">${heading}${warnings&&' · '+warnings}</span>${chevron()}<button class="work-jump" title="${historyAction}">${ICONS.goto}</button>`}</summary>
+    <summary class="${summary?'summarized':''}">${summary?summaryHeading(summary+(warnings&&' · '+warnings),duration,historyAction):`<span class="work-heading">${heading}${warnings&&' · '+warnings}</span>${chevron()}<button class="work-jump" title="${historyAction}">${stepSigns.sign('goto')}</button>`}</summary>
     <div class="work-list" role="group" aria-label="Steps">${rows}</div></details>`;
 }
 const workState=new Map();

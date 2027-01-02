@@ -2,7 +2,7 @@
 // heading. The heading separates the blocks and folds its own, as in the chat. The arrow leads to the chat.
 function workBlockHtml({key='',heading,summary='',duration='',rows,live=false,open=live||!summary}){
   return `<details class="work-block" id="block-${key}" data-work="${key}" data-live="${live}" ${open?'open':''}>
-    <summary class="work-mark ${summary?'summarized':''}">${summary?summaryHeading(summary,duration,'Go to in Chat'):`<span class="work-heading">${heading}</span>${chevron()}<button class="work-jump" title="Go to in Chat">${ICONS.goto}</button>`}</summary>
+    <summary class="work-mark ${summary?'summarized':''}">${summary?summaryHeading(summary,duration,'Go to in Chat'):`<span class="work-heading">${heading}</span>${chevron()}<button class="work-jump" title="Go to in Chat">${stepSigns.sign('goto')}</button>`}</summary>
     <div class="work-list" role="group" aria-label="Steps">${rows}</div></details>`;
 }
 function historyHtml(groups,turn,index){
