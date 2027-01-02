@@ -90,6 +90,7 @@ function rowAction(item) {
   const isReady = item.type === 'group' ? canClose(item) : !stopping.has(item);
   if (item.parked) return isReady ? action('delete','Delete '+item.name) : '';
   if (item.view) return action('park','Close '+item.name);
+  if (isDraft(item)) return isBegun(item) ? action('park','Delete '+item.name) : '';
   if (item.type === 'group' || !rests(item)) return '';
   return action('park',(keepsClosed() ? 'Archive ' : 'Delete ')+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
 }

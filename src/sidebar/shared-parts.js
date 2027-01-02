@@ -90,6 +90,7 @@ function takeParts(news) {
       if (isNews && !isSamePart(key,shows,value)) takePart(item,key,value,isSamePart(key,shows,now.get(key)));
     }
     ownKeys.set(row,[...chatParts(item).keys()]);
+    followDraft(item);
     // Another window can take out a picture that a new comment of this window has.
     editParts(item);
   }

@@ -1,15 +1,15 @@
 function launcher(parent) {
-  // Keep the draft and its frame, but only show the selected launcher in the tree.
-  const draft = parent.children.findLast(isLauncher);
-  if (draft) return draft;
-  const names = new Set(parent.children.map(child => child.name));
+  // One empty chat is enough. One with something in it stays as it is.
+  const unused = parent.children.findLast(isUnused);
+  if (unused) return unused;
+  const names = new Set(parent.children.filter(child => !child.gone).map(child => child.name));
   let name = 'New chat';
   for (let n = 2; names.has(name); n++) name = 'New chat '+n;
   return attach(parent,topic(name,parent.path));
 }
 function startChat(parent) {
   const current = state.selected;
-  const chat = current.parent === parent && isLauncher(current) ? current : launcher(parent);
+  const chat = current.parent === parent && isUnused(current) ? current : launcher(parent);
   chat.fresh = true;
   selectTopic(chat);
 }

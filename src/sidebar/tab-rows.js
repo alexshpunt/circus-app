@@ -25,17 +25,19 @@ const tabMenu = item => [
   {},
   {name:'Close',icon:require('cross').cross,run:() => closeTab(item)}
 ];
+/** The row goes for good, without an archive. No agent runs in it. */
+function removeAtOnce(item) {
+  if (!get(item.id)) return;
+  forgetMove();
+  const isSelected = state.selected === item,near = isSelected && neighbor(item,[item]),next = workspace.drop(item.id);
+  if (!isSelected) return withoutRow(item,() => removeChat(item));
+  selectTopic(next ? get(next) : near ?? launcher(state.root));
+  removeChat(item);
+  render();
+}
 // A tab has nothing to bring back, so it goes at once. Only terminals of the user in it can run.
 function closeTab(item) {
-  const run = () => {
-    if (!get(item.id)) return;
-    forgetMove();
-    const isSelected = state.selected === item,near = isSelected && neighbor(item,[item]),next = workspace.drop(item.id);
-    if (!isSelected) return withoutRow(item,() => removeChat(item));
-    selectTopic(next ? get(next) : near ?? launcher(state.root));
-    removeChat(item);
-    render();
-  };
+  const run = () => removeAtOnce(item);
   if (!windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning)) return run();
   ask({item,key:'closeTab',label:'Close tab',yes:'Close',run,text:`Your terminals in <strong>${esc(item.name)}</strong> end.`});
 }

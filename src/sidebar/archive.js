@@ -47,7 +47,7 @@ function withoutRow(item, change) {
 }
 // The nearest chat in the tree follows the row that closes with all that is in it.
 function neighbor(item, closing) {
-  const stays = chat => !chat.parked && !isLauncher(chat) && !isEmptyTab(chat) && !isHidden(chat) && !closing.includes(chat);
+  const stays = chat => !chat.parked && !isFleeting(chat) && !isHidden(chat) && !closing.includes(chat);
   const rows = [...tree.querySelectorAll('.row:is(.topic,.group):not(.history)')].map(rowItem)
     .filter(place => place === item || place.type === 'topic' && stays(place));
   const at = rows.indexOf(item);
@@ -116,7 +116,7 @@ function closeChat(item) {
   ask({item,label:'Archive chat',text,yes:'Stop and archive',run:unlessNewWork(item,closeChat,() => archiveChat(item))});
 }
 // ×. Without the archive it deletes, and the settings tell if it asks.
-const dismissChat = item => keepsClosed() ? closeChat(item) : askToDelete(item);
+const dismissChat = item => keepsClosed() && !isDraft(item) ? closeChat(item) : askToDelete(item);
 // The agent of a chat outside the archive stops first. If it does not stop, the chat comes back instead.
 async function deleteChat(item) {
   if (!item.parked && !await leave(item,archiveChat)) return;
@@ -181,6 +181,7 @@ function takeAway(chats) {
 }
 function askToDelete(item) {
   if (item.view) return closeTab(item);
+  if (isDraft(item)) return askToDeleteDraft(item);
   if (isClown(item)) return askToDeleteClown(item);
   const work = workText(item),what = workOf(item) ? 'it' : `<strong>${esc(item.name)}</strong>`;
   const endsTerminals = windows.get(item)?.demo?.terminals().some(({isOwn,isRunning}) => isOwn && isRunning);

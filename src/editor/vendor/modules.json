@@ -664,6 +664,7 @@
     "../../sidebar/last-launch.js",
     "../../sidebar/create.js",
     "../../sidebar/tab-rows.js",
+    "../../sidebar/draft-rows.js",
     "../../sidebar/clown-choice.js",
     "../../sidebar/routines.js",
     "../../sidebar/clowns.js",

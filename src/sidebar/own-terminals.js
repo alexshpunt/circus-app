@@ -11,7 +11,7 @@ function terminalsOf(chat) {
 }
 const terminalCount = count => count === 1 ? '1 terminal' : count+' terminals';
 /** The terminal of a row or an icon by its ID. One that just ended has no row any more. */
-const terminalRowOf = id => topics(state.root).concat(topics(state.root,true),state.selected).flatMap(terminalsOf).find(row => row.id === id);
+const terminalRowOf = id => descendants(state.root).filter(({type}) => type === 'topic').flatMap(terminalsOf).find(row => row.id === id);
 const terminalIcon = () => chatIcon({view:{icon:'terminal'}});
 const terminalTitle = ({name,machine,parent}) => `Open ${name} of ${parent.name}${machine ? ' on '+machine : ''}`;
 function terminalEntry(row) {

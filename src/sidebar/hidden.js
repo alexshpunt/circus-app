@@ -45,7 +45,7 @@ function bringOut(item) {
   for (const [n,place] of inHidden.entries()) {
     delete place.hidden;
     const next = inHidden[n+1];
-    if (next) for (const child of rowsIn(place)) if (child !== next && !child.parked && !isLauncher(child)) child.hidden = true;
+    if (next) for (const child of rowsIn(place)) if (child !== next && !child.parked && !isFleeting(child)) child.hidden = true;
   }
   for (const project of projects) project.expanded = true;
 }

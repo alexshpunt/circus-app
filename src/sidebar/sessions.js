@@ -29,7 +29,7 @@ function selectTopic(item, pressed, onlyShow, staysFolded = pressed && projectLo
   }
   // Helpers that are in the archive with their owner come back with it.
   if (item.parked && !onlyShow) for (const chat of [item,...workersOf(item)]) chat.parked = false;
-  if (state.undo?.item === state.selected && isDraft(state.selected) && state.selected !== item) forgetMove();
+  if (state.undo?.item === state.selected && isFleeting(state.selected) && state.selected !== item) forgetMove();
   state.selected = item;
   render(pressed ? undefined : item);
   updateList();
@@ -77,6 +77,7 @@ function showSession(target, item, pressed) {
 }
 function updateSession(session, item) {
   editParts(item);
+  followDraft(item);
   if (!shell.isReal(item)) chatChanged(item);
   const info = session.demo.sessionInfo();
   // A new row is selected before its chat document finishes loading.
@@ -161,7 +162,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     has:id => !!get(id) && !get(id).parked,
     // The chat of a new tab, in the project of the chat in use.
     fresh() {
-      const chat = isLauncher(state.selected) ? state.selected : launcher(projectOf(state.selected));
+      const chat = isUnused(state.selected) ? state.selected : launcher(projectOf(state.selected));
       chat.fresh = true;
       return chat.id;
     },

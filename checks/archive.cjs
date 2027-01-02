@@ -157,6 +157,67 @@ async function deleteFirst(browser) {
   assert.equal(await app.locator('#input').inputValue(),'');
 }
 
+// A new chat with a text or a file keeps its row. An empty one goes out of sight, and the next new chat takes its place.
+async function newChats({page,app,tree,row,isGone,question}) {
+  const input = app.locator('#input'),visit = name => row(name).locator('.primary').click();
+  const create = () => app.locator('.sidebar-head').getByTitle('New chat',{exact:true}).click();
+  const cross = name => tree.getByTitle('Delete '+name,{exact:true});
+  await create();
+  await row('New chat').waitFor();
+  assert.equal(await cross('New chat').count(),0,'an empty chat has nothing to delete');
+  await visit('Website');
+  assert.ok(await isGone('New chat'));
+
+  await create();
+  await input.fill('Plan the trip');
+  await create();
+  await row('New chat 2').waitFor();
+  assert.equal(await input.inputValue(),'','a new chat is empty');
+  await app.locator('#composer').evaluate(async target => {
+    const data = new DataTransfer();
+    data.items.add(new File([await new Promise(done => Object.assign(document.createElement('canvas'),{width:40,height:40}).toBlob(done))],'plan.png',{type:'image/png'}));
+    target.dispatchEvent(new DragEvent('drop',{bubbles:true,cancelable:true,dataTransfer:data}));
+  });
+  await app.locator('#shelf .thumbnail').waitFor();
+  await cross('New chat 2').waitFor({state:'attached'});
+  await visit('Website');
+  await shot(page,'new-chats');
+  await visit('New chat');
+  assert.equal(await input.inputValue(),'Plan the trip');
+  await visit('New chat 2');
+  await app.locator('#shelf .thumbnail').waitFor();
+
+  // × asks, because nothing brings a draft back.
+  await row('New chat 2').hover();
+  await cross('New chat 2').click();
+  await question.getByRole('button',{name:'Cancel'}).click();
+  await row('New chat 2').hover();
+  await cross('New chat 2').click();
+  await question.getByRole('button',{name:'Delete'}).click();
+  assert.ok(await isGone('New chat 2'));
+  await visit('New chat');
+  await input.fill('');
+  await cross('New chat').waitFor({state:'detached'});
+  await visit('Website');
+  assert.ok(await isGone('New chat'));
+
+  // The first chat of the window holds the sidebar. It goes like the others, and a text that stays is there after a reload.
+  await create();
+  await input.fill('Order the tiles');
+  await visit('Website');
+  await reloadNative(page);
+  await row('New chat').waitFor();
+  await visit('New chat');
+  assert.equal(await input.inputValue(),'Order the tiles');
+  await row('New chat').hover();
+  await cross('New chat').click();
+  await question.getByRole('button',{name:'Delete'}).click();
+  assert.ok(await isGone('New chat'));
+  await create();
+  await row('New chat').waitFor();
+  assert.equal(await input.inputValue(),'');
+}
+
 // A project closes with its chats and comes back as it was.
 async function closeProject({page,app,tree,row,press,archive,isGone,question}) {
   const current = () => tree.locator('.row.current .name').innerText();
@@ -394,6 +455,7 @@ async function deleteProjectOfFirst(browser) {
     await closeAndRestore(view);
     await deleteChats(view);
     await deleteFirst(browser);
+    await newChats(await open(browser,true));
     await closeProject(await open(browser));
     await deleteProjectOfFirst(browser);
     await emptyArchives(await open(browser));

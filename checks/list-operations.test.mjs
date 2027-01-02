@@ -17,7 +17,7 @@ function sidebar() {
     take(_, name, value) {value === undefined ? delete stored[name] : stored[name] = value;(data.taken ??= []).push(name)},
     tell(_, name) {(data.heard ??= []).push(name)}};
   const parts = Function('require','state','shell','console',source + `
-    const get = id => state.root.children.find(item => item.id === id);
+    const get = id => state.root.children.find(item => item.id === id),followDraft = () => {};
     startOperations();
     return {operation,operationLater,currentRows,takeParts,currentParts,follow(take) {[takeOperation,moreChanges] = [take,partChanges]},
       type(item) {editedChats.add(item);operationLater()}};`)(name => name === 'extensions/stored' ? data : load(name),state,shell,{error:(...error) => errors.push(error)});

@@ -29,6 +29,17 @@ const question = (name, action, state, words) => day(name,async stage => {
 module.exports = {place:'List of chats',states:[
   {name:'Only a new chat',world:{list:[newChat()],selected:'new'},open:({see}) => see(row('New chat'))},
   {name:'One chat',world:list(chat('retry','Payment retries')),open:({see}) => see(row('Payment retries'))},
+  {name:'New chat with a draft behind another chat',world:() => ({list:busyDay(),selected:'new'}),async open({type,press,see}) {
+    await type('#input','Plan the trip');
+    await press(row('Payment retries'));
+    await see(['.row:not(.current) .primary','New chat']);
+  }},
+  {name:'Question before a new chat is deleted',world:() => ({list:busyDay(),selected:'new'}),async open({type,hover,press,see}) {
+    await type('#input','Plan the trip');
+    await hover(row('New chat'));
+    await press(['.row [data-action=park]','Delete New chat']);
+    await see(['.confirm','You cannot restore']);
+  }},
   day('Chats that rest',({see}) => see(row('Tax return'))),
   day('Chats of each condition',async stage => {
     act(stage,{budget:'needs',import:'works',search:'failed',landing:'silent'});

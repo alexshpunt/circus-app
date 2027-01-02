@@ -40,7 +40,7 @@ function groupRow(item) {
 const rowsIn = parent => parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(standsAlone) : child);
 function visibleChildren(parent) {
   if (isClownsRow(parent)) return parent.children;
-  return rowsIn(parent).filter(child => !staysInPanel(child) && (isDraft(child) || isEmptyTab(child) ? child === state.selected || workspace.open(child.id) : !child.parked && (!child.hidden || isHidden(parent))));
+  return rowsIn(parent).filter(child => !staysInPanel(child) && (isFleeting(child) ? child === state.selected || workspace.open(child.id) : !child.parked && (!child.hidden || isHidden(parent))));
 }
 function entry(item) {
   if (item.type === 'topic') {

@@ -15,7 +15,7 @@ const isOldHost = ({status}) => status === 404 || status === 405;
 /** The user deletes these chats, and their agents have stopped. The hosts keep the histories. */
 async function keepDeleted(chats) {
   // A chat with its first name has no message.
-  const used = chats.filter(chat => !chat.view && (shell.isNamed(chat) || chat.name !== 'New chat'));
+  const used = chats.filter(chat => !chat.view && !isLauncher(chat) && (shell.isNamed(chat) || chat.name !== 'New chat'));
   if (!shell.agents) {
     // The chats of the samples have no host, so the page keeps them.
     const now = used.filter(chat => !chat.main).map(chat => Object.assign(chat,{closed:true,parked:true,closedAt:new Date().toISOString()}));

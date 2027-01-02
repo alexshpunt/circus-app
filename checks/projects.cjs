@@ -303,7 +303,7 @@ async function check(browser, native) {
     };
     await checkLauncher();
     await visit('Website');
-    assert.equal(await row('New chat').count(),0);
+    assert.equal(await row('New chat').count(),1,'a new chat with a text keeps its row');
     // Only the archive with the guide.
     assert.equal(await tree.locator('.history').count(),1);
     assert.equal(await activeMark(),'Codex');
@@ -385,7 +385,7 @@ async function check(browser, native) {
       assert.equal(await input.inputValue(),'Backend only');
       await named('Restore Tax return').waitFor();
       await named('Show or hide archived chats').click();
-      assert.equal(await row('New chat').count(),0);
+      assert.equal(await row('New chat').count(),1,'its row is there again');
       await edge.press('ArrowRight');
       const savedWidth = await width();
       await toggle.click();
@@ -418,7 +418,7 @@ async function check(browser, native) {
       await key('Escape');
       await at('.annotations .remove-note').click();
     }
-    await named('New chat').click();
+    await row('New chat').click();
     await at('body.home').waitFor();
     assert.equal(await input.inputValue(),'Stay in launcher');
     assert.equal(await at('#agent').innerText(),'Antigravity');
@@ -475,9 +475,10 @@ async function check(browser, native) {
     await checkLauncher();
     await row('Website').press('Enter');
     await waitForChat('Website');
-    assert.equal(await tree.locator('.topic .harness[aria-label=Agent]').count(),0);
+    assert.equal(await tree.locator('.topic .harness[aria-label=Agent]').count(),2,'both new chats with a text keep their rows');
+    const inDevelopment = card('Development').getByTitle(/^Open New chat( · |$)/);
     await projectRow(tree,'Development').hover();
-    await named('New chat in Development').click();
+    await inDevelopment.click();
     await at('body.home').waitFor();
     assert.equal(await input.inputValue(),'A new project chat');
     await input.press('Enter');
@@ -489,9 +490,9 @@ async function check(browser, native) {
     await checkLauncher();
     await page.locator('#play').click();
     await visit('Website');
-    assert.equal(await mark(row('New chat')),'Codex');
-    await row('New chat').click();
-    await row('New chat').and(at('[aria-current=true]')).waitFor();
+    assert.equal(await mark(inDevelopment),'Codex');
+    await inDevelopment.click();
+    await inDevelopment.and(at('[aria-current=true]')).waitFor();
     await at('#chat .bubble').filter({hasText:'A new project chat'}).waitFor();
     await key('Escape');
     await at('body.home').waitFor();
@@ -614,6 +615,8 @@ async function check(browser, native) {
     await key('Tab');
     await key('Enter');
     await tree.locator('#list > .entry > .topic.current').waitFor();
+    assert.equal(await input.inputValue(),'','a new chat is empty');
+    await tree.locator('#list > .entry > .topic .primary').and(row('New chat')).click();
     assert.equal(await at('#folder .path').innerText(),originalFolder);
     assert.equal(await input.inputValue(),'Stay in launcher');
     assert.equal(await card('Campaign').locator('.topic').count(),0);
