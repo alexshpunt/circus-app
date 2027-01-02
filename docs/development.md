@@ -13,7 +13,29 @@ No page is in Git. The Windows build embeds `windows/app.html` for Circus, `wind
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. At `/states` it serves [the states of the program](./states.md). The server listens on loopback only.
 
-Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window.
+Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window. Its watcher moves the checkout forward with `develop` once in a minute.
+
+## A change
+
+Each change has a short worktree of its own. In one checkout for all, the unfinished edits of one agent got into the commits and the checks of another, such as in 0371ed72 and 1ac12ba9. A long branch is not better: others change the same files before it ends.
+
+```sh
+node tools/change.mjs start keep-the-cart   # ../<checkout>-keep-the-cart with the branch keep-the-cart, from origin/develop
+node tools/change.mjs finish                # in the worktree, when all is committed
+node tools/change.mjs list                  # the worktrees, and what develop does not have from them
+```
+
+[change.mjs](../tools/change.mjs) does this at the end:
+
+1. It merges `origin/develop`. At a conflict it stops. Keep the work of both sides, commit the merge and run `finish` again.
+2. After a merge by hand, it lists the lines of `develop` that are not in the result, because such a merge removed finished work before. Bring them back. If they are only written in another way, run `finish --checked`. A merge that Git makes alone needs no look.
+3. It builds the page and runs the check `live`, except for a change of only documents. The full checks run after the push, in CI.
+4. It pushes to `develop`. If another agent was faster, it merges again and does not repeat the test.
+5. It moves the shared checkout forward, so Circus Dev offers the change at once. Then it removes the worktree with everything in it, also `.local/`, and the branch.
+
+There is no pull request and no queue: with hundreds of commits on some days, each agent would wait for the checks of the others. The view **Changes** of the chat [shows the worktree](./architecture.md#git-tells-the-uncommitted-changes) until it is gone.
+
+The worktree uses the `.local/checks.env` of the shared checkout. `CHECKS_SMOKE` in it can name a program that runs the smoke test in place of this machine, such as on a faster one. It starts in the worktree and ends with 0 if the test passed.
 
 ## Branches
 
