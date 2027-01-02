@@ -1,6 +1,6 @@
 // The tab Memory of the side panel: a tree of all records that belong to this chat, as the tree of Files, and the page of the
 // chosen place next to it. In a narrow panel the page takes the place of the tree.
-const {create,button} = require('memory/dom');
+const {createPressGuard} = require('memory/dom');
 const createPages = require('memory/page');
 const {createTree} = require('files/tree');
 const createTreePlace = require('files/tree-place');
@@ -26,7 +26,7 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
   const head = find('.review-head'),toggle = find('.files-toggle'),nav = find('.file-tree'),page = find('.memory-page'),state = find('.memory-state'),body = find('.changes-view');
   // The places from before, for the button that leads back.
   const past = [];
-  let current,isPressed = false,isLate = false,drawn;
+  let current,drawn;
 
   function source(by, number) {
     if (by.session === chat().session && by.agent === chat().agent) return showHere(number);
@@ -69,37 +69,23 @@ module.exports = function createMemoryView({panels,documents,chat,client,places,
   find('[data-back]').onclick = back;
   find('[data-home]').onclick = () => toTree();
 
-  // A new drawing during a press would take the pressed button away.
-  root.addEventListener('pointerdown',() => {isPressed = true},true);
-  root.addEventListener('click',() => {isPressed = false},true);
-  for (const name of ['pointerup','pointercancel']) window.addEventListener(name,() => setTimeout(() => {
-    isPressed = false;
-    if (isLate) draw();
-  }),true);
-
-  function drawState(known) {
-    const phase = known.state(),words = {waiting:'Reading the memory…',old:'The Circus Core of this chat has no memory yet. It shows here after its update.',
-      failed:'The memory did not come: ' + known.error()}[phase];
-    state.replaceChildren(create('p',{textContent:words,...phase === 'failed' && {role:'alert'}}),...phase === 'failed' ? [button('minibtn','Try again','Read the memory again',known.read)] : []);
-  }
+  const press = createPressGuard(root,() => draw());
   /** isMoved: another place, so it starts at its top. */
   function draw(isMoved = false) {
     if (root.hidden) return;
-    if (isPressed && !isMoved) return void (isLate = true);
-    isLate = false;
+    if (!isMoved && press.waits()) return;
+    press.drawn();
     const known = client(),isReady = known.state() === 'here';
     const rows = isReady ? places.rows() : [];
-    // Each chat once, because the search for a chat goes through the whole sidebar.
-    const authors = current && isReady ? [...new Map(known.steps().filter(({by}) => by).map(({by}) => [by.agent + ' ' + by.session,by])).values()] : [];
     const content = JSON.stringify([known.state(),known.error(),current?.key,rows.map(({print}) => print),new Date().toDateString(),
-      current && isReady && [known.records(),known.steps(),current.number && known.stepsOf(current.number),authors.map(by => needs.chatOf(by)?.name)]]);
+      current && isReady && pages.print(current)]);
     if (content === drawn) return;
     drawn = content;
     state.hidden = isReady;
     head.hidden = !isReady || !current;
     body.hidden = !isReady;
     root.classList.toggle('no-file',!current);
-    if (!isReady) return drawState(known);
+    if (!isReady) return state.replaceChildren(...pages.missing());
     tree.setRows(rows);
     if (current) {
       const hadFocus = pages.isActing() || page.contains(document.activeElement) && document.activeElement !== page,top = page.scrollTop;

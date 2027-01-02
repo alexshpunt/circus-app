@@ -97,16 +97,19 @@ module.exports = function createSettings({sections:first,known,toast,pages,Pop,h
   }
   function back() {
     const form = forms.get(current);
-    if (form) form.leave();
+    if (form) form.back();
     else if (parents.length) returnTo(parents.length - 1);
     else return false;
     return true;
   }
-  /** Start before the list goes away. Finish after the form has restored the list, on Save as well as Cancel. */
-  function step(box,name,leave) {
+  /**
+   * Start before the list goes away. Finish after the form has restored the list, on Save as well as Cancel. back(): one step
+   * inside a page that has several. Without it, Back leaves the page.
+   */
+  function step(box,name,leave,back = leave) {
     const section = sections.find(item => item.box.contains(box));
     if (!section) return () => {};
-    const form = {name,leave,place:section === current && place()};
+    const form = {name,leave,back,place:section === current && place()};
     forms.set(section,form);
     if (section === current) header();
     return () => {

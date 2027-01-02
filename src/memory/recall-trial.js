@@ -7,8 +7,9 @@ const NO_PROJECT = 'No project';
 const STEPS = {meaning:'Meaning of the message',search:'Search',decision:'Decision model',extension:'Extension',nearest:'Nearest records'};
 const secondsOf = ms => ms < 100 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 
-/** projects(): those of this computer. run({message, project}): resolves with what Circus Core found. textField: see editor/text-fields.js. */
-module.exports = function createRecallTrial({projects,run,textField,Pop,esc}) {
+/** projects(): those of this computer. run({message, project}): resolves with what Circus Core found. openRecord(): what shows a
+ * record, open(number), or nothing if this page cannot show one. textField: see editor/text-fields.js. */
+module.exports = function createRecallTrial({projects,run,openRecord,textField,Pop,esc}) {
   const box = create('div',{className:'recall-trial'});
   box.innerHTML = `<h3>Try it</h3>
     <p>Write a message and see which records an agent would get with it, as the first message of a new chat. No agent gets it.</p>
@@ -45,11 +46,15 @@ module.exports = function createRecallTrial({projects,run,textField,Pop,esc}) {
     const times = Object.entries(STEPS).filter(([key]) => steps?.[key] != null).map(([key,name]) => `${name} ${secondsOf(steps[key])}`);
     found.innerHTML = `<p data-stale hidden>This was before your last change. Try again.</p>
       <p>${records.length ? `The agent would get ${records.length === 1 ? '1 record' : records.length + ' records'}:` : 'The agent would get no records with this message.'}</p>
-      ${records.length ? `<ol>${records.map(({number,name,summary,score}) => `<li><span class="settings-what"><span>${esc(name)}</span><small>${esc(summary)}</small></span><span class="settings-note" title="Record m${number}">${score == null ? unsure : `${Math.round(score * 100)}% sure`}</span></li>`).join('')}</ol>` : ''}
+      ${records.length ? `<ol>${records.map(({number,name,summary,score}) => `<li><span class="settings-what"><span>${openRecord() ? `<button type="button" class="memory-link" data-record="${number}" title="Show what the memory has in this record">${esc(name)}</button>` : esc(name)}</span><small>${esc(summary)}</small></span><span class="settings-note" title="Record m${number}">${score == null ? unsure : `${Math.round(score * 100)}% sure`}</span></li>`).join('')}</ol>` : ''}
       ${notes.map(note => `<p>${esc(note)}</p>`).join('')}
       ${times.length ? `<p class="settings-foot">${times.join(' · ')}</p>` : ''}`;
     found.hidden = false;
   }
+  found.onclick = event => {
+    const {record} = event.target.closest('button')?.dataset ?? {};
+    if (record) openRecord()(Number(record));
+  };
   /** What the user sees does not fit the settings any more. */
   const outdated = () => {
     const note = found.querySelector('[data-stale]');

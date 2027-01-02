@@ -116,7 +116,8 @@ async function checkChanges(page) {
   await press('Delete').click();
   await content.getByText('Deleted. No agent finds it any more.').waitFor();
   assert.equal(await row('Yearly price').count(),0);
-  assert.equal(await press('Undo').evaluate(element => element === document.activeElement),true,'Undo takes the place of Delete');
+  // Undo takes the place of Delete. The page draws twice, so a button that was found can be gone.
+  await content.locator('button:focus').getByText('Undo',{exact:true}).waitFor();
   await first.getByText('The record changed again after this.').waitFor();
   await shot(page,'deleted');
   await content.locator('.memory-row.is-plain').filter({hasText:'Deleted by you'}).waitFor();
@@ -249,9 +250,73 @@ async function checkRecall(page) {
   assert.equal(await chosen(),null);
 }
 
+/** A record that the try found: its text, its place in the memory, and the way back. */
+async function checkTriedRecord(page, found) {
+  const {app} = partsOf(page),box = app.locator('.settings-memory'),content = box.locator('.memory-page'),title = text => content.locator('.memory-title').getByText(text,{exact:true});
+  const name = text => found.getByRole('button',{name:text,exact:true}),hasFocus = item => item.evaluate(node => node === document.activeElement);
+  // The head is the same for each step of the settings.
+  const isEvenBelowHead = async () => assert.deepEqual((await box.evaluate(uneven)).problems.filter(problem => !problem.includes('page-back')),[]);
+  const scroll = () => app.locator('.settings-page').evaluate(node => node.scrollTop);
+  await found.getByText('Decision model 0.8 s').scrollIntoViewIfNeeded();
+  await shot(page,'recall-tried');
+  await name('Trial').scrollIntoViewIfNeeded();
+  const top = await scroll();
+  await name('Trial').click();
+  await title('Trial').waitFor();
+  assert.equal(await found.isVisible(),false,'the record takes the place of the settings');
+  assert.equal(await scroll(),0);
+  assert.equal(await content.locator('.memory-text').isVisible(),true);
+  assert.equal(await content.getByRole('button',{name:'Delete',exact:true}).count(),1);
+  await isEvenBelowHead();
+  await shot(page,'recall-record');
+
+  // The catalog has all records of this place, and each one opens.
+  await content.locator('.memory-crumbs').getByRole('button',{name:'Pricing',exact:true}).click();
+  await title('Pricing').waitFor();
+  await content.locator('.memory-row').filter({hasText:'Yearly price'}).waitFor();
+  await shot(page,'recall-catalog');
+  await content.locator('.memory-row').filter({hasText:'Yearly price'}).click();
+  await title('Yearly price').waitFor();
+  await page.keyboard.press('Escape');
+  await title('Pricing').waitFor();
+  await page.keyboard.press('Escape');
+  await title('Trial').waitFor();
+  await page.keyboard.press('Escape');
+  await found.waitFor();
+  assert.equal(await content.isVisible(),false);
+  assert.equal(await hasFocus(name('Trial')),true,'the user is back at the record');
+  assert.equal(await scroll(),top);
+
+  // With the keyboard, and straight back from any depth.
+  await name('Yearly price').press('Enter');
+  await title('Yearly price').waitFor();
+  await content.locator('.memory-crumbs').getByRole('button',{name:'Development',exact:true}).press('Enter');
+  await title('Development').waitFor();
+  await app.locator('.breadcrumbs').getByRole('button',{name:'Memory',exact:true}).filter({visible:true}).click();
+  await found.waitFor();
+  assert.equal(await hasFocus(name('Yearly price')),true);
+
+  // In a narrow window.
+  await name('Trial').click();
+  await title('Trial').waitFor();
+  await page.setViewportSize({width:760,height:900});
+  await isEvenBelowHead();
+  await shot(page,'recall-record-narrow');
+  await page.setViewportSize({width:1900,height:1000});
+
+  // The chat that wrote the record takes the place of the settings, also when it is the one behind them. They stay as they were.
+  await content.getByRole('button',{name:'Website',exact:true}).click();
+  await box.waitFor({state:'hidden'});
+  await app.locator('#paneTitle').filter({hasText:'Website'}).waitFor();
+  await page.keyboard.press('Control+,');
+  await title('Trial').waitFor();
+  await page.keyboard.press('Escape');
+  await found.waitFor();
+}
+
 /** How the records are picked, for all projects and for one, and what an agent would get for a message. */
 async function checkRules(page) {
-  const {app} = partsOf(page),settings = app.locator('.memory-recall'),rules = settings.locator('.recall-rules'),trial = settings.locator('.recall-trial'),found = trial.locator('.recall-found');
+  const {app,open} = partsOf(page),settings = app.locator('.memory-recall'),rules = settings.locator('.recall-rules'),trial = settings.locator('.recall-trial'),found = trial.locator('.recall-found');
   const now = project => page.evaluate(project => {
     const {decisions} = window.runner.sampleMemory;
     return project ? decisions.projects[project] : decisions;
@@ -268,6 +333,8 @@ async function checkRules(page) {
   };
   const names = () => found.locator('li .settings-what>span').allTextContents();
   await app.locator('#projects').waitFor();
+  // The first chat of the prototype is a recording and has no memory.
+  await open('Website');
   await page.keyboard.press('Control+,');
   await app.locator('#sections').getByRole('button',{name:'Memory',exact:true}).click();
   await rules.waitFor();
@@ -277,6 +344,7 @@ async function checkRules(page) {
   await found.getByText('96% sure').waitFor();
   assert.deepEqual(await names(),['Yearly price','Trial']);
   await found.getByText('Decision model 0.8 s').waitFor();
+  await checkTriedRecord(page,found);
   await choose(row('most').locator('.settings-pick'),'1');
   await found.locator('[data-stale]').waitFor();
   await tryIt('Which price has the trial for a year?');

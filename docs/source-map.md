@@ -503,6 +503,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [for which projects the settings of the records are](../src/memory/recall-scope.js)
 - [how the records are picked](../src/memory/recall-rules.js)
 - [try of a message](../src/memory/recall-trial.js)
+- [a record and its place in the settings](../src/memory/settings-record.js)
 - [the choice of one chat](../src/memory/chat-recall.js)
 - [early start of its models](../src/memory/early-start.js)
 - [what it needs from the list](../src/sidebar/memory.js)
