@@ -254,6 +254,32 @@ const scenarios = {
     assert.equal(await valueOf(),'on');
   },
 
+  async 'an agent changes the instructions of its project, and the user takes it back'({page,app,chat,model,hcIn,agent}) {
+    model.answer('How many mugs?','There are twelve mugs.');
+    await chat.open();
+    const tree = app.locator('#projects');
+    // The clown of Circus comes from the core a little later and moves the list down, away from the pointer.
+    await tree.locator('#clowns').waitFor();
+    await tree.getByTitle('New project',{exact:true}).click();
+    await tree.locator('#new-name').fill('Garden');
+    await page.keyboard.press('Enter');
+    await tree.locator('.row',{hasText:'Garden'}).first().hover();
+    await tree.getByTitle('New chat in Garden',{exact:true}).click();
+    await app.locator('body.home #folder').filter({hasText:/^\s*~\s*$/}).waitFor();
+    await chat.send('How many mugs?');
+    await chat.answered('There are twelve mugs.');
+    const address = await agent(),rule = 'Water the plants first.';
+    const shown = async () => JSON.stringify(await hcIn(address,'instructions','show'));
+    await untilThere(() => hcIn(address,'instructions','edit','--version','0','--text',rule));
+    assert.ok((await shown()).includes(rule));
+    const row = app.locator('#chat .change-row');
+    await row.getByText('Changed the instructions').click();
+    await row.getByText(rule).waitFor();
+    await row.getByRole('button',{name:'Undo'}).click();
+    await row.filter({hasText:'Instructions not changed'}).waitFor();
+    assert.ok(!(await shown()).includes(rule));
+  },
+
   async 'a clown moves its figure with a command'({page,app,chat,model,hcIn,reload,agent}) {
     model.answer('Count the mugs','There are twelve mugs.');
     const panel = app.locator('#projects #clowns'),dialog = app.locator('#projects dialog');
@@ -875,7 +901,10 @@ const scenarios = {
     '--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream',`--use-file-for-fake-audio-capture=${sound}%noloop`]});
   // The release of Circus Core that the app asks for can be from before the clowns in projects. Then the app does not offer them.
   const {VERSION} = await import('../src/real/core.mjs');
-  if (Number(VERSION.split('-fork.')[1].split('.')[0]) <= 1384) delete scenarios['the user and an agent make clowns in a project'];
+  const build = Number(VERSION.split('-fork.')[1].split('.')[0]);
+  if (build <= 1384) delete scenarios['the user and an agent make clowns in a project'];
+  // The same goes for the instructions of a project.
+  if (build < 1661) delete scenarios['an agent changes the instructions of its project, and the user takes it back'];
   await playScenarios(browser,scenarios,{name:'real-agents',atOnce:3});
   await browser.close();
   rmSync(folder,{recursive:true});
