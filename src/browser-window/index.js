@@ -34,7 +34,7 @@ if(window.circusLive){
       if(await takeNumber(id))return id;
     }
   }
-  document.head.append(Object.assign(document.createElement('link'),{rel:'icon',href:'/icon.svg'}));
+  document.head.append(Object.assign(document.createElement('link'),{rel:'icon',href:'/icon.svg'}),Object.assign(document.createElement('link'),{rel:'apple-touch-icon',href:'/icon.png'}));
   Object.assign(runner,{
     inBrowser:true,
     // Another window of Circus is another one of the browser.

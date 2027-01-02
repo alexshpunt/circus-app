@@ -1,3 +1,4 @@
+const {chat,project,newChat} = require('world');
 const AGENTS = ['claude','codex','pi','opencode'].map(id => ({id,program:null,version:null,command:`curl -fsSL https://example.com/${id}.sh | sh`}));
 /** What the host found: these agents are on the computer. */
 const installed = (ids = ['claude','codex','pi'], more = {}) => ({list:AGENTS.map(agent => ids.includes(agent.id) ? {...agent,program:'/home/ada/bin/' + agent.id,version:'1.2.3',...more[agent.id]} : agent)});
@@ -24,6 +25,15 @@ const page = (section, name, open, host, world) => ({name:section + ': ' + name,
 }});
 const sees = (...places) => async ({see}) => {
   for (const place of places) await see(place);
+};
+// A shop with a project inside, one that is closed and one with a long name.
+const KEPT = [project('Shop',[chat('budget','Budget'),project('Website',[chat('fonts','Fonts')],{path:'/home/ada/shop/website'})],{path:'/home/ada/shop'}),
+  project('Bakery',[],{path:'/home/ada/bakery',parked:true,closed:true,appearance:{icon:'Home',color:'Amber'}}),
+  project('The third attempt at a catalogue of all the lamps that we ever sold',[],{path:'/home/ada/work/clients/lamps/catalogue-of-all-lamps-2026/third-attempt'})];
+const projects = (name, open, projectAnswer, list = KEPT) => page('Projects',name,open,{projectAnswer},() => ({list:[newChat(),chat('retry','Payment retries'),...list]}));
+const askToDelete = async ({press,see}) => {
+  await press(['.settings-page li:nth-child(3) button','Delete Bakery']);
+  await see(['dialog[open] h2','Delete Bakery']);
 };
 const old = section => page(section,'Circus Core is too old',sees(['.settings-page','newer Circus Core']),{keptSettings:OLD});
 /** A file returned by the system picker. */
@@ -190,6 +200,16 @@ module.exports = {place:'Settings',states:[
   terminals('typing after Take over',({press}) => press(['.settings-page label','After Take over'])),
   page('Archive','keeps the closed chats'),
   page('Archive','is off',({press}) => press(['.settings-page label','Delete them at once'])),
+  projects('none',undefined,undefined,[]),
+  projects('open and closed ones',sees(['.settings-page li','Closed'])),
+  projects('a closed project opens',async ({press,see}) => {await press(['.settings-page button','Open']);await see(['#toast','Opened'])}),
+  projects('question before one is deleted',askToDelete,{tasks:12,records:3,instructions:1}),
+  projects('question before an empty one is deleted',askToDelete),
+  projects('one was not deleted',async stage => {
+    await askToDelete(stage);
+    await stage.press(['dialog[open] button','Delete project']);
+    await stage.see(['dialog [role=alert]','the disk is full']);
+  },{fails:'the disk is full.'}),
   page('Projects','second line'),
   page('Projects','name only',({press}) => press(['.settings-page label','Name only'])),
   page('Shortcuts','keys and clicks'),

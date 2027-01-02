@@ -21,6 +21,11 @@ function connectServer({onReturn}){
     const answer=await fetch('/ticket',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({ticket})});
     if(answer.ok)localStorage.setItem(KEY,(await answer.json()).key);
   }
+  // A phone installs the page as an app. It has a storage of its own there, so the address of the app has the key of this device.
+  opened.then(()=>{
+    const key=location.protocol==='https:'&&localStorage.getItem(KEY);
+    document.head.append(Object.assign(document.createElement('link'),{rel:'manifest',href:'/manifest.webmanifest'+(key?'?key='+encodeURIComponent(key):'')}));
+  });
   async function ask(path,options={}){
     await opened;
     const key=localStorage.getItem(KEY);

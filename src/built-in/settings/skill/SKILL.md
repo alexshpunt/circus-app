@@ -9,6 +9,8 @@ description: "Change Circus itself when your user asks: its look, archive, sideb
    values. The whole list is long, so name the setting if you know it.
 2. `circus settings set <name> <value>` changes one at once. Examples: `circus settings set archive on`,
    `circus settings set theme.mode Dark`, `circus settings set extension.voice off`.
+   An extension has its name from `circus settings`, such as `extension.web-search`. The parts of the core, such as
+   `websearch`, cannot be turned off.
 3. Say in a few words what is different now. The chat shows the change with an Undo button.
 
 Change a setting only when your user asks for it, and only this one. Never change one on your own to make your work easier.

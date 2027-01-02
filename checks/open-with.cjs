@@ -34,7 +34,7 @@ const {openView,openFile} = require('./lib/panel.cjs');
 
   // The cell of the menu is narrow, and its chevron is in the center.
   const off = await more.evaluate(cell => {
-    const box = cell.getBoundingClientRect(),sign = cell.querySelector('.chevron i').getBoundingClientRect();
+    const box = cell.getBoundingClientRect(),sign = cell.querySelector('.chevron > i').getBoundingClientRect();
     return [sign.x + sign.width / 2 - box.x - box.width / 2,sign.y + sign.height / 2 - box.y - box.height / 2];
   });
   assert.ok(off.every(value => Math.abs(value) < .3),'The chevron is off the center: ' + off);

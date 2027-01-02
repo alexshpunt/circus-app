@@ -1,6 +1,7 @@
 // Settings → the page of an installed agent: its version, the login with all its ways, the logout with a question, and the
 // options for new chats. With the mouse and the keyboard, in a wide and in a narrow window.
 const assert = require('node:assert/strict');
+const {isDeepStrictEqual} = require('node:util');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
@@ -51,7 +52,12 @@ const {agent_options:_,...OLD} = NEW;
         await app.locator('.pop:visible').getByText(value,{exact:true}).click();
         await box.locator(`[data-option=${option}] .settings-value>span:first-child`,{hasText:value}).waitFor();
       },
-      kept:() => page.evaluate(() => JSON.parse(sessionStorage.getItem('settings')).agent_options),
+      // The page shows a choice before the host has it.
+      async keeps(options) {
+        const read = () => page.evaluate(() => JSON.parse(sessionStorage.getItem('settings')).agent_options);
+        for (const end = Date.now() + 3000; Date.now() < end && !isDeepStrictEqual(await read(),options);) await page.waitForTimeout(20);
+        assert.deepEqual(await read(),options);
+      },
       end:answer => page.evaluate(answer => window.endLogin(answer),answer),
       logins:() => page.evaluate(() => window.logins.map(({params}) => params)),
       shot:name => shots && page.screenshot({path:`${shots}/agent-page-${name}-${width}.png`})};
@@ -65,9 +71,9 @@ const {agent_options:_,...OLD} = NEW;
   await wide.shot('in');
   await wide.pick('mode','Full access');
   await wide.pick('fast','On');
-  assert.deepEqual(await wide.kept(),{codex:{mode:'all',fast:true}});
+  await wide.keeps({codex:{mode:'all',fast:true}});
   await wide.pick('fast','As in Codex');
-  assert.deepEqual(await wide.kept(),{codex:{mode:'all'}});
+  await wide.keeps({codex:{mode:'all'}});
   await wide.page.evaluate(() => {window.optionsSet = []});
   await wide.page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'New',state:{harness:'codex',folder}}),FOLDER);
   await wide.app.locator('#folder',{hasText:FOLDER}).waitFor();
