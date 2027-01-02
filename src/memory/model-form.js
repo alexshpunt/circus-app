@@ -10,7 +10,7 @@ const PROTOCOLS = [
 const FIELDS = [['name','Name','Judge of the team'],['about','Description','Optional'],['address','Address','https://api.example.com/v1'],['model','Model','judge-1']];
 
 /**
- * save(draft): saves and chooses the model. Resolves with {id, works}, and rejects when Circus Core refuses the model.
+ * save(draft): saves and chooses the model. Resolves with {id, problem}, where problem tells why a saved model stays unused, and rejects when Circus Core refuses the model.
  * remove(id), close(): the user left the form.
  */
 module.exports = function createModelForm({esc,Pop,save,remove,close}) {
@@ -73,7 +73,9 @@ module.exports = function createModelForm({esc,Pop,save,remove,close}) {
       const saved = await save({...rest,protocol,...id && {id},...key && {key}});
       // The page shows why it does not pick well, and the next try must not make a second one.
       id = saved.id;
-      if (saved.works && box.contains(button)) leave();
+      if (!box.contains(button)) return;
+      if (saved.problem) say(saved.problem);
+      else leave();
     });
   };
   box.onclick = ({target}) => {

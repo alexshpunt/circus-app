@@ -113,9 +113,9 @@ module.exports = {place:'Records of the memory with a message',states:[
     await addModel(stage);
     await stage.see(['.model-form .settings-error','has no decision model']);
   }),
-  page('a new model picks badly',{bad:'the model picked mostly wrong records in a test'},async stage => {
+  page('a new model picks badly',{bad:'The model picked mostly wrong records in a test'},async stage => {
     await addModel(stage);
-    await stage.see(['.memory-recall>.settings-error','mostly wrong']);
+    await stage.see(['.model-form .settings-error','mostly wrong']);
   }),
   page('change of a model',{chosen:OWN.id},async ({press,see}) => {
     await press(['.memory-recall button','Change model']);

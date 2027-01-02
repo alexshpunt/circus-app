@@ -40,7 +40,7 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
     pick.focus();
   }});
   find('.settings-more').append(modelForm.box);
-  const say = text => {find('.settings-error').textContent = text};
+  const say = text => {find(':scope>.settings-error').textContent = text};
   const chosen = () => told.models.find(({id}) => id === (choosing === undefined ? told.chosen : choosing));
 
   async function request(method, path, body) {
@@ -91,8 +91,8 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
       : 'Your agents get no records by themselves. They find them only when they search with circus memory. Choose what picks them to change this.';
     find('[data-local]').textContent = isOn === false ? '' : describeLocal(told.local);
   }
-  /** Circus Core tries the model before it takes it. */
-  async function choose(id, key) {
+  /** Circus Core tries the model before it takes it. Resolves to nothing, or to the reason why the model stays unused. */
+  async function tryModel(id, key) {
     say('');
     choosing = id;
     draw();
@@ -100,21 +100,24 @@ module.exports = function createRecallSettings({ask,settings,turn,esc,Pop,settin
       if (key) await request('POST','/memory/key',{service:id,key});
       await request('POST','/memory/model',{model:id});
       told.chosen = id;
-      return true;
     } catch (error) {
-      say(error.message);
-      return false;
+      return error.message;
     } finally {
       choosing = undefined;
       draw();
       await look();
     }
   }
+  async function choose(id, key) {
+    const problem = await tryModel(id,key);
+    say(problem ?? '');
+    return !problem;
+  }
   const canAdd = () => told.models.some(({id}) => id === COMPUTER);
   /** The model stays when it answers but picks badly, so that the user can correct it. */
   async function saveModel(draft) {
     const {id} = await request('POST','/memory/model/save',draft);
-    return {id,works:await choose(id)};
+    return {id,problem:await tryModel(id)};
   }
   async function removeModel(id) {
     await request('POST','/memory/model/remove',{id});
