@@ -99,8 +99,9 @@ The questions that an agent dismisses added this on 2026-12-30:
 
 The emoji, the GIFs and the voice messages added these on 2026-12-28:
 
-- `message.addButton` puts a button to the left of the microphone, in the message field and in each `kit.answerField`. Its `press` gets the field with the button. `message.insert` puts a text at the cursor of the message field, and `message.attach` attaches files, as a drop does. The user sees each change before it goes.
+- `message.addButton` puts a button to the left of the microphone, in the message field and in each `kit.answerField`. Its `press` gets the field with the button. A field that holds only text has no `attach`, and there the button can have another title, `textTitle`. `message.insert` puts a text at the cursor of the message field, and `message.attach` attaches files, as a drop does. The user sees each change before it goes.
 - `message.finishRecording` ends a recording before the content of a `kit.answerField` goes, and `message.writeFiles` gives its files as Markdown.
+- `kit.textField(textarea)` gives a field that holds only text the microphone and these buttons, in its place on the page. Call `finish()` of the result before you save: it ends a dictation and resolves with false when the words got lost.
 - `addVoiceMessages` shows the microphone, for an agent that hears recordings or gets their text. Circus itself records, because the recording goes the way of each other message. So the extension is only the switch and the page of the settings.
 - `transcription` tells who turns recordings into text, and changes it: see [the source](../src/speech/source.js). In the app this is `circus voice` of Circus Core, and an agent can also edit `~/.circus/voice.json`.
 

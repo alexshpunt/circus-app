@@ -54,6 +54,27 @@ const record = (name, {voice,microphone,about,draft,host,world,last} = {}) => ({
   if (!microphone?.fails && microphone?.opens !== false) await runs(stage,'#dictation .time');
   await last?.(stage);
 }});
+/** The Windows app records: each start gives the recording or this problem. */
+const recordedByApp = (name, problem, words) => record(name,{microphone:{opens:false},world:{start:{recordings:true},
+  services:{recordings:({op}) => op === 'start' ? problem ? {problem} : {name:'20270102-070000-000'} : op === 'stop' ? {problem:null} : null}},
+  last:stage => words ? stage.see(['#dictation',words]) : runs(stage,'#dictation .time')});
+/** The list over the microphone. kept: the recordings, or a reason why there are none. last(stage, frame): what comes after it. */
+const keptRecordings = (name, {kept = KEPT,about,voice,hears = true,last} = {}) => ({name,about,world:{start:{recordings:true},host:useVoice(voice),
+  services:{recordings:({op}) => {
+    if (op === 'list' && typeof kept === 'string') throw new Error(kept);
+    return op === 'list' ? kept() : null;
+  }}},async open(stage) {
+  const frame = await chatFrame(stage.see),fetched = frame.fetch;
+  frame.fetch = address => String(address).includes('/recordings/') ? Promise.resolve(new frame.Response(new Blob([tone(1)],{type:'audio/wav'}))) : fetched.call(frame,address);
+  await openMicrophone(stage,{hears});
+  await stage.pressRight('#dictate');
+  await stage.see('.recording-list');
+  await last?.(stage,frame);
+}});
+const ago = minutes => Date.now() - minutes * 60000;
+const KEPT = () => [{name:'20270102-070000-000',time:ago(3),seconds:9.4,about:null},{name:'20270102-063000-000',time:ago(30),seconds:75,about:{sent:true,text:LONG}},
+  {name:'20270101-120000-000',time:ago(1200),seconds:2,about:{text:WORDS}}];
+const inRow = act => `.recording-row [data-act=${act}]`;
 const send = then => async stage => {
   await stage.press('#sendTake');
   await then?.(stage);
@@ -135,6 +156,38 @@ module.exports = {place:'Voice',states:[
   record('There is no microphone',{microphone:{fails:'NotFoundError'},last:({see}) => see(['#dictation','There is no microphone'])}),
   record('Windows does not let Circus record',{microphone:{fails:'NotAllowedError'},last:({see}) => see(['#dictation','privacy settings'])}),
   record('Another program has the microphone',{microphone:{fails:'NotReadableError'},about:'The reason comes from the browser.',last:({see}) => see(['#dictation','Could not start audio source'])}),
+  recordedByApp('The Windows app records'),
+  recordedByApp('Windows has no microphone',{reason:'absent'},'There is no microphone.'),
+  recordedByApp('The privacy settings of Windows stop the recorder',{reason:'denied'},'privacy settings'),
+  recordedByApp('Microphone of Windows gives no sound',{reason:'silent'},'The microphone gives no sound.'),
+  recordedByApp('The disk is full during a recording',{reason:'disk',message:'There is not enough space on the disk.'},'not enough space'),
+  recordedByApp('The microphone of Windows did not open',{reason:'other',message:'The device is in use.'},'The device is in use.'),
+  keptRecordings('Last recordings over the microphone'),
+  keptRecordings('Last recordings while nobody writes them down',{voice:NOBODY}),
+  keptRecordings('No recordings of the last day',{kept:() => []}),
+  keptRecordings('Last recordings did not open',{kept:'The folder is not there'}),
+  keptRecordings('A recording of the list plays',{async last({press,see},frame) {
+    frame.HTMLMediaElement.prototype.play = async () => {};
+    await press(inRow('listen'));
+    await see('.recording-row [title=Pause]');
+  }}),
+  keptRecordings('A recording of the list is deleted with the keys',{async last({key,until,find}) {
+    for (const name of ['ArrowDown','ArrowRight','Shift','Delete']) await key(name);
+    await until(() => find('.recording-row').length === 2,'the list without the recording');
+  }}),
+  keptRecordings('A recording of the list is gone',{async last({press,see},frame) {
+    frame.fetch = async () => new frame.Response('',{status:404});
+    await press(inRow('listen'));
+    await see(['.recording-row','The recording is gone']);
+  }}),
+  keptRecordings('A recording of the list becomes text',{voice:{written:never()},async last({press,see}) {
+    await press(inRow('insert'));
+    await see(['#dictation','Transcribing']);
+  }}),
+  keptRecordings('A recording of the list is sent again',{hears:false,async last({press,see}) {
+    await press(inRow('send'));
+    await see(['#chat .transcript',WORDS]);
+  }}),
   record('Microphone gave no sound',{microphone:{isEmpty:true},last:send(({see}) => see(['#dictation','gave no sound']))}),
   record('Recording becomes text',{about:'The agent does not hear, so it gets the text.',voice:{written:never()},microphone:{hears:false},last:send(({see}) => see(['#dictation','Transcribing']))}),
   record('Recording has no words',{voice:{written:{text:''}},microphone:{hears:false},last:send(({see}) => see(['#dictation','No words in this recording.']))}),
@@ -346,3 +399,4 @@ module.exports = {place:'Voice',states:[
     await see(['.chat-options','Voice']);
   }}
 ]};
+module.exports.parts = {useVoice,openMicrophone,runs,NO_CREDIT,WORDS};

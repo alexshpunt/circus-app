@@ -63,7 +63,7 @@ function reviewFeedback(kind,incident) {
   let busy = false,revision = 0,diagnostics;
   const files = service && feedbackFiles(form);
   const message = service ? feedbackMessage(form,changed,paint) : null;
-  const input = get('textarea');
+  const input = get('textarea'),field = message ?? window.demo.textField(input,{isInDialog:true});
   if (service) diagnostics = feedbackDiagnostics(form,incident,changed,paint);
   else input.oninput = changed;
   function paint() {
@@ -77,7 +77,7 @@ function reviewFeedback(kind,incident) {
     paint();
   }
   async function openDraft() {
-    if (button.disabled) return;
+    if (button.disabled || !await field.finish() || !form.isConnected) return;
     const generation = revision;
     const current = () => revision === generation && dialog.open && form.isConnected;
     const text = input.value.replace(/^(?:[^\S\n]*\n)+/,'');

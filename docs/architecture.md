@@ -132,6 +132,8 @@ For a bug, each available field starts checked. The user can exclude a field or 
 
 A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture. [The place of the page](../src/web-pages/place.js) finds what lies over it by itself, in the chat and in the window around it. It asks the browser at thousands of points, so it looks only after a change that can lie over the page, and not for each new text of an answer. Only an element that lets the pointer through must be in its list.
 
+A site that was out of view for a minute gives most of its memory back to Windows, and its scripts go on. In a measurement with three sites, their processes went from 528 to 36 MB, and each came back in less than 25 ms. WebView2 uses the graphics card by itself: flags for it changed nothing.
+
 ### Extensions run in the page
 
 An extension has full access to the interface. There is no sandbox, because an extension of an agent already runs with all rights of the user. The [calls](./extensions.md#the-interface-circus) record what an extension adds, so it can go off without a restart. Extensions of one project, with a question about trust for its folder, are planned.
@@ -151,6 +153,16 @@ The browser takes the voice of the agent out of the microphone, so the user need
 A mark goes through `pointInCall()` in [talk.js](../src/speech/talk.js). It takes its place between the recordings at once, and its text can come later, such as after the last line of a drawing. The comments ask only `conversation.isOn()` and `conversation.point()`, so they know nothing of the microphone. What the agent reads about the conversation is in [talk-rules.js](../src/speech/talk-rules.js). The page adds it when it posts the message, and takes it out of what the user sees.
 
 For the agent, the pieces and the marks stay messages of their own, in this order. Only the chat joins them, in [pieces.js](../src/speech/pieces.js). It knows them by the line for the agent in each of them, so a chat that opens again shows the same.
+
+### The recorder of Windows
+
+The Windows app starts `Circus.exe --record` after its first page. [This process](../windows/RecorderProgram.cs) opens the microphone only for a recording, writes [the WAV file](../windows/SoundFile.cs) and has a high priority. One thread takes the sound from Windows, which keeps two seconds of it, and another one writes. The header of the file is right after each second, so a crash costs at most the sound after that. The process is there before the first press, because its start would cost the first words. It ends when its pipe closes, and a recording that runs then stays as a file.
+
+[The app](../windows/RecorderDesk.cs) answers the page with the message `recordings` and has the files in `WebView2/recordings` next to the program. It deletes them after 24 hours. The page gets a file from `https://runner.invalid/recordings/<name>`. Sound never goes through the page before the end, so a slow page only draws the wave late.
+
+- Next to each recording lies a note with its text and whether an agent got it. [The page](../src/speech/kept-recordings.js) writes the note, because only the page knows what became of a recording. All windows of the app have the same list.
+- The process has the name of the app. So the installer knows its number, or it would take it for another copy of Circus and wait.
+- Without the process, and in an older app, [the page records itself](../src/speech/recorder.js) as before. A conversation always listens in the page, because the browser takes the voice of the agent out of the sound.
 
 ### Voice messages as text
 

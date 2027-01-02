@@ -105,6 +105,11 @@
 :is(body:not(.markdown) #attach,.answer-field .attach){grid-area:1/1}
 :is(body:not(.markdown) #input,.answer-field .answer-input){grid-area:1/2;width:100%;min-width:0}
 
+/* A field without files has no plus. Its buttons stay at the last line of a long text. */
+body :is(#main,.window-page) .answer-field.only-text:not(.recording){grid-template-columns:minmax(0,1fr)}
+:is(#main,.window-page) .only-text .answer-input{grid-area:1/1;max-height:50vh;padding-left:4px;field-sizing:content}
+.only-text .crow>*{align-self:end}
+
 /* Editor placement controls */
 .draft-layout{position:absolute;display:flex;gap:2px;right:12px;top:16px}
 .draft-layout button{color:var(--muted);border-radius:6px}

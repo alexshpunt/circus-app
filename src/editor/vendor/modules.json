@@ -296,11 +296,38 @@
   "speech/voice-note": [
     "../../speech/voice-note.js"
   ],
+  "speech/row-styles": [
+    "../../speech/row-styles.js"
+  ],
+  "speech/words-only": [
+    "../../speech/words-only.js"
+  ],
+  "editor/text-field": [
+    "../text-field.js"
+  ],
+  "editor/text-fields": [
+    "../text-fields.js"
+  ],
   "speech/voice-row": [
     "../../speech/voice-row.js"
   ],
   "speech/sample-recorder": [
     "../../speech/sample-recorder.js"
+  ],
+  "speech/loudness": [
+    "../../speech/loudness.js"
+  ],
+  "speech/kept-recordings": [
+    "../../speech/kept-recordings.js"
+  ],
+  "speech/recording-list": [
+    "../../speech/recording-list.js"
+  ],
+  "speech/sample-recordings": [
+    "../../speech/sample-recordings.js"
+  ],
+  "speech/app-recorder": [
+    "../../speech/app-recorder.js"
   ],
   "speech/recorder": [
     "../../speech/recorder.js"

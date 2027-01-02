@@ -10,8 +10,10 @@ internal sealed class SessionWindow : WindowFrame
 {
     const string Home = "https://runner.invalid/";
     const string Extensions = Home + "extensions/";
+    const string Recordings = Home + "recordings/";
     readonly WebView2 view = new() { Dock = DockStyle.Fill };
     readonly Preview preview;
+    readonly RecorderDesk recorder;
     byte[]? rendered;
     WebPages? pages;
     PasswordDesk? passwords;
@@ -27,9 +29,9 @@ internal sealed class SessionWindow : WindowFrame
     /// <summary>The window could not show its page.</summary>
     public string? Failure { get; private set; }
 
-    public SessionWindow(Preview preview)
+    public SessionWindow(Preview preview, RecorderDesk recorder)
     {
-        this.preview = preview;
+        (this.preview, this.recorder) = (preview, recorder);
         folderDialog = new FolderDialog(this, preview.Distribution);
         // Windows saves the exports, so their folder keeps the path of Windows.
         exportDialog = new FolderDialog(this, null);
@@ -42,6 +44,7 @@ internal sealed class SessionWindow : WindowFrame
             preview.Changed -= OnPageChanged;
             preview.AgentMessage -= OnAgentMessage;
             locks.Dispose();
+            recorder.Leave(this);
         };
         Shown += Initialize;
         Activated += (_, _) =>
@@ -71,6 +74,8 @@ internal sealed class SessionWindow : WindowFrame
             if (hasProfile) FeedbackDiagnostics.Current.Event("WEBVIEW_READY");
             web.ProcessFailed += (_, failure) =>
             {
+                if (failure.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.BrowserProcessExited)
+                    recorder.Leave(this);
                 if (!closing && !Edition.Current.IsPrototype &&
                     failure.ProcessFailedKind is CoreWebView2ProcessFailedKind.RenderProcessExited or CoreWebView2ProcessFailedKind.BrowserProcessExited &&
                     failure.Reason is CoreWebView2ProcessFailedReason.Crashed or CoreWebView2ProcessFailedReason.OutOfMemory)
@@ -105,6 +110,13 @@ internal sealed class SessionWindow : WindowFrame
                     var body = text == null ? null : new MemoryStream(Encoding.UTF8.GetBytes(text), false);
                     args.Response = env.CreateWebResourceResponse(body, text == null ? 404 : 200,
                         text == null ? "Not Found" : "OK", "Content-Type: text/javascript; charset=utf-8");
+                    return;
+                }
+                if (args.Request.Uri.StartsWith(Recordings, StringComparison.Ordinal))
+                {
+                    var sound = recorder.Open(args.Request.Uri[Recordings.Length..]);
+                    args.Response = env.CreateWebResourceResponse(sound, sound == null ? 404 : 200, sound == null ? "Not Found" : "OK",
+                        "Content-Type: audio/wav\r\nCache-Control: no-store");
                     return;
                 }
                 // Without a response of ours the request goes to the network.
@@ -166,6 +178,7 @@ internal sealed class SessionWindow : WindowFrame
             case "databases": AnswerFromDatabase(message); break;
             case "folderDialog": AnswerFromFolderDialog(message); break;
             case "exportFolder": AnswerFromExportFolder(message); break;
+            case "recordings": AnswerFromRecorder(message); break;
             case "locks": Post(new { type = "locks", id = message.GetProperty("id").GetInt64(), result = locks.Answer(message) }); break;
             case "feedback" when !Edition.Current.IsPrototype: AnswerFeedback(message); break;
             case "outside":
@@ -185,13 +198,14 @@ internal sealed class SessionWindow : WindowFrame
         pages!.CloseAll();
         passwords!.ForgetFile();
         locks.Dispose();
+        recorder.Leave(this);
         // The page of the prototype plays the agents and what else belongs to the user, see docs/states.md.
         var isReal = !Edition.Current.IsPrototype;
         Post(new
         {
             type = "start", id, session, simulate, restore, kept, maximized = Maximized, agents = isReal,
             feedback = isReal ? FeedbackDiagnostics.Current.State : null,
-            crash, outside = isReal, pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, system = preview.Distribution == null ? "windows" : "wsl", locks = true
+            crash, outside = isReal, pages = isReal, passwords = isReal, databases = isReal, folderDialog = isReal, exportFolder = isReal, recordings = isReal, system = preview.Distribution == null ? "windows" : "wsl", locks = true
         });
         restore = null;
         OnPageChanged(false);
@@ -260,6 +274,13 @@ internal sealed class SessionWindow : WindowFrame
         long id = message.GetProperty("id").GetInt64();
         var (result, error) = await databases.Answer(message);
         Post(new { type = "databases", id, result, error });
+    }
+
+    async void AnswerFromRecorder(JsonElement message)
+    {
+        long id = message.GetProperty("id").GetInt64();
+        var (result, error) = await recorder.Answer(this, message);
+        Post(new { type = "recordings", id, result, error });
     }
 
     async void AnswerFromFolderDialog(JsonElement message)

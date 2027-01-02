@@ -94,7 +94,6 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 .clown-menu {max-height:min(420px,60vh);overflow-y:auto}
 .clown-task {display:grid;gap:4px}
 .clown-task small {color:var(--muted)}
-.clown-task textarea {box-sizing:border-box;width:100%;padding:8px;border:0;border-radius:var(--radius);resize:none;background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit}
 #list,#sections,#shelf,#clowns,#foot {
   /* At 150% scaling the tile spans nine screen pixels, one of them a stroke. */
   background:var(--flat-effect,repeating-linear-gradient(135deg,transparent 0 44.4444%,var(--grain) 44.4444% 50%)) 0 0 / 6px 6px;
@@ -192,8 +191,17 @@ h2 {font:inherit;font-weight:600}
 p {color:var(--muted)}
 label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;flex-wrap:wrap}
 input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}
-input[type=text]:focus,textarea:focus,.feedback .draft-shell:has(textarea:focus) {outline:var(--field-outline);outline-offset:-1px}
+input[type=text]:focus,.draft-shell:has(textarea:focus) {outline:var(--field-outline);outline-offset:-1px}
 ${require('dialog-styles')}
+${require('speech/row-styles')}
+.draft-shell {box-sizing:border-box;width:100%;padding:var(--step);border-radius:var(--radius);background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
+.draft-shell textarea {display:block;box-sizing:border-box;width:100%;padding:0;border:0;resize:vertical;background:transparent;outline:none}
+.answer-field .crow {display:flex;gap:var(--step)}
+.answer-field .sound-row {margin-left:0}
+.answer-field .minibtn {background:var(--raised-fill);box-shadow:var(--raised-edge)}
+.answer-field .minibtn:hover {background:var(--raised-hover)}
+.answer-field .voice-action[hidden] {display:none}
+.only-text:not(.recording) {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end}
 ${require('breadcrumbs').css}
 ${require('cards').css}
 dialog:has(.feedback textarea) {max-width:min(560px,calc(100vw - 32px))}
@@ -210,9 +218,6 @@ dialog:has(.feedback textarea) {max-width:min(560px,calc(100vw - 32px))}
 .feedback .fold-card>summary {padding:2px 6px 2px 12px}
 .feedback :where(.feedback-files,.feedback-selection,.feedback-on,.feedback-zip,.feedback-diagnostics .card-body):not([hidden]) {display:grid;gap:var(--step)}
 .feedback .feedback-selection:empty,.feedback .feedback-files:not(:has(> :not([hidden]))) {display:none}
-.feedback :is(.draft-shell,textarea) {width:100%;padding:var(--step);border:0;border-radius:var(--radius);background:var(--sunken-fill);box-shadow:var(--sunken-edge)}
-.feedback textarea {display:block;resize:vertical}
-.feedback .answer-field textarea {padding:0;background:transparent;box-shadow:none;outline:none}
 .feedback .draft-shell:has(.receiving) {outline:2px solid var(--focus);outline-offset:-1px}
 .feedback .answer-field .attach {--plate-x:3px}
 .feedback .remove-image.icon-button {position:absolute}

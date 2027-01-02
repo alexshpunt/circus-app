@@ -606,6 +606,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],loaded,co
       return conversation.isLocal(id) && queuePost(id,text,mode,choice).then(({answer}) => answer);
     });
     answer.catch(() => {});
+    ui.posted?.(text);
     return {answer};
   }
 

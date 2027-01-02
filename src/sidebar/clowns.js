@@ -269,7 +269,7 @@ function createClown(project) {
     ${clownChoiceHtml()}
     <label class="clown-task"><span>Task <small>optional</small></span><textarea id="new-task" rows="3" placeholder="Look after my notes and remind me of what I promised"></textarea></label>
     ${formEnd('Create')}`,async pressed => {
-    if (pressed || isWaiting) return;
+    if (pressed || isWaiting || !await taskField.finish() || !dialog.open) return;
     const name = $('#new-name').value.trim(),task = $('#new-task').value.trim(),fault = nameFault(name);
     if (fault) {
       $('#validation').textContent = fault;
@@ -292,6 +292,7 @@ function createClown(project) {
       $('#validation').textContent = `The clown was not created: ${error.message}`;
     }
   });
+  const taskField = window.demo.textField($('#new-task'),{isInDialog:true});
   for (const button of dialog.querySelectorAll('[data-away]')) button.onclick = event => {
     event.stopPropagation();
     dialog.close();
