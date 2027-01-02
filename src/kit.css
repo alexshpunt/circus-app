@@ -40,7 +40,9 @@
   /* The text styles. All text of the interface takes one of them. Weight and color
      show what is more important, and never a size of its own. */
   --font-body: 13.2px/18.7px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
-  --font-title: 600 14px/20px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
+  /* The weight of a name. A theme can make it lighter. */
+  --strong: 600;
+  --font-title: var(--strong) 14px/20px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
   --font-large: 26px/34px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
   --font-small: 12px/18px var(--ui-face, 'Segoe UI', system-ui, sans-serif);
   --mono: RunnerMono, 'FiraCode NFM', 'Fira Code Retina', 'Fira Code', monospace;
@@ -196,7 +198,7 @@
   --quiet-edge: 0 0 transparent; --composer-shadow: 0 0 transparent;
   --action-hover: color-mix(in srgb,var(--text) 8%,transparent);
   --action-down: color-mix(in srgb,var(--text) 16%,transparent);
-  --raised-fill: color-mix(in srgb,var(--text) 5%,var(--bg)); --raised-hover: color-mix(in srgb,var(--text) 9%,var(--bg));
+  --raised-fill: color-mix(in srgb,var(--text) 8%,var(--bg)); --raised-hover: color-mix(in srgb,var(--text) 12%,var(--bg));
   --chosen-soft: color-mix(in srgb,var(--main-tone) 15%,transparent);
   --sunken-fill: color-mix(in srgb,var(--text) 4%,var(--bg)); --quiet-fill: var(--card);
   --shadow: 0 0 0 1px color-mix(in srgb,var(--text) 12%,transparent), 0 10px 32px -8px light-dark(#00000038,#0009);
@@ -204,18 +206,18 @@
 }
 [data-style=Minimal]:not([data-icons=Line]) { --face-fill: color-mix(in srgb,var(--main-tone) 14%,transparent); }
 /* One vivid color: the chat in use, the focus, a bar that fills and the main button. A palette gives the hue. */
-[data-style=Minimal][data-theme][data-palette] { --main-tone: light-dark(#2f6fed,#4a90fd); --row-focus: var(--main-tone); --send-lightness: .6; }
-[data-style=Minimal][data-theme][data-palette][data-accent] { --main-tone: light-dark(oklch(from var(--accent) min(l,.56) max(c,.11) h),oklch(from var(--accent) max(l,.6) max(c,.11) h)); }
+[data-style=Minimal][data-theme][data-palette] { --main-tone: light-dark(#2f6fed,#4a90fd); --row-focus: light-dark(#2f6fed,#6ea8fe); --send-lightness: .6; }
+[data-style=Minimal][data-theme][data-palette][data-accent] { --main-tone: light-dark(oklch(from var(--accent) min(l,.56) max(c,.11) h),oklch(from var(--accent) max(l,.6) max(c,.11) h)); --row-focus: var(--main-tone); }
 /* Paper is plain here: white, one light gray beside it and black text. No surface has a tint. */
 [data-style=Minimal][data-theme=paper][data-palette=Paper] {
-  --bg: #fff; --composer: #fff; --sidebar-paper: #f7f7f8; --strip: #f7f7f8; --strip-in: #fff; --sidebar-rule: #e6e6e9; --hairline: #e6e6e9; --divider: #ececef;
-  --composer-border: #d9d9de; --card: #f7f7f8; --card-inner: #f1f1f3; --bubble: #f3f3f5; --hover: #f1f1f3; --code: #f3f3f5; --input: #d4d4d9;
-  --text: #1a1a1e; --ink-secondary: #3f3f47; --muted: #686871; --well: #000; --dent: #0000001a; --lift: #0000001a; --chosen: #e3ecff; --chosen-ink: #1a1a1e; --selected: #e3ecff;
+  --bg: #fff; --composer: #fff; --sidebar-paper: #f7f7f8; --strip: #f7f7f8; --strip-in: #fff; --sidebar-rule: #e6e6e9; --hairline: #dadade; --divider: #ececef;
+  --composer-border: #d9d9de; --card: #f7f7f8; --card-inner: #f1f1f3; --bubble: #f3f3f5; --hover: #f1f1f3; --code: #efeff2; --input: #d0d0d6;
+  --text: #1a1a1e; --ink-secondary: #3f3f47; --muted: #65656e; --well: #000; --dent: #0000001a; --lift: #0000001a; --chosen: #e3ecff; --chosen-ink: #1a1a1e; --selected: #e3ecff;
   --chosen-soft: #e3ecff; --panel-accent: #2563eb; --call-ink: #b45309; --fault-ink: #d32f2f; --ok: #15803d; --err: #dc2626;
   --side-ink: #1a1a1e; --side-muted: #686871; --side-line: #5c5c66; --side-hover: #ececef; --progress: #2fbf62;
 }
 [data-style=Minimal][data-theme=ink][data-palette=Paper] {
-  --main-tone: #5b93ff; --bg: #1c1c1f; --composer: #242428; --sidebar-paper: #151517; --strip: #151517; --strip-in: #1c1c1f; --sidebar-rule: #2b2b30; --hairline: #303036; --divider: #2b2b30;
+  --main-tone: #5b93ff; --bg: #1c1c1f; --composer: #242428; --sidebar-paper: #151517; --strip: #151517; --strip-in: #1c1c1f; --sidebar-rule: #2b2b30; --hairline: #3a3a41; --divider: #2b2b30;
   --composer-border: #3a3a41; --card: #242428; --card-inner: #2b2b30; --bubble: #29292e; --message-paper: #29292e; --hover: #29292e; --code: #242428; --input: #55555f;
   --text: #ededf0; --ink-secondary: #cfcfd6; --muted: #a0a0ab; --icon-hover: #ededf0; --chosen: #20345f; --chosen-ink: #ededf0; --selected: #20345f; --chosen-soft: #1f2f52;
   --accent: #5b93ff; --panel-accent: #8ab2ff; --row-focus: #5b93ff; --call-ink: #ffc04d; --fault-ink: #ff8f88; --ok: #4ade80; --err: #ff7a72;
@@ -320,12 +322,12 @@ dialog:not(#imageViewer), .toast { box-shadow: var(--shadow); }
   border-radius: var(--corner,6px); background: var(--composer); color: var(--text); font: var(--font-small); white-space: pre-line;
   overflow-wrap: anywhere; box-shadow: var(--raised-edge), 0 8px 26px var(--lift), 0 2px 6px var(--lift); }
 .tooltip:has(strong) { max-width: 460px; color: var(--ink-secondary); }
-.tooltip strong { color: var(--text); font-weight: 600; }
+.tooltip strong { color: var(--text); font-weight:var(--strong,600); }
 /* A chat (sidebar/agent-tip.js). Each part has a limit, so that no agent can fill the window with its words. */
 .tooltip:has(.agent-tip) { padding: 8px 11px; }
 .agent-tip { display: grid; gap: 3px; }
 .agent-tip > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.tip-name { font-weight: 600; }
+.tip-name { font-weight:var(--strong,600); }
 .tip-state { color: var(--muted); font-variant-numeric: tabular-nums; }
 .tip-state.s-needs { color: var(--call-ink); }
 .tip-state.s-failed { color: var(--fault-ink); }
@@ -392,7 +394,7 @@ kbd { font: var(--font-code); border: 1px solid var(--composer-border); border-r
 
 /* Activity rows. */
 .a-card { background: var(--card); border-radius: 6px; margin: 0 6px 10px 18px; padding: 10px; }
-.k { color: var(--code-word); font-weight: 600; } .s { color: var(--code-string); }
+.k { color: var(--code-word); font-weight:var(--strong,600); } .s { color: var(--code-string); }
 .code-constant { color: var(--code-constant); } .code-number { color: var(--code-number); }
 .code-name { color: var(--code-name); } .code-property { color: var(--code-property); } .code-key { color: var(--code-key); }
 .code-call { color: var(--code-call); } .code-type { color: var(--code-type); } .code-note { color: var(--code-note); font-style: italic; }

@@ -31,7 +31,7 @@ module.exports = `
   background:linear-gradient(color-mix(in srgb,var(--call) 13%,transparent) 0 0),var(--bg);
   font:var(--font-body);animation:ring 1.1s ease-in-out 3;
 }
-.ask strong {font-weight:600}
+.ask strong {font-weight:var(--strong,600)}
 .ask :is(strong,p) {margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .ask pre {
   margin:0;padding:8px 12px;max-height:120px;overflow:auto;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);

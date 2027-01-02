@@ -3,5 +3,5 @@
 .amounts dt{color:var(--muted)}
 .amounts dt.within{padding-left:14px}
 .amounts dd{margin:0;text-align:right}
-.amounts .sum{font-weight:600;color:var(--text)}
+.amounts .sum{font-weight:var(--strong,600);color:var(--text)}
 .amounts p{margin:6px 0;color:var(--muted)}

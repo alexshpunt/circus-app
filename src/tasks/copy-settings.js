@@ -118,7 +118,7 @@ module.exports = Object.assign(startCopySettings,{everyOf,reasonOf});
 module.exports.css = `
 #settings .settings-linear :is(p,h3,li,.settings-row,.minibtn) {font:var(--font-body)}
 #settings .settings-linear h2 {font:var(--font-title)}
-#settings .settings-linear .refused h3 {margin:0 0 4px;font-weight:600}
+#settings .settings-linear .refused h3 {margin:0 0 4px;font-weight:var(--strong,600)}
 #settings .settings-linear ul {margin:0;padding-left:20px}
 #settings .settings-linear :is([role=alert],.refused):empty {display:none}
 #settings .settings-linear :is(li,.message) {overflow-wrap:anywhere;user-select:text}

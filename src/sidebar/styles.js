@@ -151,7 +151,7 @@ nav .row.beside {background-color:color-mix(in srgb,var(--select) 45%,var(--shee
 .row:has(.primary:focus-visible) {outline:1px solid var(--focus);outline-offset:-2px}
 .row .primary:focus-visible {outline:none}
 .back>svg {stroke-width:1.8}
-.name {font-weight:600;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.name {font-weight:var(--strong,600);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .harness {width:var(--glyph);height:var(--glyph);flex:none}
 .harness + .name {font-weight:400}
 .status {margin-left:auto}
@@ -188,7 +188,7 @@ ${require('sidebar/project-styles')}
 @container (width < 380px) {
   .topic .primary {padding-right:4px}
 }
-h2 {font:inherit;font-weight:600}
+h2 {font:inherit;font-weight:var(--strong,600)}
 p {color:var(--muted)}
 label,.actions {display:flex;align-items:center;gap:var(--step);min-height:34px;flex-wrap:wrap}
 input[type=text] {width:100%;padding:var(--step);border:1px solid;border-radius:var(--radius);border-color:transparent;background:var(--sunken-fill) border-box;box-shadow:var(--sunken-edge);resize:vertical}

@@ -19,8 +19,8 @@ nav .entry.owner>.row.topic:not(.current):hover {background:color-mix(in srgb,va
 /* The gap is always there, so the card does not jump when its row gets a color. */
 .entry.owner>.children {margin-top:var(--gap)}
 /* The words of a call have the color of the helper, not of the row. */
-.calls.s-needs {color:var(--call-ink);font-weight:600}
-.calls.s-failed {color:var(--fault-ink);font-weight:600}
+.calls.s-needs {color:var(--call-ink);font-weight:var(--strong,600)}
+.calls.s-failed {color:var(--fault-ink);font-weight:var(--strong,600)}
 .row.current>.calls {color:inherit}
 
 /* The second line. It is above the row, not in it, so the state of the row does not reach the icons. */

@@ -25,7 +25,7 @@ module.exports = `
 .is-open>.embed-top {position:sticky;top:0;z-index:4;border-radius:6.6px 6.6px 0 0;background:linear-gradient(var(--quiet-fill) 0 0),var(--ground,var(--paper-fill,var(--bg)))}
 .ask .reply-embed {--ground:color-mix(in srgb,var(--call) 13%,var(--bg))}
 .ask .embed-text pre {max-height:none}
-.embed-name.embed-name {flex:0 1 auto;min-width:40px;max-width:60%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600}
+.embed-name.embed-name {flex:0 1 auto;min-width:40px;max-width:60%;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:var(--strong,600)}
 a.embed-name:not(:hover) {text-decoration:none}
 .embed-range {flex:none;margin-left:8px;color:var(--ink-secondary);font-variant-numeric:tabular-nums}
 .embed-head small {flex:1 1 0;min-width:0;margin-inline:8px;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
