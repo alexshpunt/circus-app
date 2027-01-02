@@ -291,6 +291,8 @@ let failed;
   const say = text => tell({sessionUpdate:'terminal_output_chunk',terminalId:'own',data:Buffer.from(text).toString('base64')});
   await tell({sessionUpdate:'terminal_update',terminalId:'own',command:'make watch',capabilities:{cancel:{}}},runs('running','tests','own'));
   await say('from the agent\n');
+  // The chat shows news a moment later. Until then the row has one terminal and opens it without a menu.
+  await row.filter({hasText:'make watch'}).waitFor();
   await open('make watch');
   await printed(screen,'from the agent');
   await foot.getByText(/^Read only/).waitFor();
@@ -306,6 +308,7 @@ let failed;
   const output = text => ({type:'content',content:{type:'text',text}});
   await tell({...watch,status:'in_progress',content:[output('Step 1 passed')]},
     {sessionUpdate:'subagent_update',sessionId:'review',title:'Reviewer',description:'Reads the diff',capabilities:{cancel:{}}},works(...list));
+  await row.filter({hasText:'Watch the build'}).waitFor();
   await open('Watch the build');
   await printed(screen,'Step 1 passed');
   assert.match(await row.innerText(),/3 in the background\s*npm test, Watch the build, Reviewer/);
