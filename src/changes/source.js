@@ -24,12 +24,13 @@ function toEdit({stamp,patch,created,...file}) {
 }
 
 /**
- * show(edits, problem): the new changes. problem is a reason why there are none. mayShow(): the user does nothing now that new
+ * show(edits, problem, worktree): the new changes. problem is a reason why there are none. worktree: the folder that they are in, if
+ * it is not the one of the chat. mayShow(): the user does nothing now that new
  * lines would disturb. needs(path): the file has comments, so its lines must be there.
  */
 module.exports = function createSource({disk,isShown,show,mayShow,needs}) {
   // By path: {file, edit, held}. The machine sends a file again only after a change.
-  let files = new Map(),place,looking,nextLook = 0,told;
+  let files = new Map(),place,looking,nextLook = 0,told,worktree;
   const revealed = new Set();
 
   function draw(list) {
@@ -73,10 +74,11 @@ module.exports = function createSource({disk,isShown,show,mayShow,needs}) {
       const old = files.get(file.path)?.file;
       return old?.stamp === file.stamp ? old : file;
     });
-    const isSame = !isNew && problem === undefined && told === '' && list.length === files.size && list.every(file => files.get(file.path)?.file === file);
+    const isSame = !isNew && found?.worktree === worktree && problem === undefined && told === '' && list.length === files.size && list.every(file => files.get(file.path)?.file === file);
     if (isSame || problem && problem === told) return;
     told = problem ?? '';
-    show(draw(list),problem);
+    worktree = found?.worktree;
+    show(draw(list),problem,worktree);
   }
   function look() {
     if (!isShown() || document.hidden) return Promise.resolve();
@@ -93,7 +95,7 @@ module.exports = function createSource({disk,isShown,show,mayShow,needs}) {
     /** The user wants the lines of a long diff. */
     reveal(path) {
       revealed.add(path);
-      show(draw([...files.values()].map(({file}) => file)));
+      show(draw([...files.values()].map(({file}) => file)),undefined,worktree);
     }
   };
 };

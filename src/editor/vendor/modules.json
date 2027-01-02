@@ -74,6 +74,9 @@
   "goto-icon": [
     "../../goto-icon.js"
   ],
+  "step-signs": [
+    "../../step-signs.js"
+  ],
   "cross": [
     "../../cross.js"
   ],
@@ -335,6 +338,9 @@
   "speech/recorder": [
     "../../speech/recorder.js"
   ],
+  "speech/super-whisper": [
+    "../../speech/super-whisper.js"
+  ],
   "speech/source": [
     "../../speech/source.js"
   ],
@@ -572,6 +578,9 @@
   ],
   "workspace/text-width": [
     "../../workspace/text-width.js"
+  ],
+  "panels/header-room": [
+    "../../panels/header-room.js"
   ],
   "panels/column-grip": [
     "../../panels/column-grip.js"
@@ -973,18 +982,6 @@
   ],
   "terminal-samples/index": [
     "../../terminal-samples/index.js"
-  ],
-  "themes/palettes": [
-    "../../themes/palettes.js"
-  ],
-  "themes/former-terminals": [
-    "../../themes/former-terminals.js"
-  ],
-  "themes/model": [
-    "../../themes/model.js"
-  ],
-  "themes/store": [
-    "../../themes/store.js"
   ],
   "themes/look": [
     "../../themes/look.js"

@@ -60,7 +60,7 @@ function makeCheckout(t) {
     'src/zz.js':'let a;',
     'src/host.mjs':'export const answer = 42;',
     'src/lost.mjs':'export const nobody = 0;',
-    'docs/source-map.md':'| Lamp | [code](../src/lamp.js), [check](../checks/evening.cjs) |',
+    'docs/source-map.md':'## Lamp\n\n- [code](../src/lamp.js)\n- [check](../checks/evening.cjs)\n',
     'checks/lib/machine-room.cjs':"import('../../src/host.mjs');",
     'checks/live.cjs':'open();',
     'checks/run.mjs':"await import('./lib/start.mjs');",
@@ -76,7 +76,7 @@ function makeCheckout(t) {
 }
 const change = (file,text = 'x') => ({file,text});
 
-test('A part of the page selects the checks that share its names, its row in the source map, and the whole page',async t => {
+test('A part of the page selects the checks that share its names, its part of the source map, and the whole page',async t => {
   const folder = makeCheckout(t);
   assert.deepEqual((await selectChecks(folder,[change('src/shelf.js',"querySelector('.book-shelf')")])).checks,['live','shelf']);
   assert.deepEqual((await selectChecks(folder,[change('src/lamp.js')])).checks,['evening','live']);

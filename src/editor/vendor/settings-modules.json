@@ -1,4 +1,16 @@
 {
+  "themes/palettes": [
+    "../../themes/palettes.js"
+  ],
+  "themes/former-terminals": [
+    "../../themes/former-terminals.js"
+  ],
+  "themes/model": [
+    "../../themes/model.js"
+  ],
+  "themes/store": [
+    "../../themes/store.js"
+  ],
   "settings/shortcuts": [
     "../../settings/shortcuts.js"
   ],

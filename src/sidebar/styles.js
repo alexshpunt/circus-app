@@ -147,7 +147,7 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 nav:where(:not(.dragging)) :where(#tree,#sections,#foot) .row:hover {background:var(--hover)}
 nav .row.current {background:var(--select);color:var(--on-select)}
 nav .row.beside {background-color:color-mix(in srgb,var(--select) 45%,var(--sheet))}
-.row.current :is(.status,svg) {color:inherit}
+.row.current :is(.status,svg),.row.current .chevron>i {color:inherit}
 .row:has(.primary:focus-visible) {outline:1px solid var(--focus);outline-offset:-2px}
 .row .primary:focus-visible {outline:none}
 .back>svg {stroke-width:1.8}
@@ -158,6 +158,7 @@ nav .row.beside {background-color:color-mix(in srgb,var(--select) 45%,var(--shee
 .primary>.of {flex:0 4 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;opacity:.6}
 svg {flex:none;width:var(--glyph);height:var(--glyph);color:var(--line);stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 ${require('chevron').css}
+.chevron>i {color:var(--line)}
 ${require('icon-button').css}
 ${require('sidebar/project-styles')}
 @media (hover:hover) and (pointer:fine) {

@@ -11,8 +11,8 @@ const keep = bytes => new Blob([bytes]);
 const stampIn = found => found ? found.size + ' ' + found.modified : 'none';
 const byName = (a,b) => a.localeCompare(b);
 
-/** `folder` is the one of the chat, `machine` its machine. A new chat can still change both. */
-module.exports = function createDisk({system,folder,machine}) {
+/** `folder` is the one of the chat, `machine` its machine and `session` its session. A new chat can still change them. */
+module.exports = function createDisk({system,folder,machine,session = () => undefined}) {
   const ask = (action,request) => system.file(action,{...request,folder:folder()});
 
   return {
@@ -28,8 +28,8 @@ module.exports = function createDisk({system,folder,machine}) {
     },
     /** All files of the project, without those that Git ignores. */
     names:() => ask('names',{}),
-    /** The uncommitted changes of the folder, see real/changes.mjs. `known` has the stamps of those that the page has. */
-    changes:known => ask('changes',{known}),
+    /** The uncommitted changes of the folder or of the worktree that the chat made, see real/changes.mjs. `known` has the stamps of those that the page has. */
+    changes:known => ask('changes',{known,session:session()}),
     /** A text that changes with the file. */
     stampOf:path => ask('find',{name:path}).then(stampIn),
     /** The same text for what `find` gave. */

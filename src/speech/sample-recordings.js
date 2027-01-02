@@ -11,7 +11,7 @@ let sound;
 module.exports = {
   async ask(op, {name} = {}) {
     if (op === 'drop') list = list.filter(one => one.name !== name);
-    return op === 'list' ? list : null;
+    return op === 'list' ? list : {};
   },
   /** Every recording is the same short hum. */
   address:() => sound,

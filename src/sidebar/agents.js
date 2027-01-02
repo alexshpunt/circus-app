@@ -132,6 +132,20 @@ function patchAgents() {
   patchFolded();
   showAgents();
 }
+// An agent that works tells about each of its steps. That changes only the words on its own row, so all other rows wait for the
+// next change of a state, or for this pause.
+const WORDS_PAUSE = 1000;
+let wordsTimer;
+function patchWords(item) {
+  const row = tree.querySelector(`.row[data-id="${item.id}"]`);
+  if (row) patchState(row,rowState(item),topicKinds(item));
+  wordsTimer ??= setTimeout(() => {
+    wordsTimer = undefined;
+    if (state) patchAgents();
+  },WORDS_PAUSE);
+}
+/** What the rows show of this agent, without the words about its work. */
+const markOf = item => JSON.stringify([agentState(item),item.agent?.state,!!item.agent?.quiet,!!item.agent?.stopped,item.awake,rowAction(item)]);
 function patchHush(row, item) {
   const button = row.querySelector('[data-action=hush]'),next = hushButton(item);
   if (!!button === !!next) return;
@@ -214,13 +228,15 @@ function updateAgent(session, item) {
     }
     return;
   }
+  const mark = markOf(item);
   item.agent = next;
   if (next.state === 'working') item.awake = true;
   const changed = next.state !== last.state;
   // A chat without marks, such as one of the samples, is done after each reply.
   if (changed && !doneTimes(item)) item.unread = next.state === 'idle' && last.state === 'working' && !next.stopped;
   if (isRead(item)) markRead(item);
-  patchAgents();
+  if (markOf(item) === mark && !activeHidden().length) patchWords(item);
+  else patchAgents();
   // The question about the work is out of date.
   if (changed && confirming?.item === item) closeConfirm(true);
   if (!changed || !(agentState(item) === 'done' || news(next))) return;

@@ -38,6 +38,7 @@ export function composeKit(read,frame) {
       ...['highlight','format','diff','describe','results'].map(name => read('steps/'+name+'.js')),
       slice(chat,'const stampFor=','const localStamp='),
       slice(chat,'function elapsed(','function rowTime('),
+      slice(chat,'const stepSigns=','document.head.append('),
       read('notice/rows.js'),
       slice(read('work-group/group.js'),'function workGroupHtml(','const workState='),
       slice(read('work-group/group.js'),'function workPartHtml(','// The steps of one block.'),

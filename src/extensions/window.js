@@ -142,7 +142,10 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
          * message also gets `entries`, the data of this type in its history, see addEntry().
          */
         findBlocks:(language, run, ids, type) => chats.findBlocks(language,guard(run),ids,type),
-        /** Calls run(ids) at most once in a second, after something happened in these chats or a chat left the list. */
+        /**
+         * Calls run(ids) at most once in a second, after a message or an entry came to these chats, or a chat joined or left the
+         * list. The steps and the thoughts of an agent do not call it.
+         */
         watch(run) {own.undo.push(chats.watch(guard(run)))},
         /** Calls run({chat, id, time, data}) for each entry of this type that comes to the history of a chat, also of one that is not open. */
         onEntry(type, run) {own.undo.push(chats.onEntry(type,guard(run)))},

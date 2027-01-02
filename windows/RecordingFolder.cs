@@ -22,6 +22,19 @@ internal sealed class RecordingFolder(string folder, int bytesPerSecond)
 
     public void Create() => Directory.CreateDirectory(folder);
 
+    /// <summary>Makes a recording of a whole WAV file, which ends now, and returns its name.</summary>
+    public string Keep(byte[] sound, DateTime now, JsonElement about)
+    {
+        Create();
+        var start = now - TimeSpan.FromSeconds((double)Math.Max(0, sound.Length - SoundFile.HeaderBytes) / bytesPerSecond);
+        // Two windows can keep one in the same millisecond.
+        while (File.Exists(PathOf(Name(start)))) start += TimeSpan.FromMilliseconds(1);
+        var name = Name(start);
+        File.WriteAllBytes(PathOf(name), sound);
+        Note(name, about);
+        return name;
+    }
+
     /// <summary>The newest one comes first. about: what Note() got.</summary>
     /// <param name="without">The names of recordings that still run.</param>
     public object[] List(IReadOnlySet<string> without) =>
