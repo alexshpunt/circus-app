@@ -1,13 +1,15 @@
 // The uncommitted changes of a folder. Git tells them on the machine of the folder, and everything here only reads:
 // Git may not even write new times of files into its index, which `git diff` does by itself.
 import { createHash } from 'node:crypto';
-import { shown, withHome } from './names.mjs';
+import { plain, shown, withHome } from './names.mjs';
 
 const NO_GIT = 'Circus shows changes with Git, and the computer of this folder has no Git. Install it from git-scm.com, and the changes appear here.';
 const GIT = ['git','--no-optional-locks','-c','core.quotePath=false','-c','core.fsmonitor=false','-c','diff.autoRefreshIndex=false'];
 const DIFF = ['diff','--relative','--find-renames','--no-ext-diff','--no-textconv','--no-color','--submodule=short','--src-prefix=a/','--dst-prefix=b/','--raw','--no-abbrev','--numstat','--patch','-z'];
 /** Around a change the page can unfold the whole file. A longer one has only the lines next to its changes. */
 const WHOLE_LINES = 2000,ALL = 1_000_000,NEAR = 3;
+/** In the home of the user, in the form of a Git configuration: the worktree that a chat made for its work. */
+const WORKTREES = '.circus/worktrees';
 /** Nobody reads a longer diff, and the page would wait for it. */
 const MOST_LINES = 20_000,MOST_BYTES = 1024 * 1024;
 /** A folder with more new files has something that Git should ignore. */
@@ -137,6 +139,16 @@ export function createChanges({run,look,read,home}) {
     if (stderr.trim()) throw new Error(stderr.trim().split('\n')[0]);
     return (await told(folder,'hash-object','-t','tree','--stdin')).text.trim();
   }
+  /** The worktree of a chat and its last commit: {folder, base}. Nothing if the chat has none or if it is gone. */
+  async function worktreeOf(session) {
+    try {
+      const {code,stdout} = await git(home(),'config','--file',WORKTREES,'--get',`chat.${session}.folder`);
+      const folder = code === 0 && shown(stdout.trim()),base = folder && await baseOf(folder);
+      return base ? {folder,base} : undefined;
+    } catch {
+      // The folder of the chat tells what is wrong.
+    }
+  }
   async function readKnown(folder,base) {
     const diff = async around => {
       const {text,cut} = await told(folder,...DIFF,'-U' + around,base,'--');
@@ -176,11 +188,12 @@ export function createChanges({run,look,read,home}) {
 
   /**
    * known: the stamps of the files that the page has. Of these it gets only the path and the stamp. Resolves with {files}, or with
-   * {isRepository: false}.
+   * {isRepository: false}. session: that of the chat. If it works in a worktree of its own, the changes are those, and the answer names
+   * it as {worktree}.
    */
-  return async function changes({folder:named,known:stamps = []}) {
-    const folder = shown(withHome(named,home())),known = new Set(stamps);
-    const base = await baseOf(folder);
+  return async function changes({folder:named,session,known:stamps = []}) {
+    const own = session && await worktreeOf(session),folder = own?.folder ?? shown(withHome(named,home())),known = new Set(stamps);
+    const base = own?.base ?? await baseOf(folder);
     if (!base) return {isRepository:false};
     const [tracked,listed] = await Promise.all([readKnown(folder,base),told(folder,'ls-files','--others','--exclude-standard','-z')]);
     // A folder with a repository of its own ends with a slash. Its files belong to that one.
@@ -197,6 +210,6 @@ export function createChanges({run,look,read,home}) {
       }),
       ...names.slice(MOST_NEW).map(path => ({path,created:true,unread:MOST_NEW,stamp:stampOf(path,'unread')}))
     ];
-    return {isRepository:true,files:files.map(file => known.has(file.stamp) ? {path:file.path,stamp:file.stamp} : file)};
+    return {isRepository:true,...(own && {worktree:plain(folder)}),files:files.map(file => known.has(file.stamp) ? {path:file.path,stamp:file.stamp} : file)};
   };
 }
