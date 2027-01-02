@@ -110,6 +110,7 @@ function snapshot() {
     return {...item,children:children.filter(child => !child.forking && !(child.type === 'topic' && child.closed)).map(copy)};
   }
   return {root:copy(state.root),selected:state.selected.id,groups:workspace.snapshot(),
+    // No state: it draws nothing.
     answered:state.answered,agents:true,serial,scroll:list.scrollTop,collapsed,onList:isPhone && !mount.hidden,width:mount.style.width};
 }
 function revive(saved) {
