@@ -122,13 +122,13 @@ module.exports.change = change;
 module.exports.required = required;
 
 // Each icon has one visible drawing, including after a change in another window.
-/** icons: the set of the theme. A flat drawing and one with relief both have colors. */
+/** icons: the set of the theme. A flat drawing and one with relief both have colors. In a set of characters the lines are clear, and the box is the character. */
 module.exports.drawings = async function drawings(locator,icons,minimum = 1) {
   const shown = await locator.evaluateAll(all =>
-    all.map(icon => [...icon.children].filter(part => getComputedStyle(part).display !== 'none')
+    all.map(icon => getComputedStyle(icon).maskImage !== 'none' ? [getComputedStyle(icon.querySelector('[stroke=currentColor]')).strokeOpacity === '0' ? 'character' : 'two'] : [...icon.children].filter(part => getComputedStyle(part).display !== 'none')
       .map(part => part.getAttribute('stroke') === 'currentColor' ? 'line' : 'color')));
   assert.ok(shown.length >= minimum,`${locator}: found ${shown.length}, expected at least ${minimum}`);
-  for (const parts of shown) assert.deepEqual(parts,[icons === 'Line' ? 'line' : 'color'],String(locator));
+  for (const parts of shown) assert.deepEqual(parts,[{Line:'line',Nerd:'character',Unicode:'character',Pixel:'character'}[icons] ?? 'color'],String(locator));
 };
 
 // Show both scenes in the same chat and switch the theme without remounting the chat.

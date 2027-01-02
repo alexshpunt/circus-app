@@ -113,6 +113,7 @@ const ink = {
 };
 const lines = require('minimal-icons');
 const flat = require('flat-icon');
+const {withGlyph} = require('themes/glyphs');
 // Keep all drawings in the same box. The style can change in a preview or a shadow tree without a redraw.
 // plain: the flat drawing. A logo has none: it keeps its own colors in each set but the lines.
 function pair(color,line,classes = '',transform = '',plain = '') {
@@ -134,7 +135,7 @@ module.exports = name => {
   if (!Object.hasOwn(drawings,name)) return;
   const [x,y,width,height] = ink[name];
   const transform = `translate(8 8) scale(${15/Math.max(width,height)}) translate(${-x-width/2} ${-y-height/2})`;
-  return pair(drawings[name],lines[name],'',`transform="${transform}"`,flatOf(name,drawings[name],[x+width/2,y+height/2]));
+  return withGlyph(pair(drawings[name],lines[name],'',`transform="${transform}"`,flatOf(name,drawings[name],[x+width/2,y+height/2])),name);
 };
 
 module.exports.pair = pair;
@@ -144,7 +145,7 @@ module.exports.library = (name,url,kind = '',{offset = 0,width = 16,svg} = {}) =
   if (!url || !Object.hasOwn(lines.library,name)) return;
   const [x,y,w,h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
   const plain = `<g transform="translate(8 8) scale(${16/Math.max(w,h)}) translate(${-x-w/2} ${-y-h/2})">${flatOf('library '+name,svg.replace(/^<svg[^>]*>|<\/svg>$/g,''),[x+w/2,y+h/2])}</g>`;
-  const icon = pair(`<image href="${url}" x="${-offset}" width="${width}" height="16"/>`,lines.library[name],'','',plain);
+  const icon = withGlyph(pair(`<image href="${url}" x="${-offset}" width="${width}" height="16"/>`,lines.library[name],'','',plain),name);
   // The icon of a chat or a project moves, so it has a box, see sidebar/brands.js.
   return kind ? `<span class="${kind}" aria-hidden="true">${icon}</span>` : icon;
 };

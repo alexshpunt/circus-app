@@ -44,7 +44,7 @@ function compactNotice(id,{error,cancelled,time},latest){
     <time>${esc(time)}</time><i></i><span>${esc(label)}</span>${retry?'<button data-retry-compact>Retry</button>':''}</div>`;
 }
 
-const compactIcon='<svg class="compact-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h10M3 13.5h10M8 4.5v3M6 6l2 2 2-2M8 11.5v-3M6 10l2-2 2 2"/></svg>';
+const compactIcon=require('themes/glyphs').withGlyph('<svg class="compact-icon" aria-hidden="true" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2.5h10M3 13.5h10M8 4.5v3M6 6l2 2 2-2M8 11.5v-3M6 10l2-2 2 2"/></svg>','compact');
 // The first message that stays: keptId is its ID from the agent, and firstKept the number of its turn in a sample.
 function compactDivider(id,n,{time,keptId,firstKept,tokensBefore}){
   const count=tokensBefore==null?'':`· ${tokensBefore.toLocaleString('en-US')} tokens summarized `;

@@ -1,5 +1,6 @@
 // The window caption and zoom controls stay at the system scale.
 const {scale} = require('phone/index');
+const {withGlyph} = require('themes/glyphs');
 module.exports = function createZoom(menu) {
   const style = document.createElement('style');
   style.textContent = `
@@ -30,8 +31,8 @@ module.exports = function createZoom(menu) {
   panel.setAttribute('aria-label','Zoom');
   panel.innerHTML = `
     <output aria-live="polite"></output>
-    <button aria-label="Zoom out"><svg viewBox="0 0 14 14"><path d="M3 7h8"/></svg></button>
-    <button aria-label="Zoom in"><svg viewBox="0 0 14 14"><path d="M1.5 7h11M7 1.5v11"/></svg></button>
+    <button aria-label="Zoom out">${withGlyph('<svg viewBox="0 0 14 14"><path d="M3 7h8"/></svg>','minus')}</button>
+    <button aria-label="Zoom in">${withGlyph('<svg viewBox="0 0 14 14"><path d="M1.5 7h11M7 1.5v11"/></svg>','plus')}</button>
     <span></span><button>Reset</button>`;
   document.body.append(panel);
   const [out, zoomIn, reset] = panel.querySelectorAll('button');

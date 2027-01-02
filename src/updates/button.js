@@ -1,5 +1,5 @@
 // The button in the caption of the window while an update is ready, and the question before an update that loses something.
-const arrow = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5v-9M4 7.5l4-4 4 4"/></svg>';
+const arrow = require('themes/glyphs').withGlyph('<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 12.5v-9M4 7.5l4-4 4 4"/></svg>','up');
 
 /**
  * caption: the title bar. root: holds the question. resized: the button takes more or less room of the caption.

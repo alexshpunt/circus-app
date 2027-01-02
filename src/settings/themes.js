@@ -14,7 +14,7 @@ const row = (key,title) => `<div class="settings-row"><span>${title}</span><div>
 </div></div>`;
 
 // How the values stand in the buttons and menus, where their name alone does not say it.
-const words = {code:{Auto:'As the palette'},terminals:{Auto:'As the palette'},terminalMode:{Auto:'As the window'},icons:{Auto:'As the style'},status:{Auto:'As the style'},screen:{CRT:'Old monitor'}};
+const words = {code:{Auto:'As the palette'},terminals:{Auto:'As the palette'},terminalMode:{Auto:'As the window'},icons:{Auto:'As the style',Nerd:'Nerd Fonts'},status:{Auto:'As the style'},screen:{CRT:'Old monitor'}};
 const dots = colors => colors.map(color => `<span class="theme-swatch" style="background:${color}"></span>`).join('');
 /** The colors of a row in the menu of a palette, with the other choices of the draft. */
 const swatches = {

@@ -2,7 +2,7 @@
 // the state and the width that it had. The own panel of the chat waits behind it and stays as it was. The tab ends when the
 // user closes it, or when its chat leaves the screen. What the user opens next to it belongs to the chat: it joins the own panel.
 const layout = require('workspace/layout');
-const pin = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.2h4M4.6 1.2v3.2L2.8 6.6h6.4L7.4 4.4V1.2M6 6.6v4.2"/></svg>';
+const pin = require('themes/glyphs').withGlyph('<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.2h4M4.6 1.2v3.2L2.8 6.6h6.4L7.4 4.4V1.2M6 6.6v4.2"/></svg>','pin');
 
 /**
  * tiles, tabs: see saved-layout.js. look(): the look of the panel. show(look): draws the panel with this look.

@@ -4,7 +4,7 @@ const {names} = require('themes/palettes');
 const defaults = {style:'Circus',mode:'Light',palette:'Paper',accent:'Auto',code:'Auto',terminals:'Auto',terminalMode:'Auto',icons:'Auto',status:'Auto',screen:'Clean'};
 const styles = ['Circus','Minimal','Terminal'];
 const choices = {style:styles,mode:['Light','Dark'],palette:names,code:['Auto',...names],terminals:['Auto',...names],terminalMode:['Auto','Light','Dark'],
-  icons:['Auto','Relief','Flat','Line'],status:['Auto','Signs','Motion'],screen:['Clean','CRT']};
+  icons:['Auto','Relief','Flat','Line','Nerd','Unicode','Pixel'],status:['Auto','Signs','Motion'],screen:['Clean','CRT']};
 const isColor = value => typeof value === 'string' && /^#[a-f0-9]{6}$/i.test(value);
 const options = {...choices,mascots:styles,typography:['Classic','System','Light','Mono'],spacing:['Regular','Compact']};
 

@@ -28,6 +28,14 @@
 #maximize .maximize, .restored #maximize .restore { display: none; }
 .restored #maximize .maximize { display: block; }
 
+/* This bar is static HTML, so its icons get their characters here, see themes/glyphs.js. */
+[data-glyphs] .titlebar :is(#sidebarToggle,.window-control) svg { mask:var(--glyph) center/contain no-repeat; background:currentColor; stroke-opacity:0; fill-opacity:0; }
+#sidebarToggle { --glyph:var(--glyph-panel); }
+#minimize { --glyph:var(--glyph-minimize); }
+#maximize { --glyph:var(--glyph-restore); }
+.restored #maximize { --glyph:var(--glyph-maximize); }
+#closeWindow { --glyph:var(--glyph-close); }
+
 /* Prototype only: the way back from the UI kit. Amber, as the Review controls. */
 .titlebar #kitToggle[aria-pressed=false] { display:none; }
 .titlebar #kitToggle {

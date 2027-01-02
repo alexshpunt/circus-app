@@ -1,5 +1,6 @@
 // Draws the marks of the agents. They come from the pack in agents/marks, where each one is an SVG file.
 const harnessMarks = require('agents/marks');
+const {withGlyph} = require('themes/glyphs');
 // The shapes of the agents that the user added. A page without agents/icon.js has none.
 let harnessShapes = new Map();
 // Each color drawing is an image of its own, so the IDs of its masks and gradients cannot collide.
@@ -36,11 +37,11 @@ function pairedMark(src,line,name,flat) {
     `<g style="${src ? 'display:var(--line-drawing,none);' : ''}stroke-width:var(--line-weight,1.35)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${line}</g></svg>`);
 }
 function harnessIcon(id) {
-  if (id == null) return boxed('role="img" aria-label="Agent" title="Agent"',`<svg viewBox="0 0 16 16" aria-hidden="true">
+  if (id == null) return boxed('role="img" aria-label="Agent" title="Agent"',withGlyph(`<svg viewBox="0 0 16 16" aria-hidden="true">
     <path d="M6.5 3.6Q7.35 8.25 11.95 9.1Q7.35 9.95 6.5 14.6Q5.65 9.95 1.05 9.1Q5.65 8.25 6.5 3.6Z"/>
-    <path d="M12.5 1.2v4.2m-2.1-2.1h4.2"/></svg>`);
+    <path d="M12.5 1.2v4.2m-2.1-2.1h4.2"/></svg>`,'agent'));
   const name = esc(harnessNames.get(id) || id);
-  if (Object.hasOwn(harnessMarks.line,id)) return pairedMark(markImage('color',id),markLine(id),name,markImage('flat',id));
+  if (Object.hasOwn(harnessMarks.line,id)) return withGlyph(pairedMark(markImage('color',id),markLine(id),name,markImage('flat',id)),'agent ' + id);
   const shape = harnessShapes.get(id);
   if (shape) return shapeMark(shape,name);
   return boxed(`role="img" aria-label="${name}"`,'<svg viewBox="0 0 13 13" aria-hidden="true"><path d="M2 3L6 6.5L2 10M7 10H11"/></svg>');

@@ -113,7 +113,7 @@ async function check(profile) {
   const projectPicture = () => app.locator('#projects #list .project-icon image').first().getAttribute('href');
   const picture = await projectPicture();
   async function checkIcons(style) {
-    const icons = style === 'Terminal' ? 'Line' : style;
+    const icons = style === 'Terminal' ? 'Nerd' : style;
     const tree = app.locator('#projects #tree');
     await tree.locator('.project-icon:visible').first().waitFor();
     await tree.locator('.harness:visible').first().waitFor();
@@ -193,8 +193,8 @@ async function check(profile) {
       const assets = files.getByRole('button',{name:'Show only assets'});
       await assets.click();
       await files.getByText('parcel-drop',{exact:true}).first().waitFor();
-      await drawings(assets.locator('svg'),style === 'Terminal' ? 'Line' : style);
-      await drawings(files.locator('.tree-row:not([aria-expanded]) > .ico > svg'),style === 'Terminal' ? 'Line' : style,6);
+      await drawings(assets.locator('svg'),style === 'Terminal' ? 'Nerd' : style);
+      await drawings(files.locator('.tree-row:not([aria-expanded]) > .ico > svg'),style === 'Terminal' ? 'Nerd' : style,6);
       await assets.click();
       await page.keyboard.press('Control+j');
       await app.locator('#panelHeader').waitFor({state:'hidden'});
