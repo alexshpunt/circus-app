@@ -19,7 +19,7 @@ function measure() {
   return chevrons.flatMap(el => {
     const text = lines(el.parentElement).filter(node => node.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING).pop();
     if (!text) return [];
-    const svg = el.querySelector('svg');
+    const svg = el.querySelector('i');
     const {width,height} = getComputedStyle(svg);
     const icon = svg.getBoundingClientRect();
     // A box of 1ex on the baseline of the label covers the height of its lowercase letters. The holder

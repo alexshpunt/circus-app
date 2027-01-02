@@ -2,7 +2,7 @@
 import {joinModules,readModules} from '../modules.mjs';
 
 // What the panel of the states takes from the product.
-const SHARED = ['icon-button','find-field','check-rows','find-icons','action-icons','minimal-icons'];
+const SHARED = ['icon-button','find-field','check-rows','find-icons','action-icons','minimal-icons','flat-icon'];
 const embedded = value => JSON.stringify(value).replaceAll('<','\\u003c');
 /** The modules of the states. A file of the catalogue is in the list of its index. */
 function modulesOf(read, names) {

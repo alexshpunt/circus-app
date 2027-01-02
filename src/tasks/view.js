@@ -171,7 +171,8 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   function nameOfPlace({view,milestone,task}) {
     if (task) return task;
     if (view === 'milestones') return milestones().find(({id}) => id === milestone)?.name ?? 'Milestones';
-    return view === 'graph' ? 'Graph' : view === 'statistics' ? 'Statistics' : view === 'all' ? 'All tasks' : mine()?.number ?? 'This chat';
+    // No state: the chat let its task go while a linked one was open.
+    return {all:'All tasks',graph:'Graph',statistics:'Statistics'}[view] ?? mine()?.number ?? 'This chat';
   }
   const placeNow = () => ({view:ui.view,milestone:ui.milestone,task:ui.task,scroll:page.scrollTop});
   function openMilestone(id) {

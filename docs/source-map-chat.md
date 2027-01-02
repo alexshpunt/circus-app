@@ -7,6 +7,7 @@
 - [turns that the browser leaves out](../src/far-turns.js)
 - [check of slow style rules](../checks/style-rules.test.mjs)
 - [check of the older turns](../checks/older-turns.cjs)
+- [load of the page](../checks/page-load/index.cjs)
 
 ## Reading after a comment
 
@@ -23,6 +24,8 @@
 - [stored choice](../src/workspace/text-width.js)
 - [widths](../src/chat.css)
 - [check](../checks/text-width.cjs)
+- [room for the header of the side panel](../src/panels/header-room.js)
+- [its check](../checks/panel-header.cjs)
 
 ## Links in the chat
 
@@ -88,6 +91,7 @@
 ## Chat, Activity and work
 
 - [chat](../src/chat.js)
+- [signs on the steps](../src/step-signs.js)
 - [updates in place](../src/patch.js) with [the check of the selection](../checks/streamed-selection.cjs)
 - [display model](../src/native-chat.js)
 - [copy formats](../src/call-hints.js)

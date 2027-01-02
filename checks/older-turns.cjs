@@ -2,6 +2,7 @@
 // stays in its place.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
+const {openView} = require('./lib/panel.cjs');
 const {openNative} = require('./lib/native.cjs');
 
 const SESSION = 'long',TURNS = 30,PART = 10;
@@ -108,6 +109,8 @@ function playAgent({SESSION,TURNS,PART}) {
   assert.ok(after.same,'the turn that the reader sees was drawn again');
   assert.equal(await work(26).first().getAttribute('open'),'');
   assert.deepEqual(await questions(),numbers(10,30));
+  // History opens after the older turns came, and has all of them.
+  await openView(chat,'History');
   const history = await chat.locator('#activity .a-turn').evaluateAll(rows => rows.map(row => row.textContent.match(/file-(\d+)/)?.[1]));
   assert.deepEqual(history,numbers(10,30).map(question => question.match(/\d+/)[0]));
 
