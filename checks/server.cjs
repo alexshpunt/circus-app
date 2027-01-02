@@ -76,7 +76,7 @@ async function fieldHas({page,app}, wanted) {
 
     // The address of the server that runs comes from a second start.
     await circus.start();
-    const [address] = circus.opened();
+    const address = await circus.opened(0);
     assert.match(address,/#ticket=/);
     const one = await circus.openPage(address + '&window');
     await isConnected(one.page);
@@ -84,8 +84,7 @@ async function fieldHas({page,app}, wanted) {
     await one.chat.open();
     await one.chat.send('Link');
     await one.app.locator('#chat .reply a',{hasText:'the page'}).click();
-    for (let tries = 0;circus.opened().length < 2 && tries < 50;tries++) await one.page.waitForTimeout(100);
-    assert.equal(circus.opened()[1],'https://example.com/shop');
+    assert.equal(await circus.opened(1),'https://example.com/shop');
     console.log('In a window without an address bar, a link opens in the browser of the system');
     assert.deepEqual(circus.errors,[]);
   } catch (error) {
