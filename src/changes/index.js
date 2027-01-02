@@ -39,7 +39,7 @@ module.exports = function startChanges({files = [],disk,options,save,panels,cont
     <div class="review-stage"><div class="review-page diff-page" tabindex="0" aria-label="Changed files"><p class="no-changes" role="status" hidden></p></div></div></div>`;
   const find = selector => root.querySelector(selector);
   const page = find('.diff-page'), toggle = find('.files-toggle'), stepper = find('.file-steps'), views = find('.diff-view'),empty = find('.no-changes');
-  let split = options.splitDiff === true;
+  let split = options.splitDiff === true && !require('phone/index').isPhone;
 
   // The diff has the order of the tree.
   let rows = rowsOf([]), docs = [];

@@ -402,6 +402,7 @@ export class AgentHost {
       }
       await this.#courier.open(message.params?._meta?.['app.circus/project']);
     }
+    if (message.method === 'session/prompt') await this.#courier?.settle();
     // The pages know that this message got lost, and the next host does not know its session yet.
     if (restarts !== this.#restarts) return;
     const params = message.params?.cwd ? {...message.params,cwd:shown(withHome(message.params.cwd,this.#home))} : message.params;

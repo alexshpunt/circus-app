@@ -1,5 +1,5 @@
 // The page of a new tab in the side panel: the views that can open there. A choice takes the place of the page.
-const ownColors = require('own-colors'),{chevron} = require('chevron');
+const ownColors = require('own-colors'),{chevron} = require('chevron'),{isPhone} = require('phone/index');
 const esc = text => String(text).replace(/[&<>"]/g,sign => '&#' + sign.charCodeAt(0) + ';');
 
 const rowHtml = ({name,icon,facts='',menu},composerIcon) =>
@@ -52,8 +52,9 @@ function createNewTab({offers,pick,composerIcon}) {
     event.preventDefault();
     all[(next + all.length) % all.length].focus();
   };
+  const current = () => offers.flatMap(offer => [offer,...offer.more?.() ?? []]);
   function paint() {
-    rows = offers.flatMap(offer => [offer,...offer.more?.() ?? []]);
+    rows = current();
     // A row stays in its place while others come and go, so that no press gets lost. Two rows can have one name.
     const all = [...list.children],at = all.indexOf(document.activeElement),next = new Map();
     for (const row of rows) {
@@ -70,9 +71,11 @@ function createNewTab({offers,pick,composerIcon}) {
   }
   return {
     view,paint,
+    hasRow:name => current().some(row => row.name === name && !row.makesNew),
     show() {
       paint();
-      list.firstElementChild?.focus({preventScroll:true});
+      // On a phone no keys go on from there, and the row would look chosen.
+      if (!isPhone) list.firstElementChild?.focus({preventScroll:true});
     }
   };
 }
