@@ -65,6 +65,7 @@ module.exports = function createBackground({terminals,calls,callOf,commandOf,toC
       id,command:own.command ?? (call && commandOf(call)) ?? '',
       name:about?.name ?? '',machine:about?.machine ?? '',program:about?.program ?? '',
       call:about?.toolCallId ?? call?.id,canStop:!!own.canStop,isRunning:!own.end,readOnly:!about,
+      ...(about?.machine && {isElsewhere:true}),
       began:about?.startedAt ? Date.parse(about.startedAt) : call?.at ?? own.at,
       ...(own.end && {end:own.end,exit:own.exit})
     };

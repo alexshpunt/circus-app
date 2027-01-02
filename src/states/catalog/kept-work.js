@@ -97,6 +97,15 @@ const overLink = run => async stage => {
   stage.host.print(ofUser(),'\r\nOpen this address to log in:\r\nhttps://www.example.org/login?token=' + 'a1b2c3'.repeat(60) + '\r\n');
   await run(stage,['.term-row','https://www.example.org/login']);
 };
+/** run(stage, row): the row of a compiler error, whose file is there. */
+const overFile = run => async stage => {
+  await started(stage);
+  stage.host.print(ofUser(),'\r\nsrc/pay.js:2:5: error: no order\r\n');
+  const row = ['.term-row','src/pay.js'];
+  await stage.hover(row);
+  await stage.see('.term-link-line');
+  await run?.(stage,row);
+};
 
 // Plans of the agent
 const plan = (name, entries, last, planId = 'main') => ({name:'Plan: ' + name,async open({work,host,see,press}) {
@@ -189,6 +198,21 @@ module.exports = {place:'Tasks, memory and terminals',states:[
     await see(['.pop-row','Copy link']);
   })),
   own('press on a web address',overLink(({press},row) => press(row))),
+  own('pointer over a file',overFile()),
+  own('menu of a file',overFile(async ({pressRight,see},row) => {
+    await pressRight(row);
+    await see(['.pop-row','Copy path']);
+  })),
+  own('press on a file',overFile(async ({press,see},row) => {
+    await press(row);
+    await see('#docFiles .review-page:not([hidden])');
+  })),
+  own('press on a file without a move before it',async stage => {
+    await started(stage);
+    stage.host.print(ofUser(),'\r\nsrc/pay.js:2:5: error: no order\r\n');
+    await stage.press(['.term-row','src/pay.js']);
+    await stage.see('#docFiles .review-page:not([hidden])');
+  }),
   own('a program writes into the clipboard, but it is blocked',async stage => {
     await started(stage);
     const {navigator} = (await stage.see('.term-screen')).ownerDocument.defaultView;
