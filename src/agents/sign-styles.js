@@ -10,13 +10,16 @@ const signs = {
   failed:plate('<path d="M8 4.3V8.6M8 11.5v.01"/>'),
   done:plate('<path d="M5 8.3L7.2 10.4 11 6"/>')
 };
+// The grounds of Paper are almost white. The others are darker, so a sign needs a deeper color on them.
 const inks = {working:'light-dark(#2f6fed,#6ea8fe)',waiting:'var(--muted)',frozen:'var(--muted)',needs:'light-dark(#d45f00,#ffb52e)',failed:'light-dark(#e5383b,#ff7b70)',done:'light-dark(#1b9448,#4ade80)'};
+const deepInks = {working:'light-dark(#255bc9,#6ea8fe)',needs:'light-dark(#a84a00,#ffb52e)',failed:'light-dark(#c0262b,#ff7b70)',done:'light-dark(#13733a,#4ade80)'};
+const words = {needs:'var(--call-ink)',failed:'var(--fault-ink)'};
 const states = Object.keys(signs),any = ':is('+states.map(name => '.s-'+name)+')';
 module.exports = `
 :is([data-status=Signs],:host-context([data-status=Signs])) {
   & :is(.row,.dot,.chat-tab,.now) :is(.harness,.project-icon) {transform:none;animation:none}
   & :is(.row,.dot,.chat-tab):not(.asleep) :is(.harness,.project-icon) {filter:none}
-  ${states.map(name => `& .s-${name} {--sign-ink:${inks[name]};--sign:${sign(signs[name])}}`).join('\n  ')}
+  ${states.map(name => `& .s-${name} {--sign-ink:${inks[name]};--word-ink:${words[name] || 'var(--muted)'};--sign:${sign(signs[name])}}`).join('\n  ')}
   & :is(.row,.dot,.chat-tab)>.light.light.light {background:none;box-shadow:none;animation:none}
   & .row${any}>.light.light.light {
     position:relative;order:1;inset:auto;flex:none;width:16px;height:16px;margin:0 10px 0 auto;border-radius:0;
@@ -26,8 +29,9 @@ module.exports = `
   /* Work goes on after a redraw, so its ring turns in a steady row too. */
   & .row.s-working>.light.light.light {animation:sign-turn 1.1s linear infinite!important}
   & .row .word {font-weight:400}
-  & .row.s-needs .word {color:var(--call-ink)}
-  & .row.s-failed .word {color:var(--fault-ink)}
+  & .row${any} .word {color:var(--word-ink)}
+  /* The fill of the chosen row is darker than the sidebar. */
+  & .row.current${any} .word {color:color-mix(in oklab,var(--word-ink) 78%,var(--text))}
   & :is(.dot,.chat-tab)${any}>.light.light.light {
     inset:auto 1px 1px auto;z-index:2;width:8px;height:8px;border-radius:50%;
     background:var(--sign-ink);box-shadow:0 0 0 1.5px var(--dot-ground,var(--paper,var(--bg)));
@@ -46,6 +50,9 @@ module.exports = `
   & .now .doing {flex:0 1 auto}
   & .now time {order:2}
   & .now.s-working::before {animation:sign-turn 1.1s linear infinite}
+}
+:is([data-status=Signs]:not([data-palette=Paper]),:host-context([data-status=Signs]:not([data-palette=Paper]))) {
+  ${Object.keys(deepInks).map(name => `& .s-${name} {--sign-ink:${deepInks[name]}}`).join('\n  ')}
 }
 @keyframes sign-turn {to {rotate:360deg}}
 @media (prefers-reduced-motion:reduce) {
