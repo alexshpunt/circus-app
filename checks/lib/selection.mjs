@@ -1,7 +1,7 @@
 // Finds the browser checks that a change can break. No list says which check belongs to which file:
 // - A program file selects each check that loads it, directly or through another file.
 // - The page is one script of all its files, so each check loads all of them. A file of the page selects the checks
-//   that share the most rare names with it: with the changed lines, with its path and in docs/source-map.md.
+//   that share the most rare names with it: with the changed lines, with its path and in docs/source-map*.md.
 // - A source that neither way knows selects all checks.
 // The numbers behind these choices are in "Checks of a change" of docs/development.md.
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
@@ -74,12 +74,13 @@ function createIndex(namesOf) {
   };
 }
 
-/** Each row of the source map as {files, checks}. */
+/** Each part of the source map as {files, checks}. An older commit has a row of a table for each part. */
 function readSourceMap(root) {
-  const file = path.join(root,'docs/source-map.md');
-  if (!existsSync(file)) return [];
-  return readFileSync(file,'utf8').split('\n').map(line => {
-    const files = [...line.matchAll(/\]\(\.\.\/([^)#]+)/g)].map(([,name]) => name);
+  const docs = path.join(root,'docs');
+  if (!existsSync(docs)) return [];
+  const pages = readdirSync(docs).filter(name => /^source-map.*\.md$/.test(name)).map(name => readFileSync(path.join(docs,name),'utf8'));
+  return pages.flatMap(page => page.split(/^(?=## |\| )/m)).map(part => {
+    const files = [...part.matchAll(/\]\(\.\.\/([^)#]+)/g)].map(([,name]) => name);
     return {files:new Set(files),checks:files.filter(isCheck).map(checkOf)};
   }).filter(({checks}) => checks.length);
 }
