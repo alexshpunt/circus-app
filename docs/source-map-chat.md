@@ -379,6 +379,7 @@
 - [Super Whisper](../src/speech/super-whisper.js) and its [check](../checks/super-whisper.cjs)
 - host: [its modes and texts](../windows/SuperWhisper.cs) with [a played one](../checks/recorder/PlayedWhisper.cs)
 - [its program and the clipboard](../windows/SuperWhisperDesk.cs)
+- [its window, out of sight meanwhile](../windows/SuperWhisperWindow.cs)
 
 ## Settings of a chat
 
