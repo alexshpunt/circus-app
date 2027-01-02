@@ -1,100 +1,631 @@
 # Where the code is
 
-| Area | Source |
-| --- | --- |
-| Simulated windows and review controls | [desktop](../src/desktop.html), [review bar and simulated agent](../src/review), [clock](../src/clock.js) |
-| Workspace | [spaces and chats](../src/workspace/index.js), [layout](../src/workspace/layout.js), [tabs](../src/workspace/tabs.js), [drag of a tab](../src/workspace/tab-drag.js), [drop places](../src/workspace/drop.js) and [lines between the panes](../src/workspace/sashes.js), shared with the side panel, [the same in the page of an extension](../src/workspace/panes.js), [styles](../src/workspace/styles.js), [shared styles](../src/workspace/tile-styles.js), [check](../checks/workspace.cjs) |
-| Long chats | [turns that the browser leaves out](../src/far-turns.js), [check of slow style rules](../checks/style-rules.test.mjs), [check of the older turns](../checks/older-turns.cjs) |
-| Reading after a comment | [two positions in one chat](../src/reading.js), [place across line breaks](../src/reading-place.js), [shared divider](../src/panels/column-grip.js), [check](../checks/reading.cjs) and [fixture](../checks/lib/reading.cjs) |
-| Width of the text | [rules](./text-width.md), [section and change in the page of a chat](../src/text-width.js), [stored choice](../src/workspace/text-width.js), [widths](../src/chat.css), [check](../checks/text-width.cjs) |
-| Test sidebar | [tree](../src/sidebar/rows.js), [new chats that keep their row](../src/sidebar/draft-rows.js) with their check in [archive](../checks/archive.cjs), [visibility and width](../src/sidebar/panel.js), [appearance](../src/sidebar/appearance.js), [sessions](../src/sidebar/sessions.js), [choices of the last launch](../src/sidebar/last-launch.js) and [their check](../checks/last-launch.cjs), [check that the agent gets the shown model and level](../checks/new-chat-options.cjs), [fixtures](../src/sidebar/example.js), [clowns](../src/sidebar/clowns.js) with the [choice of their model](../src/sidebar/clown-choice.js), their [faces](../src/clowns/face.js), [records](../src/clowns/client.js), [samples](../src/clowns/samples.js), [check](../checks/clowns.cjs) and [test](../checks/clowns.test.mjs), the routines of the clowns: [records](../src/clowns/routines.js), [schedule in words](../src/clowns/schedule.js), [runs in the sidebar](../src/sidebar/routines.js), [tab and rows in the chat](../src/built-in/clown-routines/index.js), [check](../checks/routines.cjs) and [test](../checks/routines.test.mjs), [place of a menu below its button](../src/below-button.js), [drag](../src/sidebar/drag.js), [rows of a tab without an agent](../src/sidebar/tab-rows.js) and [their check](../checks/sidebar-tabs.cjs), [browser and Windows bridge check](../checks/projects.cjs) |
-| Operations on the list | [names and the shared fields](../src/sidebar/operations.js), [rows and their comparison](../src/list/rows.js), tests of [the rows](../checks/list-rows.test.mjs) and [the operations](../checks/list-operations.test.mjs), [part of other checks that finds a change without an operation](../checks/lib/operations.cjs) |
-| List of all windows and apps | [decision](./architecture.md#all-windows-and-apps-of-a-computer-have-one-list), [copy and queue in the window](../src/list/copy.js), [exchange with Circus Core](../src/list/client.js) and [its test](../checks/list-client.test.mjs), [pairs of IDs](../src/list/ids.js), [comparison of values](../src/list/same.js), [way of an own list into the common one](../src/list/adopt.js) and [its test](../checks/list-adopt.test.mjs), [two changed drafts](../src/list/merge-drafts.js) and [lists](../src/list/merge-lists.js) with [their test](../checks/list-merge-drafts.test.mjs), [start in the sidebar](../src/sidebar/sharing.js), [changes from another window](../src/sidebar/outside.js), [what a chat has besides its row](../src/sidebar/chat-parts.js) and [its changes](../src/sidebar/shared-parts.js), [data of extensions](../src/extensions/stored.js), [check with two apps and a real core](../checks/shared-list.cjs) |
-| Agents | [states and their words](../src/agents/state.js), [what the agent said last](../src/agents/words.js), [tooltip of a chat](../src/sidebar/agent-tip.js), [performance of the icons](../src/agents/performers.js), [signs in place of motion](../src/agents/sign-styles.js), [what a real agent waits for](../src/real/wait.js) with [its check](../checks/wait.test.mjs), [the turn in the chat](../src/agents/turn.js), [question, failure and current step](../src/agents/views.js), [card of a missing login](../src/agents/login-card.js), [the field for a long answer](../src/agents/answer-form.js), [plain words for a failure](../src/agents/failure-words.js), [cards](../src/sidebar/agents.js) and their [styles](../src/agents/row-styles.js), [archive](../src/sidebar/archive.js), also [of projects](../src/sidebar/project-archive.js) and [its trash](../src/sidebar/empty-archive.js), and [its check](../checks/archive.cjs), [hidden rows](../src/sidebar/hidden.js) and [their check](../checks/hidden.cjs), [private projects](../src/sidebar/private.js) and [their check](../checks/private.cjs), [helpers](./helpers.md) with their [rows](../src/sidebar/helpers.js), [folded card](../src/sidebar/folded.js), [terminals of the user under a chat](../src/sidebar/own-terminals.js), [styles](../src/sidebar/helper-styles.js), the [names before that of a chat](../src/panels/origin.js) with the [breadcrumbs](../src/breadcrumbs.js) and [their check](../checks/helpers.cjs), [the check of a folded project](../checks/folded-project.cjs), [questions at a row](../src/sidebar/question.js), [sample turns](../src/agents/samples.js), [check](../checks/agents.cjs) |
-| All tabs | [look](../src/tabs/look.js), [mouse, menu and commands](../src/tabs/index.js), [keys](../src/tabs/keys.js), [keys in a chat](../src/tabs/chat-keys.js), [closed tabs](../src/tabs/closed.js), [text before the new chat is there](../src/workspace/type-ahead.js), [rows of the menu](../src/row-menu.js), [check](../checks/tab-rules.cjs) |
-| Right panel | [tabs and resizing](../src/panels/panels.js), [new tab](../src/panels/new-tab.js), [a panel that is the whole page](../src/panels/alone.js), [cards that fold](../src/cards.js), [button of a row that leads to a chat](../src/chat-button.js), [panes](../src/panels/tiles.js), [their styles](../src/panels/tile-styles.js), [layout](../src/panels/panels.css), [shot list](../src/panels/shot-list.js), [the layout that a chat keeps](../src/panels/saved-layout.js) and [its check](../checks/saved-layout.cjs), [a tab that goes along to another chat](../src/panels/held.js) and [its check](../checks/held-panel.cjs), [check](../checks/panel-tabs.cjs), [check of the panes](../checks/panel-tiles.cjs) |
-| Links in the chat | [press and menu](../src/links/index.js), [check](../checks/links.cjs), [files](../src/links/files.js), [their lines](../src/links/line.js), [the names of paths](../src/links/names.js) and [those of the watcher](../src/real/names.mjs) with [their check](../checks/path-names.test.mjs), [where a link leads](../src/links/where.js) with [its check](../checks/link-address.test.mjs), [their search](../src/real/files.mjs), [their programs](../src/real/programs.mjs), checks of [the chat](../checks/file-links.cjs), [the search](../checks/files-of-machine.test.mjs) and [the programs](../checks/programs.test.mjs) |
-| Menu of the right button | [for any area](../src/context-menu.js), [chat text](../src/chat-text-menu.js), [clipboard check](../checks/copy-block.cjs), [place at the pointer](../src/at-pointer.js), [check](../checks/open-with.cjs) |
-| Look of the menus | [rules](./menus.md), [element](../src/row-menu.js), [right button](../src/context-menu.js), [kit](../kit/sections/menus.js) |
-| Dialogs | [rules](./design.md#overlays), [opening, and the press outside](../src/modal.js), [title, fields and buttons](../src/prompt-dialog.js), [styles](../src/dialog-styles.js), [check](../checks/folders.cjs) |
-| Choice of a folder | [rules](./menus.md#choice-of-a-folder), [menu](../src/folders/index.js), [dialog of Windows](../windows/FolderDialog.cs), [dialog for other machines](../src/folders/dialog.js), [paths](../src/folders/paths.js), [last folders and the machine](../src/folders/source.js), [sample](../src/folders/samples.js), [styles](../src/folders/styles.js), [check](../checks/folders.cjs), [check of the dialog of Windows](../checks/folder-dialog/Program.cs), [check of the paths](../checks/folders.test.mjs) |
-| Open Session in a new chat | [behavior](./open-session.md), [button, list and way into the chat](../src/open-session/index.js), [question about a terminal](../src/open-session/question.js), [sessions of a real agent](../src/real/earlier-sessions.js), [samples](../src/open-session/samples.js), [list of all agents in a running chat](../src/real/stored.js) |
-| History of the chats | [which steps show](../src/work-group/filter.js), [step of a search](../src/real/found-steps.js), [what it found, and links to a step](../src/history/search-result.js), [way into another chat](../src/sidebar/found-step.js), [step System prompt changed](../src/real/prompts.js), [settings](../src/settings/history.js) with [the deleted chats](../src/sidebar/deleted-chats.js) and [their check](../checks/deleted-chats.cjs), checks of [the window](../checks/kept-history.cjs) and [the steps](../checks/history-steps.test.mjs) |
-| Search | [behavior](./search.md), [field and results in the sidebar](../src/sidebar/search.js), [where it looks](../src/sidebar/search-source.js), [the closed chats](../src/sidebar/closed-chats.js), [their styles](../src/sidebar/search-styles.js), [bar in a chat](../src/chat-find.js), [the field](../src/find-field.js), [its signs](../src/find-icons.js), [words and quotes](../src/find-text.js), [sessions of the agents](../src/real/session-list.js), [check](../checks/chat-search.cjs), [places of a text in elements](../src/find-places.js); the side panel: [start](../src/panel-find/index.js), [list over all tabs](../src/panel-find/list.js), [bar in a tab](../src/panel-find/bar.js), [what a view gives](../src/panel-find/parts.js), [in a web page](../src/live-page/find.js), [styles](../src/panel-find/styles.js), [check](../checks/panel-search.cjs) |
-| Menu of a chat | [behavior](./chat-menu.md), [rows](../src/sidebar/chat-menu.js), [menus of the sidebar](../src/sidebar/menus.js), [check](../checks/chat-menu.cjs) |
-| Fork from an answer | [behavior](./chat-menu.md#fork-from-an-answer), [button](../src/message/fork.js), [place in the session](../src/real/fork-place.js), [new chat](../src/sidebar/chat-menu.js), [check](../checks/fork-chat.test.mjs) |
-| Edit of a sent message | [behavior](./chat-menu.md#edit-a-sent-message), [button and field](../src/message/edit.js), [places of the agent](../src/real/cursors.js), checks of [the chat](../checks/edit-message.cjs) and [the session](../checks/edit-chat.test.mjs) |
-| Menu of a picture | [copy and save](../src/picture-menu.js) with [the download](../src/save-file.js), [check](../checks/quoted-drawings.cjs) |
-| Drawing on any view | [snapshots, tools and history](../src/built-in/annotations/drawing.js), [what a view shows](../src/snapshots/content.js), [picture of it](../src/snapshots/still.js), [styles](../src/built-in/annotations/drawing-styles.js), [check](../checks/snapshots.cjs) |
-| Browser, a [built-in extension](./extensions.md#built-in-extensions) | [start](../src/built-in/browser/index.js), [sample pages with their view](../src/built-in/browser/samples.js) and [content](../src/built-in/browser/pages.js), [bar](../src/built-in/browser/bar.js), [styles](../src/built-in/browser/styles.js), [check](../checks/browser.cjs), [check of the switch](../checks/browser-switch.cjs), [check of pages in other extensions and of a failure](../checks/extension-pages.cjs) |
-| Real web pages | [tab and links](../src/built-in/browser/site.js), [addresses](../src/built-in/browser/address.js), [pages for all extensions](../src/web-pages/index.js), [their place and the menus above it](../src/web-pages/place.js), [host](../windows/WebPages.cs), [check](../checks/web-pages.cjs) |
-| Comments on web pages that run apart from Circus | [comments, shared by the Browser and HTML files](../src/live-page/marks.js), [sheet under the page](../src/live-page/sheet.js), [styles](../src/live-page/styles.js), script inside the page: [events](../src/live-page/inside.js), [places](../src/live-page/anchors.js), [marks](../src/live-page/layer.js) and [its text](../src/live-page/source.js) |
-| Comments on real web pages | [comments, for the pages of all extensions](../src/extensions/page-comments.js), [comments of closed tabs, for all extensions](../src/extensions/comments.js), [script inside the page](../src/live-page/script.js), [host](../windows/PageScript.cs), check of [the Browser](../checks/site-notes.cjs) and of [another extension](../checks/extension-pages.cjs) |
-| HTML files | [page with its files, in Files](../src/files/html.js), [frame of its own](../src/live-page/frame.js), [check](../checks/files-html.cjs) |
-| Files and their comments in extensions | [viewer](../src/files/viewer.js), [kinds of files](../src/files/kinds.js), [place for comments](../src/contents/target.js), [calls for extensions](../src/extensions/comments.js), [check](../checks/file-views.cjs) |
-| Bookmarks of the browser | [star](../src/built-in/browser/bookmark-star.js), [rows of an empty tab](../src/built-in/browser/bookmark-start.js), [store](../src/built-in/browser/bookmarks.js), [changes in all chats and windows](../src/built-in/browser/bookmark-changes.js), [check](../checks/browser-bookmarks.cjs), [check of the store](../checks/browser-bookmarks.test.mjs). The list and the suggestions are those of the browsing history |
-| Browsing history | [address field with suggestions](../src/built-in/browser/address-field.js), [list of visits and bookmarks](../src/built-in/browser/history-view.js), [styles](../src/built-in/browser/history-styles.js), [store](../src/built-in/browser/history.js), [order and completion](../src/built-in/browser/suggest.js), [secrets in addresses](../src/built-in/browser/secrets.js), [sample](../src/built-in/browser/sample-history.js), [database of each extension](../windows/ExtensionDatabases.cs) and [its check](../checks/extension-databases/Program.cs), [check](../checks/browser-history.cjs), [check of the store](../checks/browser-history.test.mjs) |
-| Saved passwords | [settings and import](../src/built-in/browser/password-settings.js), [key in the bar](../src/built-in/browser/password-key.js), [link to the app and the sample](../src/passwords/source.js), [form of the site](../src/built-in/browser/inside/sign-in.js), host: [messages](../windows/PasswordDesk.cs), [CSV file](../windows/PasswordFile.cs), [its list during the import](../windows/PasswordOffer.cs) and [encrypted store](../windows/PasswordStore.cs), [check](../checks/passwords.cjs), [check of the file and the store](../checks/passwords/Program.cs) |
-| Changes | [files and comments](../src/changes/index.js), [comments on lines and words, shared with Files](../src/changes/line-notes.js), [one column and side by side](../src/changes/layout.js), [names of lines](../src/changes/lines.js), [styles](../src/changes/styles.js), [example files](../src/changes/example.js), [diff engine](../src/steps/diff.js), [check](../checks/changes.cjs). In a real chat: [what Git tells](../src/real/changes.mjs), [the view follows it](../src/changes/source.js), [comments find their lines again](../src/changes/places.js), [check](../checks/changes-disk.cjs) with [a temporary repository](../checks/lib/git-folder.mjs), [check of the reading and the places](../checks/changes-of-git.test.mjs) |
-| Open in another app | [button and menu](../src/files/open-with.js), [apps and the last choice](../src/files/apps.js), [double click in the tree](../src/files/double-press.js), [check](../checks/open-with.cjs) |
-| Files | [view](../src/files/index.js), [file tree](../src/files/tree.js), [its place](../src/files/tree-place.js) and [styles](../src/files/tree-styles.js), shared with Changes and Memory, [filters of extensions](../src/files/filters.js), [code and text](../src/files/text.js), [the line that a link names](../src/files/show-line.js), [the file that an address means](../src/links/path.js), [pages of PDF, Word and slides](../src/files/pages.js), [workbooks](../src/files/sheet.js), [styles](../src/files/styles.js), [example project](../src/files/example.js), [sample scripts](../src/files/samples/scripts.js), [sample documents](../src/files/samples/documents.py) and [the script that draws them](../src/files/samples/pages.mjs), [check](../checks/files.cjs) |
-| Files of a real chat | [reading from the machine](../src/files/disk.js), [kinds of files](../src/files/formats.js), [loading and changes](../src/files/content.js), [places of comments after a change](../src/files/again.js), [folders that load when they open](../src/files/disk-tree.js), [films and moving pictures](../src/files/film.js), [sounds](../src/files/sound.js), [check](../checks/files-disk.cjs) with [played disks](../checks/lib/disk-app.cjs), [check of the reading and the places](../checks/disk-files.test.mjs) |
-| Exports of a chat, a turn, a message and an answer | [dialog and formats](../src/export/index.js), [the parts, Markdown and JSON](../src/chat-export.js), [the HTML page](../src/export/page.js) with [its styles](../src/export/used-styles.js) and [its files](../src/export/freeze.js), [the three dots](../src/message/more.js), [the download](../src/save-file.js), [the folder](../windows/ExportFolder.cs) with [its settings](../src/settings/export.js), checks of [the text](../checks/chat-export.test.mjs), [the files](../checks/chat-export.cjs) and [the folder](../checks/export-folder.cjs) |
-| Chat name, icon and color | [name from the agent and from the user](../src/chat-name.js) with [its check](../checks/chat-name.test.mjs), [panel](../src/panels/chat-settings.js), [layout](../src/panels/chat-settings-styles.js), [sidebar icon and fill](../src/sidebar/chat-look.js), [choice of an icon](../src/icon-picker.js) with [the squares](../src/look-choices.js), icons: [drawings](../src/sidebar/chat-icons.js), [groups](../src/sidebar/icon-library.js), [words of the search](../src/sidebar/icon-words.js) with [their check](../checks/icon-search.test.mjs), [mark for no color](../src/no-color.js), [choice of a color](../src/color-choice.js), [Cancel and Apply of a card](../src/card-actions.js), [color picker](../src/panels/color-picker.js), [formats of a color](../src/panels/color-formats.js), [browser check](../checks/chat-settings.cjs), [picker check](../checks/color-picker.cjs) |
-| Documents of the agent in Files | [what Files gets](../src/document-review/review.js), [where the views register for comments](../src/contents/index.js) and [its check](../checks/contents.test.mjs), [what the annotator gets from Circus](../src/contents/annotators.js), [the comments that a chat keeps](../src/contents/kept.js), [start of the annotator](../src/built-in/annotations/index.js), [the core for its files](../src/built-in/annotations/core.js) and [the check of its switch](../checks/annotations-switch.cjs), [the buttons in the bar](../src/built-in/annotations/bar-buttons.js), [comments over one view](../src/built-in/annotations/annotator.js), [their list and highlights](../src/built-in/annotations/notes.js), [selection and picking](../src/built-in/annotations/passages.js), [threads](../src/built-in/annotations/thread.js), [what a content tells about its places](../src/contents/places.js), [comments from earlier versions](../src/contents/old-marks.js), [pricing example](../src/document-review/pricing.js), [pictures](../src/document-review/picture.js), [their tools](../src/document-review/picture-tools.js), [the player for video and GIF](../src/document-review/player.js), [sounds](../src/document-review/sound.js), [their player](../src/document-review/sound-player.js) with [the controls of each sound](../src/sound-controls.js), [3D models](../src/document-review/model.js), [their comments](../src/document-review/model-marks.js), [Undo for both](../src/document-review/mark-history.js), [uses of a mark](../src/document-review/mark-uses.js), [example films](../src/document-review/film-sample.js), [clean shapes](../src/document-review/shapes.js), [example picture](../src/document-review/picture-sample.js), [browser check](../checks/document-review.cjs), [picture check](../checks/picture-review.cjs), [video check](../checks/film-review.cjs) |
-| Shortcuts | [commands, conflicts and saved keys](../src/shortcuts.js), [settings](../src/settings/shortcuts.js), [word clicks](../src/contents/chat-places.js) and checks of [changes](../checks/settings.cjs) and [comments](../checks/voice-comment.cjs) |
-| Tips | [behavior](./design.md#tips), [what Circus teaches](../src/tips/catalogue.js), [when a tip comes](../src/tips/index.js), [what the user does and where the tip stands](../src/tips/watch.js), [card](../src/tips/card.js), [settings](../src/settings/tips.js), [check](../checks/tips.test.mjs) |
-| Launcher and session | [window](../src/frame.html), [behavior](../src/prototype.js), [clown of the empty chat](../src/circus.js), [running clown](../src/circus-runner.js) and [the wait with it](../src/clown-wait.js), [shared controls](../src/kit.js), [icon button](../src/icon-button.js), [chevron](../src/chevron.js), [focus of text fields](../src/field-focus.js), [number field](../src/number-field.js), [row above the message field that opens](../src/field-row.js), [scroll to an opened block](../src/reveal.js), [its check](../checks/reveal.cjs), [action icons](../src/action-icons.js), [buttons of other parts over a selected text](../src/selection-actions.js), [line drawings](../src/minimal-icons.js), [flat drawings](../src/flat-icon.js), [sign of "Go to"](../src/goto-icon.js), [styles](../src/kit.css) |
-| Chat, Activity and work | [chat](../src/chat.js), [updates in place](../src/patch.js) with [the check of the selection](../checks/streamed-selection.cjs), [display model](../src/native-chat.js), [copy formats](../src/call-hints.js), [Copy of a code block, a table and a quote](../src/copy-block.js) with [its check](../checks/copy-block.cjs), [row of a notice](../src/notice/rows.js) with its [styles](../src/notice/notices.css), [playback](../src/playback.js), [styles](../src/chat.css), [user's message](../src/message/message.css) and its [text](../src/message/text.js), [message of another agent](../src/message/from-agent.js) with its [styles](../src/message/from-agent.css), [the chat that sent it](../src/message/senders.js), [its form in the journal](../src/real/agent-message.js) and [its check](../checks/agent-messages.cjs), [subagents of the agent](../src/real/subagents.js) with [their list](../src/subagents/list.js), [the work of one in the side panel](../src/subagents/view.js), [styles](../src/subagents/subagents.css) and [check](../checks/subagents.cjs), [work group](../src/work-group/group.js), [blocks of History and jumps](../src/work-group/history.js), [lines about the work](../src/work-group/summaries.js), [parts of long work](../src/work-group/parts.js) and [their check](../checks/work-summaries.cjs), [jump check](../checks/history-jump.cjs), [step rows](../src/call-row-styles.js), [row check](../checks/call-rows.cjs) |
-| What a step did | [words for the row](../src/steps/describe.js), [opened parts](../src/steps/results.js), [diff and code lines](../src/steps/diff.js), [colors](../src/steps/highlight.js), [colors of the other languages](../src/steps/languages.js) and [their check](../checks/code-colors.test.mjs), [script format](../src/steps/format.js), [styles](../src/steps/steps.css), [example](../src/steps/example.js), [check](../checks/steps.cjs), what the page takes from a real call: [the changed files](../src/real/edits.js), [the name and the arguments](../src/real/call-names.js), [the result](../src/real/results.js) and [their check](../checks/real-steps.test.mjs) |
-| Quotes and annotations | [draft insertion](../src/editor/quote.js), [selection and highlights](../src/built-in/annotations/selection.js), [selected text](../src/contents/text.js), [places in the chat](../src/contents/chat-places.js) and [in its steps](../src/contents/step-places.js) with [their check](../checks/step-comments.cjs), [large picture](../src/editor/large-picture.js) in the [preview](../src/editor/image-viewer.js) and [its check](../checks/large-picture.cjs), [the window of a comment](../src/built-in/annotations/window.js) and [its check](../checks/comment-window.cjs), [its toolbar](../src/built-in/annotations/toolbar.js), [comments of the chat](../src/built-in/annotations/editor.js), [the place by the chosen field](../src/built-in/annotations/by-field.js), [what stops one that goes at once](../src/built-in/annotations/send-block.js), [collection](../src/built-in/annotations/collection.js), [Markdown context](../src/built-in/annotations/context.js), [quotes in the message](../src/built-in/annotations/draft-quotes.js), [picture of the quoted marks](../src/built-in/annotations/quoted-picture.js), [check of quoted drawings](../checks/quoted-drawings.cjs), [photo walk](../src/review/photo-walk.js) |
-| Lines of extensions | [what they told](../src/real/extension-lines.js) with [its check](../checks/extension-lines.test.mjs), [when they are drawn](../src/extension-lines/index.js), [the lines below the message field](../src/extension-lines/status.js), [the blocks above it](../src/extension-lines/widgets.js), [the menu](../src/extension-lines/menu.js), [what the user hid](../src/extension-lines/hidden.js), [rows with a checkbox](../src/check-rows.js), [browser check](../checks/extension-lines.cjs) |
-| Messages that wait | [list](../src/queue/list.js), [styles](../src/queue/styles.js), [the messages in a real chat](../src/real/waiting.js), [what the user does with them](../src/real/queue.js), [the same in the prototype](../src/queue/demo.js), checks of [the list](../checks/queue.cjs) and [the messages](../checks/queue.test.mjs) |
-| Suggestions of the agent | [buttons](../src/suggestions.js), [what the agent sends](../src/real/suggestions.js), checks of [the buttons](../checks/suggestions.cjs) and [the messages](../checks/suggestions.test.mjs) |
-| Plan of the agent | [rows above the message field](../src/plan/rows.js), [how far it is](../src/plan/progress.js), [what the agent told](../src/real/plans.js), checks of [the rows](../checks/plans.cjs) and [the messages](../checks/plans.test.mjs) |
-| Tasks of the agents | [start in a chat](../src/tasks/index.js), [what Circus Core tells](../src/tasks/client.js), [tab](../src/tasks/view.js) with its [list](../src/tasks/list.js) and the [filter](../src/tasks/filter.js), [page of a task](../src/tasks/page.js), [milestones and the way up to them](../src/tasks/milestones.js), [graph](../src/tasks/graph.js) with the [order of its cards](../src/tasks/graph-order.js), its [check](../checks/tasks-graph.cjs) and [test](../checks/graph.test.mjs), [row that unfolds](../src/tasks/fold-row.js) with [what a task shows in it](../src/tasks/peek.js), the [button to the page](../src/goto-button.js) and [what is open](../src/tasks/folds.js), [bar of the progress](../src/tasks/progress.js), [what a task took](../src/tasks/spent.js), [view Statistics](../src/tasks/statistics.js) with its [check](../checks/tasks-statistics.cjs), [test](../checks/statistics.test.mjs) and [samples](../src/tasks/samples-spent.js), [start of a chat for a task](../src/tasks/start.js), [the copy in Linear in the settings](../src/tasks/copy-settings.js), [steps](../src/tasks/steps.js), [names, icons and times](../src/tasks/words.js) and [styles](../src/tasks/styles.js), [samples](../src/tasks/samples.js), [check](../checks/tasks.cjs) and [test](../checks/tasks.test.mjs) |
-| Memory of the agents | [start in a chat](../src/memory/index.js), [what Circus Core tells](../src/memory/client.js), [places and rows of the tree](../src/memory/places.js), [tab](../src/memory/view.js), [pages](../src/memory/page.js), [rows in the answers](../src/memory/notes.js), [records that came with a message](../src/memory/recall-notes.js), [settings](../src/memory/settings.js), [choice of the decision model](../src/memory/recall-settings.js), [the choice of one chat](../src/memory/chat-recall.js), [early start of its models](../src/memory/early-start.js), [what it needs from the list](../src/sidebar/memory.js), [names and times](../src/memory/words.js), [elements](../src/memory/dom.js) and [styles](../src/memory/styles.js), [samples](../src/memory/samples.js), [check](../checks/memory.cjs) and [test](../checks/memory.test.mjs) |
-| Context compaction | [progress, notices and summary](../src/compaction/view.js), [styles](../src/compaction/view.css), [simulated operation](../src/compaction/operation.js), [check](../checks/compaction.cjs) |
-| Tab Usage | [tab with its sections](../src/usage/panel.js), [how tokens and money read](../src/usage/amounts.js), [a section](../src/usage/section.js), [section This chat](../src/usage/spending.js) with [its styles](../src/usage/spending.css) and [its sample](../src/usage/sample-spending.js), [what a real agent tells](../src/real/spending.js), [who pays for Claude Code](../src/real/payer.js) with [its check](../checks/real-spending.test.mjs), [styles](../src/usage/usage.css) |
-| Limits of an agent | [what the agent tells about each limit](../src/limits/meters.js), [when a chat asks and hears of them](../src/limits/source.js), [the work that waits for a limit](../src/limits/used-up.js), [section of the tab Usage](../src/limits/section.js), [styles](../src/limits/limits.css), [sample](../src/limits/sample.js), checks of [the page](../checks/limits.cjs) and [the data](../checks/limits.test.mjs) |
-| Context | [report](../src/context/report.js), [when a real chat asks for it](../src/real/context.js) with [its check](../checks/real-context.test.mjs), [sample](../src/context/sample-report.js), [ring and hover card](../src/context/gauge.js), [section of the tab Usage](../src/context/panel.js), [styles](../src/context/context.css) |
-| Model and reasoning menus | [sample catalog](../src/models/catalog.js), [model menu](../src/models/picker.js), made of [the form for a choice from many](../src/choice-menu.js) with [its styles](../src/choice-menu.css), [reasoning scale](../src/models/levels.js), [styles](../src/models/models.css), [facts that an agent tells](../src/real/options.js), [last models of the user](../src/models/recent.js), [their test](../checks/recent-models.test.mjs), [browser check](../checks/models.cjs), [check with a played agent](../checks/model-facts.cjs) |
-| Composer | [draft](../src/editor/draft.js), [shelf of its files](../src/editor/attachment-shelf.js), [a file in its text](../src/editor/inline-file.js), [their cross](../src/editor/remove-cross.js), [the base of each field for text](../src/editor/text-field.js) with [those that hold only text](../src/editor/text-fields.js), [buttons of extensions in each field](../src/editor/message-tools.js), [what goes with the message](../src/message-parts.js) and its [check](../checks/message-parts.test.mjs), [formatting](../src/editor/format.js), [resources](../src/editor/resources.js) with [samples](../src/editor/command-samples.js), [styles](../src/editor/format.css), [dictation](../src/speech/dictation.js) and its [check](../checks/dictation.cjs), [voice message](../src/speech/voice-message.js) in its place in the app with its [recorder](../src/speech/recorder.js), [that of the Windows app](../src/speech/app-recorder.js) with its [check](../checks/app-recorder.cjs), [how loud a sound is](../src/speech/loudness.js), [the last recordings](../src/speech/recording-list.js) with [what became of them](../src/speech/kept-recordings.js), [samples](../src/speech/sample-recordings.js) and their [check](../checks/recording-list.cjs), host: [process that records](../windows/RecorderProgram.cs) with [a recording](../windows/Recording.cs), [the microphone](../windows/Microphone.cs) and [the file](../windows/SoundFile.cs), [its link to the windows](../windows/RecorderDesk.cs), [the recordings of a day](../windows/RecordingFolder.cs) and [their check](../checks/recorder/Program.cs), [text](../src/speech/voice-text.js) and [check](../checks/voice-message.cjs), [recording in a comment and in an answer](../src/speech/voice-note.js) with [its row](../src/speech/voice-row.js), [recordings that become only words](../src/speech/words-only.js), [the sample sound of the prototype](../src/speech/sample-recorder.js) and [check](../checks/voice-comment.cjs), [their row](../src/speech/sound-row.js), [styles](../src/speech/row-styles.js) and [those of a conversation](../src/speech/sound-row.css) |
-| Voice conversation | [in the app](../src/speech/talk.js) with [the microphone](../src/speech/ear.js), [where the user speaks](../src/speech/turns.js) with its [check](../checks/turns.test.mjs), [the signal](../src/speech/chime.js), [what the agent reads about it](../src/speech/talk-rules.js), [the pieces of a thought as one message](../src/speech/pieces.js), [when the thought is complete](../src/speech/thought.js) with its [check](../checks/thought.test.mjs) and [the judge](../src/built-in/voice/core-turns.ts), [the detector](../src/speech/detector.js) and [its weights](../src/speech/detector-weights.js), [sample](../src/speech/call.js) of the prototype, [row](../src/speech/call-row.js), [level of the voice](../src/built-in/voice/sound-level.js), checks of [the talk](../checks/conversation.cjs) and [the marks in it](../checks/conversation-marks.cjs) with [their sounds](../checks/lib/wav.cjs), [the microphone of the checks](../checks/lib/user-voice.cjs) and [the texts for the agent](../checks/lib/talk-lines.cjs) |
-| Title bar | [layout](../src/titlebar/bar.html), [styles](../src/titlebar/bar.css), [caption](../src/titlebar/caption.js), [controls](../src/titlebar/controls.js) |
-| Windows | [host](../windows/Program.cs), [frame](../windows/WindowFrame.cs), [windows that come back](../windows/OpenWindows.cs), [stored data](../windows/Profile.cs), [icon](../windows/icon.py), [the apps](../windows/Edition.cs) and their looks, [finished](../src/edition.js), [development](../src/edition-development.js) and [prototype](../src/edition-prototype.js), [button in the taskbar](../windows/Taskbar.cs), [locks of both apps](../windows/MachineLocks.cs) and [their use](../src/machine-locks.js), [check](../checks/two-apps.test.mjs), [WebView2](../windows/SessionWindow.cs), [addresses in the web that the page may read](../windows/WebServices.cs), [bridge](../src/windows.js), [check of the stored window](../checks/window-state.cjs), [check of the start](../checks/windows-start/Program.cs), [place of the agents](../windows/AgentPlace.cs) and [its check](../checks/agent-place/Program.cs), [start of the watcher](../windows/Watcher.cs), [Node.js for it](../windows/NodeProgram.cs), its [pipe](../src/app-pipe.mjs), the programs [in WSL](../src/windows-preview.mjs) and [on Windows](../src/windows-agents.mjs) |
-| Themes | [fields and files](../src/themes/model.js), [saved choices and agent settings](../src/themes/store.js), [kit tokens](../src/themes/look.js), [palettes](../src/themes/palettes.js), [the former themes of the terminals](../src/themes/former-terminals.js), [preview and controls](../src/settings/themes.js), [files and recovery](../checks/themes.test.mjs), [window check](../checks/themes.cjs), [contrast checks for controls](../checks/lib/theme-contrast.cjs), [sidebar cards](../checks/lib/sidebar-contrast.cjs) and [open files](../checks/lib/file-contrast.cjs) with [the palettes that they try](../checks/lib/palettes.cjs) |
-| Updates | [follows main](../src/follow.mjs), [builds after a commit](../src/publisher.mjs), [package](../windows/build-package.sh) for [a commit](../windows/publish.sh) and for [a release](../windows/release.sh), [command that installs a release](../windows/get.ps1), [check and preparation](../windows/Updates.cs) with [the installed core](../windows/CoreProgram.cs) and [the version of a program](../windows/ProgramVersion.cs), [installation and return](../windows/Installer.cs), [when it installs](../windows/UpdateControl.cs), [folders](../windows/InstallFolder.cs), [button and question](../src/updates/button.js), [settings](../src/updates/settings.js), [sample](../src/updates/source.js), [browser check](../checks/updates.cjs), [package check](../checks/package.test.mjs), checks of [the files of a release](../checks/release-content.mjs) and [its installation](../checks/release-install.mjs) |
-| UI kit | [blocks](../kit/sections), [page](../kit/page.js), [proposed controls](../kit/proposals.css), [composition](../kit/compose.mjs), [build](../kit/build.mjs), [browser check](../checks/ui-kit.cjs) |
-| Files, pictures and pages in answers | [what the text names](../src/embeds/markup.js), [the list of it for extensions](../src/embeds/named.js) with [the reader of HTML](../src/embeds/read-html.js), [loading](../src/embeds/index.js), [files that come as content](../src/embeds/given.js) from [the blocks of ACP](../src/real/content.js) with their [test](../checks/answer-content.test.mjs) and [check](../checks/content-blocks.cjs), [an answer outside of the chat](../src/embeds/answer.js), [the kinds of content](../src/embeds/kinds.js), [header with Expand, Open and Copy](../src/embeds/insert.js), [what stays in memory](../src/embeds/memory.js), [HTML pages](../src/embeds/page.js), [comments and drawings on them](../src/embeds/comments.js), [files of the user](../src/embeds/attached.js) with [their names](../src/message/file-label.js), [styles](../src/embeds/styles.js), [what the agents know](../src/built-in/guide/package.json), checks of [the content](../checks/embeds.cjs), [Copy and Expand of each kind](../checks/embeds-kinds.cjs), [the comments](../checks/embeds-comments.cjs) and [the speed](../checks/embeds-speed.cjs) |
-| Extensions | [interface and first design](./extensions.md), [in one chat](../src/extensions/index.js), [calls](../src/extensions/api.js), [their tabs](../src/extensions/tabs.js), [comments on tabs and views by default](../src/extensions/plain-comments.js), [their check](../checks/extension-comments.cjs) and [that of a tab with several things](../checks/comment-places.cjs), [own comments](../src/extensions/comments.js), [built-in ones](../src/extensions/bundle.mjs), [what their half for `circus` gets](../src/extensions/core-kit.js) and [their check](../checks/built-in.test.mjs), [switches](../src/extensions/switches.js), [the half next to the sidebar](../src/extensions/window.js) with [what the sidebar gives it](../src/sidebar/extensions.js) and [its check](../checks/extension-window.test.mjs), [their blocks in the text](../src/extensions/blocks.js) and [check](../checks/extension-blocks.cjs), [what they put below a message](../src/extensions/footers.js), [answer field](../src/editor/answer-field.js), [content split](../src/panels/content-split.js), [what the user typed in their views](../src/extensions/fields.js), [errors](../src/extensions/views.js), [packages and files](../src/real/extensions.mjs) and [their check](../checks/extension-files.test.mjs), [servers of extensions](../src/real/servers.mjs) and [their check](../checks/extension-servers.test.mjs), [switches in Settings](../src/settings/extensions.js), [check](../checks/extensions.cjs), [the way to the half in Pi](https://github.com/alexshpunt/circus-core/blob/master/crates/agent-host/README.md#extensions) |
-| [Creative Studio](./extensions.md#creative-studio) | [start](../src/built-in/creative-studio/index.js), [in the window](../src/built-in/creative-studio/window.js), [a file in its viewer](../src/built-in/creative-studio/viewer.js), [works of the prototype](../src/built-in/creative-studio/samples.js), [styles](../src/built-in/creative-studio/styles.js), [icons](../src/built-in/creative-studio/icons.js), [check](../checks/by-hand/studio.cjs), the programs for [the list of works](../src/built-in/creative-studio/server/assets.mjs) and [a viewer](../src/built-in/creative-studio/server/viewer.mjs) with [their web server](../src/built-in/creative-studio/server/serve.mjs), [the search for works](../src/built-in/creative-studio/server/works.mjs) and [their check](../checks/studio-servers.test.mjs), what a viewer gets: [the look](../src/built-in/creative-studio/server/parts/circus.css) that [a tool](../tools/studio-look.mjs) takes from Circus, [own styles](../src/built-in/creative-studio/server/parts/viewer.css) and [the comments](../src/built-in/creative-studio/server/parts/frame-page.js) |
-| Questions, Inbox and Resources | [in one chat](../src/built-in/questions/index.js), [in the window](../src/built-in/questions/window.js), [questions and answers of all chats](../src/built-in/questions/store.js), [those of one chat](../src/built-in/questions/asked.js), [as text](../src/built-in/questions/text.js), [blocks](../src/built-in/questions/blocks.js), [tab Resources](../src/built-in/questions/resources.js) with [what it lists](../src/built-in/questions/found.js), [the export](../src/built-in/questions/export.js) with [its lists](../src/built-in/questions/lists.js), [the archive](../src/zip.js) with its [check](../checks/zip.test.mjs), and its [check](../checks/resources.cjs), [`circus resources`](../src/built-in/questions/core.ts) with [its reader of a chat](../src/built-in/questions/core-resources.ts), [its types](../src/built-in/questions/core-types.ts) and [check](../checks/resource-commands.test.mjs), [`circus questions`](../src/built-in/questions/core-questions.ts) with its [check](../checks/question-commands.test.mjs), [rows of the Inbox](../src/built-in/questions/list.js), [form](../src/built-in/questions/form.js), [list above the message field](../src/built-in/questions/panel.js), [comments and files of an answer](../src/built-in/questions/context.js), [check](../checks/questions.cjs), [check of the store](../checks/questions.test.mjs) |
-| Terminals | [start](../src/built-in/terminals/index.js), [row above the message field and rows of a new tab](../src/built-in/terminals/terminals.js), [their tabs](../src/built-in/terminals/tabs.js), [a terminal with its line](../src/built-in/terminals/pane.js), [its screen](../src/built-in/terminals/screen.js), [its buttons](../src/built-in/terminals/tools.js), [what runs, ends and fails](../src/built-in/terminals/work.js), [cleared ones](../src/built-in/terminals/cleared.js), [message about the typing](../src/built-in/terminals/typed.js), [words](../src/built-in/terminals/text.js), [settings](../src/built-in/terminals/settings.js) with [their values](../src/built-in/terminals/look.js) and [fonts of the computer](../src/built-in/terminals/installed.js), the engine wterm: [code](../src/built-in/terminals/engine.js), [libghostty](../src/built-in/terminals/engine-core.js) and [styles](../src/built-in/terminals/engine-styles.js), [what an agent tells about them and about other work in the background](../src/real/background.js) with [its check](../checks/real-background.test.mjs), [those of the user](../src/real/own-terminals.js), the stream of a terminal: [in the page](../src/real/screens.js) and [in the watcher](../src/real/attachments.mjs) with [its check](../checks/terminal-stream.test.mjs), [samples](../src/terminal-samples/index.js), [check](../checks/agent-terminals.cjs), [check of those of the user](../checks/own-terminals.cjs) |
-| Work of a chat | [`circus work` and the reminder after a stop](../src/built-in/work/core.ts), [what the entries say](../src/built-in/work/record.ts), [what an agent waits for](../src/built-in/work/waits.ts), [the words of the reminder](../src/built-in/work/reminder.ts) and [test](../checks/work.test.mjs) |
-| Emoji and GIFs | [Minimal emoji font](../src/emoji-font.css), [start](../src/built-in/emoji/index.js), [reactions](../src/built-in/emoji/reactions.js) and [their check](../checks/reactions.cjs), [commands of `circus`](../src/built-in/emoji/core.ts) for [reactions](../src/built-in/emoji/core-reactions.ts) and [GIFs](../src/built-in/emoji/core-gifs.ts) with [their types](../src/built-in/emoji/core-types.ts) and [check](../checks/emoji-commands.test.mjs), [popup](../src/built-in/emoji/picker.js), [emoji](../src/built-in/emoji/emoji-list.js) with [their rows](../src/built-in/emoji/emoji-rows.js), [the favorites and the last used](../src/built-in/emoji/own-emoji.js) and [their search](../src/built-in/emoji/find-emoji.js), [the emoji in the middle of a line](../src/built-in/emoji/centered-sign.js), [names](../src/built-in/emoji/data.js) and [where they come from](../src/built-in/emoji-data.mjs), [GIFs](../src/built-in/emoji/gif-list.js) from [the commands](../src/built-in/emoji/gifs.js) or [samples](../src/built-in/emoji/samples.js), [their key](../src/built-in/emoji/key-form.js) in the popup and in [the settings](../src/built-in/emoji/settings.js), [styles](../src/built-in/emoji/styles.js), [check](../checks/emoji.cjs) |
-| Transcripts of voice messages | [those of a chat](../src/speech/transcripts.js), [look](../src/speech/transcript.js), [sample](../src/speech/source.js) and [Circus Core](../src/speech/core-source.js) as the source, [the own transcriber of a chat](../src/speech/chat-source.js), [Super Whisper](../src/speech/super-whisper.js) with [its modes and texts](../windows/SuperWhisper.cs), [its program and the clipboard](../windows/SuperWhisperDesk.cs), [a played one](../checks/recorder/PlayedWhisper.cs) and its [check](../checks/super-whisper.cjs), [commands in the watcher](../src/real/commands-of-core.mjs), [switch](../src/built-in/voice/index.js) with [the page of the settings](../src/built-in/voice/page.js) and [the form of a service](../src/built-in/voice/editor.js), [check](../checks/voice-transcripts.cjs) |
-| Settings of a chat | [card under the three dots](../src/chat-options.js), [width of the text](../src/text-width.js), [voice and transcriber](../src/built-in/voice/chat-voice.js), [check](../checks/chat-voice.cjs), [check of the transcriber](../checks/chat-source.test.mjs), [check of the voice](../checks/speaker.test.mjs) |
-| Spoken messages | [window half](../src/built-in/voice/window.js) with [the queue](../src/built-in/voice/speaker.js), [the sentences of a message](../src/built-in/voice/early-speech.js), [what an agent will say in an unfinished command](../src/built-in/voice/written-speech.js) and [the settings](../src/built-in/voice/speech.js), [player in the chat](../src/built-in/voice/messages.js), [button that reads an answer aloud](../src/built-in/voice/read-button.js) with [the words that a voice can say](../src/built-in/voice/spoken-words.js), [its pieces](../src/built-in/voice/reading.js), [the player at the top of a chat](../src/built-in/voice/player.js) with [its controls](../src/sound-controls.js), [the speeds](../src/built-in/voice/speeds.js) and [their test](../checks/spoken-words.test.mjs), [page of the settings](../src/built-in/voice/spoken-page.js) with [the rows of the conversation](../src/built-in/voice/conversation-rows.js), [spoken sample of a voice](../src/built-in/voice/sample.js), [stand-in](../src/built-in/voice/samples.js), [commands of `circus`](../src/built-in/voice/core.ts) for [speech](../src/built-in/voice/core-speech.ts) and [transcripts](../src/built-in/voice/core-transcripts.ts), [models of this computer that speak](../src/built-in/voice/core-speakers.ts) with [the program of Supertonic](../src/built-in/voice/core-supertonic.ts) and [their download](../src/built-in/voice/core-downloads.ts), [rows of models and services](../src/built-in/voice/source-list.js) with [the credit](../src/built-in/voice/credit.js) on both pages, [what the services tell about it](../src/built-in/voice/core-credit.ts), [entries in the answers](../src/extensions/answer-entries.js), [check](../checks/spoken-messages.cjs), [check of the commands](../checks/speech-commands.test.mjs), [check of the downloads](../checks/voice-downloads.test.mjs) |
-| Another agent in a chat | [button](../src/prototype.js), [start of the next agent and the way back](../src/real/agent-change.js) with [its check](../checks/agent-change.test.mjs), [change of the row](../src/sidebar/clowns.js), [one feed of several sessions](../src/real/feed.js) with [its check](../checks/feed.test.mjs), [states](../src/states/catalog/agent-change.js), [check of the button](../checks/clowns.cjs), [check with real agents](../checks/real-agents.cjs) |
-| Moving figure of a clown | [movement](../src/clown-figure/motion.js), [drawing](../src/clown-figure/figure.js), [place and state in the chat](../src/clown-figure/chat.js), [layers of the face](../src/clowns/face.js), [switch](../src/settings/clowns.js), [`circus clown move`](../src/built-in/clown-routines/core.ts), [check of the movement](../checks/clown-motion.test.mjs), [check in the chat](../checks/clown-figure.cjs) |
-| User guide and the clown that knows it | [the pages](../src/built-in/guide/pages) and [`circus guide`](../src/built-in/guide/core.ts), [the clowns that come with Circus](../src/clowns/built-in.js), [check of the pages](../checks/guide.test.mjs) |
-| Web search | [start](../src/built-in/web-search/index.js), [page of the settings](../src/built-in/web-search/page.js), [form of a key](../src/built-in/web-search/key-form.js), [what is left](../src/built-in/web-search/credit.js), [samples](../src/built-in/web-search/samples.js), [check](../checks/web-search.cjs), [commands of `circus`](https://github.com/alexshpunt/circus-core/blob/develop/crates/agent-host/src/extensions/commands/built-in/websearch/core.ts) |
-| Workflow | [start](../src/built-in/workflow/index.js), [list of the profiles](../src/built-in/workflow/page.js), [form of one](../src/built-in/workflow/editor.js), [agent, model and reasoning level](../src/built-in/workflow/choice.js), [where the profiles are](../src/settings/profiles.js), [check](../checks/workflow.cjs), [what the host does with them](https://github.com/alexshpunt/circus-core/blob/master/crates/agent-host/README.md) |
-| Real agents | [connection through Circus Core](../src/real/core.mjs), [agents of one machine](../src/real/host.mjs), [of all machines](../src/real/hosts.mjs) and [their check](../checks/host-restart.test.mjs), [the line about a failed update](../src/real/core-notice.js) with [its check](../checks/core-update.test.mjs) and [the one with a real core](../checks/core-update.cjs), [all parts together](../checks/real-agents.cjs) with [their start](../checks/lib/real-app.cjs) and [the play of the scenarios](../checks/lib/scenarios.cjs), [the programs](../checks/lib/real-tools.cjs) and [the model with fixed answers](../checks/lib/scripted-model.cjs), [a reload before the message arrives](../checks/reload-unsent.cjs), [journal by session](../src/real/index.mjs) with [what stays of its old lines](../src/real/lasting.mjs) and [its check](../checks/journal-index.test.mjs), [page at /live](../src/real/routes.mjs), [link](../src/real/link.js), [chat](../src/real/chat.js), [conversation](../src/real/conversation.js), [all chats connect after a start](../src/sidebar/reconnect.js), [the page of a sleeping chat goes](../src/sidebar/unload.js), [older turns](../src/real/older-turns.js) and [their check](../checks/older-turns.cjs), [pictures and files](../src/real/pictures.js), [the way of a file](../src/real/keep-file.js) to [the machine of the agent](../src/real/kept-files.mjs) with [its line](../src/message/attached-file.js) and [their](../checks/kept-files.test.mjs) [checks](../checks/sent-files.cjs), [steps](../src/real/steps.js), [notices of the agent](../src/real/notices.js) with [their words](../src/notice/words.js) and the checks of [the session](../checks/notices.test.mjs) and [the chat](../checks/notices.cjs), [silence of the agent](../src/real/silence.js) with its checks of [the session](../checks/silence.test.mjs) and [the chats](../checks/silence.cjs), [login of the agent](../src/real/login.js) with [how an agent asks for it](../src/real/login-needed.js) and [its](../checks/login.test.mjs) [checks](../checks/login.cjs), [a message that waits over a new start](../checks/waiting-message.cjs), [requests](../src/real/requests.js) with [their](../checks/real-requests.test.mjs) [checks](../checks/agent-requests.cjs), [the text of an extension for the message field](../src/real/offered-text.js) and [its row](../src/real/offered-row.js) with [their](../checks/offered-text.test.mjs) [checks](../checks/offered-text.cjs), [list of all messages](../src/real/messages.js) with [its check](../checks/agent-message-list.test.mjs) and [the names of ACP](../checks/lib/acp-names.mjs) with [theirs](../checks/acp-names.cjs), [options](../src/real/options.js) and [how the page learns them](../src/real/learn-options.js), [skills and prompts](../src/real/commands.js) with [their](../checks/agent-commands.test.mjs) [checks](../checks/agent-commands.cjs), [window](../src/real/session.js) |
-| Chat of a commit | [rules](./development.md#chat-of-a-commit), [hook that writes it](../.githooks/commit-msg), [command that finds it](../.githooks/chat.mjs), [check](../checks/commit-chat.test.mjs) |
-| [States of the program](./states.md) | [panel](../src/states/shell.js) and its [page](../src/states/shell.html), [the list](../src/states/catalog/index.js), [how a state opens](../src/states/play.js), [the usual world](../src/states/world.js) with its [disk](../src/states/disk.js), [the hands of the user](../src/states/user.js), the simulated [Windows app](../src/states/window.js) and [agent host](../src/states/host.js), [build](../src/states/assemble.mjs), [check](../checks/states.mjs), [what ran in the page](../checks/lib/coverage.mjs), [what needs a state](../checks/lib/uncovered.mjs) and [their test](../checks/states-coverage.test.mjs) |
-| Run of the checks | [rules](./development.md#checks), [command](../checks/run.mjs), [checks that a change can break](../checks/lib/selection.mjs), [the change](../checks/lib/changes.mjs), [its check](../checks/selection.test.mjs), [parts for CI](../checks/lib/parts.mjs) with [their check](../checks/parts.test.mjs) and [the times](../checks/times.mjs) |
-| Keeper of develop | [rules](./development.md#the-keeper-of-develop), [one look](../checks/keeper/index.mjs), [runs of CI](../checks/keeper/runs.mjs), [one check alone](../checks/keeper/alone.mjs), [search of the commit](../checks/keeper/search.mjs), [message](../checks/keeper/tell.mjs), checks of [the search](../checks/keeper.test.mjs) and [the messages](../checks/keeper-agents.test.mjs) in [their world](../checks/lib/keeper-world.mjs) |
-| Architecture from the code | [rules](./development.md#architecture-from-the-code), in [a repository of its own](https://github.com/alexshpunt/circus-architecture) |
-| Installation of agents | [composition](../src/agents/setup.js), [rows](../src/agents/setup-list.js), [output](../src/agents/setup-log.js), [dialog of the first start](../src/agents/setup-dialog.js), [hint of a new chat](../src/agents/setup-hint.js), [styles](../src/agents/setup-styles.js), [page of all agents](../src/settings/installed-agents.js), [page of one agent](../src/settings/agent-page.js), [installation through Circus Core](../src/real/installs.js), [logins](../src/real/agent-logins.js), [providers of Pi and OpenCode](../src/real/agent-providers.js), [the ways to log in](../src/real/login-ways.js), [questions to an agent](../src/real/agent-questions.js), [options for new chats](../src/real/agent-options.js), [sample](../src/agents/setup-source.js), [its states in the prototype](../src/review/agent-setup.js) |
-| Feedback | [sidebar and error prompts](../src/sidebar/feedback.js), [field selection](../src/sidebar/feedback-diagnostics.js), [pictures and ZIP](../src/sidebar/feedback-files.js), [local settings](../windows/FeedbackDiagnostics.cs), [event log](../windows/FeedbackLog.cs), [ZIP writer and drag](../windows/FeedbackFiles.cs), [diagnostic check](../checks/agent-place/FeedbackDiagnosticsCheck.cs), [ZIP check](../checks/FeedbackFilesCheck.cs), [crash note](../windows/CrashReport.cs), [states](../src/states/catalog/feedback.js), [browser check](../checks/feedback.cjs) |
-| Settings | [row at the bottom of the sidebar](../src/sidebar/foot.js), [view](../src/settings/index.js), [search in the pages](../src/settings/search.js), [pages in place of the chats](../src/window-pages/index.js) and [the check of a page of an extension](../checks/extension-page.cjs), [their rows in the sidebar](../src/sidebar/sections.js), [examples of the results](../src/settings/examples.js) with [the cards of the sidebar](../src/sidebar/samples.js), [instructions for all agents](../src/settings/instructions.js), [work summaries](../src/settings/summaries.js), [tools of the agents](../src/settings/codemode.js), [MCP servers for the scripts](../src/mcp/settings.js) with [the form and the servers of the agents](../src/mcp/add.js), [what Circus Core tells](../src/mcp/client.js), [samples](../src/mcp/samples.js), [styles](../src/mcp/styles.js) and the checks [of the page](../checks/mcp-servers.cjs) and [with the real Circus Core](../checks/mcp-real.cjs), [limits](../src/settings/limits.js), [questions](../src/settings/questions.js), [archive](../src/settings/archive.js) with [its choice](../src/sidebar/keep-closed.js), [projects](../src/settings/projects.js) and [helpers](../src/settings/helpers.js) with [their choices](../src/sidebar/helper-look.js), [models of the agents](../src/settings/agents.js) and [their menus](../src/settings/agent-menus.js), [where the settings are](../src/settings/source.js), [button of a choice](../src/settings/pick.js), [styles](../src/settings/styles.js), [browser check](../checks/settings.cjs) |
-| Sandboxed reviews | [desktop](../src/sandbox/desktop.js), [session](../src/sandbox/session.js), [browser check](../checks/plannotator.cjs) |
-| Packaging | [assembly](../src/assemble.mjs), [page of the app](../src/app/stand-ins.mjs), [build](../src/build.mjs), [preview server](../src/preview.mjs) |
+Three pages list the files of each part:
 
-[packages.json](../src/editor/vendor/packages.json) lists the bundled dependencies of the editor, and [modules.json](../src/editor/vendor/modules.json) the modules of Circus itself, and [agent-modules.json](../src/editor/vendor/agent-modules.json) those of the agents and of the connection to them, and [work-modules.json](../src/editor/vendor/work-modules.json) the views of what the agents keep in Circus Core, and [settings-modules.json](../src/editor/vendor/settings-modules.json) the pages of the settings and the tips. Each package runs in its own CommonJS scope. For larger packages, assembly joins named sections in upstream order before wrapping them. Keep the [dependency lock](../src/editor/package-lock.json) and [third-party notices](../THIRD-PARTY-NOTICES.md) with the sources.
+- this page: the window around the chats, its panels and its views
+- [a chat](./source-map-chat.md): the conversation, the message field and what belongs to one chat
+- [the programs](./source-map-programs.md): the start, the updates, the extensions, the agents, the checks and the libraries
 
-The colors of code use [highlight.js](../src/steps/vendor/highlight.js) with its common languages. [All others](../src/steps/vendor/highlight-languages.js) are a megabyte, which makes the start of a chat slower. So they stand once in the page around the chats, and a chat takes them when a file or a code block needs one. To update them, use [build-highlight.mjs](../src/steps/vendor/build-highlight.mjs). JavaScript, TypeScript, JSON and shell have [a reader of our own](../src/steps/highlight.js), because a readable script in a step needs its parts and highlight.js does not find the command in a line.
+Each line has one file or one small group of files. Git joins the lines of two branches by itself, so keep one line for each new file.
 
-The 3D viewer in Files uses a packed copy of [three.js](../src/document-review/vendor/three.js). It unpacks only when a model opens. To add a part of the library or to update it, use [build-three.mjs](../src/document-review/vendor/build-three.mjs).
+## Simulated windows and review controls
+
+- [desktop](../src/desktop.html)
+- [review bar and simulated agent](../src/review)
+- [clock](../src/clock.js)
+
+## Workspace
+
+- [spaces and chats](../src/workspace/index.js)
+- [layout](../src/workspace/layout.js)
+- [tabs](../src/workspace/tabs.js)
+- [drag of a tab](../src/workspace/tab-drag.js)
+- [drop places](../src/workspace/drop.js)
+- [lines between the panes](../src/workspace/sashes.js)
+- shared with the side panel, [the same in the page of an extension](../src/workspace/panes.js)
+- [styles](../src/workspace/styles.js)
+- [shared styles](../src/workspace/tile-styles.js)
+- [check](../checks/workspace.cjs)
+
+## Test sidebar
+
+- [tree](../src/sidebar/rows.js)
+- [new chats that keep their row](../src/sidebar/draft-rows.js) with their check in [archive](../checks/archive.cjs)
+- [visibility and width](../src/sidebar/panel.js)
+- [appearance](../src/sidebar/appearance.js)
+- [sessions](../src/sidebar/sessions.js)
+- [choices of the last launch](../src/sidebar/last-launch.js)
+- [their check](../checks/last-launch.cjs)
+- [check that the agent gets the shown model and level](../checks/new-chat-options.cjs)
+- [fixtures](../src/sidebar/example.js)
+- [clowns](../src/sidebar/clowns.js) with the [choice of their model](../src/sidebar/clown-choice.js)
+- their [faces](../src/clowns/face.js)
+- [records](../src/clowns/client.js)
+- [samples](../src/clowns/samples.js)
+- [check](../checks/clowns.cjs)
+- [test](../checks/clowns.test.mjs)
+- the routines of the clowns: [records](../src/clowns/routines.js)
+- [schedule in words](../src/clowns/schedule.js)
+- [runs in the sidebar](../src/sidebar/routines.js)
+- [tab and rows in the chat](../src/built-in/clown-routines/index.js)
+- [check](../checks/routines.cjs)
+- [test](../checks/routines.test.mjs)
+- [place of a menu below its button](../src/below-button.js)
+- [drag](../src/sidebar/drag.js)
+- [rows of a tab without an agent](../src/sidebar/tab-rows.js)
+- [their check](../checks/sidebar-tabs.cjs)
+- [browser and Windows bridge check](../checks/projects.cjs)
+
+## Operations on the list
+
+- [names and the shared fields](../src/sidebar/operations.js)
+- [rows and their comparison](../src/list/rows.js)
+- tests of [the rows](../checks/list-rows.test.mjs) and [the operations](../checks/list-operations.test.mjs)
+- [part of other checks that finds a change without an operation](../checks/lib/operations.cjs)
+
+## List of all windows and apps
+
+- [decision](./architecture.md#all-windows-and-apps-of-a-computer-have-one-list)
+- [copy and queue in the window](../src/list/copy.js)
+- [exchange with Circus Core](../src/list/client.js)
+- [its test](../checks/list-client.test.mjs)
+- [pairs of IDs](../src/list/ids.js)
+- [comparison of values](../src/list/same.js)
+- [way of an own list into the common one](../src/list/adopt.js)
+- [its test](../checks/list-adopt.test.mjs)
+- [two changed drafts](../src/list/merge-drafts.js)
+- [lists](../src/list/merge-lists.js) with [their test](../checks/list-merge-drafts.test.mjs)
+- [start in the sidebar](../src/sidebar/sharing.js)
+- [changes from another window](../src/sidebar/outside.js)
+- [what a chat has besides its row](../src/sidebar/chat-parts.js)
+- [its changes](../src/sidebar/shared-parts.js)
+- [data of extensions](../src/extensions/stored.js)
+- [check with two apps and a real core](../checks/shared-list.cjs)
+
+## Agents
+
+- [states and their words](../src/agents/state.js)
+- [what the agent said last](../src/agents/words.js)
+- [tooltip of a chat](../src/sidebar/agent-tip.js)
+- [performance of the icons](../src/agents/performers.js)
+- [signs in place of motion](../src/agents/sign-styles.js)
+- [what a real agent waits for](../src/real/wait.js) with [its check](../checks/wait.test.mjs)
+- [the turn in the chat](../src/agents/turn.js)
+- [question, failure and current step](../src/agents/views.js)
+- [card of a missing login](../src/agents/login-card.js)
+- [the field for a long answer](../src/agents/answer-form.js)
+- [plain words for a failure](../src/agents/failure-words.js)
+- [cards](../src/sidebar/agents.js) and their [styles](../src/agents/row-styles.js)
+- [archive](../src/sidebar/archive.js)
+- also [of projects](../src/sidebar/project-archive.js) and [its trash](../src/sidebar/empty-archive.js)
+- [its check](../checks/archive.cjs)
+- [hidden rows](../src/sidebar/hidden.js)
+- [their check](../checks/hidden.cjs)
+- [private projects](../src/sidebar/private.js)
+- [their check](../checks/private.cjs)
+- [helpers](./helpers.md) with their [rows](../src/sidebar/helpers.js)
+- [folded card](../src/sidebar/folded.js)
+- [terminals of the user under a chat](../src/sidebar/own-terminals.js)
+- [styles](../src/sidebar/helper-styles.js)
+- the [names before that of a chat](../src/panels/origin.js) with the [breadcrumbs](../src/breadcrumbs.js) and [their check](../checks/helpers.cjs)
+- [the check of a folded project](../checks/folded-project.cjs)
+- [questions at a row](../src/sidebar/question.js)
+- [sample turns](../src/agents/samples.js)
+- [check](../checks/agents.cjs)
+
+## All tabs
+
+- [look](../src/tabs/look.js)
+- [mouse, menu and commands](../src/tabs/index.js)
+- [keys](../src/tabs/keys.js)
+- [keys in a chat](../src/tabs/chat-keys.js)
+- [closed tabs](../src/tabs/closed.js)
+- [text before the new chat is there](../src/workspace/type-ahead.js)
+- [rows of the menu](../src/row-menu.js)
+- [check](../checks/tab-rules.cjs)
+
+## Right panel
+
+- [tabs and resizing](../src/panels/panels.js)
+- [new tab](../src/panels/new-tab.js)
+- [a panel that is the whole page](../src/panels/alone.js)
+- [cards that fold](../src/cards.js)
+- [button of a row that leads to a chat](../src/chat-button.js)
+- [panes](../src/panels/tiles.js)
+- [their styles](../src/panels/tile-styles.js)
+- [layout](../src/panels/panels.css)
+- [shot list](../src/panels/shot-list.js)
+- [the layout that a chat keeps](../src/panels/saved-layout.js)
+- [its check](../checks/saved-layout.cjs)
+- [a tab that goes along to another chat](../src/panels/held.js)
+- [its check](../checks/held-panel.cjs)
+- [check](../checks/panel-tabs.cjs)
+- [check of the panes](../checks/panel-tiles.cjs)
+
+## Menu of the right button
+
+- [for any area](../src/context-menu.js)
+- [chat text](../src/chat-text-menu.js)
+- [clipboard check](../checks/copy-block.cjs)
+- [place at the pointer](../src/at-pointer.js)
+- [check](../checks/open-with.cjs)
+
+## Look of the menus
+
+- [rules](./menus.md)
+- [element](../src/row-menu.js)
+- [right button](../src/context-menu.js)
+- [kit](../kit/sections/menus.js)
+
+## Dialogs
+
+- [rules](./design.md#overlays)
+- [opening, and the press outside](../src/modal.js)
+- [title, fields and buttons](../src/prompt-dialog.js)
+- [styles](../src/dialog-styles.js)
+- [check](../checks/folders.cjs)
+
+## Choice of a folder
+
+- [rules](./menus.md#choice-of-a-folder)
+- [menu](../src/folders/index.js)
+- [dialog of Windows](../windows/FolderDialog.cs)
+- [dialog for other machines](../src/folders/dialog.js)
+- [paths](../src/folders/paths.js)
+- [last folders and the machine](../src/folders/source.js)
+- [sample](../src/folders/samples.js)
+- [styles](../src/folders/styles.js)
+- [check](../checks/folders.cjs)
+- [check of the dialog of Windows](../checks/folder-dialog/Program.cs)
+- [check of the paths](../checks/folders.test.mjs)
+
+## Open Session in a new chat
+
+- [behavior](./open-session.md)
+- [button, list and way into the chat](../src/open-session/index.js)
+- [question about a terminal](../src/open-session/question.js)
+- [sessions of a real agent](../src/real/earlier-sessions.js)
+- [samples](../src/open-session/samples.js)
+- [list of all agents in a running chat](../src/real/stored.js)
+
+## History of the chats
+
+- [which steps show](../src/work-group/filter.js)
+- [step of a search](../src/real/found-steps.js)
+- [what it found, and links to a step](../src/history/search-result.js)
+- [way into another chat](../src/sidebar/found-step.js)
+- [step System prompt changed](../src/real/prompts.js)
+- [settings](../src/settings/history.js) with [the deleted chats](../src/sidebar/deleted-chats.js)
+- [their check](../checks/deleted-chats.cjs)
+- checks of [the window](../checks/kept-history.cjs) and [the steps](../checks/history-steps.test.mjs)
+
+## Search
+
+- [behavior](./search.md)
+- [field and results in the sidebar](../src/sidebar/search.js)
+- [where it looks](../src/sidebar/search-source.js)
+- [the closed chats](../src/sidebar/closed-chats.js)
+- [their styles](../src/sidebar/search-styles.js)
+- [bar in a chat](../src/chat-find.js)
+- [the field](../src/find-field.js)
+- [its signs](../src/find-icons.js)
+- [words and quotes](../src/find-text.js)
+- [sessions of the agents](../src/real/session-list.js)
+- [check](../checks/chat-search.cjs)
+- [places of a text in elements](../src/find-places.js); the side panel: [start](../src/panel-find/index.js)
+- [list over all tabs](../src/panel-find/list.js)
+- [bar in a tab](../src/panel-find/bar.js)
+- [what a view gives](../src/panel-find/parts.js)
+- [in a web page](../src/live-page/find.js)
+- [styles](../src/panel-find/styles.js)
+- [check](../checks/panel-search.cjs)
+
+## Menu of a chat
+
+- [behavior](./chat-menu.md)
+- [rows](../src/sidebar/chat-menu.js)
+- [menus of the sidebar](../src/sidebar/menus.js)
+- [check](../checks/chat-menu.cjs)
+
+## Menu of a picture
+
+- [copy and save](../src/picture-menu.js) with [the download](../src/save-file.js)
+- [check](../checks/quoted-drawings.cjs)
+
+## Drawing on any view
+
+- [snapshots, tools and history](../src/built-in/annotations/drawing.js)
+- [what a view shows](../src/snapshots/content.js)
+- [picture of it](../src/snapshots/still.js)
+- [styles](../src/built-in/annotations/drawing-styles.js)
+- [check](../checks/snapshots.cjs)
+
+## Browser, a [built-in extension](./extensions.md#built-in-extensions)
+
+- [start](../src/built-in/browser/index.js)
+- [sample pages with their view](../src/built-in/browser/samples.js)
+- [content](../src/built-in/browser/pages.js)
+- [bar](../src/built-in/browser/bar.js)
+- [styles](../src/built-in/browser/styles.js)
+- [check](../checks/browser.cjs)
+- [check of the switch](../checks/browser-switch.cjs)
+- [check of pages in other extensions and of a failure](../checks/extension-pages.cjs)
+
+## Real web pages
+
+- [tab and links](../src/built-in/browser/site.js)
+- [addresses](../src/built-in/browser/address.js)
+- [pages for all extensions](../src/web-pages/index.js)
+- [their place and the menus above it](../src/web-pages/place.js)
+- [host](../windows/WebPages.cs)
+- [check](../checks/web-pages.cjs)
+
+## Comments on web pages that run apart from Circus
+
+- [comments, shared by the Browser and HTML files](../src/live-page/marks.js)
+- [sheet under the page](../src/live-page/sheet.js)
+- [styles](../src/live-page/styles.js)
+- script inside the page: [events](../src/live-page/inside.js)
+- [places](../src/live-page/anchors.js)
+- [marks](../src/live-page/layer.js)
+- [its text](../src/live-page/source.js)
+
+## Comments on real web pages
+
+- [comments, for the pages of all extensions](../src/extensions/page-comments.js)
+- [comments of closed tabs, for all extensions](../src/extensions/comments.js)
+- [script inside the page](../src/live-page/script.js)
+- [host](../windows/PageScript.cs)
+- check of [the Browser](../checks/site-notes.cjs) and of [another extension](../checks/extension-pages.cjs)
+
+## HTML files
+
+- [page with its files, in Files](../src/files/html.js)
+- [frame of its own](../src/live-page/frame.js)
+- [check](../checks/files-html.cjs)
+
+## Files and their comments in extensions
+
+- [viewer](../src/files/viewer.js)
+- [kinds of files](../src/files/kinds.js)
+- [place for comments](../src/contents/target.js)
+- [calls for extensions](../src/extensions/comments.js)
+- [check](../checks/file-views.cjs)
+
+## Bookmarks of the browser
+
+- [star](../src/built-in/browser/bookmark-star.js)
+- [rows of an empty tab](../src/built-in/browser/bookmark-start.js)
+- [store](../src/built-in/browser/bookmarks.js)
+- [changes in all chats and windows](../src/built-in/browser/bookmark-changes.js)
+- [check](../checks/browser-bookmarks.cjs)
+- [check of the store](../checks/browser-bookmarks.test.mjs). The list and the suggestions are those of the browsing history
+
+## Browsing history
+
+- [address field with suggestions](../src/built-in/browser/address-field.js)
+- [list of visits and bookmarks](../src/built-in/browser/history-view.js)
+- [styles](../src/built-in/browser/history-styles.js)
+- [store](../src/built-in/browser/history.js)
+- [order and completion](../src/built-in/browser/suggest.js)
+- [secrets in addresses](../src/built-in/browser/secrets.js)
+- [sample](../src/built-in/browser/sample-history.js)
+- [database of each extension](../windows/ExtensionDatabases.cs)
+- [its check](../checks/extension-databases/Program.cs)
+- [check](../checks/browser-history.cjs)
+- [check of the store](../checks/browser-history.test.mjs)
+
+## Saved passwords
+
+- [settings and import](../src/built-in/browser/password-settings.js)
+- [key in the bar](../src/built-in/browser/password-key.js)
+- [link to the app and the sample](../src/passwords/source.js)
+- [form of the site](../src/built-in/browser/inside/sign-in.js)
+- host: [messages](../windows/PasswordDesk.cs)
+- [CSV file](../windows/PasswordFile.cs)
+- [its list during the import](../windows/PasswordOffer.cs)
+- [encrypted store](../windows/PasswordStore.cs)
+- [check](../checks/passwords.cjs)
+- [check of the file and the store](../checks/passwords/Program.cs)
+
+## Changes
+
+- [files and comments](../src/changes/index.js)
+- [comments on lines and words, shared with Files](../src/changes/line-notes.js)
+- [one column and side by side](../src/changes/layout.js)
+- [names of lines](../src/changes/lines.js)
+- [styles](../src/changes/styles.js)
+- [example files](../src/changes/example.js)
+- [diff engine](../src/steps/diff.js)
+- [check](../checks/changes.cjs). In a real chat: [what Git tells](../src/real/changes.mjs)
+- [the view follows it](../src/changes/source.js)
+- [comments find their lines again](../src/changes/places.js)
+- [check](../checks/changes-disk.cjs) with [a temporary repository](../checks/lib/git-folder.mjs)
+- [check of the reading and the places](../checks/changes-of-git.test.mjs)
+
+## Open in another app
+
+- [button and menu](../src/files/open-with.js)
+- [apps and the last choice](../src/files/apps.js)
+- [double click in the tree](../src/files/double-press.js)
+- [check](../checks/open-with.cjs)
+
+## Files
+
+- [view](../src/files/index.js)
+- [file tree](../src/files/tree.js)
+- [its place](../src/files/tree-place.js)
+- [styles](../src/files/tree-styles.js)
+- shared with Changes and Memory, [filters of extensions](../src/files/filters.js)
+- [code and text](../src/files/text.js)
+- [the line that a link names](../src/files/show-line.js)
+- [the file that an address means](../src/links/path.js)
+- [pages of PDF, Word and slides](../src/files/pages.js)
+- [workbooks](../src/files/sheet.js)
+- [styles](../src/files/styles.js)
+- [example project](../src/files/example.js)
+- [sample scripts](../src/files/samples/scripts.js)
+- [sample documents](../src/files/samples/documents.py)
+- [the script that draws them](../src/files/samples/pages.mjs)
+- [check](../checks/files.cjs)
+
+## Files of a real chat
+
+- [reading from the machine](../src/files/disk.js)
+- [kinds of files](../src/files/formats.js)
+- [loading and changes](../src/files/content.js)
+- [places of comments after a change](../src/files/again.js)
+- [folders that load when they open](../src/files/disk-tree.js)
+- [films and moving pictures](../src/files/film.js)
+- [sounds](../src/files/sound.js)
+- [check](../checks/files-disk.cjs) with [played disks](../checks/lib/disk-app.cjs)
+- [check of the reading and the places](../checks/disk-files.test.mjs)
+
+## Documents of the agent in Files
+
+- [what Files gets](../src/document-review/review.js)
+- [where the views register for comments](../src/contents/index.js)
+- [its check](../checks/contents.test.mjs)
+- [what the annotator gets from Circus](../src/contents/annotators.js)
+- [the comments that a chat keeps](../src/contents/kept.js)
+- [start of the annotator](../src/built-in/annotations/index.js)
+- [the core for its files](../src/built-in/annotations/core.js)
+- [the check of its switch](../checks/annotations-switch.cjs)
+- [the buttons in the bar](../src/built-in/annotations/bar-buttons.js)
+- [comments over one view](../src/built-in/annotations/annotator.js)
+- [their list and highlights](../src/built-in/annotations/notes.js)
+- [selection and picking](../src/built-in/annotations/passages.js)
+- [threads](../src/built-in/annotations/thread.js)
+- [what a content tells about its places](../src/contents/places.js)
+- [comments from earlier versions](../src/contents/old-marks.js)
+- [pricing example](../src/document-review/pricing.js)
+- [pictures](../src/document-review/picture.js)
+- [their tools](../src/document-review/picture-tools.js)
+- [the player for video and GIF](../src/document-review/player.js)
+- [sounds](../src/document-review/sound.js)
+- [their player](../src/document-review/sound-player.js) with [the controls of each sound](../src/sound-controls.js)
+- [3D models](../src/document-review/model.js)
+- [their comments](../src/document-review/model-marks.js)
+- [Undo for both](../src/document-review/mark-history.js)
+- [uses of a mark](../src/document-review/mark-uses.js)
+- [example films](../src/document-review/film-sample.js)
+- [clean shapes](../src/document-review/shapes.js)
+- [example picture](../src/document-review/picture-sample.js)
+- [browser check](../checks/document-review.cjs)
+- [picture check](../checks/picture-review.cjs)
+- [video check](../checks/film-review.cjs)
+
+## Shortcuts
+
+- [commands, conflicts and saved keys](../src/shortcuts.js)
+- [settings](../src/settings/shortcuts.js)
+- [word clicks](../src/contents/chat-places.js) and checks of [changes](../checks/settings.cjs)
+- [comments](../checks/voice-comment.cjs)
+
+## Tips
+
+- [behavior](./design.md#tips)
+- [what Circus teaches](../src/tips/catalogue.js)
+- [when a tip comes](../src/tips/index.js)
+- [what the user does and where the tip stands](../src/tips/watch.js)
+- [card](../src/tips/card.js)
+- [settings](../src/settings/tips.js)
+- [check](../checks/tips.test.mjs)
+
+## Tasks of the agents
+
+- [start in a chat](../src/tasks/index.js)
+- [what Circus Core tells](../src/tasks/client.js)
+- [tab](../src/tasks/view.js) with its [list](../src/tasks/list.js) and the [filter](../src/tasks/filter.js)
+- [page of a task](../src/tasks/page.js)
+- [milestones and the way up to them](../src/tasks/milestones.js)
+- [graph](../src/tasks/graph.js) with the [order of its cards](../src/tasks/graph-order.js)
+- its [check](../checks/tasks-graph.cjs) and [test](../checks/graph.test.mjs)
+- [row that unfolds](../src/tasks/fold-row.js) with [what a task shows in it](../src/tasks/peek.js)
+- the [button to the page](../src/goto-button.js) and [what is open](../src/tasks/folds.js)
+- [bar of the progress](../src/tasks/progress.js)
+- [what a task took](../src/tasks/spent.js)
+- [view Statistics](../src/tasks/statistics.js) with its [check](../checks/tasks-statistics.cjs)
+- [test](../checks/statistics.test.mjs)
+- [samples](../src/tasks/samples-spent.js)
+- [start of a chat for a task](../src/tasks/start.js)
+- [the copy in Linear in the settings](../src/tasks/copy-settings.js)
+- [steps](../src/tasks/steps.js)
+- [names, icons and times](../src/tasks/words.js)
+- [styles](../src/tasks/styles.js)
+- [samples](../src/tasks/samples.js)
+- [check](../checks/tasks.cjs)
+- [test](../checks/tasks.test.mjs)
+
+## Memory of the agents
+
+- [start in a chat](../src/memory/index.js)
+- [what Circus Core tells](../src/memory/client.js)
+- [places and rows of the tree](../src/memory/places.js)
+- [tab](../src/memory/view.js)
+- [pages](../src/memory/page.js)
+- [rows in the answers](../src/memory/notes.js)
+- [records that came with a message](../src/memory/recall-notes.js)
+- [settings](../src/memory/settings.js)
+- [choice of the decision model](../src/memory/recall-settings.js)
+- [the choice of one chat](../src/memory/chat-recall.js)
+- [early start of its models](../src/memory/early-start.js)
+- [what it needs from the list](../src/sidebar/memory.js)
+- [names and times](../src/memory/words.js)
+- [elements](../src/memory/dom.js)
+- [styles](../src/memory/styles.js)
+- [samples](../src/memory/samples.js)
+- [check](../checks/memory.cjs)
+- [test](../checks/memory.test.mjs)
+
+## Title bar
+
+- [layout](../src/titlebar/bar.html)
+- [styles](../src/titlebar/bar.css)
+- [caption](../src/titlebar/caption.js)
+- [controls](../src/titlebar/controls.js)
+
+## Windows
+
+- [host](../windows/Program.cs)
+- [frame](../windows/WindowFrame.cs)
+- [windows that come back](../windows/OpenWindows.cs)
+- [stored data](../windows/Profile.cs)
+- [icon](../windows/icon.py)
+- [the apps](../windows/Edition.cs) and their looks, [finished](../src/edition.js)
+- [development](../src/edition-development.js)
+- [prototype](../src/edition-prototype.js)
+- [button in the taskbar](../windows/Taskbar.cs)
+- [locks of both apps](../windows/MachineLocks.cs)
+- [their use](../src/machine-locks.js)
+- [check](../checks/two-apps.test.mjs)
+- [WebView2](../windows/SessionWindow.cs)
+- [addresses in the web that the page may read](../windows/WebServices.cs)
+- [bridge](../src/windows.js)
+- [check of the stored window](../checks/window-state.cjs)
+- [check of the start](../checks/windows-start/Program.cs)
+- [place of the agents](../windows/AgentPlace.cs)
+- [its check](../checks/agent-place/Program.cs)
+- [start of the watcher](../windows/Watcher.cs)
+- [Node.js for it](../windows/NodeProgram.cs)
+- its [pipe](../src/app-pipe.mjs)
+- the programs [in WSL](../src/windows-preview.mjs) and [on Windows](../src/windows-agents.mjs)
+
+## Themes
+
+- [fields and files](../src/themes/model.js)
+- [saved choices and agent settings](../src/themes/store.js)
+- [kit tokens](../src/themes/look.js)
+- [palettes](../src/themes/palettes.js)
+- [the former themes of the terminals](../src/themes/former-terminals.js)
+- [preview and controls](../src/settings/themes.js)
+- [files and recovery](../checks/themes.test.mjs)
+- [window check](../checks/themes.cjs)
+- [contrast checks for controls](../checks/lib/theme-contrast.cjs)
+- [sidebar cards](../checks/lib/sidebar-contrast.cjs)
+- [open files](../checks/lib/file-contrast.cjs) with [the palettes that they try](../checks/lib/palettes.cjs)
+
+## Terminals
+
+- [start](../src/built-in/terminals/index.js)
+- [row above the message field and rows of a new tab](../src/built-in/terminals/terminals.js)
+- [their tabs](../src/built-in/terminals/tabs.js)
+- [a terminal with its line](../src/built-in/terminals/pane.js)
+- [its screen](../src/built-in/terminals/screen.js)
+- [its buttons](../src/built-in/terminals/tools.js)
+- [what runs, ends and fails](../src/built-in/terminals/work.js)
+- [cleared ones](../src/built-in/terminals/cleared.js)
+- [message about the typing](../src/built-in/terminals/typed.js)
+- [words](../src/built-in/terminals/text.js)
+- [settings](../src/built-in/terminals/settings.js) with [their values](../src/built-in/terminals/look.js)
+- [fonts of the computer](../src/built-in/terminals/installed.js)
+- the engine wterm: [code](../src/built-in/terminals/engine.js)
+- [libghostty](../src/built-in/terminals/engine-core.js)
+- [styles](../src/built-in/terminals/engine-styles.js)
+- [what an agent tells about them and about other work in the background](../src/real/background.js) with [its check](../checks/real-background.test.mjs)
+- [those of the user](../src/real/own-terminals.js)
+- the stream of a terminal: [in the page](../src/real/screens.js) and [in the watcher](../src/real/attachments.mjs) with [its check](../checks/terminal-stream.test.mjs)
+- [samples](../src/terminal-samples/index.js)
+- [check](../checks/agent-terminals.cjs)
+- [check of those of the user](../checks/own-terminals.cjs)
+
+## Moving figure of a clown
+
+- [movement](../src/clown-figure/motion.js)
+- [drawing](../src/clown-figure/figure.js)
+- [place and state in the chat](../src/clown-figure/chat.js)
+- [layers of the face](../src/clowns/face.js)
+- [switch](../src/settings/clowns.js)
+- [`circus clown move`](../src/built-in/clown-routines/core.ts)
+- [check of the movement](../checks/clown-motion.test.mjs)
+- [check in the chat](../checks/clown-figure.cjs)
+
+## User guide and the clown that knows it
+
+- [the pages](../src/built-in/guide/pages)
+- [`circus guide`](../src/built-in/guide/core.ts)
+- [the clowns that come with Circus](../src/clowns/built-in.js)
+- [check of the pages](../checks/guide.test.mjs)
+
+## Web search
+
+- [start](../src/built-in/web-search/index.js)
+- [page of the settings](../src/built-in/web-search/page.js)
+- [form of a key](../src/built-in/web-search/key-form.js)
+- [what is left](../src/built-in/web-search/credit.js)
+- [samples](../src/built-in/web-search/samples.js)
+- [check](../checks/web-search.cjs)
+- [commands of `circus`](https://github.com/alexshpunt/circus-core/blob/develop/crates/agent-host/src/extensions/commands/built-in/websearch/core.ts)
+
+## Workflow
+
+- [start](../src/built-in/workflow/index.js)
+- [list of the profiles](../src/built-in/workflow/page.js)
+- [form of one](../src/built-in/workflow/editor.js)
+- [agent, model and reasoning level](../src/built-in/workflow/choice.js)
+- [where the profiles are](../src/settings/profiles.js)
+- [check](../checks/workflow.cjs)
+- [what the host does with them](https://github.com/alexshpunt/circus-core/blob/master/crates/agent-host/README.md)
+
+## Feedback
+
+- [sidebar and error prompts](../src/sidebar/feedback.js)
+- [field selection](../src/sidebar/feedback-diagnostics.js)
+- [pictures and ZIP](../src/sidebar/feedback-files.js)
+- [local settings](../windows/FeedbackDiagnostics.cs)
+- [event log](../windows/FeedbackLog.cs)
+- [ZIP writer and drag](../windows/FeedbackFiles.cs)
+- [diagnostic check](../checks/agent-place/FeedbackDiagnosticsCheck.cs)
+- [ZIP check](../checks/FeedbackFilesCheck.cs)
+- [crash note](../windows/CrashReport.cs)
+- [states](../src/states/catalog/feedback.js)
+- [browser check](../checks/feedback.cjs)
+
+## Settings
+
+- [row at the bottom of the sidebar](../src/sidebar/foot.js)
+- [view](../src/settings/index.js)
+- [search in the pages](../src/settings/search.js)
+- [pages in place of the chats](../src/window-pages/index.js)
+- [the check of a page of an extension](../checks/extension-page.cjs)
+- [their rows in the sidebar](../src/sidebar/sections.js)
+- [examples of the results](../src/settings/examples.js) with [the cards of the sidebar](../src/sidebar/samples.js)
+- [instructions for all agents](../src/settings/instructions.js)
+- [work summaries](../src/settings/summaries.js)
+- [tools of the agents](../src/settings/codemode.js)
+- [MCP servers for the scripts](../src/mcp/settings.js) with [the form and the servers of the agents](../src/mcp/add.js)
+- [what Circus Core tells](../src/mcp/client.js)
+- [samples](../src/mcp/samples.js)
+- [styles](../src/mcp/styles.js) and the checks [of the page](../checks/mcp-servers.cjs)
+- [with the real Circus Core](../checks/mcp-real.cjs)
+- [limits](../src/settings/limits.js)
+- [questions](../src/settings/questions.js)
+- [archive](../src/settings/archive.js) with [its choice](../src/sidebar/keep-closed.js)
+- [projects](../src/settings/projects.js)
+- [helpers](../src/settings/helpers.js) with [their choices](../src/sidebar/helper-look.js)
+- [models of the agents](../src/settings/agents.js)
+- [their menus](../src/settings/agent-menus.js)
+- [where the settings are](../src/settings/source.js)
+- [button of a choice](../src/settings/pick.js)
+- [styles](../src/settings/styles.js)
+- [browser check](../checks/settings.cjs)

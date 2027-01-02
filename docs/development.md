@@ -133,10 +133,10 @@ It is empty when no browser check uses the changed files, such as documents.
 | Changed file | Selected checks |
 | --- | --- |
 | A check, or a program that checks load | Each check that loads it, directly or through another file |
-| A file of the page | The seven checks that share the most rare names with the changed lines, with the path or with a row of [the source map](./source-map.md), and `live` and `app-page`, which open the whole page |
+| A file of the page | The seven checks that share the most rare names with the changed lines, with the path or with a part of [the source map](./source-map.md), and `live` and `app-page`, which open the whole page |
 | A source that neither way knows | All checks. The command names the file |
 
-A new check needs no entry, but its row in the source map helps to find it.
+A new check needs no entry, but its line in the source map helps to find it.
 
 The selection is a good guess and not a proof. In the last 200 commits before 2026-12-29, it found 73 of the 95 checks that a commit changed together with the page, and all of the five known breaks, one of them only because an unknown source selected all checks. The median was 9 checks for a change of the page, and 166 of 199 commits selected less than 10. So CI keeps the full run. [The unit test](../checks/selection.test.mjs) has the five breaks.
 

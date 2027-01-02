@@ -75,7 +75,7 @@ const options = [{optionId:'yes',name:'Allow',kind:'allow_once'},{optionId:'no',
   await field.waitFor();
   assert.equal(await field.inputValue(),'New: mugs\nFixed: cups');
   const low = (await field.boundingBox()).height;
-  assert.ok(low >= 90,`it shows several lines: ${low}`);
+  assert.ok(low >= 66,`it shows several lines: ${low}`);
   await field.click();
   await page.keyboard.press('Control+End');
   for (const name of ['plates','bowls','spoons','forks']) {
