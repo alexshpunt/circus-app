@@ -126,16 +126,16 @@ test('an agent sees who else changes its files, also before the other one commit
   commit(one, { 'list.txt': 'first line\nsecond line of one\nthird line\n', 'one.js': 'one();' });
   const start = run(app, 'start', 'two'), two = app + '-two';
   assert.match(start.text, /Others change now:\n {2}app-one · .* · list\.txt, one\.js/);
-  assert.match(run(two, 'others', 'list.txt').text, /list\.txt · other lines · app-one/);
+  assert.match(run(two, 'others', 'list.txt').text, /other lines[^]*app-one · .* · list\.txt/);
   assert.match(run(two, 'others', 'new.js').text, /Nobody else/);
 
   put(two, { 'list.txt': 'first line\nsecond line of two\nthird line\n' });
-  assert.match(run(one, 'others').text, /list\.txt · the same lines · app-two · chat t7/);
+  assert.match(run(one, 'others').text, /the same lines[^]*app-two · chat t7 · list\.txt/);
   // The hook of the commit says it too.
   git(two, 'config', 'core.hooksPath', '.githooks');
   git(two, 'add', '.');
   const { status, stderr } = spawnSync('git', ['-C', two, 'commit', '-qm', 'Work'], { encoding: 'utf8', env });
   assert.equal(status, 0, stderr);
-  assert.match(stderr, /list\.txt · the same lines · app-one/);
+  assert.match(stderr, /the same lines[^]*app-one · .* · list\.txt/);
   assert.equal(git(two, 'status', '--porcelain'), '');
 });

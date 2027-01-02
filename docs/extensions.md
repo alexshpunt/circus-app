@@ -206,7 +206,7 @@ The button to the left of the microphone opens one popup with two tabs and a sea
 - **A reaction is a small answer.** The user puts an emoji under an answer with the button next to Copy, and the agent puts one on a message of the user with `circus emoji react`. Each side has one emoji on a message. A press on it takes it back. It is a tinted plate with the mark of who put it, as in Telegram, because an emoji alone in the row of buttons looks like one more button. The emoji is [measured](../src/built-in/emoji/centered-sign.js), because the font does not put it in the middle.
 - **A reaction of the user wakes the agent.** It gets the emoji with the start of its answer, because 👍 is often the yes to a question. The notice goes three seconds after the press, so a wrong press costs nothing. To take a reaction back later is silent.
 - **The chat shows this notice as a step**, because the user did not write it.
-- **The agent searches and downloads GIFs** with `circus gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path. `circus gifs save` prints an `<img>` with `frame="none"`, so the GIF stands in the answer [without a frame](./design.md#files-and-pages-in-an-answer).
+- **The agent searches and downloads GIFs** with `circus gifs`. The file is in `~/.circus/gifs` and stays there, because the answer shows it from its path. `circus gifs save` prints an `<img>` with `frame="none"`, so the GIF stands in the answer [without a frame](./design-chat.md#files-and-pages-in-an-answer).
 - **The prototype has samples** and no network.
 
 ### Web search
@@ -235,7 +235,7 @@ An agent tells with [`circus work`](../src/built-in/work/core.ts) what its chat 
 
 ### Spoken messages
 
-An agent says a short message aloud with `circus voice say`, only during a [voice conversation](./design.md#a-conversation-without-buttons). **Settings → Spoken messages** has the switch and the voice.
+An agent says a short message aloud with `circus voice say`, only during a [voice conversation](./design-voice.md#a-conversation-without-buttons). **Settings → Spoken messages** has the switch and the voice.
 
 - **Nobody speaks before the user turns it on**, and until then no text leaves the computer and no agent hears of the command. The first model or service that the user sets up on the page turns it on.
 - **Outside of a conversation nobody speaks.** The user reads the chat then, so a voice only disturbs. The command answers that there is no conversation, the text does not go into the chat, and no sound is made.
@@ -246,7 +246,7 @@ An agent says a short message aloud with `circus voice say`, only during a [voic
 - **Words after other work wait for it.** In `npm test && circus voice say "The tests passed."` the sound is made ahead, but it speaks only when the message comes. Otherwise the agent would tell of a result that is not there yet. After `cd` or another spoken message nothing waits.
 - **Nobody pays twice.** The computer joins the sounds of the sentences to the sound of the message. Between two sentences its player in the chat takes over. The pieces of an answer that the user read aloud stay, because a longer version of the answer begins with the same ones.
 - **One message at a time**, in all windows of the computer.
-- **In a conversation the agent answers each message aloud.** See [the design](./design.md#a-conversation-without-buttons).
+- **In a conversation the agent answers each message aloud.** See [the design](./design-voice.md#a-conversation-without-buttons).
 - **The text of a spoken message stays in the chat.** Its player is there at once, also when nobody heard it, and the sound comes as soon as the user sees the message. A button in place of the player looked like a message that was not there yet. The computer keeps the last 1000 sounds in `~/.circus/speech`, so the user pays once, and nothing for a chat that nobody opens. Only a message from the time when speech was off, or one without a sound, has the button **Listen**: its text must not go to a service without a press.
 - **Two models speak without a service.** Supertonic 3 runs with ONNX Runtime in Node.js. It speaks 31 languages, also Russian with English words. Silero 5.5 puts the Russian stress better, but it needs PyTorch with its own Python, 1.2 GB on the disk, and its license excludes commercial use. It leaves out digits and Latin letters, so the chat shows the words that it said.
 - **A model of this computer is one folder** in `~/.local/share/circus/voice`, with the program that runs it, so **Remove** leaves nothing behind. Each version is fixed, and a file with another checksum is refused. Each sound has a process of its own: it takes 3 to 4 seconds for 8 seconds of speech, and the memory is free after it.
@@ -255,7 +255,7 @@ An agent says a short message aloud with `circus voice say`, only during a [voic
 
 ### The voice of one chat
 
-The card under the three dots of a chat has **Voice** and **Transcribed by**. See [the design](./design.md#settings-of-one-chat) for the rules of the card.
+The card under the three dots of a chat has **Voice** and **Transcribed by**. See [the design](./design-chat.md#settings-of-one-chat) for the rules of the card.
 
 - **The choice is for exactly this chat.** Its helpers use the general settings, because a helper has another task and no own place in the talk.
 - **A sound that the computer has stays**, also after a change of the voice. A second one would cost money again.
@@ -282,7 +282,7 @@ Agents make animations, 3D models, pictures and sounds as scripts, and **Files**
 - **The works have no page of their own.** The user makes and discusses them in a chat, so they stand in the files of this chat. In the tree each one has a readable name, its kind and an icon. The button **Assets** next to the search shows only the works. **Work in Creative Studio** in the menu of a chat opens Files with this filter and opens no work by itself.
 - **Circus takes a fixed version of the studio**, as a package in [package.json](../src/built-in/creative-studio/package.json). For a new version change the address and the checksum there, and run [the check](../checks/by-hand/studio.cjs) with `node checks/by-hand/studio.cjs`.
 - **Run this check by hand also after a change of the extension.** CI does not run it: it downloads the studio and draws for minutes without a graphics card.
-- **The instructions point to a skill for each kind of work and one for missing tools.** The guides have 90 KB, which is too much for each agent. A skill alone is not enough: see [What the agent has to know](#what-the-agent-has-to-know).
+- **[Its skill](../src/built-in/creative-studio/skill/SKILL.md) points to a guide for each kind of work and one for missing tools.** The guides have 90 KB, which is too much for each agent. A skill alone is not enough: see [What the agent has to know](#what-the-agent-has-to-know).
 - **For a missing tool the agent follows `extend-creative-studio` as part of the work.** It extends an engine first. A new kind of work needs a viewer, a skill and registration here. For example, `animate-2d` uses `motion` for SVG animations. They share the player with character animations and keep the path below `animations/` so that two scripts with the same name can open separately.
 - **A viewer gets the look of Circus from [a program in between](../src/built-in/creative-studio/server/viewer.mjs)**, which also adds the comments. The chat sends the theme to the viewer when it opens and when the theme changes. The viewer keeps the work open so that the playhead and the selection stay in place. After a change of the buttons, menus or colors of Circus run `node tools/studio-look.mjs`. A test fails when you forget it.
 - **Circus finds the works in the folder of each project in the sidebar and of each chat, at any depth.** It passes over `node_modules`, hidden folders, the build output of Cargo and other file systems. The search of 40,000 folders takes one to two seconds, so it runs again after a rest of 19 times its length, and at least 10 seconds. The works that it knows are read each second.
@@ -305,16 +305,24 @@ An extension can also have a half that works without a window, for all agents. *
 
 ## What the agent has to know
 
-`circus.instructions` in `package.json` is a list of lines that Circus adds to the instructions of each agent while the extension is on. An extension that draws a block needs it, because no agent writes a block that it does not know. In a check with Pi, Codex and Claude Code, a skill was not enough: the agents did not open it, or did not know that they run in Circus.
+`circus.instructions` in `package.json` is a list of lines that Circus adds to the instructions of each agent while the extension is on. An extension that draws a block needs it, because no agent writes a block that it does not know. In a check with Pi, Codex and Claude Code, a skill alone was not enough: the agents did not open it, or did not know that they run in Circus.
 
-There are two places, so that nothing is written twice:
+There are three places, so that an agent reads only what it needs:
+
+- **The instructions say when to use the extension and name its skill.** They are in each chat, so they are short: one or two sentences, the rules that an agent must know before it reads anything, and an example of each block that an agent writes.
+- **The skill has all the rest.** `circus --skill <name>` prints `skill/SKILL.md` of the extension, and `circus --skill <name> <page>` prints `skill/<page>.md` with details that few agents need. Each built-in extension has a skill, also one without instructions. [How to write a skill](https://github.com/alexshpunt/circus-core/blob/develop/docs/extensions.md#tell-the-agents-about-it) is the same for all extensions: its names in braces, such as `{circus}`, stand for the real folders, and its part `## Files` is also in `circus --skill places`. A new file must be in `files` of `package.json`.
+- **The user guide, `circus guide`, tells how the user works with the window.**
+
+[A check](../checks/built-in.test.mjs) refuses an extension without a skill, and a text for the agents that names a command, a setting, a skill or a page that does not exist, or a path in the home of one user. **Decided on 2027-01-02.**
+
+Who has which text:
 
 - **What an answer can show is in the instructions, with an example of each.** The built-in extension [Guide for agents](../src/built-in/guide/package.json) has the lines about files, pictures and HTML, which Circus itself draws. It has no script. An extension that draws a block of its own keeps the lines about it, so they go away with its switch. [A check](../checks/built-in.test.mjs) refuses a block without an example.
-- **How to work with Circus Core is in its manual, `circus --skill`.** The guide says only that `circus` is there, how to start and close a helper, that an agent can add a command to it, and to read the manual. **Decided on 2026-12-28:** the guide names own commands too, because an agent can miss the manual when the user does not say `circus`. The manual comes with the program, so it always fits the version.
+- **How to work with Circus Core is in its own skills.** `circus --skill` prints an overview with a line for each skill. The guide says only that `circus` is there, how to start and close a helper, that an agent can add a command to it, and to read the skills. **Decided on 2026-12-28:** the guide names own commands too, because an agent can miss the skills when the user does not say `circus`. They come with the program, so they always fit the version.
 
 Without the guide the chat still draws everything, but agents do not know it.
 
-Pi follows the switch from its next turn. Codex and Claude Code learn about a change when their process starts again, and an old conversation of Claude Code after its next compaction. Until then they can still write a block, and without the extension it is an ordinary code block. OpenCode cannot take instructions.
+Pi follows the switch from its next turn. Codex and Claude Code learn about a change when their process starts again, and an old conversation of Claude Code after its next compaction. Until then they can still write a block, and without the extension it is an ordinary code block. OpenCode reads them when its process starts.
 
 The lines of an extension with a half in the window can also come from there, with `instruct`. The spoken messages do so, because they have a switch of their own.
 
