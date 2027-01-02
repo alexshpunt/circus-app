@@ -720,6 +720,8 @@ The kit defines the tokens on each theme root, not just the document. This lets 
 
 The app that shows each commit looks like the finished one, because the user judges the real look in it. Only its name, Circus Dev, and a teal plate with the word DEV on its Windows icon tell them apart. The plate has letters and a wide shape, so it does not look like a number of new messages. Until 2027-01-02 the tent and the headers were teal, and the app felt different from the finished one.
 
+The Windows icons of all apps have a cream outline, because the dark tent was hard to see on a dark desktop. The tent inside the window has none: it gets a lighter shade on a dark background.
+
 ### Panels
 
 **No panel is plain white.** Each large surface has the paper of the chat. In Circus, both Light and Dark use a fixed gradient. The first 14% has a touch of the chat color on the paper of the current mode. The rest changes to the sidebar color. Minimal keeps a flat background. This applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.

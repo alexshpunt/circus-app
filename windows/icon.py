@@ -8,6 +8,7 @@ from PIL import Image, ImageDraw
 
 SIZES = (16, 20, 24, 32, 36, 40, 48, 64, 72, 96, 128, 256)
 SMOOTH = 8  # Each size is drawn this many times larger and then reduced.
+OUTLINE = "#fff4d9"  # The cream of the clown's face. It keeps the dark tent visible on a dark desktop.
 
 SRC = Path(__file__).parent.parent / "src"
 edition, target = sys.argv[1:]
@@ -46,23 +47,24 @@ def outline(path):
     return points
 
 
-def add_plate(image, size, fill):
+def add_outline(canvas, points, width):
+    """Draw a line with round corners around a shape. The shape itself comes later and covers the inner half."""
+    canvas.line([*points, points[0]], OUTLINE, 2 * width)
+    for x, y in points:
+        canvas.ellipse((x - width, y - width, x + width, y + width), OUTLINE)
+
+
+def add_plate(canvas, size, line, fill):
     """Put a plate with the letters DEV into the lower right corner. Its unit is a whole number of pixels, because the
     letters are only 5 units high and would blur at the sizes of the taskbar."""
-    unit = max(1, round(size / 18)) * SMOOTH
-    left, top = image.width - 13 * unit, image.height - 7 * unit
-    gap = max(1, round(size / 32)) * SMOOTH
-
-    def plate(canvas, grow, color):
-        box = (left - grow, top - grow, image.width - 1 + grow, image.height - 1 + grow)
-        canvas.rounded_rectangle(box, 1.5 * unit + grow, color)
-
-    # A clear line between the tent and the plate keeps them apart on each background.
-    alpha = image.getchannel("A")
-    plate(ImageDraw.Draw(alpha), gap, 0)
-    image.putalpha(alpha)
-    canvas = ImageDraw.Draw(image)
-    plate(canvas, 0, fill)
+    side = size * SMOOTH
+    unit = max(1, round(size / 20)) * SMOOTH
+    right, bottom = side - line, side - line
+    left, top = right - 13 * unit, bottom - 7 * unit
+    # The outline has a square corner at the top right, because the tip of the tent would look out behind a round one.
+    for grow, color, corners in ((line, OUTLINE, (True, False, True, True)), (0, fill, None)):
+        box = (left - grow, top - grow, right - 1 + grow, bottom - 1 + grow)
+        canvas.rounded_rectangle(box, 1.5 * unit + grow, color, corners=corners)
 
     def shape(color, *points):
         # Pillow paints the last pixel of an edge too.
@@ -79,17 +81,27 @@ def draw(size):
     side = size * SMOOTH
     image = Image.new("RGBA", (side, side))
     canvas = ImageDraw.Draw(image)
-    # The tent is 30 units wide and 28 high, with its center at (16, 15). It fills the width of the icon.
-    scale = side / 30
+    line = max(1, round(size / 28)) * SMOOTH
+    # The tent is 30 units wide and 28 high, with its center at (16, 15). With its outline it fills the width of the icon.
+    scale = (side - 2 * line) / 30
     place = lambda x, y: (side / 2 + (x - 16) * scale, side / 2 + (y - 15) * scale)
-    for fill, path in paths:
-        canvas.polygon([place(*point) for point in outline(path)], fill)
-    if "plate" in colors:
-        # It covers the nose, except for a red sliver at some sizes, so the nose stays away.
-        add_plate(image, size, colors["plate"])
+    shapes = [(fill, [place(*point) for point in outline(path)]) for fill, path in paths]
+    nose = lambda grow: (*(value - grow for value in place(nose_x - nose_radius, nose_y - nose_radius)),
+                         *(value + grow for value in place(nose_x + nose_radius, nose_y + nose_radius)))
+    has_nose = "plate" not in colors
+    for _, points in shapes:
+        add_outline(canvas, points, line)
+    if has_nose:
+        canvas.ellipse(nose(line), OUTLINE)
+        # Without it a hole of a few pixels stays in the entrance above the nose.
+        canvas.polygon([place(nose_x, 13), place(nose_x + nose_radius, nose_y), place(nose_x - nose_radius, nose_y)], OUTLINE)
+    for fill, points in shapes:
+        canvas.polygon(points, fill)
+    if has_nose:
+        canvas.ellipse(nose(0), nose_fill)
     else:
-        canvas.ellipse((*place(nose_x - nose_radius, nose_y - nose_radius),
-                        *place(nose_x + nose_radius, nose_y + nose_radius)), nose_fill)
+        # The plate covers the nose, except for a red sliver at some sizes, so the nose stays away.
+        add_plate(canvas, size, line, colors["plate"])
     return image.resize((size, size), Image.Resampling.BOX)
 
 
