@@ -9,7 +9,7 @@ const PROBE_MS = 100;
 const stored = require('extensions/stored');
 
 /**
- * builtIn: [{name, title, source, window, instructions, packages}], see bundle.mjs. packages(): those of the machine, where window is
+ * builtIn: [{name, title, source, window, instructions, packages, files}], see bundle.mjs. packages(): those of the machine, where window is
  * the address of a script, see real/extensions.mjs. switches: see switches.js. agents: the link to
  * the agent hosts, or nothing. settings: see settings/catalogue.js. locks: see machine-locks.js. addButton, addList, openPage(name, id), chats: what the sidebar gives, see
  * sidebar/extensions.js.
@@ -24,8 +24,7 @@ module.exports = function createWindowHalves({builtIn,packages = () => [],switch
   // What the window halves tell the agents on top of the package: {name: lines}.
   const told = new Map();
   function bring() {
-    agents?.bring(builtIn.map(({name,instructions,packages,files}) => ({name,instructions:told.get(name) ?? instructions,packages,files}))
-      .filter(({instructions,packages,files}) => instructions || packages || files));
+    agents?.bring(builtIn.map(({name,title,instructions,packages,files}) => ({name,title,instructions:told.get(name) ?? instructions,packages,files})));
   }
   function takeBack(own) {
     own.given = undefined;

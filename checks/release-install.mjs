@@ -13,11 +13,13 @@ import { promisify } from 'node:util';
 const START_MS = 90000,UPDATE_MS = 180000,INSTALL_MS = 300000;
 const [folder,before] = process.argv.slice(2);
 const app = join(process.env.LOCALAPPDATA,'Programs','Circus'),program = join(app,'Circus.exe');
-const CORES = ['circus-core','herdr-core'].map(name => join(process.env.LOCALAPPDATA,'Programs',name,name + '.exe')),CORE_PACKAGE = 'herdr-core-windows-x86_64.zip';
+const CORES = ['circus-core','herdr-core'].map(name => join(process.env.LOCALAPPDATA,'Programs',name,name + '.exe'));
 /** Where a package of Circus Core waits for the start of Circus. */
 const waiting = join(app,'wsl','core.zip');
 const readJson = path => JSON.parse(readFileSync(path,'utf8'));
 const targetOf = folder => readJson(join(folder,'manifest.json')).targets['windows-x86_64'];
+const corePackage = folder => targetOf(folder).core?.url.split('/').at(-1);
+const CORE_PACKAGE = corePackage(folder);
 /** A core from before the name circus-core is at the second place until none of its terminals runs. */
 const installedCore = () => {
   const core = CORES.find(path => existsSync(path));

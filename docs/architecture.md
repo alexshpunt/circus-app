@@ -200,12 +200,14 @@ The Windows app starts `Circus.exe --record` after its first page. [This process
 
 ### Super Whisper
 
-Circus Core keeps the choice `super-whisper`, but only the Windows app can reach this program. So [the page](../src/speech/super-whisper.js) sends the finished file with the message `superWhisper`, and `circus voice transcribe` refuses this source. The program has no interface for others. [The app](../windows/SuperWhisper.cs) uses its links `superwhisper://mode?key=…` and `superwhisper://file//…`, and reads the text from `recordings/<time>/meta.json` in its folder. This is so in version 1.8.2:
+Circus Core keeps the choice `super-whisper`, but only the Windows app can reach this program. So [the page](../src/speech/super-whisper.js) sends the finished file with the message `superWhisper`, and `circus voice transcribe` refuses this source. The program has no interface for others. [The app](../windows/SuperWhisper.cs) uses its links `superwhisper://mode?key=…` and `superwhisper://file//…`, and reads the text from `recordings/<time>/meta.json` in its folder. This is so in versions 1.8.2 and 1.8.3:
 
 - It reads its modes only at its start and ignores the link of a mode that it does not know. `preferences.json` names the active mode about 0.1 s after the link, so the app waits for this name before it gives the file. When the mode is new and the program runs already, the user must start the program again once.
 - A file gets a folder within a second, and its `meta.json` has the name of the mode and the device “From File”. Both tell it from what the user speaks into the program at the same time.
 - A recording without words gets no folder and no error. So the app stops after 10 seconds without a folder.
 - The text goes into the clipboard also without pasting. [The app](../windows/SuperWhisperDesk.cs) gives back what was there, if the user copied nothing meanwhile.
+- A mode can leave the pasting to the general setting of the program. Version 1.8.3 did this with each mode without `overridesGlobal`, and then it pasted the texts of Circus into the window in front. So the mode has `overridesGlobal` and `autoPaste: false`. Before each recording the app looks at `autoPaste`. If it is gone, the app writes it again and asks for a new start of the program, because a running one does not read the change.
+- Its window shows while it works, about a second, and no setting hides it only for Circus. [The app](../windows/SuperWhisperWindow.cs) makes the window clear before the file goes, and gives it back after the text. A window that is hidden only after it opened would flash. When the user has it open already, it stays as it is.
 
 ### Voice messages as text
 
