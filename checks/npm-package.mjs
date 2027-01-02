@@ -64,7 +64,9 @@ async function messagesUntil(isLast) {
 await messagesUntil(({op}) => op === 'ready');
 console.log('The page gets the agents from Circus Core');
 
-const newer = pack('0.0.10').filename,running = () => fetch(address + 'tickets',{method:'POST',headers}).then(answer => answer.json()).then(({version}) => version);
+const newer = pack('0.0.10').filename,
+  // The first try can take the connection of a server that is gone.
+  running = () => until('The answer of the server',() => fetch(address + 'tickets',{method:'POST',headers}).then(answer => answer.json()).then(({version}) => version,() => {}));
 start(newer,'--background','--no-open');
 assert.equal(await running(),'0.0.10');
 circus('--background','--no-open');
