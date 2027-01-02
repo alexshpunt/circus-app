@@ -353,9 +353,19 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 
 ## One element for one purpose
 
-Before you add an element, look for one that does the same work, in the UI kit and in `src/`. The cross, the chevron, the slider, the dialog, the shelf of attachments, the comment window and [the row above the message field](../src/field-row.js) exist once. A second version drifts away from the first, and the user has to learn both.
+Before you add an element, look for one that does the same work, in the UI kit and in `src/`. The cross, the chevron, the slider, the dialog, [the field for text](#one-field-for-text), the shelf of attachments, the comment window and [the row above the message field](../src/field-row.js) exist once. A second version drifts away from the first, and the user has to learn both.
 
 Every button has a tooltip, because an icon alone does not say what it does.
+
+### One field for text
+
+Each field in which the user writes free text is the message field: [the same element](../src/editor/answer-field.js) with files, a recording and the emoji. It is so for the answer to a question, for the change of a message that was sent and for a message that waits. The user decided this on 2027-01-02. A field with less looks like the same thing and then refuses what the user does everywhere else. And who cannot type, or does not want to, must be able to speak in every place and not only in one.
+
+- **A place only takes away.** If a text goes where no file can go, the field there has no plus. Nothing is added or drawn in another way for one place.
+- **Dictation stays in each field.** Where a recording cannot go, its words go into the field.
+- **A conversation by voice stays in the message field,** because it belongs to the chat and not to one answer.
+- **Send works during a recording.** The recording ends and goes along. If it got lost, nothing goes, and the field says why.
+- **A short value is another thing.** A name, an address, a key, a number and a search have a field of one line without buttons.
 
 ## Custom color
 

@@ -10,19 +10,24 @@ module.exports = function startEmoji(circus) {
   const {kit,message} = circus;
   const service = circus.chat.isDemo ? require('./samples') : require('./gifs').createGifs(circus.command);
   circus.addStyles(require('./styles'));
+  // The field whose button opened the popup.
+  let field;
   const picker = createPicker(kit,{align:'right',lists:{
     Emoji:createEmojiList({kit,choose(sign, stays) {
       if (!stays) picker.close();
-      message.insert(sign);
-      // The message field takes the focus.
+      field.insert(sign);
+      // The field takes the focus.
       if (stays) picker.focus();
     }}),
     GIFs:createGifList({kit,service,choose(file) {
       picker.close();
-      message.attach([file]);
+      field.attach([file]);
     }})
   }});
-  message.addButton({icon:'emoji',title:'Emoji and GIFs',press:picker.toggle});
+  message.addButton({icon:'emoji',title:'Emoji and GIFs',press(button, own) {
+    field = own;
+    picker.toggle(button);
+  }});
   let react;
   const reactions = createPicker(kit,{align:'left',lists:{Emoji:createEmojiList({kit,choose(sign) {
     reactions.close();

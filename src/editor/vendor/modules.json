@@ -299,6 +299,9 @@
   "speech/voice-note": [
     "../../speech/voice-note.js"
   ],
+  "speech/voice-row": [
+    "../../speech/voice-row.js"
+  ],
   "speech/sample-recorder": [
     "../../speech/sample-recorder.js"
   ],

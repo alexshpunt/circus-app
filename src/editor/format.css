@@ -99,9 +99,9 @@
   gap:var(--flat-gap,8px);
   padding:8px;
 }
-#main #dictate[hidden],#messageTools:empty{display:none}
-#messageTools{display:flex;gap:var(--flat-gap,8px)}
-:is(body:not(.markdown) .composer:not(.recording),.answer-field) .crow{display:contents}
+:is(#main,.window-page) .composer .voice-action[hidden],.message-tools:empty{display:none}
+.message-tools{display:flex;gap:var(--flat-gap,8px)}
+:is(body:not(.markdown) .composer,.answer-field):not(.recording) .crow{display:contents}
 :is(body:not(.markdown) #attach,.answer-field .attach){grid-area:1/1}
 :is(body:not(.markdown) #input,.answer-field .answer-input){grid-area:1/2;width:100%;min-width:0}
 

@@ -13,12 +13,15 @@ module.exports = function createVoiceNotes({assets,save,canRecord,isTaken,isDeaf
   // The recording that has the microphone.
   let running;
   const isVoice = src => assets.get(src)?.name === voiceText.NAME;
+  const write = src => isVoice(src) ? voiceText.write(src) : `![Attachment](${src})`;
 
   return {
     canRecord,isVoice,
     isRecording:() => !!running,
     /** An attachment as Markdown for the message. */
-    write:src => isVoice(src) ? voiceText.write(src) : `![Attachment](${src})`,
+    write,
+    /** The files of a field at the start of a message, as Markdown. */
+    writeAll:files => files.map(write).join(' '),
     /** The agent cannot take this recording before makeText(). */
     needsText:src => isVoice(src) && isDeaf() && !assets.get(src).words,
     /** Fails with the reason for the user. */
@@ -26,7 +29,7 @@ module.exports = function createVoiceNotes({assets,save,canRecord,isTaken,isDeaf
       try { await prepare(src); } catch (error) { throw new Error(reasonOf(error)); }
     },
     /**
-     * Records and draws the sound in `row`. left(): the chat leaves the screen, so the recording must end. failed(reason):
+     * Records and draws the sound in `row`. left(): the chat leaves the screen, so the recording must end. Resolves with false when it got lost. failed(reason):
      * the microphone did not open. Returns {stop(), cancel()}, or nothing while something else has the microphone. stop()
      * resolves with the reference.
      */
@@ -59,6 +62,8 @@ module.exports = function createVoiceNotes({assets,save,canRecord,isTaken,isDeaf
       };
     },
     /** The chat leaves the screen. No microphone stays open. */
-    leave:() => running?.left()
+    leave:() => running?.left(),
+    /** Something with this recording goes to the agent. It ends and stays in its field. Resolves with false when it got lost. */
+    finish:async () => running ? running.left() : true
   };
 };

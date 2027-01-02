@@ -272,12 +272,23 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     },
     /** The message field. The user sees each change before it goes. */
     message:{
-      /** Adds a button to the left of the microphone. icon: a name for kit.textIcon. press(button) can open kit.menu({anchor:button}). */
+      /**
+       * Adds a button to the left of the microphone, in the message field and in each kit.answerField(). icon: a name for
+       * kit.textIcon. press(button, field) can open kit.menu({anchor:button}). field: {insert(text), attach(files)} of the
+       * field with this button, as below.
+       */
       addButton({icon,title,press}) { undo(messageTools.addButton({icon,title,press:guard(press)})); },
       /** Puts a text at the cursor. */
       insert:messageTools.insert,
       /** Puts files of any type on the shelf, as a drop of them does. */
       attach:messageTools.attach,
+      /** The files of a kit.answerField() as Markdown, for a message. */
+      writeFiles:messageTools.writeFiles,
+      /**
+       * Ends a recording in a field before its content goes to the agent. The recording is in the files of the field then.
+       * Resolves with false when it got lost: the field says why, and nothing may go.
+       */
+      finishRecording:messageTools.finishRecording,
       /** Whether the user records, or talks in a conversation and does not want to hear anybody now. */
       isRecording:messageTools.isRecording,
       /** Whether the user talks with the agent in a voice conversation. All that the user marks goes to the agent at once then. */

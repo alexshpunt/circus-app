@@ -304,8 +304,8 @@ function offeredAgents(){return HARNESSES[st.machine].filter(({id,missing})=>!mi
 $('attach').onclick=()=>draftEditor.addMenu();
 // On the filled button the icon is a white line. The color set would bring a plate of its own.
 const messageTools=require('editor/message-tools')({
-  row:$('messageTools'),drawing:textIcon,insertText:text=>draftEditor.insertText(text),attachFiles:files=>draftEditor.insertFiles(files),
-  canWrite:()=>!connecting&&!disconnected&&!speechMode,changed:()=>renderComposer(),
+  main:{row:$('messageTools'),insert:text=>draftEditor.insertText(text),attach:files=>draftEditor.insertFiles(files),canWrite:()=>!connecting&&!disconnected&&!speechMode},
+  drawing:textIcon,changed:()=>renderComposer(),
 });
 const sessionSamples=!real&&require('open-session/samples')({clock,projects:()=>window.demo.projects});
 const openSession=require('open-session/index')({
@@ -735,7 +735,7 @@ const addAnnotator=require('contents/annotators')({contents,messageParts,chatPla
   isOffline:()=>disconnected||connecting,isRecording:()=>speechMode==='dictate',
   conversation:{isOn:()=>speechMode==='voice',point:()=>pointInCall()},
   composerIcon,textIcon,chevron,cross:require('cross').cross,Pop,toast,
-  reviewPicture,pictureToolbar,markedPicture,voice:voiceNotes
+  reviewPicture,pictureToolbar,markedPicture,voice:voiceNotes,createVoiceRow:require('speech/voice-row')
 });
 contents.follow(isOn=>{for(const id of ['chat','activity'])$(id).classList.toggle('no-comments',!isOn)});
 if(panels)largePicture=require('editor/large-picture')({preview:draftEditor.preview,contents,reviewPicture,composerIcon,toast});
@@ -803,7 +803,7 @@ if(panels&&(cfg.synthetic||real)){
 extensions.begin({
   panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
-  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,isRecording:()=>recorder.dataset.phase==='recording'||voiceNotes.isRecording(),isTalking:()=>speechMode==='voice'},
+  isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,finishRecording:voiceNotes.finish,writeFiles:voiceNotes.writeAll,isRecording:()=>recorder.dataset.phase==='recording'||voiceNotes.isRecording(),isTalking:()=>speechMode==='voice'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},
   comments:require('extensions/comments')({viewers:()=>fileViewers,contents,panels}),addAnnotator,menuRows,shownFiles,fileFilters
 });

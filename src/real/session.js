@@ -239,7 +239,7 @@ function chooseMachine({id}){
   showConnection();
   meetHost();
 }
-const answerField=changed=>require('editor/answer-field')({draftEditor,composerIcon,autoGrow,changed});
+const answerField=changed=>require('editor/answer-field')({draftEditor,composerIcon,textIcon,autoGrow,changed,voice:voiceNotes,tools:messageTools});
 // Fails when the message did not arrive. Until then the chat stays, because the user can need the place of a failed one.
 // stays: also after that. queued(): the agent works, and the message waits for it in the list above the field.
 async function writeToAgent(text,{stays=false,queued}={}){

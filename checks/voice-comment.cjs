@@ -1,5 +1,5 @@
 // A recording as a comment in the app: on words of the chat and on a line of a file. It goes at once or with the next message, as
-// sound or as its text, and nothing that the user said gets lost. Chromium plays a microphone, and Circus Core is a fake.
+// sound or as its text, and nothing that the user said gets lost. The answer to a question takes a recording and an emoji too. Chromium plays a microphone, and Circus Core is a fake.
 //   SHOTS=/tmp/shots node checks/voice-comment.cjs
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
@@ -315,7 +315,31 @@ function useVoice() {
   assert.deepEqual(prompt.map(({type}) => type),['text','audio']);
   assert.equal(await inAnswer.count(),0);
   await shot('alone');
+
+  // The field of a question has the microphone and the buttons of the message field. Send during a recording takes it along.
+  const draft = await at('#input').inputValue(),when = ways.locator('.ask').nth(1),answer = when.locator('.answer-input');
+  await ways.locator('.ask').first().getByText('Ledger').click();
+  await when.getByRole('button',{name:'Emoji and GIFs'}).click();
+  await at('.emoji-picker [data-sign="😀"]').first().click();
+  await page.waitForFunction(field => field.value === '😀',await answer.elementHandle());
+  assert.ok(await answer.evaluate(field => field === document.activeElement),'the answer lost the focus');
+  assert.equal(await at('#input').inputValue(),draft,'the emoji went into the message field');
+  const micOfAnswer = when.getByRole('button',{name:'Record a voice message'}),take = when.locator('.sound-row');
+  // Escape discards only the recording.
+  await micOfAnswer.click();
+  await take.locator('.time').getByText('0:01').waitFor();
+  await page.keyboard.press('Escape');
+  await take.waitFor({state:'hidden'});
+  assert.equal(await when.locator('.thumbnail').count(),0,'a discarded recording is in the answer');
+  assert.equal(await answer.inputValue(),'😀');
+  await micOfAnswer.click();
+  await take.locator('.time').getByText('0:01').waitFor();
+  await shot('answer');
+  await at('#chat').getByRole('button',{name:'Send 2 answers'}).click();
+  prompt = await prompted(7);
+  assert.deepEqual(prompt.map(({type}) => type),['text','audio']);
+  assert.match(prompt[0].text,/Ledger[^]*😀/);
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('A recording is a comment on words and on lines, at once and later, as sound and as text, also next to open questions.');
+  console.log('A recording is a comment on words and on lines, at once and later, as sound and as text, also next to open questions and as their answer.');
 })().catch(error => {console.error(error);process.exitCode = 1;process.exit()});
