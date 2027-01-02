@@ -1,11 +1,9 @@
 // The section This chat of the tab Usage: the tokens of the whole chat and their sum in money, as the agent tells them.
 const spendingSection=(()=>{
   const {view,body}=usageSection('usageSpending','This chat');
+  const {money}=require('usage/amounts');
+  view.classList.add('amounts');
   let painted;
-  function money({amount,currency}){
-    const format=value=>new Intl.NumberFormat('en-US',{style:'currency',currency}).format(value);
-    return amount>0&&amount<.01?'< '+format(.01):format(amount);
-  }
   // Only an API key pays this sum. In all other cases it must not look like money that is gone.
   function sumHtml({cost,subscription}){
     const paid=subscription===false,agent=esc(HH().name);

@@ -30,6 +30,7 @@ export const standIns = {
   'tasks/samples.js':'module.exports=()=>null;',
   'mcp/samples.js':'module.exports=()=>null;',
   'tasks/samples-many.js':'module.exports=()=>null;',
+  'tasks/samples-spent.js':'module.exports=()=>null;',
   'memory/samples.js':'module.exports=()=>null;',
   'clowns/samples.js':'module.exports=()=>null;',
   'built-in/browser/samples.js':'module.exports=()=>{};',
