@@ -35,8 +35,8 @@ test('a change reaches the place of its page and leaves the other settings',asyn
   const {catalogue,kept,host} = createWindow();
   assert.deepEqual(await catalogue.change('archive','OFF'),{name:'archive',title:'Archive',from:'on',to:'off'});
   assert.equal(kept.archive,false);
-  await catalogue.change('ask.delete-project','off');
-  assert.deepEqual(kept.asks,{deleteProject:false});
+  await catalogue.change('ask.close-project','off');
+  assert.deepEqual(kept.asks,{closeProject:false});
   await catalogue.change('summaries.calls','50');
   assert.deepEqual(host(),{summaries:{enabled:false,part_size:50,agents:{}},provider_limits:true,agents_read:'all'});
   await catalogue.change('extension.notes','off');
