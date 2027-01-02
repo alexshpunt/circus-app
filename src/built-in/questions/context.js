@@ -51,9 +51,17 @@ module.exports = function createContexts(circus, comments, getStore) {
   }
   /** The form gives the focus away when it sends. So a focus means that the user does something else already. */
   const isWaiting = () => document.activeElement === document.body || !!document.activeElement.closest('[inert]');
-  const sendAnswers = group => getStore().send(group,async questions =>
-    Object.fromEntries(await Promise.all(questions.filter(question => getStore().answerOf(question).comments.length)
-      .map(async question => [question.key,await textOf(targetOf(question))]))),isWaiting);
+  /** The files of an answer and its comments, as Markdown. */
+  async function wordsOf(question) {
+    const {files,comments:marks} = getStore().answerOf(question);
+    return [circus.message.writeFiles(files),marks.length && await textOf(targetOf(question))].filter(Boolean).join('\n\n');
+  }
+  async function sendAnswers(group) {
+    // The user can press Send while speaking.
+    if (!await circus.message.finishRecording()) return;
+    await getStore().send(group,async questions =>
+      Object.fromEntries(await Promise.all(questions.map(async question => [question.key,await wordsOf(question)]))),isWaiting);
+  }
 
   function paintGoes() {
     const question = chosen && getStore().find(chosen);

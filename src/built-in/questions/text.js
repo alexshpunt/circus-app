@@ -74,7 +74,7 @@ function ownPath(path, folder = '') {
   return own.startsWith(start) ? own.slice(start.length) : own;
 }
 
-const isAnswered = ({picked,text,files,comments,skip}) => skip || picked.length > 0 || text.trim() !== '' || files.length > 0 || comments.length > 0;
+const isAnswered = ({picked,text,files,comments,skip,isRecording = false}) => skip || isRecording || picked.length > 0 || text.trim() !== '' || files.length > 0 || comments.length > 0;
 
 /** The words of an answer, without its files and comments. */
 function answerWords({picked,text,skip}) {
@@ -84,10 +84,10 @@ function answerWords({picked,text,skip}) {
 }
 
 const lead = ({prompt}) => `**${plain(prompt).replaceAll('\n',' ')}**`;
-/** The message with the answers. answers: [{…, words}] in the order of the questions. words: the comments as Markdown. */
+/** The message with the answers. answers: [{…, words}] in the order of the questions. words: the files and the comments as Markdown. */
 function buildMessage(questions, answers) {
   return questions.map((question,index) => [question,answers[index]]).filter(([,answer]) => isAnswered(answer))
-    .map(([question,answer]) => [`${lead(question)} ${answerWords(answer)}`,...answer.files.map(file => `![Attachment](${file})`),answer.words].filter(Boolean).join('\n\n').trim())
+    .map(([question,answer]) => [`${lead(question)} ${answerWords(answer)}`,answer.words].filter(Boolean).join('\n\n').trim())
     .join('\n\n');
 }
 /**

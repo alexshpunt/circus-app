@@ -73,11 +73,11 @@ module.exports = function createQueueList({element,icons,createField,wordsOf,dra
     const own = {id:entry.id,element:make('div',{className:'queue-edit card-form'}),focus:() => field.focus(),
       hasChanged:() => draft.text !== before.text || draft.files !== before.files,
       value() {
-        const words = [draft.files.map(file => `![Attachment](${file})`).join(' '),draft.text.trim()].filter(Boolean).join('\n\n');
+        const words = [field.write(draft.files),draft.text.trim()].filter(Boolean).join('\n\n');
         return ask ? `**${ask}** ${words}` : words;
       },
       async end(isSaved) {
-        if (own.element.inert || isSaved && isEmpty()) return;
+        if (own.element.inert || isSaved && (!await field.finish() || isEmpty() || own.element.inert)) return;
         own.element.inert = true;
         try {
           await own.held;
@@ -95,7 +95,7 @@ module.exports = function createQueueList({element,icons,createField,wordsOf,dra
     const buttons = createCardActions({cancel:() => own.end(false),apply:() => own.end(true),name:'Save',
       titles:['Keep the message as it is (Esc)','Put it back into the queue (Enter)']});
     function show() {
-      buttons.lastElementChild.disabled = isEmpty();
+      buttons.lastElementChild.disabled = isEmpty() && !draft.isRecording;
       field.paint({...draft,placeholder:'Edit the message…'});
     }
     buttons.prepend(note);

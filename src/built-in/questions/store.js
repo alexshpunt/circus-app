@@ -62,8 +62,9 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
   function change(question, part) {
     const answer = {...answerOf(question),...part};
     answers.set(question.key,answer);
-    // An attached file does not survive the end of the window.
-    storage.set(question.key,isAnswered({...answer,files:[]}) ? {...answer,files:[]} : undefined);
+    // An attached file and a recording do not survive the end of the window.
+    const kept = {...answer,files:[],isRecording:undefined};
+    storage.set(question.key,isAnswered(kept) ? kept : undefined);
     faults.delete(question.group.id);
     changed();
   }
@@ -204,8 +205,8 @@ module.exports = function createStore({chats,storage,changed,wayFrom = () => {}}
     },
     skip:question => change(question,{skip:!answerOf(question).skip}),
     /**
-     * Sends the answers of this group, with those of batchOf(). getWords(questions): {key: the comments of this
-     * question as Markdown}. The answers stay when they do not arrive. isHere(): whether the user still waits at the form.
+     * Sends the answers of this group, with those of batchOf(). getWords(questions): {key: the files and the comments of
+     * this answer as Markdown}. The answers stay when they do not arrive. isHere(): whether the user still waits at the form.
      * Only then they go on to the next question.
      */
     async send(group, getWords = async () => ({}), isHere = () => true) {

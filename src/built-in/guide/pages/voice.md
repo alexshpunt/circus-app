@@ -3,7 +3,7 @@
 
 Speak to an agent, get text from recordings, and let agents speak.
 
-The microphone in the message field records. **Send** sends the recording. **Turn into text** puts the words into the field. An agent that cannot hear gets the text. **Settings → Voice messages** chooses who makes the text: a model on this computer, which is free and keeps the recordings here, or a service with an own key.
+The microphone in the message field records. **Send** sends the recording. **Turn into text** puts the words into the field. An agent that cannot hear gets the text. Each other field for a text to an agent has the same microphone, such as the answer to a question and the change of a message. There the tick adds the recording, and **Send** takes it along, also while it runs. **Settings → Voice messages** chooses who makes the text: a model on this computer, which is free and keeps the recordings here, or a service with an own key.
 
 Agents can speak, but only in a conversation. It is off at first. **Settings → Spoken messages** sets up a voice, on this computer or from a service. Outside of a conversation an agent only writes.
 

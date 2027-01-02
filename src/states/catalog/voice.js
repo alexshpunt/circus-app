@@ -93,6 +93,13 @@ const comment = (name, {voice,microphone,last} = {}) => ({name,world:kit => ({di
   if (!microphone?.fails) await runs(stage,'.feedback-popup .time');
   await last?.(stage);
 }});
+/** The user answers a question of the agent by voice, in the field of the question. */
+const answer = (name, {microphone,last} = {}) => ({name,world:kit => ({disks:withRecordings(kit),talks:{retry:[said(5,true,'Is it ready?'),said(4,false,ASKS)]},host:useVoice()}),async open(stage) {
+  await openMicrophone(stage,microphone);
+  await stage.press('.answer-field [title="Record a voice message"]');
+  if (!microphone?.fails) await runs(stage,'.answer-field .time');
+  await last?.(stage);
+}});
 /** The card under the three dots of the chat. by, voice: the own choice of this chat. */
 const card = (name, {voice,by,last,about} = {}) => ({name,about,stored:by && {'circus.transcribed-by':{retry:by}},world:{host:useVoice(voice)},async open(stage) {
   await stage.press(['button','Settings of this chat']);
@@ -176,6 +183,13 @@ module.exports = {place:'Voice',states:[
     await see(['.feedback-popup','no credit left']);
   }}),
   comment('Comment by voice without a microphone',{microphone:{fails:'NotFoundError'},last:({see}) => see(['.feedback-popup','There is no microphone'])}),
+
+  answer('Answer by voice is recorded'),
+  answer('Answer by voice waits in the answer',{last:async ({press,see}) => {
+    await press('.answer-field [data-voice=keep]');
+    await see('.ask .attachment-shelf .thumbnail');
+  }}),
+  answer('Answer by voice without a microphone',{microphone:{fails:'NotFoundError'},last:({see}) => see(['.answer-field','There is no microphone'])}),
 
   talk('Conversation starts',{microphone:{opens:false},last:({see}) => see(['#call','Starting'])}),
   talk('Conversation: Circus listens',{last:({see}) => see(['#call','Listening'])}),

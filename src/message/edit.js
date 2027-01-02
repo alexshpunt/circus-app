@@ -28,7 +28,8 @@ module.exports = function createEdit({icon,createField,find,read,send,shown}) {
       paint();
     });
     async function submit() {
-      const value = [draft.files.map(file => `![Attachment](${file})`).join(' '),draft.text.trim()].filter(Boolean).join('\n\n');
+      if (!await field.finish()) return;
+      const value = [field.write(draft.files),draft.text.trim()].filter(Boolean).join('\n\n');
       if (!value || element.inert) return;
       element.inert = true;
       paint('Going back…');
@@ -47,7 +48,7 @@ module.exports = function createEdit({icon,createField,find,read,send,shown}) {
       note.textContent = text;
       note.classList.toggle('failed',isError);
       note.setAttribute('role',isError ? 'alert' : 'note');
-      actions.lastElementChild.disabled = !draft.text.trim() && !draft.files.length;
+      actions.lastElementChild.disabled = !draft.text.trim() && !draft.files.length && !draft.isRecording;
       field.paint({...draft,placeholder:'Edit the message…'});
     }
     element.className = 'message-edit card-form';

@@ -1,20 +1,57 @@
-// What extensions add to the message field: buttons to the left of the microphone, the microphone itself, and
-// the voice that answers in a conversation.
+// What extensions add to each field for the agent: buttons to the left of the microphone, the microphone itself, and the voice
+// that answers in a conversation. The message field and the fields inside blocks, see answer-field.js, have the same ones.
 /**
- * row: the element for the buttons. drawing(name): the HTML of an icon. insertText(text) and attachFiles(files) change the
- * draft. canWrite(): the user can change it now. changed(): draws the field again.
+ * main: the message field, see addField(). drawing(name): the HTML of an icon. changed(): draws the message field again.
  */
-module.exports = function createMessageTools({row,drawing,insertText,attachFiles,canWrite,changed}) {
+module.exports = function createMessageTools({main,drawing,changed}) {
+  const buttons = new Set(),fields = new WeakMap();
+  // Blocks come and go with the answers, and nobody tells when. So nothing here holds their fields.
+  const rows = new Set();
   let voices = 0,current;
-  return {
-    hasVoice:() => voices > 0,
-    /** Returns what takes the button away. press(button) runs with a press. */
-    addButton({icon,title,press}) {
+
+  const handleOf = ({canWrite,insert,attach}) => ({
+    /** Puts a text at the cursor. */
+    insert(text) { if (canWrite()) insert(text); },
+    attach(files) { if (canWrite()) attach(files); }
+  });
+  function drawButtons(row) {
+    const {handle} = fields.get(row);
+    row.replaceChildren(...[...buttons].map(({icon,title,press}) => {
       const button = Object.assign(document.createElement('button'),{type:'button',className:'iconbtn plate voice-action',title,innerHTML:drawing(icon)});
       button.setAttribute('aria-label',title);
-      button.onclick = () => press(button);
-      row.append(button);
-      return () => button.remove();
+      button.onclick = () => press(button,handle);
+      return button;
+    }));
+  }
+  function eachRow(run) {
+    for (const ref of rows) {
+      const row = ref.deref();
+      if (row) run(row);
+      else rows.delete(ref);
+    }
+  }
+  /**
+   * row: the element for the buttons. insert(text) and attach(files) change the field. canWrite(): the user can change it
+   * now. paint(): the microphone can come or go.
+   */
+  function addField({row,insert,attach,canWrite,paint}) {
+    fields.set(row,{handle:handleOf({insert,attach,canWrite}),paint});
+    rows.add(new WeakRef(row));
+    row.classList.add('message-tools');
+    drawButtons(row);
+  }
+  addField(main);
+  return {
+    addField,
+    hasVoice:() => voices > 0,
+    /** Returns what takes the button away. press(button, field) runs with a press. */
+    addButton(button) {
+      buttons.add(button);
+      eachRow(drawButtons);
+      return () => {
+        buttons.delete(button);
+        eachRow(drawButtons);
+      };
     },
     addVoice() {
       voices++;
@@ -36,7 +73,8 @@ module.exports = function createMessageTools({row,drawing,insertText,attachFiles
       };
     },
     update:changed,
-    insert(text) { if (canWrite()) insertText(text); },
-    attach(files) { if (canWrite()) attachFiles(files); }
+    /** The message field drew itself again, so the other fields follow. */
+    paintFields:() => eachRow(row => fields.get(row).paint?.()),
+    ...fields.get(main.row).handle
   };
 };

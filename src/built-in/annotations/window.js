@@ -63,7 +63,7 @@ module.exports = function createWindow({parent,label,placeholder,buttons,quotes 
     filesChanged();
     position(true);
   }});
-  const voice = require('./comment-voice')({composerIcon,comment,changed() {
+  const voice = require('./core').createVoiceRow({voice:require('./core').voice,icon:composerIcon,label:'Voice comment',look:'tool',target:comment,changed() {
     if (box.hidden) return;
     paintTools();
     attachments.paint();

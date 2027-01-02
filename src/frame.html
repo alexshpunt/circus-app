@@ -538,6 +538,7 @@ function renderComposer() {
   $("levelChip").textContent = picked().level;
   $("levelChip").hidden = !picked().level;
   $("dictate").hidden = !messageTools.hasVoice() || !canRecord();
+  messageTools.paintFields();
   renderPrimary({
     canCall: messageTools.hasVoice() && canCall(),
     hasDraft: !!$("input").value.trim() || !!attachment || messageParts.has(),
