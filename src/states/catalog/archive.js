@@ -19,7 +19,6 @@ module.exports = {place:'Archive',states:[
   archived('Question before the archive is emptied',() => list(project('Shop',[chat('budget','Budget','claude',{parked:true,awake:false,closedWith:'project-Shop'})],{parked:true}),old('tax','Tax return')),async ({press,see}) => {await press(['button','Empty the archive']);await see(['.confirm','1 project'])}),
   archived('Archive was emptied',() => list(old('tax','Tax return')),async ({press,gone}) => {await press(['button','Empty the archive']);await press(['.confirm button','Delete']);await gone(row('Archive'))}),
   day('Chat went to the archive',async stage => {await choose(stage,'Budget','Archive');await stage.see(row('Archive'))}),
-  day('Project went to the archive, with Undo',async stage => {await choose(stage,'Website','Archive');await stage.see(['#notice','Archived Website'])}),
   day('Chat at work was stopped and archived',async stage => {act(stage,{budget:'works'});await stage.see('.row.s-working');await choose(stage,'Budget','Archive');await stage.press(['.confirm button','Stop and archive']);await stage.see(row('Archive'))}),
   {name:'Circus without an archive',world() {localStorage.setItem('circus.no-archive','true');return {list:busyDay()}},async open(stage) {
     await rested(stage,'Budget');

@@ -49,8 +49,7 @@ async function rename(window, row, name) {
 }
 async function remove(window, name) {
   const tree = projects(window.page);
-  await chooseIn(projectRow(tree,name),'Delete');
-  await tree.locator('.confirm').getByRole('button',{name:'Delete'}).click();
+  await chooseIn(projectRow(tree,name),'Close Project');
 }
 const namesOf = rows => rows.map(({name,inside,archived}) => (inside ? '  ' : '') + name + (archived ? ' (archived)' : ''));
 const stateOf = async (one, other) => namesOf(await isSame(one,other));

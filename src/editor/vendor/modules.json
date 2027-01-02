@@ -710,6 +710,7 @@
     "../../sidebar/piece.js",
     "../../sidebar/project-edit.js",
     "../../sidebar/project-archive.js",
+    "../../sidebar/closed-projects.js",
     "../../sidebar/private.js",
     "../../sidebar/memory.js",
     "../../sidebar/hidden.js",
@@ -981,18 +982,6 @@
   ],
   "terminal-samples/index": [
     "../../terminal-samples/index.js"
-  ],
-  "themes/palettes": [
-    "../../themes/palettes.js"
-  ],
-  "themes/former-terminals": [
-    "../../themes/former-terminals.js"
-  ],
-  "themes/model": [
-    "../../themes/model.js"
-  ],
-  "themes/store": [
-    "../../themes/store.js"
   ],
   "themes/look": [
     "../../themes/look.js"

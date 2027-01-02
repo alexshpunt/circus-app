@@ -99,7 +99,7 @@ async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
   await nina.waitFor();
   // The chat of the new clown connects after the question opened. It must not take the focus and close it.
   const question = tree.locator('.confirm');
-  await choose(project,'Delete');
+  await choose(project,'Close Project');
   await question.waitFor();
   await app.locator('#input:not([disabled])').waitFor();
   await question.getByRole('button',{name:'Cancel'}).click();
@@ -117,19 +117,20 @@ async function checkProject(page, {app,tree,panel,dialog,menu,choose}) {
   assert.equal(await other.locator('xpath=..').locator('.row.topic').filter(named).count(),0);
 
   const confirm = tree.locator('.confirm');
-  await choose(project,'Archive');
-  const archive = confirm.getByRole('button',{name:'Stop and archive'});
-  if (await archive.count()) await archive.click();
+  await choose(project,'Close Project');
+  await confirm.getByRole('button',{name:/^(Stop and close|Close)$/}).click();
   await project.waitFor({state:'detached'});
   await nina.waitFor();
-  await tree.locator('#notice').getByRole('button',{name:'Undo'}).click();
-  await project.waitFor();
-  await choose(project,'Delete');
-  await confirm.getByText('Its files on the disk stay.',{exact:false}).waitFor();
-  assert.equal(await confirm.getByText('Nina').count(),0,'the deletion does not touch the clown');
+  assert.equal(await placeOf(),'Development','a closed project keeps its clown');
+  await page.keyboard.press('Control+,');
+  await app.locator('#sections button').filter({hasText:/^\s*Projects\s*$/}).click();
+  const kept = app.locator('.settings-projects');
+  await kept.getByTitle('Delete Development',{exact:true}).click();
+  assert.equal(await kept.locator('dialog').getByText('Nina').count(),0,'the deletion does not touch the clown');
   await shot(page,'project-delete');
-  await confirm.getByRole('button',{name:'Delete',exact:true}).click();
-  await project.waitFor({state:'detached'});
+  await kept.getByRole('button',{name:'Delete project'}).click();
+  await kept.getByTitle('Delete Development',{exact:true}).waitFor({state:'detached'});
+  await page.keyboard.press('Escape');
   await nina.waitFor();
   assert.equal(await nina.locator('.of').count(),0,'it is bound to no project now');
   await choose(nina,'Delete');

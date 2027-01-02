@@ -54,7 +54,7 @@ function entry(item) {
   const isLined = showsCrew(item);
   return `<div class="entry project${isLined ? ' lined' : ''}" ${projectStyle(projectAppearance(item))}>${groupRow(item)}${isLined ? crewLine(item) : body}</div>`;
 }
-// Each project keeps the chats and projects that were closed in it, and the top level has an archive of its own.
+// Each project keeps the chats that were closed in it, and the top level has an archive of its own.
 function archiveSection(parent) {
   const closed = archived(parent);
   if (!closed.length) return '';
@@ -125,15 +125,15 @@ nav.addEventListener('click', event => {
   switch(button.dataset.action) {
     case 'open':
       if (item.type === 'topic') return requestTopic(item);
-      return isClosed(item) ? restoreProject(item) : toggle(item);
+      return isArchivedProject(item) ? restoreProject(item) : toggle(item);
     case 'open-icon': return openIcon(item);
     case 'fold': return toggle(item,item.type === 'topic' ? 'fold' : 'open');
     case 'show': return item.type === 'history' ? showAllIn(item.parent) : show(item);
-    case 'park': return dismissChat(item);
+    case 'park': return item.type === 'group' ? askToCloseProject(item) : dismissChat(item);
     case 'clown': return createClown();
     case 'delete':
       if (item.type === 'history') return askToEmpty(item.parent);
-      return item.type === 'group' ? askToDeleteProject(item) : askToDelete(item);
+      return askToDelete(item);
     case 'hush': return activities.get(item.id)?.stop.run();
     case 'undo': return undoMove();
     case 'chat': return startChat(item);

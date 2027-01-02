@@ -41,6 +41,9 @@ const createTasks = () => [
   task('TASK-1','Find a name for the newsletter','next','low',{project:null,project_id:null,shared_in:null})
 ];
 
+// All chats share the samples, and the frame of the chat that made them can go. structuredClone() gives nothing after that.
+const copyOf = value => value && JSON.parse(JSON.stringify(value));
+
 /** For the checks: `statistics` (a function that tells the values, or nothing for an older Circus Core), `tasks`, `milestones`, `copies` and `own`, the steps of the chats without a task, can change. Then changed() tells the windows. An older Circus Core has no `milestones`. */
 module.exports = function createSamples() {
   const many = createMany(task),few = createTasks(),used = new Set(few.map(({milestone}) => milestone));
@@ -83,7 +86,7 @@ module.exports = function createSamples() {
         return {status:200,body:fullOf(find(body.number))};
       }
       if (path === '/tasks/copy') {
-        if (method === 'GET') return {status:200,body:{copies:structuredClone(samples.copies)}};
+        if (method === 'GET') return {status:200,body:{copies:copyOf(samples.copies)}};
         const {minutes,now} = body.wanted;
         if (now) await new Promise(resolve => setTimeout(resolve,600));
         for (const copy of samples.copies) {
@@ -94,8 +97,8 @@ module.exports = function createSamples() {
       }
       if (path === '/tasks/statistics') return samples.statistics ? {status:200,body:{tasks:samples.statistics()}} : {status:404,body:{error:'No task has the number STATISTICS'}};
       const url = new URL(path,'http://samples'),number = url.pathname.split('/')[2];
-      if (number) return {status:200,body:structuredClone(fullOf(find(number)))};
-      return {status:200,body:url.pathname === '/tasks' ? {tasks:structuredClone(samples.tasks.map(briefOf)),milestones:structuredClone(milestonesNow())} : {task:null,todo:structuredClone(samples.own[url.searchParams.get('session')] ?? [])}};
+      if (number) return {status:200,body:copyOf(fullOf(find(number)))};
+      return {status:200,body:url.pathname === '/tasks' ? {tasks:copyOf(samples.tasks.map(briefOf)),milestones:copyOf(milestonesNow())} : {task:null,todo:copyOf(samples.own[url.searchParams.get('session')] ?? [])}};
     },
     watch(run) {
       watchers.add(run);

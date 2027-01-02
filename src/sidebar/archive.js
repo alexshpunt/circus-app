@@ -7,7 +7,7 @@ const stopping = new Map();
 const leaving = new Set();
 const archiveRow = parent => ({id:'past:'+parent.id,type:'history',name:'Archive',parent});
 const isArchived = chat => chat.harness && chat.parked && !chat.gone && !isClosedChat(chat) && !leaving.has(chat) && standsAlone(chat);
-const archived = parent => parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(isArchived) : isClosed(child) && !leaving.has(child) ? child : []);
+const archived = parent => parent.children.flatMap(child => child.type === 'topic' ? [child,...chatsOf(child)].filter(isArchived) : isArchivedProject(child) && !leaving.has(child) ? child : []);
 
 function stopAgent(item) {
   // The chat reports its last work while it stops.

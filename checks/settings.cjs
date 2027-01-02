@@ -307,7 +307,7 @@ async function checkExamples({page,app}) {
   }
   // The arrow keys go from one example to the next, and the choice applies at once.
   await app.locator('#sections button',{hasText:'Archive'}).click();
-  const [keep,remove] = ['Keep closed chats and projects','Delete them at once'].map(name => app.getByRole('radio',{name}));
+  const [keep,remove] = ['Keep closed chats','Delete them at once'].map(name => app.getByRole('radio',{name}));
   await keep.focus();
   await page.keyboard.press('ArrowRight');
   assert.deepEqual([await keep.isChecked(),await remove.isChecked()],[false,true]);

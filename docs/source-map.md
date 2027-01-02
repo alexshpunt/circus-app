@@ -98,6 +98,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [cards](../src/sidebar/agents.js) and their [styles](../src/agents/row-styles.js)
 - [archive](../src/sidebar/archive.js)
 - also [of projects](../src/sidebar/project-archive.js) and [its trash](../src/sidebar/empty-archive.js)
+- [close, open and delete of a project](../src/sidebar/closed-projects.js)
 - [its check](../checks/archive.cjs)
 - [hidden rows](../src/sidebar/hidden.js)
 - [their check](../checks/hidden.cjs)
