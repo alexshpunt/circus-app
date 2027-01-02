@@ -97,6 +97,18 @@ const overLink = run => async stage => {
   stage.host.print(ofUser(),'\r\nOpen this address to log in:\r\nhttps://www.example.org/login?token=' + 'a1b2c3'.repeat(60) + '\r\n');
   await run(stage,['.term-row','https://www.example.org/login']);
 };
+// The pointer goes to the middle of the row, so the path stands there. The second one is behind other words.
+const TRACE = '\r\n' + ' '.repeat(14) + 'at pay (/home/ada/shop/src/pay.js:2:5) and then the bank\r\n';
+const HIDDEN = '\r\n\x1b]8;;file:///home/ada/shop/src/pay.js#2\x07' + 'See how one order pays once and why the bank is not asked'.padEnd(60,'.') + '\x1b]8;;\x07\r\n';
+/** run(stage, row): the row has a file that is there. */
+const overFile = (run, output = TRACE) => async stage => {
+  await started(stage);
+  stage.host.print(ofUser(),output);
+  const row = ['.term-row',output === TRACE ? 'at pay' : 'See how'];
+  await stage.hover(row);
+  await stage.see('.term-link-line');
+  await run?.(stage,row);
+};
 
 // Plans of the agent
 const plan = (name, entries, last, planId = 'main') => ({name:'Plan: ' + name,async open({work,host,see,press}) {
@@ -188,7 +200,24 @@ module.exports = {place:'Tasks, memory and terminals',states:[
     await pressRight(row);
     await see(['.pop-row','Copy link']);
   })),
-  own('press on a web address',overLink(({press},row) => press(row))),
+  own('press on a web address',overLink(({press},row) => press(row,{}))),
+  own('pointer over a file',overFile()),
+  own('menu of a file',overFile(async ({pressRight,see},row) => {
+    await pressRight(row);
+    await see(['.pop-row','Copy path']);
+  })),
+  own('pointer over words with a file behind them',overFile(undefined,HIDDEN)),
+  own('press on a file',overFile(async ({press,see},row) => {
+    // The empty list gives the click its place.
+    await press(row,{});
+    await see('#docFiles .review-page:not([hidden])');
+  })),
+  own('press on a file without a move before it',async stage => {
+    await started(stage);
+    stage.host.print(ofUser(),TRACE);
+    await stage.press(['.term-row','at pay'],{});
+    await stage.see('#docFiles .review-page:not([hidden])');
+  }),
   own('a program writes into the clipboard, but it is blocked',async stage => {
     await started(stage);
     const {navigator} = (await stage.see('.term-screen')).ownerDocument.defaultView;

@@ -91,7 +91,7 @@ module.exports = function createScreen({terminal,attach,look,links,copy,typed,re
     await engine.init();
     if (isClosed) return engine.destroy();
     engine.fit();
-    followed = followLinks({stage,host,engine,links,signal:life.signal});
+    followed = followLinks({stage,host,engine,links,terminal:() => terminal,signal:life.signal});
     onSelected({host,engine,run:copy,signal:life.signal});
     line = attach({cols:engine.cols,rows:engine.rows,
       clear:() => print(NEW_SCREEN),show:print,
@@ -163,7 +163,9 @@ module.exports = function createScreen({terminal,attach,look,links,copy,typed,re
       if (isReady) engine.focus();
       else early.focus({preventScroll:true});
     },
-    draw({isRunning,command:text}, mayType) {
+    draw(now, mayType) {
+      terminal = now;
+      const {isRunning,command:text} = now;
       command.hidden = !text;
       if (command.textContent !== text) command.textContent = text;
       canType = mayType;

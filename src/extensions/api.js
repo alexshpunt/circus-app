@@ -245,8 +245,11 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     /**
      * For web addresses that are no links of the page, such as those in a terminal. open(url, outside) opens one as a press on its
      * link does, with `outside` in the browser of the system. menu(url, {anchor, point}) opens the menu of the right button.
+     * files: the same for the files that such a text names. files.find([name, …]) resolves with the first one that is there, or with
+     * nothing. A name is a path as an agent writes it, also with a line, and begins in the folder of the chat. files.open(file)
+     * opens it as a press on its link does, and files.menu(file, {anchor, point}) opens its menu.
      */
-    links:{open:links.open,menu:links.menu},
+    links:{open:links.open,menu:links.menu,files:links.files},
     /**
      * Comments that the extension takes care of itself, one call for each extension: on a content without text and
      * elements, on files, and for a place of its own, such as an answer. Tabs, views, blocks and web pages have comments
@@ -442,7 +445,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       readFile:chat.readFile,
       /**
        * What the agent runs in the background, and the terminals of the user. list() returns those that run first, and then
-       * the ended ones: [{id, name, command, program, machine, call, began, end, exit, isRunning, canStop, isOwn}]. program: what runs in it now. machine:
+       * the ended ones: [{id, name, command, program, folder, machine, call, began, end, exit, isRunning, canStop, isOwn}]. program: what runs in it now.
+       * folder: where that works, or nothing when nobody told it. machine:
        * empty for the one of the agent. call: the step that started it. The times are those of kit.clock. readOnly:
        * the agent runs it by itself, so nobody can type there. exit: absent when somebody stopped it. output(id) resolves
        * with the end of its output, and stop(id) when the agent took it.

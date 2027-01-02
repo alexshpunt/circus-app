@@ -21,6 +21,7 @@
     "pane.js",
     "screen.js",
     "links.js",
+    "paths.js",
     "selected.js",
     "look.js",
     "stored-look.js",

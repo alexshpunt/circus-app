@@ -836,7 +836,7 @@ if(panels&&(cfg.synthetic||real)){
     }});
 }
 extensions.begin({
-  panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:require('links/index'),settings:appSettings,pages:windowPages,chatOptions,
+  panel:panels,passwords,transcription,agents:{...agentMenus,icon:harnessIcon},profiles:require('settings/profiles')(settingsSource),databases:host.databases??null,links:{...require('links/index'),files:fileParts&&require('links/files').createNamed({...filesOf(),open:target=>filesReview.openFile(target)})},settings:appSettings,pages:windowPages,chatOptions,
   webPages:panels&&host.pages?require('web-pages/index')({pages:host.pages,zoom:paneZoom}):null,
   isSample:!!(panels&&cfg.synthetic),messageParts,messageTools:{...messageTools,finishRecording:voiceNotes.finish,writeFiles:voiceNotes.writeAll,isRecording:()=>recorder.dataset.phase==='recording'||voiceNotes.isRecording(),isTalking:()=>speechMode==='voice'},
   fileKinds:fileViewers||{addKind:()=>()=>{}},

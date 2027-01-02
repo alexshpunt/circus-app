@@ -1,4 +1,4 @@
-// What the mouse does in a terminal: it opens the web addresses, and a selection goes to the clipboard. Also how close the rows and letters are.
+// What the mouse does in a terminal: it opens the web addresses and the files, and a selection goes to the clipboard. Also how close the rows and letters are.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -34,7 +34,7 @@ let failed;
     assert.deepEqual(seen,wanted);
   }
 
-  await openWithDisks(page,{disks:{'':createDisk(SHOP,{'readme.md':'# Shop'})},reply:'The shop runs.'});
+  await openWithDisks(page,{disks:{'':createDisk(SHOP,{'readme.md':'# Shop','src/pay.js':'pay();\n'.repeat(20)})},reply:'The shop runs.'});
   await openChat(page,{title:'Shop',session:'shop',folder:SHOP});
   await find('#chat .reply').first().waitFor();
   await openView(app,'Terminal');
@@ -83,6 +83,26 @@ let failed;
   await until(async () => (await opened()).length,3);
   assert.equal(await forProgram(),heard);
   await print('\x1b[?1000l\x1b[?1006l');
+
+  // A path is a link only if its file is there. A press opens it in Files, and the right button has the menu of the file.
+  await print('\r\nsrc/pay.js:12:5: error\r\nsrc/old.js:3:1: error\r\n');
+  const onFile = {position:{x:40,y:5}},menu = find('.pop.show');
+  await line('src/old.js').hover(onFile);
+  await page.waitForFunction(() => asked.some(({action,name}) => action === 'find' && name?.startsWith('src/old.js')));
+  await page.waitForTimeout(100);
+  assert.equal(await marks.count(),0);
+  await line('src/pay.js').hover(onFile);
+  await until(() => marks.count(),1);
+  assert.equal(await overLink(),'pointer');
+  await looks('file');
+  await line('src/pay.js').click({...onFile,button:'right'});
+  await menu.getByText('Copy path').waitFor();
+  await looks('file-menu');
+  await page.keyboard.press('Escape');
+  await line('src/pay.js').click(onFile);
+  await find('#docFiles .review-page:not([hidden])').getByText('pay();').first().waitFor();
+  await looks('file-opened');
+  await find('.pane-tab:visible [role=tab]').filter({hasText:'Terminal'}).first().click();
 
   // What the user selects is on the clipboard at once: by a pull, and a word by a double click. A press alone changes nothing.
   await empty();
@@ -134,7 +154,7 @@ let failed;
 
   assert.deepEqual(errors,[]);
   await browser.close();
-  console.log('The mouse opens the addresses in a terminal and copies what it selects, and the user sets the space between rows and letters.');
+  console.log('The mouse opens the addresses and files in a terminal and copies what it selects, and the user sets the space between rows and letters.');
 })().catch(async error => {
   console.error(error);
   await failed?.();

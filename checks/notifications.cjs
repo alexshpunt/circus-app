@@ -1,8 +1,9 @@
-// An agent needs the user or fails while another window is in front: the page asks Windows for a notification and plays a
+// An agent needs the user or fails, or a program in a terminal has news, while another window is in front: the page asks Windows for a notification and plays a
 // sound, and the settings switch each of them off. This check plays the app.
 const assert = require('node:assert/strict');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
+const {openView} = require('./lib/panel.cjs');
 const {createDisk,openWithDisks,openChat} = require('./lib/disk-app.cjs');
 const FOLDER = '/home/ada/shop',shots = process.env.SHOTS;
 const time = new Date().toISOString(),talk = name => [{from_user:true,text:`Hello ${name}`,time},{from_user:false,text:`I am ${name}.`,time}];
@@ -62,6 +63,37 @@ const time = new Date().toISOString(),talk = name => [{from_user:true,text:`Hell
   await fail('Baker');
   await page.evaluate(() => {fromApp({type:'front',value:true});fromApp({type:'notificationPressed',key:asked[0].key})});
   await current.filter({hasText:'Baker'}).waitFor();
+
+  // A program in a terminal of the user tells something. A press opens this terminal, also from another chat.
+  await openView(appOf(page),'Terminal');
+  const ownTab = appOf(page).locator('.pane-tab:visible').filter({hasText:/^\s*Terminal\s*$/}).locator('[role=tab]');
+  await ownTab.waitFor();
+  const tellFrom = async (isInFront, notice) => {
+    await page.clock.fastForward(6000);
+    await front(isInFront);
+    return page.evaluate(notice => {
+      asked = [];
+      const [{id,chat}] = JSON.parse(sessionStorage.getItem('shells'));
+      fromApp({type:'agents',message:{op:'shell_notified',notice:{id,chat,...notice}}});
+      return new Promise(done => setTimeout(() => done(asked.map(({title,text}) => `${title}: ${text}`)),300));
+    },notice);
+  };
+  const seen = async (...of) => {
+    const told = tellFrom(...of);
+    await page.clock.runFor(1000);
+    return told;
+  };
+  assert.deepEqual(await seen(true,{title:null,body:'Build is done'}),[],'the user looks at this window');
+  await row('Miller').click();
+  await current.filter({hasText:'Miller'}).waitFor();
+  assert.deepEqual(await seen(false,{title:null,body:'Build is done',chat:'of-nobody'}),[]);
+  assert.deepEqual(await seen(false,{title:null,body:'Build is done'}),['Baker: Build is done']);
+  assert.deepEqual(await seen(false,{title:'Tests',body:'2 failed'}),['Baker: Tests: 2 failed']);
+  await page.evaluate(() => {fromApp({type:'front',value:true});fromApp({type:'notificationPressed',key:asked[0].key})});
+  await current.filter({hasText:'Baker'}).waitFor();
+  await appOf(page).locator('.term-tab:visible').getByText('ada@shop').waitFor();
+  // The keys in the terminal belong to its program.
+  await current.click();
 
   // Each has its own switch, and Listen plays the sound at any time.
   await page.keyboard.press('Control+,');

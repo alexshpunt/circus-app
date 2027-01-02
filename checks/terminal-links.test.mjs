@@ -1,8 +1,9 @@
-// The address below the pointer in a terminal: whole, and without the text around it.
+// The address or file below the pointer in a terminal: whole, and without the text around it.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
-const {linkIn} = createRequire(import.meta.url)('../src/built-in/terminals/links.js');
+const require = createRequire(import.meta.url);
+const {linkIn} = require('../src/built-in/terminals/links.js'),{createLook} = require('../src/built-in/terminals/paths.js');
 
 /** A terminal of cols columns. lines: each breaks into rows as in a terminal. past: so many rows are above the screen. */
 function terminal(lines, {cols = 40,past = 0} = {}) {
@@ -72,4 +73,45 @@ test('words can have an address behind them, but only one of the web',() => {
   assert.equal(urlAt(lines,0,6),'https://example.com/notes');
   assert.equal(linkIn(terminal(lines),{row:0,col:6}).cells.length,9);
   assert.equal(urlAt(lines,0,19),undefined);
+});
+
+
+const namesAt = (line, word, size) => linkIn(terminal([line],size),{row:0,col:line.indexOf(word)})?.names;
+for (const [line,word,...names] of [
+  ['  modified:   src/pay.js','pay','src/pay.js'],
+  ['src/pay.js:12:5: error: no name','pay','src/pay.js:12:5'],
+  ['src/pay.js:12:const a = 1','pay','src/pay.js:12'],
+  ['src/pay.js:import a','pay','src/pay.js'],
+  ['src/pay.ts(12,5): error','pay','src/pay.ts'],
+  ['   --> src/main.rs:4:9','main','src/main.rs:4:9'],
+  ['at run (/home/ada/shop/pay.js:3:1)','pay','/home/ada/shop/pay.js:3:1'],
+  ['wrote ~/notes.md.','notes','~/notes.md'],
+  ['C:\\shop\\pay.js:12','pay','C:\\shop\\pay.js:12'],
+  ['--config=tools/a.json','tools','tools/a.json'],
+  ['+++ b/src/pay.js','pay','b/src/pay.js','src/pay.js'],
+  ['readme.md  src/','src','src/'],
+  ['readme.md  src/','readme','readme.md']
+]) test('a path in the output: ' + line,() => assert.deepEqual(namesAt(line,word),names));
+
+test('a word without a folder and an extension, and the text around a path, name no file',() => {
+  for (const [line,word] of [['npm test','test'],['src/pay.js:12:const','const'],['--config=a.json','config'],['took 1.5 s','1.5'],['../..','..']]) assert.equal(namesAt(line,word),undefined,line);
+});
+
+test('a program can put a file behind its words',() => {
+  const names = uri => linkIn(terminal([[{text:'pay',uri}]]),{row:0,col:1})?.names;
+  assert.deepEqual(names('file://workstation/home/ada/my%20shop/pay.js#L12'),['/home/ada/my shop/pay.js:12']);
+  assert.deepEqual(names('file:///C:/shop/pay.js'),['C:/shop/pay.js']);
+});
+
+test('the disk is asked once for a moment, in the folder of the terminal, and never for another machine',async () => {
+  const asked = [],here = {folder:'/shop/'};
+  let changes = 0;
+  const look = createLook({files:{find:async paths => { asked.push(paths); return paths[0].endsWith('a.js') ? {path:paths[0]} : undefined; }},terminal:() => here,changed() { changes++; }});
+  assert.equal(look(['a.js']).file,undefined);
+  await look(['a.js']).done;
+  assert.deepEqual(look(['a.js']).file,{path:'/shop/a.js'});
+  await look(['/b.js']).done;
+  assert.deepEqual([asked,changes],[[['/shop/a.js'],['/b.js']],1]);
+  here.isElsewhere = true;
+  assert.deepEqual(look(['a.js']),{});
 });

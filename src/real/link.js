@@ -18,7 +18,8 @@
       unread.add(method);
       console.warn(`Nothing in Circus reads the message ${method} of ${agent}, which names no session`);
     };
-    const here=connectHost(post,hearFrom(),hearNewsFrom());
+    const noticeWatchers=new Set(),hearNotice=notice=>{for(const watcher of noticeWatchers)watcher(notice)};
+    const here=connectHost(post,hearFrom(),hearNewsFrom(),hearNotice);
     // Watches the helpers and the terminals of the user on each machine that a chat uses.
     const helperWatchers=new Set(),shellWatchers=new Set(),doneWatchers=new Set();
     function watchListsOf({api:link},machine){
@@ -54,7 +55,7 @@
     function on(machine){
       if(!machine||machine===THIS_COMPUTER)return api;
       if(!far.has(machine)){
-        far.set(machine,connectHost(message=>post({...message,machine}),hearFrom(machine),hearNewsFrom(machine)));
+        far.set(machine,connectHost(message=>post({...message,machine}),hearFrom(machine),hearNewsFrom(machine),hearNotice));
         watchListsOf(far.get(machine),machine);
         watchDoneOf(far.get(machine),machine);
         bringTo(far.get(machine));
@@ -90,6 +91,8 @@
       // The terminals of the user on a machine, in all chats. It does not connect to the machine.
       shellsOn:machine=>(machine?far.get(machine)?.api:here.api)?.shells()??[],
       watchShells(watcher){shellWatchers.add(watcher);return ()=>shellWatchers.delete(watcher)},
+      // watcher gets {id, chat, title, body} when a program in a terminal of the user wants to tell something. title can be null.
+      watchShellNotices(watcher){noticeWatchers.add(watcher);return ()=>noticeWatchers.delete(watcher)},
       // Ends the terminals of a chat that goes for good, as soon as each machine tells about them.
       endShells({chat,machines}){
         for(const machine of machines){
@@ -131,7 +134,7 @@
     return api;
   }
   // Each chat follows its own session.
-  function connectHost(post,heard,hearNews){
+  function connectHost(post,heard,hearNews,hearNotice){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set(),listWatchers=new Set(),workWatchers=new Set(),news=new Map();
     let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,opened,ready,fail,isOpen=false,failure,updateProblem,gone;
     const past=Promise.withResolvers();
@@ -186,6 +189,7 @@
         for(const told of message.news??[])takeNews(told,true);
       },
       news({agent,message,time}){takeNews({agent,message,time})},
+      shell_notified({notice}){hearNotice(notice)},
       line({agent,session,line}){
         if(session){
           deliver(place(agent,session),line);
@@ -258,7 +262,8 @@
       helpers:()=>helpers,
       // The helpers that their owners closed for good: {agent, session}.
       closed:()=>closed,
-      // The terminals that the user started, in all chats: {id, chat, number, started_at, ended_at, exit_code}.
+      // The terminals that the user started, in all chats: {id, chat, number, started_at, ended_at, exit_code,
+      // folder}. folder: where it works now. Nothing from an older host.
       shells:()=>shells,
       // Resolves when the list has the new one.
       startShell:(terminal,chat,folder)=>ask({op:'start_shell',terminal,chat,folder}),
