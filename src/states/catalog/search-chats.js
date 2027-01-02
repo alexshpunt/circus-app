@@ -65,10 +65,12 @@ module.exports = {place:'Search of chats',states:[
     () => ({list:[newChat(),project('Shop',[chat('retry','Payment retries'),chat('budget','Cake budget','claude',{parked:true,awake:false})]),chat('tiles','Cake tiles','codex',{parked:true,awake:false})]})),
   found('Address of a chat','t7',{answerCore:core({terminals:{t7:'import'}})},see('#found .word','t7')),
   found('Address of a terminal in the side panel','t9',ownTerminal(),see('#found .word','t9'),withTerminal),
-  found('Terminal with this address is gone','t9',ownTerminal(),async ({see,press,host}) => {
+  found('Terminal with this address is gone','t9',ownTerminal(),async ({see,press,pause,host}) => {
     await see('#found .word','t9');
     host.told.shells = [];
     host.playApp({op:'join'});
+    // The sidebar draws its rows again without the terminal.
+    await pause(400);
     await press('#found .primary');
     await see(['#toast','not in the chat any more']);
   },withTerminal),

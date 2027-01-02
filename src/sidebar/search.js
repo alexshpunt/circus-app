@@ -271,7 +271,7 @@ const TERMINAL_TRIES = 50;
 async function openTerminal(id, number) {
   for (let tries = 0; tries < TERMINAL_TRIES; tries++) {
     if (number !== jump) return;
-    if (await chat().demo.panelFind?.openThing('Terminals',id)) return;
+    if (await chat().demo.panelFind?.openThing(id)) return;
     await new Promise(done => setTimeout(done,100));
   }
   chat().demo.toast('This terminal is not in the chat any more.');

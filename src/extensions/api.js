@@ -125,8 +125,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * bar: an element with the names or buttons of the tab. Circus puts it above the box, and the buttons of the comments
      * stand at its end. Without it they have a bar of their own.
      * contents(): what the search of the side panel (Ctrl+Shift+F) finds, also while no tab is open. Without it the search
-     * reads the text of each open tab. It gives, also later, a list of {id, name, note, icon, lines(), open(), group, href}.
-     * id: for the search over all chats, which can lead to one thing.
+     * reads the text of each open tab. It gives, also later, a list of {name, note, icon, lines(), open(), group, href}.
+     * openThing(id), with contents(): opens one of them that the sidebar names, such as a terminal. It returns true, or false when it is not there.
      * lines(): the texts in it, or a promise of them. open(): shows it. group {name, icon}: a thing of the chat that is no
      * tab of its own. href: a link, in place of open(). addTab() takes contents() too.
      * takeOut({area, selector, nameOf(part), open(part)}) lets the user drag parts of a view, such as the names in a

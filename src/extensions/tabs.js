@@ -4,14 +4,14 @@
  * id: the extension, with a number for each kind of its tabs. panel: the side panel, absent in a layout without it.
  * cover(tab): gives a tab the comments of Circus when it opens for the first time, see comments.js.
  * open(): the user chose the row. Without it there is no row. before: the view that the row stands before.
- * contents(): what the search of the panel finds instead of the text of these tabs, see addTabs() in api.js.
+ * contents(), openThing(id): what the search of the panel finds instead of the text of these tabs, see addTabs() in api.js.
  * reopen(state, label): opens a tab again after a restart. Without it the tabs do not come back. Returns {create(), takeOut(), remove()}.
  */
-module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,open,reopen,contents}) {
+module.exports = function createTabs({id,panel,guard,cover},{name,icon,before,open,reopen,contents,openThing}) {
   const takeOffer = open && panel?.offer({name,icon,before,open:guard(open)});
   const takeReturn = reopen && panel?.returns(id,guard(reopen));
   const roots = [];
-  const takeContents = contents && panel?.addToSearch({name,owns:key => roots.some(root => root.id === key),read:guard(contents)});
+  const takeContents = contents && panel?.addToSearch({name,owns:key => roots.some(root => root.id === key),read:guard(contents),openThing:openThing && guard(openThing)});
 
   function createFrame() {
     const frame = document.createElement('section');

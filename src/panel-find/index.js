@@ -4,7 +4,7 @@ const {readView} = require('panel-find/parts');
 
 /**
  * area: the main element of the chat. layer: lies over the views. button: opens the list. tabs(): the open ones,
- * [{key, name, icon, view}]. sources: a set of {owns(key), name, read()}, see addToSearch() in panels.js. current(): the
+ * [{key, name, icon, view}]. sources: a set of {owns(key), name, read(), openThing(id)}, see addToSearch() in panels.js. current(): the
  * key of the tab in use. room(key, height): the view of the tab makes room at its top. focusTab(): the focus goes to the view.
  */
 module.exports = function createPanelFind({area,layer,button,holds,tabs,sources,current,room,focusTab,openTab,esc,searchAll}) {
@@ -32,12 +32,8 @@ module.exports = function createPanelFind({area,layer,button,holds,tabs,sources,
     /** Whether a key at this place belongs to the side panel. */
     holds:target => !!current() && area.ownerDocument === target.ownerDocument && holds(target === document.body ? pressed : target),
     openAll,
-    /** Opens a thing of a view by its ID, as a press in the list does. Resolves with false when the view does not have it. */
-    async openThing(name, id) {
-      const source = [...sources].find(source => source.name === name),thing = (await source?.read() ?? []).find(thing => thing.id === id);
-      await thing?.open();
-      return !!thing;
-    },
+    /** Opens a thing by its ID, such as a terminal. Returns false when no view has it now. */
+    openThing:id => [...sources].some(({openThing}) => openThing?.(id)),
     openTab() {
       if (list.isOpen()) return openAll();
       // A new tab has nothing to search, and the draft has only what the user writes now.

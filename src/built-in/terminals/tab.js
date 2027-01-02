@@ -17,7 +17,7 @@ module.exports = function createTab(circus, look) {
   const typed = createTyped(circus);
   const {kit,chat} = circus,{clock} = kit;
   const work = createWork({terminals:chat.terminals,changed:paint});
-  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',before:'Questions',open:showOrStart,reopen,contents});
+  const tabs = circus.addTabs({name:'Terminals',icon:'terminal',before:'Questions',open:showOrStart,reopen,contents,openThing});
   // wanted: the terminal in use before a restart of Circus. Nobody told about it yet.
   let current,ticks,wanted;
   const act = {
@@ -161,13 +161,19 @@ module.exports = function createTab(circus, look) {
   }
   /** For the search of the side panel. */
   function contents() {
-    return work.known().map(terminal => ({id:terminal.id,name:nameOf(terminal),note:terminal.command === nameOf(terminal) ? '' : terminal.command,icon:'terminal',
+    return work.known().map(terminal => ({name:nameOf(terminal),note:terminal.command === nameOf(terminal) ? '' : terminal.command,icon:'terminal',
       lines:async () => (await chat.terminals.output(terminal.id)).replace(CODES,'').split(/\r?\n/).filter(line => line.trim()),
-      open() {
-        if (own.has(terminal.id)) return void own.open(terminal.id);
-        openHere();
-        choose(terminal.id,true);
-      }}));
+      open:() => openThing(terminal.id)}));
+  }
+  /** Returns whether the terminal is there. */
+  function openThing(id) {
+    if (!work.find(id)) return false;
+    if (own.has(id)) own.open(id);
+    else {
+      openHere();
+      choose(id,true);
+    }
+    return true;
   }
   function show() {
     // A tab that the user just closed gives its terminal back first.
