@@ -299,7 +299,6 @@ async function archivedSource(view) {
   const archive = async () => {
     await choose('Payments','Archive');
     // One of its helpers can still work.
-    await row('Payments').or(question).first().waitFor();
     if (await question.count()) await question.getByRole('button',{name:'Archive'}).click();
     await row('Payments').waitFor({state:'detached'});
   };
