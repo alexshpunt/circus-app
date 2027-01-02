@@ -1,6 +1,6 @@
 module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat,chosen,ownerOf,composerIcon,meaning,draftEditor,collection,
   selection:{lights}}){
-  const createWindow=require('./window'),{POINT}=require('./toolbar'),sendBlock=require('./send-block'),{isAt,isSelecting,conversation}=require('./core');
+  const createWindow=require('./window'),{POINT}=require('./toolbar'),sendBlock=require('./send-block'),{isAt,isSelecting,conversation,phone}=require('./core');
   // home: the target that has the comment already, such as an answer. Without one it goes with the message.
   let current,original,anchor,home;
   /** The target that gets the comment: its own, or for a new one that of the chosen field. */
@@ -14,7 +14,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
       const inMessage=!into();
       if(valid()&&commitEdit(ctrl?'send':'save')&&inMessage)draftEditor.focus();
     },
-    typed(text){current.comment=text;check()},filesChanged:check});
+    typed(text){current.comment=text;check()},filesChanged:check,leave});
   function check(){
     for(const id of ['save','send'])popup.button(id).disabled=!valid()&&!popup.isRecording();
     popup.status.replaceChildren();
@@ -109,6 +109,12 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     current.reaction=current.reaction===id?'':id;
     if(large){popup.paintTools();check();popup.focus()}else commitEdit();
   }
+  /** A press elsewhere keeps what the user wrote. */
+  function leave(keepSelection){
+    if((popup.isExpanded()||current.comment?.trim())&&!current.sent&&valid()&&
+       (!original||original.reaction!==current.reaction||original.comment!==current.comment||original.attachments!==current.attachments))commitEdit();
+    else closePanel({keepSelection});
+  }
   let quick;
   document.addEventListener('pointerdown',e=>{
     // Let the browser extend an existing selection and track drags. A lone caret is not a selection.
@@ -116,9 +122,9 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
     quick=!extend&&!popup.holds()&&places.quickComment(e);
     if(quick&&e.shiftKey)selection.removeAllRanges();
     if(!current||popup.holds()||popup.box.contains(e.target)||e.target.closest('#imageViewer'))return;
-    if((popup.isExpanded()||current.comment?.trim())&&!current.sent&&valid()&&
-       (!original||original.reaction!==current.reaction||original.comment!==current.comment||original.attachments!==current.attachments))commitEdit();
-    else closePanel({keepSelection:extend||e.button===2&&!popup.isExpanded()});
+    // The buttons for a selection leave with it, see below.
+    if(phone.isPhone&&!popup.isExpanded())return;
+    leave(extend||e.button===2&&!popup.isExpanded());
   },{capture:true,signal});
   window.addEventListener('keydown',e=>{
     if(e.isComposing||document.querySelector('#imageViewer[open]'))return;
@@ -137,7 +143,7 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   },{capture:true,signal});
   window.addEventListener('resize',()=>popup.position(),{signal});
   document.addEventListener('scroll',e=>{
-    if(!current||popup.box.contains(e.target))return;
+    if(!current||phone.isPhone||popup.box.contains(e.target))return;
     if(!popup.isExpanded()&&places.columns.includes(e.target)){
       const r=places.rangeOf(current)?.getBoundingClientRect();
       if(!r||r.bottom<0||r.top>innerHeight)return closePanel();
@@ -193,5 +199,9 @@ module.exports=function createEditor({signal,chat,chatPlaces:places,marks,inChat
   document.addEventListener('keyup',e=>{
     if(isSelecting(e))showSelection();
   },{signal});
+  if(phone.isPhone)phone.selection.watch(document,{signal,changed(){
+    if(places.selected())showSelection();
+    else if(current&&!popup.isExpanded())closePanel({keepSelection:true});
+  }});
   return {openEditor,openStep,closePanel,keepTyped,selected:()=>current};
 }

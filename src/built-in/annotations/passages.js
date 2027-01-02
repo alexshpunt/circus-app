@@ -6,7 +6,7 @@ const ELEMENTS = 'button,summary,h1,h2,h3,p,pre,li,section,blockquote,ul';
 // `docs` gives all documents, `current` the one in the panel. `parts` are more elements to choose from,
 // also those that one document has.
 // `picked(value)` runs when the choice of an element starts and ends.
-const {selectedIn,isAt,isSelecting} = require('./core');
+const {selectedIn,isAt,isSelecting,phone} = require('./core');
 
 module.exports = function createPassages({root,inspect,docs,current,notes,isShown,Pop,parts,picked = () => {}}) {
   const withParts = (list,doc) => [list,parts,doc.parts].filter(Boolean).join(',');
@@ -63,9 +63,10 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
   function selected() {
     const range = picking ? null : selectedIn(current().page,{clip:true});
     // Three clicks on the last line before such a view select up to its first text, with nothing of it.
-    if (!range || !isOwn(range.startContainer) || range.endOffset && !isOwn(range.endContainer)) return;
+    if (!range || !isOwn(range.startContainer) || range.endOffset && !isOwn(range.endContainer)) return false;
     const node = range.startContainer;
     create(node.nodeType === 1 ? node : node.parentElement,range);
+    return true;
   }
 
   // One page can show several documents in turn, such as a tab with one of many terminals.
@@ -112,6 +113,7 @@ module.exports = function createPassages({root,inspect,docs,current,notes,isShow
       if (note) show(note,true);
     },{capture:true,signal});
     Object.assign(page,handlers);
+    phone.selection.follow(page,() => isCurrent() && isShown() && selected());
     signal.addEventListener('abort',() => {
       page.classList.remove('over-note');
       // A page that shows another kind of file now has the handlers of that kind.

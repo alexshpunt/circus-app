@@ -23,7 +23,7 @@ module.exports = function createRowMenu({root,name}) {
   const menu = document.createElement('div');
   menu.className = 'pop row-menu ' + name;
   menu.setAttribute('role','menu');
-  menu.tabIndex = -1;
+  if (isPhone) menu.tabIndex = -1;
   root.append(menu);
   let items,button,before,isOpen = false;
   const rows = () => [...menu.querySelectorAll('button:enabled')];

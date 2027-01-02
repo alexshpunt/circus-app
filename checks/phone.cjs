@@ -95,6 +95,7 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
       await chat.locator('#modelChip').tap();
       await sheet.waitFor();
       await page.waitForFunction(() => history.state.phone === 2);
+      await sheet.evaluate(element => Promise.all(element.getAnimations().map(({finished}) => finished)));
       const box = await sheet.boundingBox();
       assert.deepEqual([box.x,Math.round(box.width)],[0,393],name + ': the sheet has the whole width');
       await leave();
@@ -108,6 +109,25 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
     await page.waitForFunction(() => phoneSheets.length === 1 && history.state.phone === 2);
     await page.goBack();
     await closed();
+
+    // Selected words bring the buttons to the lower edge, and the back of the phone keeps the comment.
+    await chat.locator('#chat .turn p').first().evaluate(text => getSelection().setBaseAndExtent(text.firstChild,0,text.firstChild,8));
+    const comment = chat.locator('.feedback-popup:not(.leaves)');
+    await comment.waitFor();
+    const {y:top,height:high,width:broad} = await comment.boundingBox();
+    assert.deepEqual([Math.round(broad),top + high > 800],[393,true],'the buttons for a selection stand at the lower edge');
+    await comment.getByTitle('Comment',{exact:true}).tap();
+    await comment.locator('textarea').fill('Which one?');
+    await page.waitForFunction(() => phoneSheets.length === 1 && history.state.phone === 2);
+    await page.goBack();
+    await closed();
+    await chat.locator('.quote-tag[title*="Which one?"]').waitFor();
+    // Enter makes a new line, and the button sends.
+    await chat.locator('#input,#rich').locator('visible=true').first().tap();
+    await page.keyboard.type('One');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('Two');
+    assert.equal(await chat.locator('#input').inputValue(),'One\n\nTwo');
 
     // Each button of the list is large enough, and a finger that stays on a row opens its menu.
     await page.setViewportSize({width:393,height:852});

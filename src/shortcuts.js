@@ -143,7 +143,11 @@ module.exports = {
   keys:id => keys(id,values),
   title:(id,text) => text+(key(id)?' ('+key(id)+')':''),
   action:(id,run,off=false,name=byId.get(id).name) => ({id,name,run,key:key(id),off}),
-  command:event => dispatch.get(chord(event)),
+  command(event) {
+    const value = chord(event),id = dispatch.get(value);
+    // The keyboard of a phone has no Shift+Enter, and the button sends. No state: the field shows a new line.
+    return id === 'send' && value === 'Enter' && document.body.classList.contains('phone') ? 'newline' : id;
+  },
   gesture:event => modifiers(event)+'Click',
   click:event => dispatch.get(modifiers(event)+'Click'),
   watch(changed) {

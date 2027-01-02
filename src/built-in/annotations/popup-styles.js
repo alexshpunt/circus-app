@@ -75,5 +75,18 @@ module.exports=`
 .feedback-popup [data-act=remove]:hover{color:var(--err)}
 .feedback-popup header{justify-content:space-between;color:var(--muted);padding-left:6px}
 .sent-body{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;padding:4px 6px 8px}
+/* On a phone the buttons for a selection stand at the lower edge, away from the menu of the phone. The field is a sheet, see phone/sheet.js. */
+.phone .feedback-popup:not(.phone-sheet){position:fixed;inset:auto 0 0;width:auto;max-width:none;padding:6px 8px 12px;border-radius:14px 14px 0 0;animation:comment-bar .2s}
+@keyframes comment-bar{from{translate:0 100%}}
+.phone .feedback-popup{--action-hit:36px;display:flex;flex-direction:column;align-items:stretch;gap:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.phone .feedback-popup .popup-grip,.phone .feedback-popup.format-bar [data-act=close],.phone .comment-tools:has(+.comment-edit:not(.without-field)) [data-act=comment]{display:none}
+.phone .feedback-popup .tools{justify-content:space-between;margin:0;overflow-x:auto;scrollbar-width:none}
+.phone .feedback-popup .group{display:contents}
+.phone .feedback-popup .tool.tool{flex:1 0 33px!important;width:auto;max-width:48px;height:38px}
+.phone .feedback-popup .emoji-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(36px,1fr));position:static;width:auto;padding:4px 0;border-radius:0;background:none;box-shadow:none;justify-items:stretch}
+.phone .feedback-popup.format-bar .emoji-grid{order:-1}
+.phone .feedback-popup .comment-edit{margin-top:6px}
+.phone .feedback-popup textarea{min-height:80px;user-select:text;-webkit-user-select:text}
+.phone .feedback-popup :is(.minibtn,.mainbtn){height:36px}
 @media(max-width:290px){.feedback-popup .tools{flex-wrap:wrap}}
 `;

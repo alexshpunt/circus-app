@@ -5,7 +5,7 @@ const {join} = require('node:path');
 const {chromium} = require('./lib/browser.cjs');
 const source = file => readFileSync(join(__dirname,'../src',file),'utf8');
 const modules = {'color-picker':'panels/color-picker.js','color-picker/styles':'panels/color-picker-styles.js','color-formats':'panels/color-formats.js',
-  'row-menu':'row-menu.js',chevron:'chevron.js'};
+  'row-menu':'row-menu.js','phone/index':'phone/index.js','phone/sheet':'phone/sheet.js','phone/sheet-styles':'phone/sheet-styles.js',chevron:'chevron.js'};
 
 (async () => {
   const browser = await chromium.launch();

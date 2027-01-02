@@ -21,6 +21,7 @@ module.exports = ({contents,messageParts,...chat}) => function add(create) {
     markOf,quoteOf,uses:require('document-review/mark-uses').uses,
     // What other extensions do with the selected words.
     selectionActions:require('selection-actions').list,
+    phone:{isPhone:require('phone/index').isPhone,sheet:require('phone/sheet'),selection:require('phone/selection')},
     offsetOf,rangeIn,selectedIn,isAt,isSelecting,
     // The picture of what a view shows.
     contentOf,sameContent,hasFrame,visibleBox,overlap,still:require('snapshots/still')});

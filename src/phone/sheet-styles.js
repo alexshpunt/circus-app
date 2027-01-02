@@ -7,6 +7,8 @@ module.exports = `
   padding:0 8px 12px;border-radius:14px 14px 0 0;overflow:hidden auto;overscroll-behavior:contain;touch-action:pan-y;outline:none;
   translate:0 var(--pulled,0);animation:phone-sheet .26s cubic-bezier(.2,.8,.2,1);font:var(--font-body);
 }
+[popover]:is(.phone-sheet,.phone-shade) {border:0;color:var(--text)}
+.phone-shade[popover] {width:auto;height:auto;margin:0;padding:0}
 /* The sign that a finger can pull it. */
 .phone-sheet.phone-sheet::before {content:"";display:block;position:static;width:34px;height:4px;margin:7px auto;border:0;border-radius:2px;background:var(--muted);opacity:.45}
 .phone-sheet.phone-sheet.leaves {animation:phone-sheet-away .2s ease-in forwards}

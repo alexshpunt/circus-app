@@ -44,14 +44,18 @@ function follow(element) {
     }
     way = Math.max(1,down);
     if (event.cancelable) event.preventDefault();
+    // No state: a state has no finger.
     element.style.setProperty('--pulled',way / (element.currentCSSZoom || 1) + 'px');
   },{passive:false});
   function end(event) {
     if (!from || !way) return;
     const speed = way / (event.timeStamp - from.at),goes = event.type === 'touchend' && (way > FAR || speed > FLICK);
     from = undefined;
-    if (goes) sheets.find(sheet => sheet.element === element)?.close();
-    else element.style.removeProperty('--pulled');
+    const isOpen = () => sheets.find(sheet => sheet.element === element);
+    if (goes) isOpen()?.close();
+    // A sheet that still works can stay.
+    // No state: a state has no finger.
+    if (!goes || isOpen()) element.style.removeProperty('--pulled');
   }
   element.addEventListener('touchend',end);
   element.addEventListener('touchcancel',end);
@@ -75,6 +79,14 @@ exports.openDialog = function openDialog(dialog) {
   tell();
 };
 
+/** Puts a part over all that is open, also over another sheet and over a panel that moves. */
+function raise(part) {
+  if (!part.isConnected) document.body.append(part);
+  part.popover ??= 'manual';
+  if (part.matches(':popover-open')) part.hidePopover();
+  part.showPopover();
+}
+
 /** element: the menu, which its owner shows. close(): its owner closes it. */
 exports.open = function open(element, close) {
   if (!isPhone || sheets.some(sheet => sheet.element === element)) return;
@@ -87,10 +99,12 @@ exports.open = function open(element, close) {
   shade.className = 'phone-shade';
   fitSize(element);
   shade.addEventListener('click',() => close());
-  element.before(shade);
+  const wasPopover = !!element.popover,isOver = wasPopover || sheets.some(sheet => sheet.element.ownerDocument === document);
+  if (!isOver) element.before(shade);
   element.classList.add('phone-sheet');
   element.style.removeProperty('--pulled');
-  sheets.push({element,shade,close});
+  if (isOver) [shade,element].forEach(raise);
+  sheets.push({element,shade,close,isOver,wasPopover});
   tell();
 };
 
@@ -98,16 +112,20 @@ exports.open = function open(element, close) {
 exports.close = function close(element) {
   const at = sheets.findIndex(sheet => sheet.element === element);
   if (at < 0) return;
-  const [{shade}] = sheets.splice(at,1),leaving = element.cloneNode(true);
+  const [{shade,isOver,wasPopover}] = sheets.splice(at,1),leaving = element.cloneNode(true);
   for (const part of [leaving,...leaving.querySelectorAll('[id],[name]')]) {
     part.removeAttribute('id');
     part.removeAttribute('name');
   }
+  const texts = element.querySelectorAll('textarea');
+  leaving.querySelectorAll('textarea').forEach((field, at) => {field.value = texts[at].value});
   leaving.inert = true;
   leaving.removeAttribute('popover');
   leaving.style.display = getComputedStyle(element).display;
   for (const part of [leaving,shade]) part.classList.add('leaves');
-  element.after(leaving);
+  if (isOver) raise(leaving);
+  else element.after(leaving);
+  if (isOver && !wasPopover) element.removeAttribute('popover');
   element.classList.remove('phone-sheet');
   element.style.removeProperty('--pulled');
   setTimeout(() => {

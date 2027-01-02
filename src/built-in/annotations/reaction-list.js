@@ -5,7 +5,7 @@ module.exports=function reactionList(box,closed){
   const button=()=>box.querySelector('[data-act=more]');
   function place(){
     const menu=list();
-    if(!menu)return;
+    if(!menu||require('./core').phone.isPhone)return;
     if(!menu.matches(':popover-open'))menu.showPopover();
     const at=button().getBoundingClientRect(),size=menu.getBoundingClientRect();
     const zoom=size.width/menu.offsetWidth,below=at.bottom+4;

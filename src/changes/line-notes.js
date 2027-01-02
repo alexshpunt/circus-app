@@ -2,6 +2,7 @@
 // A press on a line number marks the line, a drag marks more lines, a selection marks words.
 const {scopeOf,codeOf,quoteOf} = require('changes/lines');
 const {offsetOf,rangeIn,selectedIn,isAt,isSelecting} = require('contents/text');
+const {isPhone} = require('phone/index'),selection = require('phone/selection');
 
 const elementOf = node => node.nodeType === 1 ? node : node.parentElement;
 const sideOf = row => row.closest('.code-side')?.dataset.side;
@@ -33,8 +34,8 @@ module.exports = function createLineNotes({page,docOf,fileName,notes,anchor = {}
     return place({doc,place:{...anchor,...spot},scope,quote:words || quoteOf(rows),code:codeText(rows),messages:[],text:'',
       source:`${fileName(doc.name)} · ${scope}`});
   }
-  function create(doc,spot) {
-    getSelection().removeAllRanges();
+  function create(doc,spot,{keepSelection = false} = {}) {
+    if (!keepSelection) getSelection().removeAllRanges();
     show(annotations.find(note => note.doc === doc && note.rows && sameSpot(note.place,spot)) || noteAt(doc,spot));
   }
 
@@ -79,23 +80,31 @@ module.exports = function createLineNotes({page,docOf,fileName,notes,anchor = {}
     if (event.target.closest('.number') && row) return pickLines(event,row);
     if (!event.target.closest('button,summary')) page.addEventListener('pointerup',() => requestAnimationFrame(selected),{once:true});
   };
+  selection.follow(page,selected);
   page.onkeyup = event => {if (isSelecting(event)) selected()};
 
+  // The handles of a phone stay, so that the user can change the words.
+  const mark = (doc,spot) => create(doc,spot,{keepSelection:isPhone});
+  /** Returns false if no words are selected here. */
   function selected() {
     const range = notes.isOn() && selectedIn(page);
-    if (!range) return;
+    if (!range) return false;
     const from = elementOf(range.startContainer).closest('.code-row');
     let to = elementOf(range.endContainer).closest('.code-row');
     // A triple click ends at the start of the next line.
     if (from && to && to !== from && !range.endOffset) to = [...docOf(from).element.querySelectorAll('.code-row')].filter(row => sideOf(row) === sideOf(from) && row.compareDocumentPosition(to) & 4).at(-1);
-    if (!from || !to || docOf(to) !== docOf(from)) return;
+    if (!from || !to || docOf(to) !== docOf(from)) return false;
     const doc = docOf(from);
-    if (from !== to) return create(doc,between(doc,from,to));
+    if (from !== to) {
+      mark(doc,between(doc,from,to));
+      return true;
+    }
     const raw = getSelection().toString().replace(/\n$/,''), words = raw.trim();
     const code = from.querySelector('code'),before = code.contains(range.startContainer) ? offsetOf(code,range.startContainer,range.startOffset) : 0;
     const start = before + raw.indexOf(words), index = Number(from.dataset.row);
     const whole = words === doc.diff.rows[index].text.trim();
-    create(doc,{side:sideOf(from),rows:[index],...(!whole && {start,end:start + words.length})});
+    mark(doc,{side:sideOf(from),rows:[index],...(!whole && {start,end:start + words.length})});
+    return true;
   }
   page.onclick = event => {
     const row = event.target.closest('.code-row');
