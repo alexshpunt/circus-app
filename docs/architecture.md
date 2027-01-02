@@ -130,7 +130,7 @@ For a bug, each available field starts checked. The user can exclude a field or 
 
 ### Real web pages lie over the interface
 
-A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture. [The place of the page](../src/web-pages/place.js) finds what lies over it by itself, in the chat and in the window around it. Only an element that lets the pointer through must be in its list.
+A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture. [The place of the page](../src/web-pages/place.js) finds what lies over it by itself, in the chat and in the window around it. It asks the browser at thousands of points, so it looks only after a change that can lie over the page, and not for each new text of an answer. Only an element that lets the pointer through must be in its list.
 
 ### Extensions run in the page
 
