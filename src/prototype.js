@@ -563,7 +563,7 @@ function actions(){
   const busy=!sessionIdle();
   return {
     File:[action('window',()=>host.open()),action('open',searchSessions),
-      {...action('recent',searchSessions),submenu:recentMenu},action('export',exports.chat,home),action('close',closeWindow)],
+      {...action('recent',searchSessions),submenu:recentMenu},action('export',exports.chat,home),...host.inBrowser?[]:[action('close',closeWindow)]],
     Edit:[action('copy',()=>copy(getSelection().toString()||$('input').value)),action('paste',paste,!host.clip),
       action('all',()=>{if(draftEditor.active())return draftEditor.selectAll();$('input').focus();$('input').select()})],
     View:[...(window.demo?.projects?[action('sidebar',()=>window.demo.projects.toggle())]:[]),action('palette',palette),
@@ -750,7 +750,7 @@ shortcutTitles();
 bindings.watch(()=>{shortcutTitles();renderComposer()});
 icons();menus();variant(host.compact);
 if(!panels)toggleAct();
-require('links/index').start({pages:panels&&host.pages,Pop,composerIcon,textIcon,ico,copy});
+require('links/index').start({pages:panels&&host.pages,openElsewhere:host.openOutside,Pop,composerIcon,textIcon,ico,copy});
 context();render();
 agentTurn.ready();
 /*REVIEW*/
