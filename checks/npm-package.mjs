@@ -27,15 +27,19 @@ async function until(what, check) {
   assert.fail(what + ' did not happen in time');
 }
 
-run(process.execPath,join(ROOT,'tools/npm-package.mjs'),join(folder,'package'),'0.0.1');
-const [{filename,files}] = JSON.parse(run('npm','pack','./package','--json'));
-const {scripts,dependencies} = JSON.parse(readFileSync(join(folder,'package','package.json'),'utf8'));
+/** Returns what npm tells about the archive of the package. */
+function pack(version) {
+  run(process.execPath,join(ROOT,'tools/npm-package.mjs'),join(folder,version),version);
+  return JSON.parse(run('npm','pack','./' + version,'--json'))[0];
+}
+const {filename,files} = pack('0.0.9');
+const {scripts,dependencies} = JSON.parse(readFileSync(join(folder,'0.0.9','package.json'),'utf8'));
 assert.deepEqual([scripts,dependencies],[undefined,undefined]);
 for (const {path} of files) assert.match(path,/^(src\/.+\.(mjs|js|css|json|svg|ico|png)|page\.html|package\.json|README\.md|LICENSE|THIRD-PARTY-NOTICES\.md)$/);
 console.log(`The package has ${files.length} files and nothing that runs at the install`);
 
-const circus = (...words) => run('npx','--yes','--package','./' + filename,'circus-app',...words);
-assert.equal(circus('--version').trim(),'0.0.1');
+const start = (archive, ...words) => run('npx','--yes','--package','./' + archive,'circus-app',...words),circus = (...words) => start(filename,...words);
+assert.equal(circus('--version').trim(),'0.0.9');
 const [,address,key] = circus('--background','--no-open').match(/(http:\S+)#key=(\S+)/),headers = {authorization:'Bearer ' + key};
 assert.match(await (await fetch(address)).text(),/circusLive=true/);
 console.log('npx installed Circus Core and started the server');
@@ -59,6 +63,13 @@ async function messagesUntil(isLast) {
 }
 await messagesUntil(({op}) => op === 'ready');
 console.log('The page gets the agents from Circus Core');
+
+const newer = pack('0.0.10').filename,running = () => fetch(address + 'tickets',{method:'POST',headers}).then(answer => answer.json()).then(({version}) => version);
+start(newer,'--background','--no-open');
+assert.equal(await running(),'0.0.10');
+circus('--background','--no-open');
+assert.equal(await running(),'0.0.10','An older package must not replace a newer one');
+console.log('A newer package takes the place of the one that runs, with the same address and key');
 
 const isRunning = () => fetch(address + 'tickets',{method:'POST',headers}).then(({ok}) => ok,() => false);
 assert.match(circus('stop'),/stopped/);

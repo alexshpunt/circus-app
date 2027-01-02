@@ -42,7 +42,7 @@ export async function createShortcut() {
     wsl:() => onWindows({
       // Only this one opens no terminal.
       target:"(@((Join-Path $env:ProgramFiles 'WSL\\wslg.exe'),(Join-Path $env:SystemRoot 'System32\\wslg.exe'),(Join-Path $env:SystemRoot 'System32\\wsl.exe'))|Where-Object {Test-Path $_})[0]",
-      words:['--distribution',distribution(),'--user',userInfo().username,'--cd','~','--exec',...words],
+      words:['--distribution',distribution(),'--user',userInfo().username,'--cd','~','--',...words],
       icon:windowsPath(file('server/icon.ico'))
     }),
     linux:() => inMenu(words,file('server/icon.svg')),
