@@ -33,7 +33,7 @@ const extras = {
     const t = at % 1.04,side = (i - 5.5) * 9,fall = 22 - 62 * t + 92 * t * t + i % 3 * 6;
     return '<rect x="-2" y="-1.3" width="4" height="2.6" rx=".6" fill="' + [trim,nose,hat,'#1aaea9'][i % 4] + '" opacity="' + part(t,0,.08) * (1 - part(t,.75,1.04)) + '" transform="translate(' + side * (.35 + t * .8) + ' ' + fall + ') rotate(' + (at * 400 + i * 70) + ')"/>';
   }).join(''),
-  fail:(at,{trim}) => [0,1,2].map(i => {const a = at * 2.6 + i * TAU / 3;return '<path transform="translate(' + (14 + 23 * cos(a)) + ' ' + (87 + 5 * sin(a)) + ') scale(' + (1 + .25 * sin(a)) + ')" d="M0-4 1.2-1.2 4 0 1.2 1.2 0 4-1.2 1.2-4 0-1.2-1.2Z" fill="' + trim + '"/>'}).join(''),
+  fail:(at,{hat}) => [0,1,2].map(i => {const a = at * 2.6 + i * TAU / 3;return '<path transform="translate(' + (14 + 23 * cos(a)) + ' ' + (87 + 5 * sin(a)) + ') scale(' + (1 + .25 * sin(a)) + ')" d="M0-4 1.2-1.2 4 0 1.2 1.2 0 4-1.2 1.2-4 0-1.2-1.2Z" fill="' + hat + '"/>'}).join(''),
   juggle:(at,{trim,nose}) => [0,1,2].map(i => {
     const t = (at / .9 + i * 2 / 3) % 2,back = t >= 1,s = t % 1,x = mix(-23,25,back ? 1 - s : s);
     return '<circle cx="' + x + '" cy="' + (51 - 4 * 56 * s * (1 - s)) + '" r="5" fill="' + [trim,nose,'#1aaea9'][i] + '" stroke="#fff" stroke-width=".8"/>';
