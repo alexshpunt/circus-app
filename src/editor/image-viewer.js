@@ -2,6 +2,7 @@
 // `follow` lets another module lay its own view over the picture (editor/large-picture.js).
 const {cross} = require('cross');
 const openModal = require('modal');
+const {isPhone} = require('phone/index');
 const {viewOf} = require('editor/file-tile');
 const arrow = (path,name) => require('themes/glyphs').withGlyph(`<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`,name);
 
@@ -19,6 +20,9 @@ module.exports = function createImageViewer({opening}) {
   const find = selector => element.querySelector(selector);
   const photo = find('img'),stage = photo.parentElement,name = find('header span'),count = find('small'),close = find('.close-preview');
   const followers = [];
+  // A film and a text have gestures of their own.
+  const fingers = isPhone && require('phone/pinch')({box:stage,part:() => file ? undefined : photo,
+    turn:step => gallery.length > 1 && change(step),leave:() => element.close()});
   let gallery = [],index = 0,file;
 
   function drop() {
@@ -30,6 +34,7 @@ module.exports = function createImageViewer({opening}) {
     index = (index + delta + gallery.length) % gallery.length;
     const picture = gallery[index];
     stage.classList.remove('zoomed');
+    if (fingers) fingers.reset();
     drop();
     file = picture.draw?.();
     photo.hidden = !!file;
@@ -65,6 +70,7 @@ module.exports = function createImageViewer({opening}) {
   };
   element.onclick = event => {
     if (event.target === photo) {
+      if (isPhone) return;
       const x = event.offsetX / photo.width,y = event.offsetY / photo.height;
       stage.classList.toggle('zoomed');
       stage.scrollLeft = photo.width * x - stage.clientWidth / 2;

@@ -70,19 +70,24 @@ function markedPicture(photo,marks){
 }
 
 function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismissed,tools,documents,isOn}){
-  const {page,film}=doc,{uses,fixed,onlyQuoted}=require('document-review/mark-uses');
+  const {page,film}=doc,{isPhone}=require('phone/index'),{uses,fixed,onlyQuoted}=require('document-review/mark-uses');
   page.classList.add('picture-page');
+  const hint=isPhone?'Tap a place to comment. Choose a tool to draw.':
+    // No state: the states of a picture in the files have it, and not those of a phone.
+    'Click a place or a drawing to comment. Drag to draw.';
   page.innerHTML=`<div class="picture-frame"><div class="grown" hidden></div>${film?'<canvas role="img"></canvas>':'<img alt="" draggable="false">'}<svg aria-hidden="true"></svg>
     <button class="remove-line cross-button" title="Delete line (Delete)" aria-label="Delete line" hidden>${composerIcon('close')}</button></div>
-    <p class="picture-hint comment-hint">Click a place or a drawing to comment. Drag to draw.</p>`;
+    <p class="picture-hint comment-hint">${hint}</p>`;
   const frame=page.firstChild,photo=frame.querySelector('img,canvas'),svg=frame.querySelector('svg'),remove=frame.querySelector('.remove-line'),grown=frame.querySelector('.grown');
   if(film){Object.assign(photo,{width:film.width,height:film.height});photo.setAttribute('aria-label',doc.name)}
   else{photo.src=doc.picture;photo.alt=doc.name}
-  let moment=0,pressing=false;
+  let moment=0,pressing=false,letGo;
   const player=film&&filmPlayer(film,{turn,busy:()=>pressing,leave:()=>page.focus({preventScroll:true})});
   if(film)frame.after(player.bar);
   // The pictures of one view share the tool and the look of the line (built-in Annotations, drawing.js).
-  const pen=doc.pen||{look:{ink:'red',width:'medium',dash:'solid'},tool:'pen'};
+  // On a phone one finger moves the picture, and it draws only with a chosen tool.
+  const canRest=isPhone&&!doc.pen;
+  const pen=doc.pen||{look:{ink:'red',width:'medium',dash:'solid'},tool:canRest?'':'pen'};
   let chosen=null,preview=null;
   const toolKeys=Object.fromEntries(Object.entries(pictureShapes).map(([name,[,key]])=>['Key'+key,name]));
   // One history for the file. Each entry is the state of one frame, and `last` has the present state of each frame.
@@ -130,6 +135,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     };
     svg.innerHTML=notes().filter(a=>a.mark?.sent).flatMap(a=>a.strokes||a.stroke||[]).map(stroke=>`<g class="sent">${line(stroke)}</g>`).join('')+
       live.map(line).join('')+(preview?line(preview):'');
+    page.classList.toggle('draws',!!pen.tool);
     remove.hidden=!chosen;
     if(chosen){
       // The number is on one side of the drawing, Delete is on the other one. A narrow drawing has it below.
@@ -333,8 +339,9 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     pressing=true;
     const start=[e.clientX,e.clientY];
     el.setPointerCapture(e.pointerId);
-    const end=()=>{pressing=false;el.onpointermove=el.onpointerup=el.onlostpointercapture=null;document.removeEventListener('keydown',escape,true)};
+    const end=()=>{pressing=false;letGo=null;el.onpointermove=el.onpointerup=el.onlostpointercapture=null;document.removeEventListener('keydown',escape,true)};
     const stop=()=>{end();cancel()};
+    letGo=stop;
     const escape=event=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();stop()}};
     document.addEventListener('keydown',escape,true);
     el.onpointermove=event=>{
@@ -372,6 +379,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     const skip=stopped||dismissed()||!!chosen,stroke={...pen.look,points:[start],...(pen.tool!=='pen'&&{shape:pen.tool})};
     press(e,page,{
       move(event){
+        if(!pen.tool)return;
         const next=point(event),box=photo.getBoundingClientRect(),[x,y]=stroke.points.at(-1);
         chosen=null;
         if(stroke.shape){
@@ -383,7 +391,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
         else if(Math.hypot((next[0]-x)*box.width,(next[1]-y)*box.height)>=2)stroke.points.push(next);
         preview=stroke;paint();
       },
-      drop(){preview=null;if(!doc.handOver?.(stroke))draw(stroke);else paint()},
+      drop(){if(!pen.tool)return;preview=null;if(!doc.handOver?.(stroke))draw(stroke);else paint()},
       click(){
         if(hit)comment(hit);
         // A comment needs a place on the picture.
@@ -455,6 +463,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     else return;
     e.preventDefault();e.stopPropagation();
   });
+  if(isPhone)require('phone/pinch')({box:page,part:()=>frame,canMove:()=>!pen.tool,two:()=>letGo?.()});
   if(film)player.go(0);
   else photo.onload=()=>{paint();place()};
   new ResizeObserver(grow).observe(photo);
@@ -498,7 +507,7 @@ function reviewPicture(doc,{annotations,show,close,refresh,place,isActive,dismis
     // The file has new content. The marks keep their places.
     renew(url){photo.src=url},
     draw,
-    pickTool(name){pen.tool=name;chosen=null;paint();page.focus({preventScroll:true})},
+    pickTool(name){pen.tool=canRest&&pen.tool===name?'':name;chosen=null;paint();page.focus({preventScroll:true})},
     // For the selected drawing and for the next ones. Changes with the same `pick` are one step for Undo.
     setLine(next,pick){
       Object.assign(pen.look,next);

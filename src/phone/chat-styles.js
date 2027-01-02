@@ -57,4 +57,26 @@ html:has(.phone) {-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .phone #docNew::before {display:none}
 .phone .view-rows {max-width:none}
 .phone .view-row {height:42px}
+/* A picture has the whole screen, and a swipe opens the next one. */
+.phone #imageViewer.whole {--strip:0px;background:#0c0d10}
+.phone #imageViewer>:is(.prev,.next) {display:none}
+.phone #imageViewer header {height:52px;padding:0 6px 0 14px}
+.phone #imageViewer header>button {height:37px}
+.phone #imageViewer header>.close-preview {width:37px}
+.phone #imageViewer>:is(.photo-stage,.review-frame) {inset:52px 0 0;border-radius:0}
+.phone #imageViewer>.photo-stage {overflow:hidden;touch-action:none}
+.phone #imageViewer>.photo-stage>img {cursor:default}
+.phone .picture-frame {touch-action:pan-x pan-y}
+.phone :is(.draws,.grown-big) .picture-frame {touch-action:none}
+.phone .picture-page.grown-big {overflow:hidden}
+.phone .grown-big>.picture-hint {visibility:hidden}
+.phone .picture-page :is(.picture-pin,.remove-line) {scale:calc(1/var(--grown,1));transform-origin:0 100%}
+.phone .picture-page :is(.picture-pin.flip,.remove-line.before) {transform-origin:100% 100%}
+/* The cross of a narrow drawing is below it. */
+.phone .picture-page .remove-line.low {transform-origin:0 0}
+.phone .picture-bar :is([data-tool],.picture-steps button,[data-ink],.custom>button) {min-width:36px}
+/* No hover shows the cross of a file. In the text it would cover the picture, and there the keyboard removes it. */
+.phone .attachment-shelf button.remove-image.remove-image:enabled {opacity:1}
+.phone .attachment-shelf button.remove-image::after {content:'';position:absolute;inset:-6px}
+.phone .inline-file button.remove-image {display:none}
 `;

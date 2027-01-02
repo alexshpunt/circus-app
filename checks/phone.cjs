@@ -194,6 +194,49 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
     await backend.tap();
     await places.chat();
 
+    // A picture grows under two fingers, and the page does not. A swipe opens the next picture.
+    const {data} = await finger.send('Page.captureScreenshot',{format:'png'});
+    await chat.locator('#rich:visible,#input:visible').first().tap();
+    await page.keyboard.press('Control+A');
+    await page.keyboard.press('Backspace');
+    await chat.locator('#input').evaluate((input,data) => {
+      const files = new DataTransfer();
+      for (const name of ['first.png','second.png']) files.items.add(new File([Uint8Array.from(atob(data),char => char.charCodeAt(0))],name,{type:'image/png'}));
+      input.dispatchEvent(new ClipboardEvent('paste',{clipboardData:files,bubbles:true,cancelable:true}));
+    },data);
+    const viewer = chat.locator('#imageViewer'),large = viewer.locator('.photo-stage>img');
+    await chat.locator('.attachment-shelf .open-image').first().tap();
+    const wide = async box => (await box.boundingBox()).width;
+    const near = (actual, expected, words) => assert.ok(Math.abs(actual - expected) < 2,`${words}: ${actual} and not ${expected}`);
+    const pinch = async () => {
+      const touch = (type,...places) => finger.send('Input.dispatchTouchEvent',{type,touchPoints:places.map((x,id) => ({x,y:450,id}))});
+      await touch('touchStart',150,250);
+      for (let step = 1; step <= 5; step++) await touch('touchMove',150 - step * 10,250 + step * 10);
+      await touch('touchEnd');
+    };
+    const before = await wide(large);
+    await pinch();
+    near(await wide(large),before * 2,'the picture is twice as large');
+    await swipe(300,100);
+    assert.equal(await viewer.locator('header small').innerText(),'1 / 2','a finger moves the large picture');
+    for (let tap = 0; tap < 2; tap++) await page.touchscreen.tap(200,450);
+    near(await wide(large),before,'two taps bring the full size back');
+    await swipe(300,100);
+    assert.equal(await viewer.locator('header small').innerText(),'2 / 2','a swipe opens the next picture');
+    await viewer.locator('.comment-picture').tap();
+    const frame = viewer.locator('.picture-page:visible .picture-frame'),lines = frame.locator('svg [stroke]');
+    const small = await wide(frame);
+    await pinch();
+    near(await wide(frame),small * 2,'two fingers enlarge a picture with comments');
+    await swipe(250,150,{y:400});
+    assert.equal(await lines.count(),0,'without a tool, a finger does not draw');
+    await viewer.locator('[data-tool=box]').tap();
+    await pinch();
+    assert.equal(await lines.count(),0,'two fingers do not draw');
+    await page.goBack();
+    await viewer.waitFor({state:'hidden'});
+    await places.chat();
+
     for (const size of PHONES) for (const [width,height] of [size,[...size].reverse()]) {
       await page.setViewportSize({width,height});
       await page.waitForTimeout(150);

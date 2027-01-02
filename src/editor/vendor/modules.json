@@ -226,6 +226,7 @@
   "phone/list-styles": ["../../phone/list-styles.js"],
   "phone/long-press": ["../../phone/long-press.js"],
   "phone/open-tabs": ["../../phone/open-tabs.js"],
+  "phone/pinch": ["../../phone/pinch.js"],
   "phone/selection": ["../../phone/selection.js"],
   "phone/sheet": ["../../phone/sheet.js"],
   "phone/sheet-styles": ["../../phone/sheet-styles.js"],

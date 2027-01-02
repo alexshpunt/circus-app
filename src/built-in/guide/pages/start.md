@@ -1,4 +1,4 @@
-<!-- Describes: src/frame.html, src/sidebar/create.js, src/sidebar/draft-rows.js, src/prototype.js, src/settings/installed-agents.js, src/server.mjs, src/server/shortcut.mjs, src/server/tailscale.mjs, src/server/no-key.mjs, src/browser-window/index.js, src/browser-window/transport.js, src/phone/window.js, src/phone/chat.js -->
+<!-- Describes: src/frame.html, src/sidebar/create.js, src/sidebar/draft-rows.js, src/prototype.js, src/settings/installed-agents.js, src/server.mjs, src/server/shortcut.mjs, src/server/tailscale.mjs, src/server/no-key.mjs, src/browser-window/index.js, src/browser-window/transport.js, src/phone/window.js, src/phone/chat.js, src/phone/pinch.js -->
 # Circus and the first chat
 
 What Circus is, the parts of the window, and how to begin.
@@ -51,6 +51,7 @@ The phone and the computer must be in the same Tailscale network, and the comput
 - If Tailscale says that the access is denied on Linux or in WSL, run `sudo tailscale set --operator=$USER` once.
 - One panel is on the screen: the chats, one chat, or its work. Press the arrow at the top left or swipe to the right to go back. The button at the top right of a chat, or a swipe to the left, opens its tasks, files and terminals.
 - A menu comes from below. Pull it down or press above it to close it. The three dots below a message have its other buttons, and the plus next to the message field has emoji and GIFs. Hold a row or a button to get its menu. Hold a word to select text: the buttons at the lower edge then quote it or comment on it. Enter makes a new line in the message, and the button sends it.
+- Press a picture to see it on the whole screen. Two fingers or two taps enlarge it. A swipe opens the next picture, and a pull down closes it. With **Comment**, a tap makes a comment, and a finger draws after you choose a tool.
 - The address stays the same, and the server starts at each login. Run `phone` again for each other device.
 - `npx circus-app@latest phone --off` takes the access from all devices.
 - A viewer of Creative Studio and other local addresses do not open on the phone.

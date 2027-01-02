@@ -7,7 +7,25 @@ const busyList = (name, open) => ({...find('chat-list','Menu of a chat'),...PHON
   await stage.press(LIST);
   await open(stage);
 }});
+const PICTURE = find('message-extras','Attached picture is open');
 const pickWords = ({select}) => select('#chat .reply','Store the result of the payment');
+
+const picture = (name, open) => ({...PICTURE,...PHONE,name,async open(stage) {
+  await PICTURE.open(stage);
+  await open(stage);
+}});
+/** Two fingers go from each other, and then one of them moves. */
+async function pinch({see}, selector) {
+  const element = await see(selector),{TouchEvent,Touch} = element.ownerDocument.defaultView;
+  const at = (clientX, identifier = 0) => new Touch({identifier,target:element,clientX,clientY:400,screenX:clientX,screenY:400});
+  const touch = (type, ...places) => element.dispatchEvent(new TouchEvent(type,
+    {touches:places.map(at),changedTouches:[at(places[0] ?? 150)],bubbles:true,cancelable:true}));
+  touch('touchstart',170,220);
+  touch('touchmove',120,270);
+  touch('touchend',120);
+  touch('touchmove',150);
+  touch('touchend');
+}
 
 module.exports = {place:'Phone',states:[
   {...find('chat','Conversation'),...PHONE},
@@ -138,5 +156,13 @@ module.exports = {place:'Phone',states:[
     await press(['#foot button','Settings']);
     await press('.back');
     await see('#tree .primary');
+  }),
+  picture('Picture over the whole screen',({see}) => see('#imageViewer .photo-stage')),
+  picture('Picture under two fingers',stage => pinch(stage,'#imageViewer .photo-stage')),
+  picture('Comments on a picture',({press}) => press('.comment-picture')),
+  picture('Box on an enlarged picture',async stage => {
+    await stage.press('.comment-picture');
+    await stage.press('#imageViewer [data-tool=box]');
+    await pinch(stage,'#imageViewer .picture-page');
   })
 ]};
