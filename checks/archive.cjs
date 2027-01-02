@@ -173,6 +173,9 @@ async function newChats({page,app,tree,row,isGone,question}) {
   await input.fill('Plan the trip');
   await create();
   await row('New chat 2').waitFor();
+  // The row comes before its chat, and until then the former chat is on the screen.
+  const end = Date.now() + 5000;
+  while (await input.inputValue() && Date.now() < end) await page.waitForTimeout(50);
   assert.equal(await input.inputValue(),'','a new chat is empty');
   await app.locator('#composer').evaluate(async target => {
     const data = new DataTransfer();

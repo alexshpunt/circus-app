@@ -10,8 +10,9 @@ namespace Circus;
 /// </summary>
 /// <param name="data">The folder where it keeps its modes and its recordings.</param>
 /// <param name="open">Gives it a link, and starts it if it does not run.</param>
+/// <param name="veil">Keeps its window out of sight with true, and gives the window back with false. It must not throw.</param>
 /// <param name="patience">How long it may take for a mode and for the start of its work. It needs some seconds when it does not run yet.</param>
-internal sealed class SuperWhisper(string data, int bytesPerSecond, Action<string> open, TimeSpan patience)
+internal sealed class SuperWhisper(string data, int bytesPerSecond, Action<string> open, Func<bool, Task> veil, TimeSpan patience)
 {
     public const string ModeKey = "circus", ModeName = "Circus";
     const string Usual = "default", FromFile = "From File";
@@ -37,11 +38,14 @@ internal sealed class SuperWhisper(string data, int bytesPerSecond, Action<strin
             {
                 await Switch(ModeKey);
                 var before = Names();
+                // Its window is there only after its start, so not before the change of the mode.
+                await veil(true);
                 open("superwhisper://file//" + file.Replace('\\', '/'));
                 return await Text(before, LimitFor(sound.Length));
             }
             finally
             {
+                await veil(false);
                 // The mode of an app that Circus left hanging earlier is not the one of the user.
                 await Switch(former is null or ModeKey ? Usual : former);
             }
@@ -58,17 +62,23 @@ internal sealed class SuperWhisper(string data, int bytesPerSecond, Action<strin
     // As long as the sound itself, for a model that runs on a slow computer.
     TimeSpan LimitFor(int bytes) => LeastLimit + TimeSpan.FromSeconds((double)bytes / bytesPerSecond);
 
-    /// <summary>The mode starts as a copy of the usual one. After that it belongs to the user, who can change it there.</summary>
+    /// <summary>The mode starts as a copy of the usual one. After that it belongs to the user, who can change all of it but the pasting.</summary>
     void CreateMode()
     {
-        if (File.Exists(PathOfMode(ModeKey))) return;
-        var mode = Read(PathOfMode(Usual)) ?? throw new IOException("Super Whisper has no usual mode. Open it once and try again.");
+        var isThere = File.Exists(PathOfMode(ModeKey));
+        var mode = Read(PathOfMode(isThere ? ModeKey : Usual));
+        if (isThere && (mode == null || mode["autoPaste"]?.GetValueKind() == JsonValueKind.False)) return;
+        if (mode == null) throw new IOException("Super Whisper has no usual mode. Open it once and try again.");
         mode["key"] = ModeKey;
         mode["name"] = ModeName;
         mode["autoPaste"] = false;
+        // Without it, version 1.8.3 lets its general setting decide and takes autoPaste out of the file.
+        mode["overridesGlobal"] = true;
         var draft = PathOfMode(ModeKey) + ".new";
         File.WriteAllText(draft, mode.ToJsonString(new() { WriteIndented = true }));
-        File.Move(draft, PathOfMode(ModeKey));
+        File.Move(draft, PathOfMode(ModeKey), overwrite: true);
+        // It reads the change only at its start, and until then it would paste the text into the window in front.
+        if (isThere) throw new IOException($"The mode “{ModeName}” of Super Whisper pasted each text. Circus turned that off. Quit Super Whisper, start it again and try once more.");
     }
 
     string? ActiveMode() => (string?)Read(Preferences)?["activeMode"];

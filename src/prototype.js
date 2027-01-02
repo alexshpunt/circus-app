@@ -16,7 +16,18 @@ transcription??=require('speech/source')(host,chatId);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('speech/row-styles')+require('window-pages/styles')+require('settings/styles')+require('mcp/styles')+require('own-agents/styles')+require('agents/setup-styles')+require('chat-options').css+require('memory/chat-recall').css+require('export/index').css}));
+// A line for each: two branches meet only when both add one at the same place.
+document.head.append(Object.assign(document.createElement('style'),{textContent:[
+  require('speech/row-styles'),
+  require('window-pages/styles'),
+  require('settings/styles'),
+  require('mcp/styles'),
+  require('own-agents/styles'),
+  require('agents/setup-styles'),
+  require('chat-options').css,
+  require('memory/chat-recall').css,
+  require('export/index').css
+].join('')}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};

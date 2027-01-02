@@ -127,7 +127,23 @@ Some computers do not permit an unknown program, and Linux has no Windows app. S
 - **The port is fixed.** The browser keeps the open tabs and the text width for one address, and another port is another address.
 - **A tab of the browser is a window of Circus.** It has its own number and [the same memory as a window of the app](../src/window-memory.js), so a reload brings back its tabs, panes and drafts. After a new start of the server the page loads again by itself, because it can be older than the server.
 - **`--window` opens Edge or Chrome without tabs and an address bar.** A link to a site then goes through the server to the default browser.
+- **The package for npx has the finished page and no dependencies.** [npm-package.mjs](../tools/npm-package.mjs) takes only the files that the server imports. Nothing runs during the install. If Circus Core is missing, the first start runs its installer.
+- **A newer package replaces the server that runs, and an older one never does.** The key and the port stay, so open pages connect again by themselves.
+- **A shortcut starts a copy of the package.** npx removes its own copy at some time. A start of a newer package renews the copy. From WSL, the shortcut goes to the desktop of Windows and uses `wslg.exe`, because that opens no terminal.
 - **What needs the Windows app is missing**: web pages inside Circus, saved passwords, recordings of the screen, databases of extensions, and updates. A link to a site opens next to Circus.
+
+#### Access from a phone
+
+`phone` lets other devices of the user open Circus. It is off at first.
+
+- **Tailscale gives the address.** A phone installs a page as an app only over HTTPS and needs an address that stays. `tailscale serve` gives both and keeps them over a restart. The server itself still listens only on loopback. Another port of Tailscale is used if the user has a service on the first one.
+- **Each device has its own key.** It gets the key for a code of eight characters, which works once and for 10 minutes. Ten wrong codes end it. The server stores only a hash of the key. The network alone is not enough, because other people can be in it.
+- **The two kinds of keys do not mix.** The key of the computer does not work at the outside address, and the key of a device works only there. Only the computer can stop the server, give a code or end the access.
+- **The installed page starts with the key in its address.** An iPhone gives an installed page a storage of its own, without the key of the browser. So [the manifest](../src/server/site.mjs) of each device has its key after `#`, which a browser does not send to a server.
+- **The page goes to a phone compressed, and again only after a change.** It has about 9 MB, and about 3 MB compressed.
+- **`phone` also starts the server at login.** Without it, the address would not answer after a restart of the computer.
+
+`phone --off` takes the access from all devices at once. There is no list to remove one of them. Viewers that have a server of their own, such as the studio, do not open on a phone, because their addresses lead to the computer.
 
 Two limits are known. Another user of the same computer can take the port before the server starts and show a false page there, so do not use the server on a computer with people that you do not trust. A browser permits six connections to one address, and each tab holds one, so more than five tabs of Circus at the same time do not load.
 
@@ -184,12 +200,14 @@ The Windows app starts `Circus.exe --record` after its first page. [This process
 
 ### Super Whisper
 
-Circus Core keeps the choice `super-whisper`, but only the Windows app can reach this program. So [the page](../src/speech/super-whisper.js) sends the finished file with the message `superWhisper`, and `circus voice transcribe` refuses this source. The program has no interface for others. [The app](../windows/SuperWhisper.cs) uses its links `superwhisper://mode?key=…` and `superwhisper://file//…`, and reads the text from `recordings/<time>/meta.json` in its folder. This is so in version 1.8.2:
+Circus Core keeps the choice `super-whisper`, but only the Windows app can reach this program. So [the page](../src/speech/super-whisper.js) sends the finished file with the message `superWhisper`, and `circus voice transcribe` refuses this source. The program has no interface for others. [The app](../windows/SuperWhisper.cs) uses its links `superwhisper://mode?key=…` and `superwhisper://file//…`, and reads the text from `recordings/<time>/meta.json` in its folder. This is so in versions 1.8.2 and 1.8.3:
 
 - It reads its modes only at its start and ignores the link of a mode that it does not know. `preferences.json` names the active mode about 0.1 s after the link, so the app waits for this name before it gives the file. When the mode is new and the program runs already, the user must start the program again once.
 - A file gets a folder within a second, and its `meta.json` has the name of the mode and the device “From File”. Both tell it from what the user speaks into the program at the same time.
 - A recording without words gets no folder and no error. So the app stops after 10 seconds without a folder.
 - The text goes into the clipboard also without pasting. [The app](../windows/SuperWhisperDesk.cs) gives back what was there, if the user copied nothing meanwhile.
+- A mode can leave the pasting to the general setting of the program. Version 1.8.3 did this with each mode without `overridesGlobal`, and then it pasted the texts of Circus into the window in front. So the mode has `overridesGlobal` and `autoPaste: false`. Before each recording the app looks at `autoPaste`. If it is gone, the app writes it again and asks for a new start of the program, because a running one does not read the change.
+- Its window shows while it works, about a second, and no setting hides it only for Circus. [The app](../windows/SuperWhisperWindow.cs) makes the window clear before the file goes, and gives it back after the text. A window that is hidden only after it opened would flash. When the user has it open already, it stays as it is.
 
 ### Voice messages as text
 

@@ -22,6 +22,7 @@
     "result.js",
     "dom.js",
     "styles.js",
-    "core.ts"
+    "core.ts",
+    "skill/SKILL.md"
   ]
 }

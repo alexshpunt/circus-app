@@ -1,6 +1,6 @@
 /* What a step did. The rows follow the row of the step in call-row-styles.js. */
 #main :is(.change-count,.step-failed) {order:2;flex:none;font-variant-numeric:tabular-nums}
-#main .step-failed {color:var(--err);font-weight:var(--strong,600)}
+#main .step-failed {color:var(--err);font-weight:600}
 
 /* An open step is one box, like a file in a pull request: its row is the top, and the parts follow with
    a hairline between them. Text starts at the same place as in a closed row. */

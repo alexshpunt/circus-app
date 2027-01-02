@@ -47,7 +47,7 @@ const core = Object.fromEntries(paths.filter(path => !path.startsWith('built-in/
   .map(path => [path,read(path)]));
 const extensions = folders.map(folder => describe(folder).circus);
 /** The extensions in Circus Core itself, BUILT_IN in its commands/mod.rs. One of the app with such a name takes their commands away. */
-const NAMES_OF_CORE = ['clowns','done','helpers','history','memory','programs','routines','tasks','websearch'];
+const NAMES_OF_CORE = ['clowns','helpers','history','instructions','memory','programs','routines','tasks','websearch'];
 
 test('package.json lists all files of the extension',() => {
   for (const folder of folders) {
@@ -116,9 +116,59 @@ test('the agents know each tag and block that Circus itself draws in an answer',
   assert.deepEqual(missing(['model'],linesOf('guide')),['model']);
 });
 
+/** What `circus --skill` also prints, SKILLS in cli/manual.rs of Circus Core, and the commands of the core that the texts of the app name. */
+const SKILLS_OF_CORE = [...NAMES_OF_CORE,'config','extensions','machines','places','run'],COMMANDS_OF_CORE = ['agents','browser','instructions','run','websearch'];
+/** Returns {skills: {"questions resources": text}, commands: ["work done"], settings: ["archive"], guide: ["start"]} of the app. */
+function findKnown() {
+  const pages = paths.map(path => path.match(/^built-in\/([\w-]+)\/skill\/([\w-]+)\.md$/)).filter(Boolean);
+  const texts = ending => paths.filter(path => path.endsWith(ending) && !path.startsWith('states/')).map(read).join('\n');
+  return {
+    skills:Object.fromEntries(pages.map(([path,name,page]) => [page === 'SKILL' ? name : `${name} ${page}`,read(path)])),
+    commands:[...texts('.ts').matchAll(/\baddCommand\("([a-z ]*[a-z])/g)].map(([,command]) => command),
+    settings:[...texts('.js').matchAll(/\bname:'([a-z-]+(?:\.[a-z-]+)?)',title:/g)].map(([,name]) => name)
+      .concat(extensions.map(({name}) => 'extension.' + name),[...read('themes/store.js').matchAll(/\bfield\('([a-z]+)'/g)].map(([,name]) => 'theme.' + name)),
+    guide:describe('guide').files.map(file => file.match(/^pages\/(.*)\.md$/)?.[1]).filter(Boolean)
+  };
+}
+/** Returns what is wrong in a text for the agents. */
+function mistakesIn(text, {skills,commands,settings,guide}) {
+  const after = start => text.split('`circus ' + start).slice(1).map(rest => rest.split('`')[0].trim());
+  const words = [...text.matchAll(/(?:`|^)circus ([a-z].*?)(?=`|$)/gm)].map(([,line]) => line);
+  const isKnown = line => {
+    const named = line.match(/^[a-z]+(?: [a-z]+)*/)[0].split(' '),[first] = named;
+    if (COMMANDS_OF_CORE.includes(first)) return true;
+    const inGroup = commands.filter(command => command.split(' ')[0] === first);
+    // A word after a command without commands of its own is its value, such as the page of the guide.
+    return inGroup.some(command => command === first) || inGroup.length > 0 && named.length === 1 || inGroup.includes(named.slice(0,2).join(' '));
+  };
+  return [
+    ...text.match(/~\/\.|\/home\/|\/root\/|:\\Users/g) ?? [],
+    ...words.filter(line => !isKnown(line)),
+    ...after('--skill ').filter(name => !name.startsWith('<') && !(name in skills) && !SKILLS_OF_CORE.includes(name)),
+    ...after('guide ').filter(page => !page.startsWith('<') && !guide.includes(page)),
+    ...after('settings set ').map(line => line.split(' ')[0]).filter(name => !name.startsWith('<') && !settings.includes(name))
+  ];
+}
+
+test('each extension has a skill, and the texts for the agents name only what exists',() => {
+  const known = findKnown(),{skills} = known;
+  for (const {name} of extensions) {
+    assert.match(skills[name] ?? '',new RegExp(`^---\nname: ${name}\ndescription: "[^"]+"\n---\n\n# `),`built-in/${name}/skill/SKILL.md`);
+    assert.deepEqual(mistakesIn(linesOf(name).join('\n'),known),[],`built-in/${name}/package.json`);
+  }
+  for (const [name,text] of Object.entries(skills)) {
+    assert.deepEqual(mistakesIn(text,known),[],name);
+    if (name.includes(' ')) assert.ok(skills[name.split(' ')[0]].includes(`\`circus --skill ${name}\``) || linesOf(name.split(' ')[0]).join().includes(name),`nothing leads to the page ${name}`);
+  }
+  for (const planted of ['In ~/.circus/a','`circus gifs wrong`','`circus wrong`','`circus --skill wrong`','`circus --skill questions wrong`','`circus guide wrong`','`circus settings set wrong on`']) {
+    assert.equal(mistakesIn(planted,known).length,1,planted);
+  }
+});
+
 test('the page brings the half for circus with all its files, and does not run it',() => {
   const {files,source} = bundleBuiltIn(read).find(({name}) => name === 'emoji'),{circus} = JSON.parse(files['package.json']);
-  assert.deepEqual(Object.keys(files).filter(file => !file.endsWith('.ts')),['package.json']);
+  assert.deepEqual(Object.keys(files).filter(file => !file.endsWith('.ts')),['package.json','skill/SKILL.md']);
+  assert.deepEqual(Object.keys(bundleBuiltIn(read).find(({name}) => name === 'browser').files),['skill/SKILL.md']);
   assert.ok(circus.core.slice(2) in files);
   assert.ok(!source.includes('core.ts\":function'));
   const shared = bundleBuiltIn(read).find(({name}) => name === 'questions'),both = JSON.parse(shared.files['package.json']).circus.shared;

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 const { execFileSync } = require('node:child_process');
+const { existsSync } = require('node:fs');
 
 const maxLines = 1000;
 // Package managers write their lock files whole, and nobody reads or splits them.
@@ -50,3 +51,13 @@ for (const [index, data] of readObjects(files.map(file => file.object)).entries(
     process.exitCode = 1;
   }
 }
+
+/** Tells who else changes the files of this commit. It never refuses, and a merge has the files of all others. */
+async function warn() {
+  const [top, merge] = git(['rev-parse', '--show-toplevel', '--git-path', 'MERGE_HEAD']).toString().trim().split('\n');
+  if (existsSync(merge)) return;
+  const { tellOverlaps } = await import('../tools/overlaps.mjs');
+  const text = await tellOverlaps(top, git(['diff', '--cached', '--name-only', '--no-renames', '-z']).toString().split('\0').filter(Boolean));
+  if (text) console.error(text);
+}
+if (!process.exitCode) warn().catch(error => console.error(`Could not see what others change: ${error.message}`));
