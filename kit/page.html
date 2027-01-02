@@ -26,7 +26,6 @@ const historyAction='Show in history',{stepOnce}=require('patch');
 const sidebar=(()=>{
 /*SIDEBAR*/
 const harnessNames=new Map([piAgent,codexAgent,claudeAgent,antigravityAgent].map(({id,name})=>[id,name]));
-harnessImages=brandImages(PI_LOGO);
 return {icon,shapes,harnessIcon,projectIcon,projectIconPicker,projectColors,projectStyle,projectAppearance,appearanceControls,chatIconSources};
 })();
 return {ICONS,PI_LOGO,stepSigns,ico,esc,Pop,modelCatalog,choiceMenu,modelPicker,levelPicker,piAgent,sharedLevels,composerIcon,textIcon,deliveryIcons,callHtml,thoughtHtml,noticeHtml,agentMessageHtml,paymentSteps:require('steps/example').tools,workGroupHtml,workPartHtml,workBlockHtml,chevron,compactDivider,editDiff,codeRow,changeLayout:require('changes/layout')({diffParts,codeRow,codeGap,changeCount,fileFate,fateWords,fileName,chevron,esc}),fileTree:require('files/tree'),newTab:require('panels/new-tab'),createFieldRow:require('field-row').createFieldRow,queueList:require('queue/list'),demoQueue:require('queue/demo'),browserBar,annotationButtons,addressField,historyView,filePages:require('files/pages'),fileSheet:require('files/sheet'),fileFate,sidebar,

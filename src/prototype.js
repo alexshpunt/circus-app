@@ -100,7 +100,7 @@ turns = real ? real.conversation.turns : cfg.history || [];
 if(cfg.history?.[0]?.recorded)attachMetadata(turns.filter(t=>t.recorded));
 let agentInstall=null;
 let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = false, disconnected = false, timer, attachment = '';
-require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
+require('agents/icon').setAgents({harnesses:Object.values(HARNESSES).flat()});
 const agentTurn=Object.assign(require('agents/turn')({
   chat:$('chat'),ask:$('ask'),textField,clock,agent:currentAgent,asleep:cfg.asleep,
   live:real&&{connecting:()=>real.connecting()&&!launch,answer:text=>real.answer(text),restart:()=>restart(),goOn:()=>real.goOn(),login:real.login},

@@ -145,7 +145,7 @@ function withSession(session) {
   return bySession.get(sessionKey(session));
 }
 const {harnessIcon,setAgents} = require('agents/icon');
-module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,lastLaunch,extensionSwitches,folders:source,agents}) {
+module.exports = function projects({initial,shell:frames,restore,harnesses,lastLaunch,extensionSwitches,folders:source,agents}) {
   shell = frames;
   folders = source;
   lastAnywhere = lastLaunch;
@@ -171,7 +171,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     page:showPage,search:openSearch,
     changed:() => {if (state) patchAgents()}
   }});
-  setAgents({piLogo,harnesses});
+  setAgents({harnesses});
   state = example(initial);
   // Backfill older live snapshots by stable sample ID, even after a move.
   const defaults = new Map(descendants(state.root).map(item => [item.id,item]));

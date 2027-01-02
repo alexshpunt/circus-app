@@ -502,7 +502,7 @@ function showRealAgents(){
   if(!real)return;
   const agents=real.harnesses();
   HARNESSES[st.machine].splice(0,Infinity,...agents);
-  require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:agents});
+  require('agents/icon').setAgents({harnesses:agents});
   $('agent').textContent=pickedAgent().name;
   $('folder').querySelector('.path').textContent=st.folder;
   renderComposer();

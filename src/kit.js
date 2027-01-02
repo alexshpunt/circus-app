@@ -35,7 +35,7 @@ const ICONS = {
   window: actionIcon('window'),
   plus: '<svg viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.1" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>',
 };
-const PI_LOGO = '<svg viewBox="0 0 800 800"><path fill="#F09082" d="M165.29 165.29H517.36V400H400V282.65H165.29Z"/><path fill="#4D9ABF" d="M165.29 282.65H282.65V400H400V517.36H282.65V634.72H165.29Z"/><path fill="#F1BE58" d="M517.36 400H634.72V634.72H517.36Z"/></svg>';
+const PI_LOGO = require('agents/marks').color.pi;
 const ico = (name, cls = "ico") => `<span class="${cls}">${ICONS[name]}</span>`;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
