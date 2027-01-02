@@ -45,9 +45,9 @@ function ownSettings({sidebar,source,textWidth,switches,extensions}) {
       get:() => String(known().summaries.part_size),set:value => change(({summaries}) => {summaries.part_size = Number(value)})}] : [],
     ...known().provider_limits === undefined ? [] : [toggle({name:'limits',title:'Limits of the plan',about:'Chats of Pi and OpenCode ask the provider how much of the plan is used, and the tab Usage shows it.',
       get:() => known().provider_limits,set:value => change(settings => {settings.provider_limits = value})})],
-    // Without a model that picks the records there is nothing to turn on.
+    // If nobody picks the records in any project, there is nothing to turn on.
     // No state: the list is for `circus settings`, and the page of the memory shows the switch.
-    ...known().memory_model === 'nobody' || known().memory_recall === undefined ? [] : [toggle({name:'memory.records',title:'Records with each message',about:'Records of the memory come with each message of the user, but not with those of agents. Off: no message goes to a decision model, and an agent finds records only with circus memory. A chat can have its own choice.',
+    ...known().memory_recall === undefined || [known().memory_model,...Object.values(known().memory_projects ?? {}).map(({model}) => model)].every(model => model === 'nobody') ? [] : [toggle({name:'memory.records',title:'Records with each message',about:'Records of the memory come with each message of the user, but not with those of agents. Off: no message goes to a decision model, and an agent finds records only with circus memory. A chat can have its own choice.',
       get:() => known().memory_recall,set:value => change(settings => {settings.memory_recall = value})})],
     ...extensions().map(({name,title}) => toggle({name:'extension.' + name,title:`Extension ${title}`,about:`The extension ${title}, in all chats.`,
       get:() => switches.isOn(name),set:value => switches.set(name,value)}))

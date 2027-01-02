@@ -7,11 +7,25 @@ const MODELS = [{id:'local',name:'This computer',by:'no decision model',isReady:
   OWN,{id:'pi:openai/judge',name:'Judge',by:'Pi, OpenAI',isReady:true}];
 const LOCAL = {state:'ready',received:278,total:278};
 const answer = (body, status = 200) => ({status,body});
-/** chosen: the model. isOn: the switch. local: how far the local model is. fails: why a model or a key is refused. */
-const recalls = ({chosen = 'typesafe',isOn = true,local = LOCAL,fails,refused,bad,choose,status = 200,...more} = {}) => {
+const RULES = {most:5,strictness:'normal',wishes:'',catalogs_off:[],kinds_off:[]};
+const CATALOGS = [{id:'writing',project:'global',name:'Writing',description:'How each text sounds'},{id:'bank',project:'elsewhere',name:'The bank',description:'What its service answers'}];
+const FOUND = {records:[{number:1,name:'Retries',summary:'Every retry of a payment uses the same order ID',score:0.94},{number:2,name:'Keys of the bank',summary:'The bank wants a new key each month',score:0.71}],
+  isUnchecked:false,reason:null,wordsOnly:null,steps:{meaning:62,search:9,decision:840}};
+/** rules: how they are picked, or null for an older Circus Core. catalogs: of the memory. tries: the answer to Try it. keeps: the answer to a change of the rules. chosen: the model. isOn: the switch. local: how far the local model is. fails: why a model or a key is refused. */
+const recalls = ({chosen = 'typesafe',isOn = true,local = LOCAL,fails,refused,bad,choose,status = 200,rules = RULES,catalogs = CATALOGS,tries = () => answer(FOUND),keeps,...more} = {}) => {
   let model = chosen;
+  const now = {rules},projects = {};
   return {keptSettings:{...SETTINGS,memory_model:chosen ?? 'nobody',memory_recall:isOn},...more,answerList({method,path,body}) {
-    if (path === '/memory/models') return status === 200 ? answer({models:MODELS,chosen:model,local}) : answer(null,status);
+    if (path === '/memory/models') return status === 200 ? answer({models:MODELS,chosen:model,local,...rules && {...now,projects}}) : answer(null,status);
+    if (path === '/memory' && rules) return typeof catalogs === 'function' ? catalogs() : answer({records:[],catalogs});
+    if (path === '/memory/trial') return tries();
+    if (path === '/memory/rules' || path === '/memory/own') {
+      if (keeps) return keeps();
+      if (path === '/memory/rules') (projects[body.project] ?? now).rules = body.rules;
+      else if (body.isOwn) projects[body.project] = {chosen:model,rules:now.rules};
+      else delete projects[body.project];
+      return answer(null);
+    }
     if (method !== 'POST' || !/^\/memory\/(model|key|wake|model\/save|model\/remove)$/.test(path)) return;
     if (path === '/memory/wake') return answer(null);
     if (fails) return answer({error:fails},400);
@@ -27,12 +41,12 @@ const page = (name, host, ...rest) => {
   const last = rest.pop(),open = typeof last === 'function' ? last : ({see}) => see(['.memory-recall',last]);
   return {name:'Settings: ' + name,world:{host:hostWith(recalls(host))},async open(stage) {
     await openPage(stage,'Memory');
-    await stage.see('.memory-recall .settings-pick');
+    await stage.see('.memory-recall [data-picker] .settings-pick');
     await open(stage);
   }};
 };
 const pick = name => async ({press}) => {
-  await press('.memory-recall .settings-pick');
+  await press('.memory-recall [data-picker] .settings-pick');
   await press(['.pop-row',name]);
 };
 const addModel = async stage => {
@@ -45,6 +59,24 @@ const typeKey = async stage => {
   await stage.type('.memory-recall input[type=password]','a key');
   await stage.press(['.memory-recall button','Save']);
 };
+const forShop = async ({press,see}) => {
+  await press('.recall-scope .settings-pick');
+  await press(['.pop-row','Shop']);
+  await see(['.recall-scope','Own choice for Shop']);
+};
+const ownShop = async stage => {
+  await forShop(stage);
+  await stage.press('.recall-scope input');
+};
+const tryIt = async ({type,press}) => {
+  await type('.recall-trial textarea','Which key does the bank want?');
+  await press('.recall-trial .mainbtn');
+};
+/** What the search finds for a message. */
+const trial = (name, found, text, host) => page('try: ' + name,{tries:() => answer({...FOUND,...found}),...host},async stage => {
+  await tryIt(stage);
+  await stage.see(['.recall-found',text]);
+});
 /** The card under the three dots of the chat. own: the choice of this chat. */
 const card = (name, host, text, open) => ({name:'Chat: ' + name,world:{host:hostWith(recalls(host))},async open(stage) {
   await stage.press(['button','Settings of this chat']);
@@ -74,7 +106,7 @@ module.exports = {place:'Records of the memory with a message',states:[
     await see(['div','The settings were not saved: ' + FULL]);
   }),
   page('choice of the model',{},async ({press,see}) => {
-    await press('.memory-recall .settings-pick');
+    await press('.memory-recall [data-picker] .settings-pick');
     await see(['.pop-row','Needs a key']);
   }),
   page('the user chooses nobody',{},async stage => {
@@ -138,7 +170,7 @@ module.exports = {place:'Records of the memory with a message',states:[
   page('the key works',{},async stage => {
     await typeKey(stage);
     await stage.gone('.memory-recall input[type=password]');
-    await stage.see(['.memory-recall .settings-pick','OpenRouter']);
+    await stage.see(['.memory-recall [data-picker] .settings-pick','OpenRouter']);
   }),
   page('looks if the key works',{choose:never},async stage => {
     await typeKey(stage);
@@ -150,6 +182,86 @@ module.exports = {place:'Records of the memory with a message',states:[
   }),
   page('the local model loads',{local:{state:'loading',received:120e6,total:278e6}},'120 of 278 MB'),
   page('the local model did not load',{local:{state:'failed',received:0,total:278e6,reason:'cannot reach example.com'}},'cannot reach example.com'),
+  page('Circus Core does not know how the records are picked',{rules:null},'go to TypeSafe'),
+  page('how many records at most',{},async ({press,see}) => {
+    await press('.recall-rules [data-row=most] .settings-pick');
+    await see(['.pop-row','20']);
+  }),
+  page('how sure the model must be',{},async ({press,see}) => {
+    await press('.recall-rules [data-row=strictness] .settings-pick');
+    await see(['.pop-row','Also unsure ones']);
+  }),
+  page('the catalogs that give records',{rules:{...RULES,catalogs_off:['bank']}},async stage => {
+    await stage.press('.recall-rules [data-row=catalogs] .recall-open');
+    await stage.see(['.recall-choices label','The bank']);
+  }),
+  page('no catalogs yet',{catalogs:[]},async stage => {
+    await stage.press('.recall-rules [data-row=catalogs] .recall-open');
+    await stage.see(['.recall-choices','no catalogs yet']);
+  }),
+  page('the catalogs are loading',{catalogs:never,rules:{...RULES,catalogs_off:['bank']}},async stage => {
+    await stage.press('.recall-rules [data-row=catalogs] .recall-open');
+    await stage.see(['.recall-choices','are loading']);
+  }),
+  page('the catalogs did not come',{catalogs:() => answer({error:FULL},500)},async stage => {
+    await stage.press('.recall-rules [data-row=catalogs] .recall-open');
+    await stage.see(['.recall-choices','did not come: ' + FULL]);
+  }),
+  page('the kinds that come',{rules:{...RULES,kinds_off:['episode']}},async stage => {
+    await stage.press('.recall-rules [data-row=kinds] .recall-open');
+    await stage.see(['.recall-rules [data-row=kinds] .recall-open','5 of 6']);
+  }),
+  page('the user tells what helps',{},async ({type,see}) => {
+    await type('.recall-rules textarea','Leave out lessons.');
+    await see('.recall-rules .mainbtn:not(:disabled)');
+  }),
+  page('the rules were not saved',{keeps:() => answer({error:FULL},500)},async ({type,press,see}) => {
+    await type('.recall-rules textarea','Leave out lessons.');
+    await press('.recall-rules .mainbtn');
+    await see(['.recall-rules .settings-error','Not saved: ' + FULL]);
+  }),
+  page('a project as all others',{},async stage => {
+    await forShop(stage);
+    await stage.see(['.recall-scope','as in all projects']);
+  }),
+  page('a project with its own choice',{},async stage => {
+    await ownShop(stage);
+    await stage.see(['.recall-scope','Changes for all projects do not reach it']);
+  }),
+  page('the own choice was not saved',{keeps:() => answer({error:FULL},500)},async stage => {
+    await ownShop(stage);
+    await stage.see(['.memory-recall>.settings-error','Not saved: ' + FULL]);
+  }),
+  page('try: a message is missing',{},async ({press,see}) => {
+    await press('.recall-trial .mainbtn');
+    await see(['.recall-trial .settings-error','Write a message']);
+  }),
+  page('try: the search runs',{tries:never},async stage => {
+    await tryIt(stage);
+    await stage.see(['.recall-trial .mainbtn','Searching…']);
+  }),
+  page('try: the search failed',{tries:() => answer({error:'The host ends'},500)},async stage => {
+    await tryIt(stage);
+    await stage.see(['.recall-trial .settings-error','The search failed: The host ends']);
+  }),
+  trial('the records',{},'94% sure'),
+  trial('no record helps',{records:[]},'no records with this message'),
+  trial('nothing checked the records',{isUnchecked:true,records:FOUND.records.map(record => ({...record,score:null})),steps:{meaning:62,search:9,nearest:4}},'some may not fit',{chosen:'local'}),
+  trial('the model did not answer',{isUnchecked:true,records:FOUND.records.map(record => ({...record,score:null})),reason:'TypeSafe cannot be reached',wordsOnly:'the local model took longer than 3 s',steps:{search:9,nearest:4}},'did not check them: TypeSafe'),
+  trial('nothing found, and the model did not answer',{isUnchecked:true,records:[],reason:'TypeSafe cannot be reached'},'did not answer: TypeSafe'),
+  page('try: the settings changed after it',{},async stage => {
+    await tryIt(stage);
+    await stage.see(['.recall-found','94% sure']);
+    await stage.press('.recall-rules [data-row=most] .settings-pick');
+    await stage.press(['.pop-row','10']);
+    await stage.see(['.recall-found','before your last change']);
+  }),
+  page('try: nobody picks records in the chosen project',{},async stage => {
+    await ownShop(stage);
+    await stage.see(['.memory-recall','go to TypeSafe']);
+    await pick('Nobody')(stage);
+    await stage.see(['.recall-trial','Nobody picks records for this chat']);
+  }),
   {name:'Settings: Circus Core is too old',world:{host:hostWith(recalls({status:404}))},async open(stage) {
     await openPage(stage,'Memory');
     await stage.see(['.memory-recall','newer Circus Core']);

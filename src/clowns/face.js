@@ -1,7 +1,7 @@
 // The icon of a clown: the mark of its agent as the head, with a hat askew, eyes and a nose. So the shape tells the agent, and
 // the colors tell the clown. Everything is large and simple, because the icon must be clear at 16 px. It is a picture in the
 // look of its chat, as one that the user uploads, so a clown can also draw its own.
-const {harnessMarks,PI_MARK,pairedMark} = require('agents/icon');
+const {harnessMarks,pairedMark} = require('agents/icon');
 // The cloth is soft: a muted color with a light trim. The nose is the one strong color.
 const looks = [
   {hat:'#8c74c8',trim:'#f2d38c',nose:'#f4262f',color:'Violet',kind:'cone'},
@@ -22,15 +22,15 @@ const sign = (x,y,path) => ({x,y,line:'#fff',pupil:`<path d="${path}" fill="none
 const markAt = (svg,x,y,size) => svg.replace(/<title>.*?<\/title>/,'').replace(/<svg [^>]*>/,`<svg x="${x}" y="${y}" width="${size}" height="${size}" viewBox="0 0 24 24">`);
 // hat: where it stands, askew on a corner.
 const heads = {
-  claude:() => ({hat:[22,13],nose:[16,22.6],eyes:[slot(8.4,18.9,3.6,5.4),slot(23.6,18.9,3.6,5.4)],body:markAt(harnessMarks.claude,.5,6.2,31)}),
+  claude:() => ({hat:[22,13],nose:[16,22.6],eyes:[slot(8.4,18.9,3.6,5.4),slot(23.6,18.9,3.6,5.4)],body:markAt(harnessMarks.color.claude,.5,6.2,31)}),
   codex:() => ({hat:[21.5,11],nose:[16,22.8],eyes:[sign(7.8,18.8,'M-2-3.4l4 3.4-4 3.4'),sign(24.5,20.8,'M-2.2 0h4.4')],
     body:`<defs><linearGradient id="c" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a99cff"/><stop offset="1" stop-color="#3b43f5"/></linearGradient></defs>
       <path transform="translate(16 32) scale(1.22) translate(-16 -31.2)" fill="url(#c)" d="M11 12.4a6 6 0 0 1 10 0a5.6 5.6 0 0 1 6 7.4a5.8 5.8 0 0 1-3.6 8.6a5.9 5.9 0 0 1-9 2.2a5.9 5.9 0 0 1-8.5-4.3a5.7 5.7 0 0 1-.7-8.2a5.6 5.6 0 0 1 5.8-5.7z"/>`}),
   pi:() => ({hat:[20,10.5],size:.9,nose:[19,23],eyes:[eye(13,17.1,3),eye(25.2,17.1,3)],
-    body:PI_MARK().replace(/<svg [^>]*>/,'<svg x="4" y="8" width="24" height="24" viewBox="165 165 470 470">')}),
+    body:harnessMarks.color.pi.replace(/<svg [^>]*>/,'<svg x="4" y="8" width="24" height="24" viewBox="165 165 470 470">')}),
   opencode:() => ({hat:[21.5,11.5],nose:[16,23],eyes:[slot(11.1,17,3.6,4.8),slot(20.9,17,3.6,4.8)],
     body:'<path fill="#2b2727" stroke="#fff" stroke-opacity=".5" stroke-width=".7" d="M4.3 9.3h23.4v22.3H4.3z"/><path fill="#f8f5f0" d="M8 13h16v15H8z"/><path fill="#c9c5c0" d="M8 21h16v7H8z"/>'}),
-  antigravity:() => ({hat:[21,10.5],nose:[16,22.6],eyes:[eye(11.9,15.9,3.1),eye(20.1,15.9,3.1)],body:markAt(harnessMarks.antigravity,1,3.5,30)}),
+  antigravity:() => ({hat:[21,10.5],nose:[16,22.6],eyes:[eye(11.9,15.9,3.1),eye(20.1,15.9,3.1)],body:markAt(harnessMarks.color.antigravity,1,3.5,30)}),
   other:({hat}) => ({hat:[20.5,11.8],nose:[16,23.4],eyes:[eye(11.3,17.3,3),eye(20.7,17.3,3)],
     body:`<g fill="${hat}"><circle cx="5" cy="16.5" r="4.6"/><circle cx="27" cy="16.5" r="4.6"/><circle cx="4.6" cy="23.5" r="4.2"/><circle cx="27.4" cy="23.5" r="4.2"/></g><circle cx="16" cy="21" r="10.8" fill="#ffe2c4"/>`})
 };

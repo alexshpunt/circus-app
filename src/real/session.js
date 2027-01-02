@@ -295,7 +295,7 @@ const extensions=require('extensions/index')({
     showStep,showPlace,loadOlder:loadOlderPart,answers,readOlderAnswers,showAnswer
   },
   kit:{
-    icon:composerIcon,textIcon,goto:ICONS.goto,down:require('find-icons').arrow('down'),cross:require('cross').cross,chevron,answerField,textField,
+    icon:composerIcon,textIcon,agentIcon:require('agents/icon').harnessIcon,goto:ICONS.goto,down:require('find-icons').arrow('down'),cross:require('cross').cross,chevron,answerField,textField,
     toast,esc,clock,
     chevron:require('chevron').chevron,
     /** The inside of a button that shows a choice, see settings/pick.js. */
@@ -502,7 +502,7 @@ function showRealAgents(){
   if(!real)return;
   const agents=real.harnesses();
   HARNESSES[st.machine].splice(0,Infinity,...agents);
-  require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:agents});
+  require('agents/icon').setAgents({harnesses:agents});
   $('agent').textContent=pickedAgent().name;
   $('folder').querySelector('.path').textContent=st.folder;
   renderComposer();

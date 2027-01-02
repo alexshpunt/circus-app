@@ -3,6 +3,7 @@
   "agents/failure-words": ["../../agents/failure-words.js"],
   "agents/icon": ["../../sidebar/brands.js","../../agents/icon.js"],
   "agents/login-card": ["../../agents/login-card.js"],
+  "agents/marks": ["../../agents/marks/pack.json"],
   "agents/performers": ["../../agents/performers.js"],
   "agents/provider-samples": ["../../agents/provider-samples.js"],
   "agents/row-styles": ["../../agents/row-styles.js"],

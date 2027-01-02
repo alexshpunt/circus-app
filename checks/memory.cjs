@@ -193,7 +193,7 @@ async function checkRecall(page) {
   await page.evaluate(() => {window.runner.sampleMemory.decisions.local = {state:'loading',received:120e6,total:278e6}});
   await page.keyboard.press('Control+,');
   await app.locator('#sections').getByRole('button',{name:'Memory',exact:true}).click();
-  const settings = app.locator('.memory-recall'),pick = settings.locator('.settings-pick'),choose = async name => {
+  const settings = app.locator('.memory-recall'),pick = settings.locator('[data-picker] .settings-pick'),choose = async name => {
     await pick.click();
     await app.locator('.pop.show .pop-row').filter({hasText:name}).click();
   };
@@ -242,21 +242,102 @@ async function checkRecall(page) {
   await own.waitFor({state:'hidden'});
   await settings.getByRole('button',{name:'Change model'}).click();
   await own.getByRole('button',{name:'Remove'}).click();
-  await settings.getByText('No text leaves the computer').waitFor();
+  await settings.getByText('No text leaves the computer for this').waitFor();
   assert.equal(await chosen(),'local');
   await choose('Nobody');
   await settings.getByText('get no records by themselves').waitFor();
   assert.equal(await chosen(),null);
 }
 
+/** How the records are picked, for all projects and for one, and what an agent would get for a message. */
+async function checkRules(page) {
+  const {app} = partsOf(page),settings = app.locator('.memory-recall'),rules = settings.locator('.recall-rules'),trial = settings.locator('.recall-trial'),found = trial.locator('.recall-found');
+  const now = project => page.evaluate(project => {
+    const {decisions} = window.runner.sampleMemory;
+    return project ? decisions.projects[project] : decisions;
+  },project);
+  const row = key => rules.locator(`[data-row=${key}]`),choose = async (pick, name) => {
+    await pick.click();
+    await app.locator('.pop.show .pop-row').filter({hasText:name}).first().click();
+  };
+  const scope = name => choose(settings.locator('.recall-scope .settings-pick'),name),own = settings.locator('.recall-scope').getByRole('checkbox');
+  const tryIt = async text => {
+    await trial.locator('textarea').fill(text);
+    await trial.getByRole('button',{name:'Try',exact:true}).click();
+    await found.locator('[data-stale]').waitFor({state:'hidden'});
+  };
+  const names = () => found.locator('li .settings-what>span').allTextContents();
+  await app.locator('#projects').waitFor();
+  await page.keyboard.press('Control+,');
+  await app.locator('#sections').getByRole('button',{name:'Memory',exact:true}).click();
+  await rules.waitFor();
+
+  await choose(trial.locator('.settings-pick'),'Development');
+  await tryIt('Which price has the trial for a year?');
+  await found.getByText('96% sure').waitFor();
+  assert.deepEqual(await names(),['Yearly price','Trial']);
+  await found.getByText('Decision model 0.8 s').waitFor();
+  await choose(row('most').locator('.settings-pick'),'1');
+  await found.locator('[data-stale]').waitFor();
+  await tryIt('Which price has the trial for a year?');
+  assert.deepEqual(await names(),['Yearly price']);
+
+  // With the keyboard too. Two fast presses are both there in the end.
+  await row('catalogs').locator('.recall-open').press('Enter');
+  for (const name of ['Pricing','Books']) await row('catalogs').getByRole('checkbox',{name,exact:true}).press('Space');
+  await row('catalogs').getByText('7 of 9').waitFor();
+  await page.waitForFunction(() => window.runner.sampleMemory.decisions.rules.catalogs_off.length === 2);
+  await row('kinds').locator('.recall-open').click();
+  await row('kinds').getByRole('checkbox',{name:'Lesson'}).click();
+  await row('kinds').getByText('5 of 6').waitFor();
+  await isEven(app);
+  await shot(page,'recall-rules');
+  await choose(row('strictness').locator('.settings-pick'),'Only sure ones');
+
+  // A text that is not saved stays after a fault, and Cancel takes it back.
+  const wishes = row('wishes').locator('textarea'),save = row('wishes').getByRole('button',{name:'Save'});
+  await wishes.fill('Leave out lessons.');
+  await page.evaluate(() => {window.runner.sampleMemory.writes = 500});
+  await save.click();
+  await rules.getByRole('alert').filter({hasText:'Not saved'}).waitFor();
+  assert.equal(await wishes.inputValue(),'Leave out lessons.');
+  await save.click();
+  await page.waitForFunction(() => window.runner.sampleMemory.decisions.rules.wishes === 'Leave out lessons.');
+  await wishes.fill('Something else');
+  await row('wishes').getByRole('button',{name:'Cancel'}).click();
+  assert.equal(await wishes.inputValue(),'Leave out lessons.');
+  assert.deepEqual((await now()).rules,{most:1,strictness:'sure',wishes:'Leave out lessons.',catalogs_off:['Development/Pricing','global/Books'],kinds_off:['lesson']});
+
+  // The project begins with the choice for all, and then has its own.
+  await scope('Development');
+  await settings.getByText('Its agents get records as in all projects.').waitFor();
+  assert.equal(await rules.isVisible(),false);
+  await own.click();
+  await rules.waitFor();
+  assert.equal(await settings.getByText('Records come with each message').isVisible(),false,'the switch is for all projects');
+  await choose(row('most').locator('.settings-pick'),'20');
+  await choose(settings.locator('[data-picker] .settings-pick'),'This computer');
+  await settings.getByText('No text leaves the computer for this').waitFor();
+  assert.equal(await row('strictness').isVisible() || await wishes.isVisible(),false,'nothing checks the records');
+  await row('most').locator('.settings-value>span').first().filter({hasText:'5'}).waitFor();
+  assert.deepEqual([(await now()).chosen,(await now()).rules.most,(await now('Development')).chosen,(await now('Development')).rules.most],['typesafe',1,'local',20]);
+  await isEven(app);
+  await shot(page,'recall-project');
+  await own.click();
+  await rules.waitFor({state:'hidden'});
+  assert.equal(await now('Development'),undefined);
+  await scope('All projects');
+  await rules.waitFor();
+}
+
 /** The switch in Settings, the choice of one chat, and the signs that start the models before a message. */
 async function checkSwitch(page) {
   const {app,open} = partsOf(page),field = app.locator('#input'),card = app.locator('.chat-options'),choice = name => card.locator('.chat-recall').getByRole('button',{name,exact:true});
-  const settings = app.locator('.memory-recall'),power = settings.getByRole('checkbox');
+  const settings = app.locator('.memory-recall'),power = settings.locator('[data-picker]').getByRole('checkbox');
   const inSettings = async run => {
     await page.keyboard.press('Control+,');
     await app.locator('#sections').getByRole('button',{name:'Memory',exact:true}).click();
-    await settings.locator('.settings-pick').waitFor();
+    await settings.locator('[data-picker] .settings-pick').waitFor();
     await run();
     await page.keyboard.press('Escape');
     await field.waitFor();
@@ -378,7 +459,7 @@ async function checkApp(page) {
 (async () => {
   const browser = await chromium.launch({executablePath:process.env.CHROMIUM_PATH}),faults = [];
   try {
-    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkGlobal,PROTOTYPE,1900],[checkRecall,PROTOTYPE,1900],[checkSwitch,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
+    for (const [check,address,width] of [[checkWide,PROTOTYPE,1900],[checkChanges,PROTOTYPE,1900],[checkNarrow,PROTOTYPE,1100],[checkGlobal,PROTOTYPE,1900],[checkRecall,PROTOTYPE,1900],[checkRules,PROTOTYPE,1900],[checkSwitch,PROTOTYPE,1900],[checkClown,PROTOTYPE,1900],[checkApp,undefined,1900]]) {
       const page = await browser.newPage({viewport:{width,height:1000},reducedMotion:'reduce'});
       page.setDefaultTimeout(10000);
       page.on('pageerror',error => errors.push(error.stack ?? error.message));

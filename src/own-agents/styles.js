@@ -13,7 +13,4 @@ module.exports = `
 .own-command {font:var(--font-code)}
 /* An agent without a mark has the sign of a terminal. */
 .own-mark>.harness {fill:none;stroke:currentColor;stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round}
-/* The marks of the registry are black shapes. */
-.own-mark>img {object-fit:contain}
-[data-theme=ink] .own-mark>img {filter:invert(.85)}
 `;
