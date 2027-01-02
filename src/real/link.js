@@ -133,7 +133,7 @@
   // Each chat follows its own session.
   function connectHost(post,heard,hearNews){
     const screens=new Map(),waiting=new Map(),followers=new Map(),early=new Map(),histories=new Map(),watchers=new Set(),resumers=new Set(),listWatchers=new Set(),workWatchers=new Set(),news=new Map();
-    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,opened,ready,fail,isOpen=false,failure,updateProblem;
+    let agents=[],home='',extensions=[],helpers,closed,shells,done,settings,told,changing=0,defaultPrompt,opening=0,opened,ready,fail,isOpen=false,failure,updateProblem,gone;
     const past=Promise.withResolvers();
     function expectHost(){
       opened=new Promise((resolve,reject)=>{ready=resolve;fail=reject});
@@ -213,6 +213,11 @@
         expectHost();
         failed(failure);
       },
+      // The server of a page in the browser. Without a message it is there again.
+      gone({message}){
+        gone=message;
+        for(const watcher of watchers)watcher();
+      },
       core_update({problem}){
         updateProblem=problem;
         for(const watcher of watchers)watcher();
@@ -236,6 +241,8 @@
       },
       // Why Circus Core is older than Circus wants. Nothing while the update runs and after it.
       updateProblem:()=>updateProblem,
+      // Why no message reaches the agents now.
+      gone:()=>gone,
       updateCore:()=>post({op:'update_core'}),
       // The options of the agents are known, unless no agent told them yet.
       learned:past.promise,
@@ -362,21 +369,3 @@
     };
     return {api,receive:message=>receive[message.op]?.(message)};
   }
-  function liveTransport(){
-    let take,last=Promise.resolve();
-    async function send(message){
-      const headers={'content-type':'application/json'};
-      try{await fetch('/live/messages',{method:'POST',headers,body:JSON.stringify(message)})}
-      catch{take({op:'error',id:message.id??message.message?.id,message:'The preview server does not run'})}
-    }
-    return {
-      // One after the other: two keys must not change their places.
-      post(message){last=last.then(()=>send(message))},
-      listen(receive){
-        take=receive;
-        const lines=new EventSource('/live/lines');
-        lines.onmessage=event=>take(JSON.parse(event.data));
-      }
-    };
-  }
-  if(window.circusLive)runner.agents=connectAgents(liveTransport(),PAGE_VERSION);
