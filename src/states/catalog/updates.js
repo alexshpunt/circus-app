@@ -55,6 +55,10 @@ module.exports = {place:'Updates',states:[
   asks('Restart loses a draft',NEXT,LOSSES.slice(0,1)),
   asks('Restart loses several drafts',NEXT,[...LOSSES,...LOSSES.map(loss => loss.replace(/“[^”]*”/,'“Another chat”'))]),
   asks('New interface loses a message',NEW_PAGE,LOSSES.slice(2)),
+  update('New version next to a small side panel',{ready:NEXT},async ({press,see}) => {
+    await press('#contextChip');
+    await see(['#panelHeader','Usage']);
+  }),
   update('New version in a narrow window',{ready:NEXT},({see}) => see('#updateButton'),{width:420}),
   settings('Circus is up to date',{}),
   settings('Circus never looked for a version',{checkedAt:null}),

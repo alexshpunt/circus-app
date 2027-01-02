@@ -17,6 +17,7 @@ Three dots at the right end of the header of a chat, next to the button of the s
 **The side panel takes all the room that the text of the chat leaves.** In a window of 1920px with a list of chats of 400px it has 403px beside wide text, 663px beside medium and 923px beside narrow text. Before, it had 40% of the space, so empty space stayed beside narrow text and the user dragged the edge in each chat.
 
 - The panel has at least 320px and leaves at least 361px for the chat. Where both do not fit, the text gets narrower.
+- **The panel is never narrower than its header needs** for all its buttons and one whole tab with its cross. This comes before every other width: the one of a small view, the one that the user dragged and the 361px of the chat. Before, the tab went under the next button, and the user could not reach its cross. The button of an update lies over the same header, so a narrow panel gets wider while an update waits. With several tabs the row scrolls, and the chosen tab stays outside of the fades at its ends. Panes next to each other share the header and have [their own least width](../src/panels/tiles.js).
 - **The last choice of the user counts.** A width that the user dragged stays for this chat, also after a restart and in another window size. A press on a size in the card replaces it, also a press on the size that the text already has: the panel is automatic again. A double click on the edge does the same. Other chats keep the width that the user dragged there.
 - A choice for the chat without its panel does not change the panel.
 - The widths from the time before this rule are not used any more. The user dragged them because there was no automatic width.
@@ -24,7 +25,7 @@ Three dots at the right end of the header of a chat, next to the button of the s
 
 ### Small views
 
-**Usage takes only the 400px that it needs, and the text stays as it is in a chat alone.** With all the room it was a wide sheet with a few short lines, and the text of the chat got narrow for nothing.
+**Usage takes only the 400px that it needs, or a little more next to the button of an update, and the text stays as it is in a chat alone.** With all the room it was a wide sheet with a few short lines, and the text of the chat got narrow for nothing.
 
 - **The view that opens the panel decides, and only at that moment.** After that nothing jumps: another tab, also one with more to show, keeps the width. When the user closes the panel, the next view decides again.
 - A double click on the edge gives the view in use its own width at once, for example to Files in a panel that Usage opened.
@@ -34,4 +35,4 @@ Three dots at the right end of the header of a chat, next to the button of the s
 
 ## Where it is
 
-The [section of the card](../src/text-width.js) belongs to the page of a chat, which changes its width. The [card](../src/chat-options.js) also has [the voice of this chat](./extensions.md#the-voice-of-one-chat). The window [keeps the choices](../src/workspace/text-width.js) for all chats. The widths of the text are in [chat.css](../src/chat.css), and [panels.js](../src/panels/panels.js) sets the width of the panel.
+The [section of the card](../src/text-width.js) belongs to the page of a chat, which changes its width. The [card](../src/chat-options.js) also has [the voice of this chat](./extensions.md#the-voice-of-one-chat). The window [keeps the choices](../src/workspace/text-width.js) for all chats. The widths of the text are in [chat.css](../src/chat.css), and [panels.js](../src/panels/panels.js) sets the width of the panel. [header-room.js](../src/panels/header-room.js) measures what its header needs.

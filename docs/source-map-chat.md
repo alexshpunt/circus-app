@@ -23,6 +23,8 @@
 - [stored choice](../src/workspace/text-width.js)
 - [widths](../src/chat.css)
 - [check](../checks/text-width.cjs)
+- [room for the header of the side panel](../src/panels/header-room.js)
+- [its check](../checks/panel-header.cjs)
 
 ## Links in the chat
 
