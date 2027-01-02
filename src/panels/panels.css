@@ -63,7 +63,7 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
 /* The box of an icon button is 2px wider than its plate on each side. */
 #panelHeader {grid-area:1/3;padding-left:calc(var(--edge-gap) - 2px)}
 /* The window buttons and the button of an update lie over the last header, and the toggle of a hidden sidebar over the first one. */
-#main:not(.split) #chatHeader,#main.split #panelHeader {padding-right:calc(90px + var(--edge-gap) + var(--update-room,0px))}
+#main:not(.split) #chatHeader,#main.split #panelHeader {padding-right:calc(var(--caption-room,90px) + var(--edge-gap))}
 .tabbed:not(.room-right) #main .pane-head:is(#chatHeader,#panelHeader) {padding-right:calc(var(--edge-gap) - 2px)}
 .room-left #main:not(.compact-pane) #chatHeader,.room-left #main.compact-pane .pane-head {padding-left:calc(var(--edge-gap) + 35px)}
 .room-left #main.compact-pane #panelHeader {padding-left:calc(var(--edge-gap) + 28px)}
@@ -121,7 +121,7 @@ body.side-edit #main.split.compact-pane .dockwrap {grid-column:1}
 .grouped #main.split.compact-pane::before {grid-area:2/1/-1/-1}
 .grouped #main.split.compact-pane #chatHeader {display:flex}
 .grouped #main.split.compact-pane #closePane {display:none}
-.grouped.room-right #main.split.compact-pane #chatHeader {padding-right:calc(90px + var(--edge-gap) + var(--update-room,0px))}
+.grouped.room-right #main.split.compact-pane #chatHeader {padding-right:calc(var(--caption-room,90px) + var(--edge-gap))}
 .grouped #main.split.compact-pane #panelHeader {grid-row:2;padding-inline:calc(var(--edge-gap) - 2px)}
 .grouped #main.split.compact-pane :is(#activity,#documents),.grouped.side-edit #main.split.compact-pane .dockwrap {grid-row:3}
 body:not(.home) #caption {visibility:hidden}

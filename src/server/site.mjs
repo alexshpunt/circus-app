@@ -1,3 +1,4 @@
+import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createLiveRoutes, sendLivePage } from '../real/routes.mjs';
 import { createAccess } from './access.mjs';
@@ -10,7 +11,8 @@ const HEADERS = {
   // Another site must not show Circus under its own buttons.
   'Content-Security-Policy':"frame-ancestors 'none'",'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Resource-Policy':'same-origin'
 };
-const NO_KEY = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Circus</title>
+const ICON = new URL('../../docs/circus.svg',import.meta.url);
+const NO_KEY = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Circus</title><link rel="icon" href="/icon.svg">
 <style>:root{color-scheme:light dark}body{max-width:32rem;margin:20vh auto;padding:0 1rem;font:15px/1.5 'Segoe UI',system-ui,sans-serif}</style>
 <h1>This browser has no key</h1>
 <p>Circus starts agents on this computer, so it opens only with its key. Start the server again in a terminal:
@@ -31,6 +33,7 @@ export function createSite({key,agents,openOutside}) {
     // The page itself has nothing private.
     if (route === 'GET /') return sendLivePage(req,res);
     if (route === 'GET /key') return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(NO_KEY);
+    if (route === 'GET /icon.svg') return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(ICON));
     if (route === 'POST /ticket') return takeTicket(req,res);
     // The script of an extension goes into the page by its address, so it has no key. It is code and not a secret.
     const isScript = req.method === 'GET' && req.url.startsWith('/extensions/') && req.headers['sec-fetch-site'] === 'same-origin';

@@ -18,6 +18,7 @@ function createKitView(){
 }
 // A plain window has its caption in the chat. A window with the sidebar has one caption over all chats.
 // The box holds the caption and the kit, the area takes the pointer, and the page is the window of both.
+// Returns showSize() and the room in pixels that the buttons of the window take at the right edge.
 function windowControls({bar,area,box,page}){
   const find=id=>bar.querySelector('#'+id);
   // The browser around has the buttons of its window.
@@ -43,7 +44,7 @@ function windowControls({bar,area,box,page}){
     if(restored!==undefined)showSize(restored);
   }
   if(host.native)showSize(!host.maximized);
-  if(host.inBrowser)return {showSize};
+  if(host.inBrowser)return {showSize,room:0};
   find('minimize').onclick=()=>host.minimize(window);
   find('maximize').onclick=toggleSize;
   find('closeWindow').onclick=closeWindow;
@@ -81,7 +82,7 @@ function windowControls({bar,area,box,page}){
     };
     grip.onlostpointercapture=()=>{grip.onpointermove=null};
   });
-  return {showSize};
+  return {showSize,room:90};
 }
 const {showSize}=windowControls({bar:$('titlebar'),area:document,box:document.body,page:window});
 window.showSize=showSize;
