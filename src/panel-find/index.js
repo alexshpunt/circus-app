@@ -32,6 +32,12 @@ module.exports = function createPanelFind({area,layer,button,holds,tabs,sources,
     /** Whether a key at this place belongs to the side panel. */
     holds:target => !!current() && area.ownerDocument === target.ownerDocument && holds(target === document.body ? pressed : target),
     openAll,
+    /** Opens a thing of a view by its ID, as a press in the list does. Resolves with false when the view does not have it. */
+    async openThing(name, id) {
+      const source = [...sources].find(source => source.name === name),thing = (await source?.read() ?? []).find(thing => thing.id === id);
+      await thing?.open();
+      return !!thing;
+    },
     openTab() {
       if (list.isOpen()) return openAll();
       // A new tab has nothing to search, and the draft has only what the user writes now.

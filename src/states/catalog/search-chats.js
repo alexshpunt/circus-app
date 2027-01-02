@@ -15,6 +15,9 @@ const found = (name, words, host, last, more) => ({name,world:() => ({list:busyD
   await stage.type(FIELD,words);
   await last(stage);
 }});
+// The user started a terminal in the chat Price import.
+const ownTerminal = () => ({answerCore:core({started:{t9:'shell'}}),told:{shells:[{id:'shell',chat:'import',number:1,started_at:minutesAgo(30),ended_at:null,exit_code:null}]}});
+const withTerminal = () => ({list:[newChat(),project('Shop',[chat('retry','Payment retries'),chat('import','Price import','pi',{saved:{terminals:{chat:'import',machines:['']}}})])]});
 const see = (...place) => stage => stage.see(place.length > 1 ? place : place[0]);
 const options = ({press}) => press('.find-options');
 
@@ -61,6 +64,14 @@ module.exports = {place:'Search of chats',states:[
   found('Archived, closed and deleted chats','cake',{answerCore:core({closed:[{agent:'pi',session:'closed1',title:'Cake photos',folder:'/home/ada/shop',owner:null,time:minutesAgo(3000)}]})},see('#found .word','Archive'),
     () => ({list:[newChat(),project('Shop',[chat('retry','Payment retries'),chat('budget','Cake budget','claude',{parked:true,awake:false})]),chat('tiles','Cake tiles','codex',{parked:true,awake:false})]})),
   found('Address of a chat','t7',{answerCore:core({terminals:{t7:'import'}})},see('#found .word','t7')),
+  found('Address of a terminal in the side panel','t9',ownTerminal(),see('#found .word','t9'),withTerminal),
+  found('Terminal with this address is gone','t9',ownTerminal(),async ({see,press,host}) => {
+    await see('#found .word','t9');
+    host.told.shells = [];
+    host.playApp({op:'join'});
+    await press('#found .primary');
+    await see(['#toast','not in the chat any more']);
+  },withTerminal),
   found('Address that nobody has','t99',{answerCore:core()},see('#found .empty','Nothing found')),
   found('Very long names and quotes','the',{answerCore:core({hits:{retry:[['agent',LONG.repeat(2)],['user','the'.repeat(80)]]}}),answerAgent:stored([LONG + ' the'])},see('#found .hits'),
     () => ({list:[newChat(),project(LONG,[chat('retry',LONG)])]})),

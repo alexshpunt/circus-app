@@ -72,9 +72,10 @@ async function drag({see,pause}, from, to, at = .5) {
 
 /**
  * window.answerCore for a state: what Circus Core tells. closed: the closed chats, sizes, clowns, routines, sessions: by the
- * agent, hits: found messages by the session, terminals: {address: session}. more(message) comes first and has the same answers as the hook.
+ * agent, hits: found messages by the session, terminals: {address: session}, started: {address: ID}, the terminals of the
+ * user. more(message) comes first and has the same answers as the hook.
  */
-function core({closed = [],clowns,routines = [],open = [],hits = {},terminals = {},more} = {}) {
+function core({closed = [],clowns,routines = [],open = [],hits = {},terminals = {},started = {},more} = {}) {
   const about = {list:'list',generation:'first',rev:1},rows = new Map(),removed = [];
   // A routine of a state has its times in milliseconds, and Circus Core tells them as text.
   const time = value => value == null ? null : new Date(value).toISOString();
@@ -117,6 +118,7 @@ function core({closed = [],clowns,routines = [],open = [],hits = {},terminals = 
     if (op === 'closed_chats') return {result:closed};
     if (op === 'open_sessions') return {result:open};
     if (op === 'chat_in') return terminals[terminal] ? {result:{agent:'pi',session:terminals[terminal],title:null}} : {error:'The terminal is gone'};
+    if (op === 'shell_at') return started[terminal] ? {result:started[terminal]} : {error:'The terminal is gone'};
     if (op === 'search') return {result:search.sessions.filter(({session}) => hits[session]).map(({agent,session}) =>
       ({agent,session,count:hits[session].length,places:hits[session].length,hits:hits[session].slice(0,search.limit).map(([from,quote], index) => ({id:'m' + index,from,quote,time:minutesAgo(60 * (index + 1))}))}))};
     if (op !== 'list') return;

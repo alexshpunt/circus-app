@@ -70,10 +70,17 @@ async function askForAll(chat, words, where) {
   if (hosts.get(place.machine) === host) for (const found of all) host.found.set(inPlace(found),found);
 }
 
-// The chat of the agent with the address in the search, such as t7 or vps/t7: {chat, address}. An address without a
-// machine can be there on several ones.
+/** The chat whose agent is in the terminal, or else the one where the user started it: {chat, terminal: its ID there}. */
+async function ownerOfTerminal(link, address, machine) {
+  const own = await link.chatIn(address).catch(() => {});
+  if (own) return {chat:withSession({...own,machine})};
+  const id = await link.shellAt(address),started = id && link.shells()?.find(one => one.id === id);
+  return {terminal:id,chat:started && ownChats().find(chat => shell.placeOf(chat).terminals?.chat === started.chat)};
+}
+// The chat with the address in the search, such as t7 or vps/t7: {chat, address, terminal}. An address without a machine
+// can be there on several ones.
 let addressed = [],addressTimer;
-/** Asks the hosts whose agent has the address. A part of an address finds nothing: it would fit too many. */
+/** Asks the hosts who has the address. A part of an address finds nothing: it would fit too many. */
 function askForAddress(chats, words, drawn) {
   clearTimeout(addressTimer);
   addressed = [];
@@ -83,10 +90,9 @@ function askForAddress(chats, words, drawn) {
   addressTimer = setTimeout(() => {
     for (const machine of machines) if (!wanted || machine?.toLowerCase() === wanted) {
       const link = shell.agents.on(machine);
-      link.opened.then(() => link.chatIn(terminal)).then(({agent,session}) => {
-        const chat = withSession({agent,session,machine});
+      link.opened.then(() => ownerOfTerminal(link,terminal,machine)).then(({chat,terminal:id}) => {
         if (own !== addressed || !chat) return;
-        own.push({chat,address:machine ? machine+'/'+terminal : terminal});
+        own.push({chat,terminal:id,address:machine ? machine+'/'+terminal : terminal});
         drawn();
       // No chat has it there. The results already tell which machine did not answer.
       },() => {});

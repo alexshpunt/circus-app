@@ -21,6 +21,8 @@ const BUNDLE = fileURLToPath(new URL('../../core.zip',import.meta.url));
 const FEATURE = 'agents';
 /** The label of a terminal with the session of the agent in it: {session}. The other agents have none. */
 const SESSION_LABELS = {pi:'herdr.pi'};
+/** The label of a terminal that the user started in a chat: {id, chat}. */
+const SHELL_LABEL = 'circus.shell';
 /** Circus opens with the core that is there when the update takes longer. The update goes on. */
 const PATIENCE_MS = 10000;
 /** An older core has no limit for a download that hangs. */
@@ -104,6 +106,13 @@ export class Core {
       return told && {session:JSON.parse(told).session,terminal:address};
     }));
     return found.filter(Boolean);
+  }
+
+  /** Returns the ID of a terminal that the user started in a chat, by its address on the machine. Nothing for any other terminal. */
+  async shellAt(terminal, machine) {
+    const {stdout} = await run(await this.#prepare(),['--json','get',machine ? `${machine}/${terminal}` : terminal]);
+    const told = JSON.parse(stdout).labels?.[SHELL_LABEL];
+    return told && JSON.parse(told).id;
   }
 
   /** Connects to the host of this computer or of a machine. A missing host starts. */

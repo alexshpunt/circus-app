@@ -36,4 +36,4 @@ What a chat in the sidebar shows:
 
 An agent names its chat itself, and it can note a goal or take a task for it. The user confirms nothing. If the agent stops without a word about unfinished work, Circus reminds it once after each message of the user, and the agent goes on or says that it waits. Green light means that the agent says it finished. Circus does not check the result.
 
-Ctrl+Shift+F searches all chats, also the archive. Ctrl+F searches the open chat. The three dots in the head of a chat have its own settings and **Export…**, which saves the chat as Markdown, HTML or JSON.
+Ctrl+Shift+F searches all chats, also the archive. The address of an agent, such as t7, finds its chat. The address of a terminal that you started in the side panel finds the chat and opens the terminal. Ctrl+F searches the open chat. The three dots in the head of a chat have its own settings and **Export…**, which saves the chat as Markdown, HTML or JSON.

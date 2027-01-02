@@ -36,10 +36,10 @@ function quoteHtml({from,quote}, words) {
   const {name,text:said} = from === 'user' || from === 'circus' ? readQuote(quote) ?? {} : {};
   return '<b>'+esc(name ?? FROM[from])+':</b> '+marked(said ?? quote,words,esc);
 }
-function card({chat,named,hits,count,isOld,address}, words) {
+function card({chat,named,hits,count,isOld,address,terminal}, words) {
   const isOpen = more.has(chat.id),shown = isOpen ? hits : hits.slice(0,SHOWN_HITS),rest = count-shown.length;
   shownHits.set(chat.id,shown);
-  return '<div class="entry"><div class="row topic'+(chat === state.selected ? ' current' : '')+(chat.awake === false ? ' s-asleep' : '')+'" style="'+chatFill(chat)+'"><button class="primary" data-hit="'+chat.id+'" title="'+esc(chat.name)+'">'
+  return '<div class="entry"><div class="row topic'+(chat === state.selected ? ' current' : '')+(chat.awake === false ? ' s-asleep' : '')+'" style="'+chatFill(chat)+'"><button class="primary" data-hit="'+chat.id+'"'+(terminal ? ' data-terminal="'+esc(terminal)+'"' : '')+' title="'+esc(terminal ? 'Open the terminal '+address+' in '+chat.name : chat.name)+'">'
     +chatIcon(chat)+'<span class="name">'+(named ? marked(chat.name,words,esc) : esc(chat.name))+'</span>'+(address ? text('word',address) : chat.parked ? text('word',isDeletedByUser(chat) ? 'Deleted' : chat.closed ? 'Closed' : 'Archive') : '')+'</button></div>'
     +(hits.length ? '<div class="hits">'+shown.map((hit,n) => '<button data-hit="'+chat.id+'" data-n="'+n+'" title="Open the chat at this place'+(hit.time ? ' · '+esc(ageOf(hit.time)) : '')+'"><span>'+quoteHtml(hit,words)+'</span></button>').join('')
       +(rest > 0 ? isOpen || isOld ? '<span class="rest">'+rest+' more in this chat</span>' : '<button class="rest" data-more="'+chat.id+'">'+rest+' more in this chat</button>' : '')+'</div>' : '')+'</div>';
@@ -92,10 +92,10 @@ function drawFound() {
     if (named || hits.length) results.set(chat,{chat,named,hits,count,isOld});
   }
   // The owner of the address is what the user looks for, so it stands above the chats that only mention it.
-  const owners = addressed.map(({chat,address}) => {
+  const owners = addressed.map(({chat,...place}) => {
     const result = results.get(chat) ?? {chat,hits:[],count:0};
     results.delete(chat);
-    return card({...result,address},words);
+    return card({...result,...place},words);
   }).join('');
   const closed = Map.groupBy([...results.values()].filter(({chat}) => isClosedChat(chat)),({chat}) => placeOfClosed(chat));
   const html = owners+branch(state.root,results,closed,words)+hostNotes()+sessionsBlock(words);
@@ -238,7 +238,7 @@ nav.addEventListener('keydown',event => {
 },true);
 const foundChat = id => get(id) ?? closedChats().find(chat => chat.id === id);
 found.onclick = ({target}) => {
-  const {hit,n,stored,more:id,...action} = target.closest('button')?.dataset ?? {},words = chatWords();
+  const {hit,n,stored,terminal,more:id,...action} = target.closest('button')?.dataset ?? {},words = chatWords();
   if (id) {
     more.add(id);
     const own = more,item = foundChat(id);
@@ -264,7 +264,18 @@ found.onclick = ({target}) => {
   const chosen = foundChat(hit),place = shownHits.get(hit)?.[n];
   openFound(chosen);
   if (place) whenShown(chosen,++jump,() => chat().demo.find?.reveal(place,words));
+  if (terminal) whenShown(chosen,++jump,() => openTerminal(terminal,jump));
 };
+// A chat that just opened gets its terminals a moment later.
+const TERMINAL_TRIES = 50;
+async function openTerminal(id, number) {
+  for (let tries = 0; tries < TERMINAL_TRIES; tries++) {
+    if (number !== jump) return;
+    if (await chat().demo.panelFind?.openThing('Terminals',id)) return;
+    await new Promise(done => setTimeout(done,100));
+  }
+  chat().demo.toast('This terminal is not in the chat any more.');
+}
 /** A chat of the search. One that no row shows gets its place in the tree. */
 function openFound(chosen) {
   if (!get(chosen.id)) attachUnder(placeOfClosed(chosen),chosen);

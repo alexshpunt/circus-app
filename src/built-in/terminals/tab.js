@@ -161,7 +161,7 @@ module.exports = function createTab(circus, look) {
   }
   /** For the search of the side panel. */
   function contents() {
-    return work.known().map(terminal => ({name:nameOf(terminal),note:terminal.command === nameOf(terminal) ? '' : terminal.command,icon:'terminal',
+    return work.known().map(terminal => ({id:terminal.id,name:nameOf(terminal),note:terminal.command === nameOf(terminal) ? '' : terminal.command,icon:'terminal',
       lines:async () => (await chat.terminals.output(terminal.id)).replace(CODES,'').split(/\r?\n/).filter(line => line.trim()),
       open() {
         if (own.has(terminal.id)) return void own.open(terminal.id);

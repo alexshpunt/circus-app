@@ -229,6 +229,26 @@ let failed;
   assert.deepEqual(await page.evaluate(() => window.stopped),[]);
   assert.deepEqual((await shells()).map(({id}) => id),[first]);
 
+  // The search over all chats finds a terminal of the user by its address, and Enter goes to it, also when its tab is closed.
+  await page.evaluate(id => {
+    window.answerCore = ({op,terminal}) => op === 'chat_in' ? {error:'The terminal is gone'} : op === 'shell_at' ? terminal === 't9' ? {result:id} : {error:'No terminal'} : undefined;
+  },first);
+  const finder = page.locator('#projects .finder input[type=text]'),hit = page.locator('#projects #found > .entry').first();
+  async function goToTerminal() {
+    await finder.fill('t9');
+    await hit.locator('.word').getByText('t9',{exact:true}).waitFor();
+    assert.equal(await hit.locator('.name').textContent(),'Shop');
+    await looks('address');
+    await finder.press('Enter');
+    await names.getByRole('tab',{name:'Terminal, yours',selected:true}).waitFor();
+    await until(() => pane.evaluate(element => element.contains(document.activeElement)),true);
+  }
+  await names.getByRole('tab',{name:'dev-server'}).click();
+  await goToTerminal();
+  await closeTab('Terminals');
+  await goToTerminal();
+  await finder.fill('');
+
   // To delete the chat ends its terminals.
   await page.locator('#projects .row.current').click({button:'right'});
   await page.locator('.sidebar-menu.show').getByRole('menuitem',{name:/^Delete/}).click();

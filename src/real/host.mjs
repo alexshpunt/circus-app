@@ -146,6 +146,7 @@ export class AgentHost {
         reply({op:'done',id,result:await this.#askAgain(() => this.#connection.ask(`/agents/${agent}/${path}?${query}`))});
       }
       else if (op === 'chat_in') reply({op:'done',id,result:JSON.parse(await this.#askAgain(() => this.#connection.text(`/terminals/${encodeURIComponent(terminal)}/chat`)))});
+      else if (op === 'shell_at') reply({op:'done',id,result:await this.#core.shellAt(terminal,this.#machine)});
       else if (op === 'start_shell') {
         await this.#startShell({id:terminal,chat,folder});
         reply({op:'done',id});
