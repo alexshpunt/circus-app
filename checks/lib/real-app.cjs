@@ -2,7 +2,7 @@
 // window of Windows is played, as in native.cjs, and the model of Pi has fixed answers.
 const {execFile,execFileSync,spawn} = require('node:child_process');
 const {once} = require('node:events');
-const {copyFileSync,cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
+const {copyFileSync,cpSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,renameSync,rmSync,symlinkSync,writeFileSync} = require('node:fs');
 const path = require('node:path');
 const {createInterface} = require('node:readline');
 const {promisify} = require('node:util');
@@ -38,6 +38,38 @@ async function createHome(model, own, {core,variables} = {}) {
     ...variables
   };
   return {home,folder,hc,env};
+}
+
+/**
+ * Gives the home a second machine `name` with a Circus Core and a Pi of its own. The way there is played: a program in front of
+ * Circus Core takes each command with `--on` to the other home. Returns {home, hc(...args), close()}.
+ */
+async function addMachine({home,hc,env}, name) {
+  const far = path.join(home,name),real = path.join(home,'bin/real-core');
+  const farEnv = {...env,HOME:far,XDG_RUNTIME_DIR:path.join(far,'run'),XDG_STATE_HOME:path.join(far,'state'),XDG_CONFIG_HOME:path.join(far,'config')};
+  for (const folder of ['run','app']) mkdirSync(path.join(far,folder),{recursive:true,mode:0o700});
+  for (const part of ['bin','.pi/agent/models.json','.pi/agent/settings.json','.profile']) cpSync(path.join(home,part),path.join(far,part),{recursive:true,verbatimSymlinks:true});
+  renameSync(hc,real);
+  const words = Object.entries(farEnv).filter(([key,value]) => env[key] !== value).map(([key,value]) => `${key}='${value}'`).join(' ');
+  writeFileSync(hc,`#!/bin/bash
+[[ " $* " == *' machine ls '* ]] && exec echo '{"machines":[{"name":"${name}","features":["agents"]}]}'
+args=() is_far=
+while (($#)); do
+  if [[ $1 == --on ]]; then is_far=1; shift 2; else args+=("$1"); shift; fi
+done
+[[ $is_far ]] && exec env ${words} '${path.join(far,'bin',path.basename(hc))}' "\${args[@]}"
+exec '${real}' "\${args[@]}"
+`,{mode:0o755});
+  const program = path.join(far,'bin',path.basename(hc));
+  return {
+    home:far,
+    hc:async (...args) => JSON.parse((await run(program,args,{env:farEnv})).stdout),
+    hcIn:async (terminal, ...args) => JSON.parse((await run(program,args,{env:{...farEnv,HC_TERMINAL_ID:terminal}})).stdout),
+    async close() {
+      await run(program,['server','stop'],{env:farEnv}).catch(() => {});
+      for (const {pid} of processesOf(far)) try { process.kill(pid,'SIGKILL'); } catch {}
+    }
+  };
 }
 
 let checkout;
@@ -183,10 +215,11 @@ function chatIn({page,app,folder}) {
 
 /** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. other: {core, variables}, another version of Circus Core and more variables of the user. Returns {page, app, model, home, folder, circus, hcIn, reload, chat, openApp, killHost, close}. */
 async function startApp(browser, settings, other) {
-  const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings,other),others = [];
+  const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings,other),others = [],machines = [];
   let first;
   async function close() {
     for (const each of [...others,first]) await each?.close();
+    for (const machine of machines) await machine.close();
     await run(hc,['server','stop'],{env}).catch(() => {});
     for (const {pid} of processesOf(home)) try { process.kill(pid,'SIGKILL'); } catch {}
     model.close();
@@ -223,6 +256,12 @@ async function startApp(browser, settings, other) {
       let tail;
       try { tail = readFileSync(log,'utf8').slice(-3000); } catch (error) { tail = error.message; }
       return `Terminals: ${terminals}\nThe log of the agents:\n${tail}`;
+    },
+    /** Another machine of the user, see addMachine(). The window knows it after reload(). */
+    async addMachine(name) {
+      const machine = await addMachine({home,hc,env},name);
+      machines.push(machine);
+      return machine;
     },
     /** A second app on this computer. storage: that of an app that ended. */
     async openApp(storage) {
