@@ -14,7 +14,7 @@ const NO_PAGE = {url:'',title:'',loading:false,back:false,forward:false};
 /** openPasswords: shows the saved passwords in Settings. */
 module.exports = function startSites(circus,{openPasswords}) {
   const {webPages,passwords,kit} = circus,{icon,textIcon,menu:openMenu,toast} = kit;
-  const tabs = circus.addTabs({name:'Browser',icon:'browser',before:'Terminals',open:() => openSite(),
+  const tabs = circus.addTabs({name:'Browser',icon:'browser',before:'Terminal',open:() => openSite(),
     reopen:({url = '',title = ''}) => openSite({url,before:{title}})});
   circus.addComments({open:url => openSite({url}),knows:({artifact}) => /^https?:/.test(artifact)});
   const sites = new Set();

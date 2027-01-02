@@ -44,7 +44,7 @@ async function offCenter(page, plate) {
   const app = appOf(page),at = selector => app.locator(selector),popup = at('.emoji-picker'),field = popup.locator('.find-field input');
   const answer = at('#chat .acts.left').first(),question = at('#chat .acts:not(.left)').first();
   const react = answer.getByRole('button',{name:'React',exact:true}),own = answer.locator('.reaction'),theirs = question.locator('.reaction');
-  const style = value => at('html').evaluate((root,value) => {root.dataset.style = value},value);
+  const icons = value => at('html').evaluate((root,value) => {root.dataset.icons = value},value);
   async function checkEmoji(sign) {
     const face = await sign.evaluate(async element => {
       const {fontFamily,filter} = getComputedStyle(element);
@@ -79,10 +79,10 @@ async function offCenter(page, plate) {
     assert.equal(await popup.getByRole('tab').count(),0,'the reactions have GIFs');
     if (width === 380) {
       const sign = popup.locator('[data-sign="😀"] .ui-emoji').first();
-      await style('Minimal');
+      await icons('Line');
       await checkEmoji(sign);
-      await shot('minimal-picker');
-      await style('Circus');
+      await shot('line-picker');
+      await icons('Relief');
       assert.doesNotMatch(await sign.evaluate(el => getComputedStyle(el).fontFamily),/Noto Emoji/);
     }
     await shot('open-' + width);
@@ -148,11 +148,11 @@ async function offCenter(page, plate) {
   await shot('both');
   await page.setViewportSize({width:380,height:560});
   await shot('both-380');
-  await style('Minimal');
+  await icons('Line');
   for (const plate of [own,theirs]) await checkEmoji(plate.locator('.centered-sign'));
   assert.equal(await theirs.locator('.centered-sign').textContent(),'🎉');
-  await shot('minimal-reactions');
-  await style('Circus');
+  await shot('line-reactions');
+  await icons('Relief');
   await page.setViewportSize({width:1200,height:800});
   await page.waitForTimeout(NOTICE_MS + 500);
   assert.equal((await prompts()).length,1,'this window told the agent of a reaction in another one');

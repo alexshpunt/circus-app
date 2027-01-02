@@ -40,12 +40,12 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-field {display:grid;gap:4px}
 .settings-field[hidden] {display:none}
 .settings-field>span {color:var(--muted)}
-.settings-field :is(textarea,input) {
+.settings-field :is(textarea:not(.answer-input),input) {
   display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:var(--corner,6px);resize:none;field-sizing:content;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none;
 }
 #settings :is(input,button):focus-visible {outline:1px solid var(--row-focus);outline-offset:-1px}
-#settings :is(textarea,input:where([type=text],[type=password],:not([type]))):focus-visible {outline:var(--field-outline);outline-offset:-1px}
+#settings :is(textarea:not(.answer-input),input:where([type=text],[type=password],:not([type]))):focus-visible {outline:var(--field-outline);outline-offset:-1px}
 .settings-actions {display:flex;justify-content:flex-end;gap:8px}
 .settings-facts {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}
 .settings-facts dt {color:var(--muted)}
@@ -95,6 +95,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-page h3 {margin-top:8px}
 .settings-page ${CARDS} {display:block;margin:0;padding:0;list-style:none;border-radius:var(--corner,8px);background:var(--raised-fill);box-shadow:var(--raised-edge)}
 .settings-page ${CARDS}:not(:has(>${ROW})) {display:none}
+[data-style=Minimal] .settings-page ${CARDS} {border-radius:0;background:none;box-shadow:none;border-block:1px solid var(--divider)}
 .settings-page ${CARDS}>${ROW} {box-sizing:border-box;min-height:48px;padding:var(--control-gap,8px) 12px}
 .settings-page ${CARDS}>${ROW}~${ROW} {border-top:1px solid var(--divider)}
 .settings-page p.settings-foot {margin-top:-4px;color:var(--muted)}

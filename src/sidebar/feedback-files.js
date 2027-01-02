@@ -35,7 +35,7 @@ function feedbackMessage(form,changed,paint) {
     }});
   }
   const editor = require('editor/answer-field')({
-    draftEditor:{attachmentShelf},composerIcon:window.demo.composerIcon,receiveFiles,
+    draftEditor:{attachmentShelf},composerIcon:window.demo.composerIcon,textIcon:window.demo.textIcon,voice:window.demo.wordsOnly,look:'icon-button',receiveFiles,
     changed({files}) {
       if (files.length !== assets.size) {
         for (const id of assets.keys()) if (!files.includes(id)) assets.delete(id);
@@ -75,7 +75,7 @@ function feedbackMessage(form,changed,paint) {
     paint();
   }
   show();
-  return {busy:() => reading > 0,pictures:() => [...assets.values()].map(item => item.url)};
+  return {finish:editor.finish,busy:() => reading > 0,pictures:() => [...assets.values()].map(item => item.url)};
 }
 
 function feedbackFiles(form) {

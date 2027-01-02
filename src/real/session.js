@@ -141,7 +141,7 @@ function connectChat(){
   transcription=require('speech/source')(host,chatId);
   const readKept=async path=>(await fileParts.disk.load(path)).blob;
   transcripts=require('speech/transcripts')({source:transcription?.forChat,assets:host.images,keepFile,
-    readKept,keep:one=>chat.keepTranscript(one),changed:showTranscripts});
+    readKept,keep:one=>chat.keepTranscript(one),written:(asset,text)=>keptRecordings.written(asset,text),changed:showTranscripts});
   pieces=require('speech/pieces')({chat:$('chat'),assets:host.images,isAnswered,readKept,head:drawHead});
   const pictures=require('real/pictures')({assets:host.images,save:(key,asset)=>host.saveAsset(key,asset),takesAudio:()=>chat.takesAudio(),
     toText:reference=>transcripts.textFor(reference),keepFile});
@@ -162,7 +162,7 @@ function connectChat(){
     // An agent that is not on this computer tells no models. The window offers to install it.
     async unprepared(text,agent){if(!await agentSetup?.lacks(st.machine,agent))toast(text)},
     agentChanged,notMoved:agentNotMoved,
-    linesAround:linesOfTalk,talkOf,
+    linesAround:linesOfTalk,posted:text=>keptRecordings.sent(text),talkOf,
     place:placeOffered,offered(){showOffered();save();host.changed(window)},
     moved(){renderSessionInfo();gitBranch.look();save()},
     connected:error=>status(error?.message,error&&[['Try again',()=>meetHost(start)]]),
@@ -292,7 +292,7 @@ const extensions=require('extensions/index')({
     showStep,showPlace,loadOlder:loadOlderPart,answers,readOlderAnswers,showAnswer
   },
   kit:{
-    icon:composerIcon,textIcon,goto:ICONS.goto,down:require('find-icons').arrow('down'),cross:require('cross').cross,chevron,answerField,
+    icon:composerIcon,textIcon,goto:ICONS.goto,down:require('find-icons').arrow('down'),cross:require('cross').cross,chevron,answerField,textField,
     toast,esc,clock,
     chevron:require('chevron').chevron,
     /** The inside of a button that shows a choice, see settings/pick.js. */

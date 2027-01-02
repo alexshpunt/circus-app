@@ -2,17 +2,6 @@
 module.exports = `
 .term-tab {outline:none}
 .term-tab [hidden] {display:none}
-.term-bar .term-names {flex:0 1 auto;--tab-under:var(--term-bg);--tab-ink:var(--term-fg)}
-/* A terminal in the colors of the window has the paper of the panels. A background that a program sets stays. */
-[data-terminals=panel] .term-bar .term-names {--tab-under:var(--paper-fill,var(--term-bg))}
-.term-bar .icon-button:nth-child(2) {margin-right:auto}
-.term-bar .term-ended {font-variant-numeric:tabular-nums}
-.term-bar .term-ended>.ico {display:none}
-@container (max-width:355px) {
-  .term-bar .term-ended>.ico {display:block}
-  .term-bar .term-word {display:none}
-}
-.term-view {display:flex;flex:1;flex-direction:column;min-height:0}
 .term-pane {display:flex;flex:1;flex-direction:column;min-width:0;min-height:0}
 .term-screen {display:flex;flex:1;flex-direction:column;min-height:0;background:var(--term-bg);color:var(--term-fg)}
 [data-terminals=panel] .term-screen {background:var(--paper-fill,var(--term-bg))}
@@ -27,15 +16,18 @@ module.exports = `
 .term-screen.reads-only .term-cursor.term-cursor {background:var(--term-cell-bg,transparent);color:var(--term-cell-fg,inherit);box-shadow:none;outline:1px solid var(--term-cursor);animation:none}
 .term-latest {position:absolute;left:50%;bottom:10px;z-index:5;translate:-50%;height:28px;padding:0 12px;border:0;border-radius:6px;background:color-mix(in srgb,var(--term-fg) 12%,var(--term-bg));color:var(--term-fg);box-shadow:0 0 0 1px color-mix(in srgb,var(--term-fg) 14%,transparent),0 3px 10px #0003;font:inherit;cursor:pointer}
 .term-latest:hover {background:color-mix(in srgb,var(--term-fg) 20%,var(--term-bg))}
-.term-foot {display:flex;flex:none;align-items:baseline;min-height:32px;padding:6px 8px 6px 12px;border-top:1px solid var(--divider);color:var(--ink-secondary);font:var(--font-body);white-space:nowrap}
-.term-foot>span {flex:1;margin-right:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.term-foot.term-foot {box-sizing:border-box;min-height:38px;padding-block:3px;border-top:1px solid var(--divider);border-bottom:0;color:var(--ink-secondary);font:var(--font-body)}
+.term-foot>span {flex:1;margin:0 12px 0 6px;min-width:0;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
 .term-foot.failed>span {color:var(--err)}
-/* The plate of an icon button begins 2px inside its box. */
-.term-foot .minibtn {flex:none;align-self:center;margin:-4px 2px -4px 0}
-.term-foot .icon-button {flex:none;align-self:center;margin-block:-6px}
-.term-foot.refused .minibtn {animation:term-refused .5s}
+/* A narrow tab has no room for the reason next to the buttons. */
+@container (max-width:460px) {
+  .term-foot.has-fault {flex-wrap:wrap;justify-content:flex-end;height:auto;row-gap:2px}
+  .term-foot.has-fault>span {flex:1 0 calc(100% - 18px)}
+}
+.term-foot .inspect-name {display:none}
+.term-foot.refused .term-action {animation:term-refused .5s}
 @keyframes term-refused {30% {background:var(--chosen);color:var(--chosen-ink)}}
-.term-empty {display:grid;gap:4px;padding:24px;text-align:center}
+.term-empty {display:grid;gap:4px;justify-items:center;padding:24px;text-align:center}
 .term-empty span {color:var(--ink-secondary)}
 
 .term-call.view-row span:not(.ico) {flex:none}

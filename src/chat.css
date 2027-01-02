@@ -27,6 +27,19 @@
 #chat :is(.u-time,.u-wrap,.reply-wrap,.acts){padding-right:0}
 #chat :is(.r-meta,.u-time){padding-block:6.6px;min-height:39.6px;align-items:center;font-variant-numeric:tabular-nums}
 #chat :is(.r-meta,.u-time) span{padding:2px 4px}
+.seconds{font-style:normal}
+[data-style=Minimal] #chat{
+  & .seconds{display:none}
+  & :is(.r-meta,.u-time){font-size:12px;min-height:28px;height:28px;padding-block:2px;color:color-mix(in srgb,var(--muted) 88%,var(--bg))}
+}
+/* The last answer keeps its buttons. An older message shows them under the pointer or with the focus, in the same place. A
+   row with a reaction, an open menu or a voice that reads stays. */
+@media (hover:hover){
+  [data-style=Minimal] #chat :is(.turn:not(:last-child) .acts,.turn:last-child .acts:not(.left)):not(:focus-within,:has(.reaction,.open,[aria-expanded=true],[aria-pressed=true],[title^=Stop])){
+    opacity:0;transition:opacity .12s;
+    &:hover,:is(.u-time,.u-wrap):hover~&,.reply-wrap:hover>&{opacity:1}
+  }
+}
 /* A text of the agent outside of the chat, such as the message above a question, has the same column and look. */
 .answer-page{box-sizing:border-box;padding:12px var(--chat-inset);font:var(--font-body)}
 .answer-page>.reply{box-sizing:border-box;width:min(100%,var(--most));margin:auto;padding-inline:var(--turn-inset)}

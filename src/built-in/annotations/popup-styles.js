@@ -24,8 +24,8 @@ module.exports=`
 .feedback-popup .group .tool[data-act=more]{width:36px}
 .feedback-popup .tool .ico,.feedback-popup .tool svg,.reaction-icon{width:16px;height:16px;display:block}
 .reaction-icon img{display:block;width:100%;height:100%}
-[data-style=Minimal] .reaction-icon img{display:none}
-[data-style=Minimal] .reaction-icon::before{content:attr(data-glyph);display:grid;place-items:center;height:100%;font-family:'Noto Emoji',sans-serif;filter:grayscale(1)}
+[data-icons=Line] .reaction-icon img{display:none}
+[data-icons=Line] .reaction-icon::before{content:attr(data-glyph);display:grid;place-items:center;height:100%;font-family:'Noto Emoji',sans-serif;filter:grayscale(1)}
 .feedback-popup .tool[data-act=more] .ico,.feedback-popup .tool[data-act=more] svg{width:10px;height:10px}
 .feedback-popup .tool[data-act=more] .ico{align-self:flex-start;margin-top:8px}
 .feedback-popup .tool[data-act=close]{color:var(--muted)}
@@ -63,7 +63,7 @@ module.exports=`
 .thread-status:not(:empty){display:flex;align-items:center;justify-content:space-between;gap:8px;padding-left:9px;color:var(--muted)}
 .thread-status:not(:empty):has(+textarea:not([hidden])){margin-bottom:4px}
 .thread-status button{color:var(--text);margin-left:auto}
-/* The recording stands between the field and the buttons. The parts of the row are in sound-row.css. */
+/* The recording stands between the field and the buttons. The parts of the row are in speech/row-styles.js. */
 .feedback-popup .sound-row:not([hidden]){margin:6px 0 2px}
 .feedback-popup .sound-row .minibtn{height:28px;padding:0 10px}
 .feedback-popup .sound-row:not([data-phase=failed]) .minibtn,.feedback-popup .sound-row[data-phase=failed] :is(.take-wave,.time){display:none}

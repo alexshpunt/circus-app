@@ -189,6 +189,9 @@
     "../../sidebar/brands.js",
     "../../agents/icon.js"
   ],
+  "agents/sign-styles": [
+    "../../agents/sign-styles.js"
+  ],
   "agents/performers": [
     "../../agents/performers.js"
   ],

@@ -20,6 +20,8 @@ const stepFilter=require('work-group/filter')({area:$('activity'),turns:()=>turn
   older:{place:()=>real?.conversation.before,countFailed:()=>real.countFailed()},
   changed(){turns.forEach(renderTurn);olderTurns&&olderTurns.fill()}});
 const stampFor=ms=>new Date(ms).toTimeString().slice(0,8);
+// Minimal hides the seconds (chat.css). The tooltip always has them.
+const timeMarkup=time=>time?`<span title="${time}">${time.slice(0,5)}<i class="seconds">${time.slice(5)}</i></span>`:'<span></span>';
 const localStamp=(turn,t)=>turn.recorded?stampFor(Date.parse(turn.date+'T'+t+'Z')):t;
 function attachMetadata(history){
   for(const turn of history)for(const call of turn.tools)call.t=stampFor(call.at);
@@ -158,7 +160,7 @@ function agentHtml(groups,turn,index){
     const stamp=timed&&Number.isFinite(g.startedAt)?stampFor(g.startedAt):localStamp(turn,turn.t);
     const late=n||turn.user===''||turn.recorded&&g.startedAt-turnTime(turn,turn.t)>=120_000;
     // The row of a message has its own time.
-    const start=g.parts[0]?.kind==='communication'?'':late||turn.receipt==='follow-up'?`<div class="r-meta"><span>${stamp}</span></div>`:'';
+    const start=g.parts[0]?.kind==='communication'?'':late||turn.receipt==='follow-up'?`<div class="r-meta">${timeMarkup(stamp)}</div>`:'';
     // The buttons belong to the finished reply, so a compaction, a notice or a change of the system prompt after it stands below them.
     const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction'&&!standsAlone(part,turn))+1;
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');

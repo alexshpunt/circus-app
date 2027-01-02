@@ -83,7 +83,10 @@ module.exports = function createTabs({area,root,page = window,selector,strip,idO
     const tab = event.button === 1 && tabAt(event);
     if (!tab) return;
     event.preventDefault();
-    shut(idOf(tab));
+    // On Linux the browser puts the selected text into the field with the focus right after the press. To close a tab can give the
+    // focus to a terminal, so it waits.
+    const id = idOf(tab);
+    setTimeout(() => shut(id));
   });
   area.addEventListener('wheel',event => {
     const row = !event.ctrlKey && event.target.closest?.(strip);

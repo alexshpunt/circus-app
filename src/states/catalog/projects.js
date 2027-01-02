@@ -48,10 +48,9 @@ module.exports = {place:'Projects',states:[
   shop('New tab in a project',async stage => {await stage.press(['button','New tab in Shop']);await stage.see('#docNew .view-row')}),
   shop('Question before a tab with terminals closes',async stage => {
     await stage.press(['button','New tab in Shop']);
-    await stage.press(['#docNew .view-row','Terminals']);
-    await stage.press(['button','Start a terminal of your own']);
-    await stage.see(['[role=tab]','Terminal, yours']);
-    await menu(stage,'Terminals');
+    await stage.press(['#docNew .view-row','Terminal']);
+    await stage.see(['.term-pane','ada@shop']);
+    await menu(stage,'Terminal');
     await stage.press(['.sidebar-menu.show button','Close']);
     await stage.see(['.confirm','Your terminals in']);
   }),

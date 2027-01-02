@@ -28,11 +28,13 @@
   background:var(--composer);
   box-shadow:var(--raised-edge);
 }
+/* The message field is the one raised thing of a chat. */
 [data-style=Minimal] .draft-shell{
-  box-shadow:inset 0 0 0 1px var(--composer-border);
+  border-radius:calc(var(--corner,6px) + 6px);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--text) 14%,transparent),0 1px 2px light-dark(#0000000d,#0003),0 6px 20px -6px light-dark(#0000001f,#0006);
 }
 [data-style=Minimal] .draft-shell:not(.gets-comments):focus-within{
-  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--row-focus) 62%,var(--composer-border));
+  box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--row-focus) 62%,var(--composer-border)),0 6px 20px -6px light-dark(#0000001f,#0006);
 }
 .draft-shell::after{
   content:"";
@@ -104,6 +106,11 @@
 :is(body:not(.markdown) .composer,.answer-field):not(.recording) .crow{display:contents}
 :is(body:not(.markdown) #attach,.answer-field .attach){grid-area:1/1}
 :is(body:not(.markdown) #input,.answer-field .answer-input){grid-area:1/2;width:100%;min-width:0}
+
+/* A field without files has no plus. Its buttons stay at the last line of a long text. */
+body :is(#main,.window-page) .answer-field.only-text:not(.recording){grid-template-columns:minmax(0,1fr)}
+:is(#main,.window-page) .only-text .answer-input{grid-area:1/1;max-height:50vh;padding-left:4px;field-sizing:content}
+.only-text .crow>*{align-self:end}
 
 /* Editor placement controls */
 .draft-layout{position:absolute;display:flex;gap:2px;right:12px;top:16px}

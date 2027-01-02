@@ -11,6 +11,7 @@
   "roles",
   "extensions",
   "core-extensions",
+  "agent-skills",
   "emoji",
   "connect",
   "questions",
@@ -20,5 +21,6 @@
   "voice-support",
   "voice-transcript",
   "recordings",
-  "project-instructions"
+  "project-instructions",
+  "launch"
 ]

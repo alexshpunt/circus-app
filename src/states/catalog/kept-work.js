@@ -1,4 +1,4 @@
-const {openView} = require('side-panel');
+const {openView,addView} = require('side-panel');
 const {minutesAgo} = require('world'),ABOUT = 'app.circus/background';
 /** A view of what Circus Core keeps. host: its answers. */
 const view = (tab, sees) => (name, host, last, about) => ({name:tab + ': ' + name,about,world:{host},async open(stage) {
@@ -57,7 +57,9 @@ const openRows = (...names) => async ({press,see}) => {
 const terminal = (id, name, {ended,exit,command = 'npm run ' + id} = {}) => ({sessionUpdate:'terminal_update',terminalId:id,command,capabilities:ended === undefined ? {cancel:{}} : null,
   _meta:{[ABOUT]:{name,machine:null,program:'node',toolCallId:'call-' + id,startedAt:minutesAgo(12),endedAt:ended === undefined ? null : minutesAgo(ended)}},...(ended !== undefined && {exitStatus:{exitCode:exit ?? null}})});
 const OUTPUT = '\x1b[32m✓\x1b[0m pays once\r\n\x1b[32m✓\x1b[0m retries\r\n\x1b[31m✗ refunds an order\x1b[0m\r\n  \x1b[2mexpected 3.20, got 0\x1b[0m\r\n';
-/** Terminals of the agent. list: [id, name, facts]. */
+const SEVERAL = [['server','dev-server'],['tests','unit-tests'],['build','build-of-the-whole-shop-with-all-packages']];
+const SOME_ENDED = [['server','dev-server'],['tests','unit-tests',{ended:3,exit:1}],['build','build',{ended:8,exit:0}]];
+/** Terminals of the agent. list: [id, name, facts]. The page of a new tab shows them, and last() opens one. */
 const agentTerminals = (name, list, last, outputs = {}) => ({name:'Terminals: ' + name,async open(stage) {
   const {host,see,press} = stage;
   for (const [id] of list) host.outputs[id] = outputs[id] ?? OUTPUT;
@@ -65,14 +67,26 @@ const agentTerminals = (name, list, last, outputs = {}) => ({name:'Terminals: ' 
   for (const [id,title,facts] of list) host.tell('retry',terminal(id,title,facts));
   host.tell('retry',{sessionUpdate:'state_update',state:'running',background:list.filter(([,,facts]) => facts?.ended === undefined).map(([terminalId]) => ({type:'terminal',terminalId}))});
   await press(['button','Open side panel']);
-  await press(['#docNew .view-row','Terminals']);
-  await see('#docExtension-terminals');
+  await see(['#docNew .view-row',list.some(([,,facts]) => facts?.ended === undefined) ? list[0][1] : 'Ended terminals']);
   await last?.(stage);
 }});
+const openTerminal = (name, last) => async stage => {
+  await stage.press(['#docNew .view-row',name]);
+  await stage.see(['#paneTabs [aria-selected=true]',name]);
+  await last?.(stage);
+};
+const openEnded = (name, last) => async stage => {
+  await stage.press(['#docNew .view-row','Ended terminals']);
+  if (!name) return stage.see(['.pop-row,[role=menuitem]','Clear ended']);
+  await stage.press(['.pop-row,[role=menuitem]',name]);
+  await stage.see('.term-foot');
+  await last?.(stage);
+};
+const inFoot = name => ['.term-foot button',name];
 /** The user types in a terminal of the agent only after a press on Take over. */
 const TAKE = {'circus.terminals.look':{typing:'take'}};
 const own = (name, last, host) => ({name:'Terminals: ' + name,world:{host},async open(stage) {
-  await openView(stage,'Terminals');
+  await openView(stage,'Terminal');
   await last?.(stage);
 }});
 const started = ({see}) => see(['.term-pane','ada@shop']);
@@ -140,10 +154,10 @@ module.exports = {place:'Tasks, memory and terminals',states:[
     await openRows('Payments','Retries')(stage);
   }),
   own('one of the user',started),
-  own('did not start',({see}) => see(['.term-empty','No terminal runs']),{startFails:'Circus Core does not answer'}),
+  own('did not start',({see}) => see(['.term-empty','The terminal did not start']),{startFails:'Circus Core does not answer'}),
   own('several of the user',async stage => {
     await started(stage);
-    for (let count = 0; count < 2; count++) await stage.press(['#docExtension-terminals button','Start a terminal of your own']);
+    for (let count = 0; count < 2; count++) await addView(stage,'Terminal');
   }),
   own('connection is lost',async stage => {
     await started(stage);
@@ -162,37 +176,62 @@ module.exports = {place:'Tasks, memory and terminals',states:[
     stage.host.print(id,Array.from({length:200},(_, line) => `\x1b[3${line % 7 + 1}mline ${line + 1}\x1b[0m ${'bread '.repeat(line % 40)}`).join('\r\n'));
     await stage.see(['.term-row','line 200']);
   }),
+  own('drawing tools above the last line',async stage => {
+    await started(stage);
+    await stage.press('.term-foot .draw-view');
+    await stage.see('.picture-bar.over');
+    // At the end of the view the wheel brings out what lies under the tools.
+    stage.find('.term-pane')[0].dispatchEvent(new WheelEvent('wheel',{deltaY:60,bubbles:true,cancelable:true}));
+  }),
+  own('the keyboard is in the last line',async stage => {
+    await started(stage);
+    await stage.key('F6','.term-stage textarea:not(.term-early)');
+    await stage.see('.term-foot button:focus');
+  }),
+  own('the cross does not end it',async stage => {
+    await started(stage);
+    await stage.press(['#paneTabs .dismiss','End Terminal']);
+    await stage.see(['div','Terminal did not end: The core does not answer']);
+  },{endFails:'The core does not answer'}),
   own('menu of the tab',async stage => {
     await started(stage);
-    await stage.pressRight(['#docExtension-terminals [role=tab]','Terminal']);
+    await stage.pressRight(['#paneTabs [role=tab]','Terminal']);
     await stage.pause(300);
   }),
-  agentTerminals('one of the agent',[['tests','unit-tests']],({see}) => see(['.term-pane','refunds an order'])),
-  agentTerminals('several of the agent',[['server','dev-server'],['tests','unit-tests'],['build','build-of-the-whole-shop-with-all-packages']],({press}) => press(['.term-names [role=tab]','unit-tests'])),
-  agentTerminals('some ended',[['server','dev-server'],['tests','unit-tests',{ended:3,exit:1}],['build','build',{ended:8,exit:0}]],({press}) => press('.term-ended')),
-  agentTerminals('output is gone',[['old','old-tests',{ended:60,exit:0}]],async ({host,pause}) => {
-    delete host.outputs.old;
-    await pause(400);
+  {name:'Terminals: not in the list after a restart',world:({chat,newChat}) => ({selected:'retry',list:[newChat(),chat('retry','Payment retries','pi',{saved:{layout:{
+    look:{open:true,expanded:false},space:{root:{id:'pane1',tabs:['t'],active:'t'},active:'t'},tabs:{t:{by:'docExtension-terminals',label:'Terminal',state:{id:'gone',isOwn:true}}}}}})]}),
+    open:({see}) => see(['.term-empty button','Start again'])},
+  agentTerminals('one of the agent',[['tests','unit-tests']],openTerminal('unit-tests',({see}) => see(['.term-pane','refunds an order']))),
+  agentTerminals('without a tab',SEVERAL),
+  agentTerminals('several of the agent',SEVERAL,async stage => {
+    for (const [,name] of SEVERAL) {
+      if (name !== SEVERAL[0][1]) await stage.press(['#panelHeader button','New tab']);
+      await openTerminal(name)(stage);
+    }
   }),
-  agentTerminals('no output yet',[['server','dev-server']],undefined,{server:''}),
-  {...agentTerminals('one that does not stop',[['server','dev-server']],async ({press,see}) => {
-    await press(['#docExtension-terminals button','Stop']);
-    await see(['div','It is still busy']);
-  }),world:{host:{stopFails:'It is still busy'}}},
-  {...agentTerminals('one of the agent, the user can take it over',[['tests','unit-tests']],({see}) => see(['#docExtension-terminals button','Take over'])),stored:TAKE},
-  {...agentTerminals('user took one over',[['tests','unit-tests']],async ({press,see}) => {
-    await press(['#docExtension-terminals button','Take over']);
-    await see(['#docExtension-terminals button','Hand back']);
-  }),stored:TAKE},
-  agentTerminals('menu of one of the agent',[['tests','unit-tests'],['server','dev-server']],async stage => {
-    await stage.pressRight(['#docExtension-terminals [role=tab]','unit-tests']);
-    await stage.see(['[role=menuitem],.pop-row','Open in a tab of its own']);
+  agentTerminals('menu above the message field',SOME_ENDED.concat([['tests-2','more-tests']]),({press}) => press('.term-call')),
+  agentTerminals('menu of the ended ones',SOME_ENDED,openEnded()),
+  agentTerminals('one that failed',SOME_ENDED,openEnded('unit-tests')),
+  agentTerminals('output is gone',[['old','old-tests',{ended:60,exit:0}]],async stage => {
+    delete stage.host.outputs.old;
+    await openEnded('old-tests',({pause}) => pause(400))(stage);
   }),
-  agentTerminals('one of the agent in a tab of its own',[['tests','unit-tests']],async stage => {
-    await stage.pressRight(['#docExtension-terminals [role=tab]','unit-tests']);
-    await stage.press(['[role=menuitem],.pop-row','Open in a tab of its own']);
-    await stage.see(['#paneTabs [aria-selected=true]','unit-tests']);
-  }),
+  agentTerminals('no output yet',[['server','dev-server']],openTerminal('dev-server'),{server:''}),
+  {...agentTerminals('one that does not stop',[['server','dev-server']],openTerminal('dev-server',async ({press,see}) => {
+    await press(inFoot('Stop'));
+    await see(['.term-foot','It is still busy']);
+  })),world:{host:{stopFails:'It is still busy'}}},
+  {...agentTerminals('one of the agent, the user can take it over',[['tests','unit-tests']],openTerminal('unit-tests',({see}) => see(inFoot('Take over')))),stored:TAKE},
+  {...agentTerminals('a key before the user takes it over',[['tests','unit-tests']],openTerminal('unit-tests',async ({key,see}) => {
+    await see(inFoot('Take over'));
+    await key('z','.term-stage textarea:not(.term-early)');
+    await see('.term-foot.refused');
+  })),stored:TAKE},
+  agentTerminals('its step is not loaded',[['tests','unit-tests']],openTerminal('unit-tests',({press}) => press(inFoot('Show the step that started it')))),
+  {...agentTerminals('user took one over',[['tests','unit-tests']],openTerminal('unit-tests',async ({press,see}) => {
+    await press(inFoot('Take over'));
+    await see(inFoot('Hand back'));
+  })),stored:TAKE},
   plan('steps',PLAN),
   plan('steps are open',PLAN,openPlan),
   plan('one step',[['in_progress','Read the payment']],openPlan),

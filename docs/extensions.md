@@ -21,7 +21,7 @@ A real extension must need a call before we add it. [api.js](../src/extensions/a
 The form of `ask_user` needs these calls:
 
 - `addBlock` draws a type of code block in the answers of the agent in place. Without the extension it is an ordinary code block. The block gets the text above it and the next message of the user.
-- `addTab` adds a tab to the side panel and a row to the page of a new tab. Its `bar` is the same as in `addTabs`. A tab that shows several things in turn, such as one of many terminals, names each one with `shows({id, name})`. Then a comment stays with its thing, and the agent reads the name. With `takeOut` the user drags a part of the tab to a place of the side panel, and it opens in a tab of its own. The tab opens again after a restart of Circus, with the same `open()`.
+- `addTab` adds a tab to the side panel and a row to the page of a new tab. Its `bar` is the same as in `addTabs`. A tab that shows several things in turn names each one with `shows({id, name})`. Then a comment stays with its thing, and the agent reads the name. With `takeOut` the user drags a part of the tab to a place of the side panel, and it opens in a tab of its own. The tab opens again after a restart of Circus, with the same `open()`.
 - `contents` of `addTab` and `addTabs` tells [the search of the side panel](./search.md#the-side-panel) what to find, also while no tab is open. Without it the search reads the text of the open tab. A view that draws only a part of its lines gives all of them with `kit.searchable`.
 - `draft` keeps what the user has not sent, next to the draft of the message. Its text moves to the message field when the extension goes off.
 - `chat.write` sends a message of the user, so an extension also works with an agent that has no half of it. It fails if the message did not arrive.
@@ -99,8 +99,9 @@ The questions that an agent dismisses added this on 2026-12-30:
 
 The emoji, the GIFs and the voice messages added these on 2026-12-28:
 
-- `message.addButton` puts a button to the left of the microphone, in the message field and in each `kit.answerField`. Its `press` gets the field with the button. `message.insert` puts a text at the cursor of the message field, and `message.attach` attaches files, as a drop does. The user sees each change before it goes.
+- `message.addButton` puts a button to the left of the microphone, in the message field and in each `kit.answerField`. Its `press` gets the field with the button. A field that holds only text has no `attach`, and there the button can have another title, `textTitle`. `message.insert` puts a text at the cursor of the message field, and `message.attach` attaches files, as a drop does. The user sees each change before it goes.
 - `message.finishRecording` ends a recording before the content of a `kit.answerField` goes, and `message.writeFiles` gives its files as Markdown.
+- `kit.textField(textarea)` gives a field that holds only text the microphone and these buttons, in its place on the page. Call `finish()` of the result before you save: it ends a dictation and resolves with false when the words got lost.
 - `addVoiceMessages` shows the microphone, for an agent that hears recordings or gets their text. Circus itself records, because the recording goes the way of each other message. So the extension is only the switch and the page of the settings.
 - `transcription` tells who turns recordings into text, and changes it: see [the source](../src/speech/source.js). In the app this is `circus voice` of Circus Core, and an agent can also edit `~/.circus/voice.json`.
 
@@ -340,27 +341,27 @@ An agent that speaks ACP needs no extension: it tells `audio` in its prompt capa
 
 ## Terminals
 
-The built-in extension [Terminals](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows this part. The user can also start terminals of their own there.
+The built-in extension [Terminals](../src/built-in/terminals/index.js) shows what the agent runs in the background: a server, a build, a test run. The page **Terminals** of [the map](./architecture/map/terminals.drawio) shows this part. The user can also start terminals of their own. Each terminal has a tab of its own in the side panel.
 
 - **The list has terminals, not processes.** Most processes under an agent are its own plumbing, and the user cannot do anything with them.
-- **Only the background counts.** A row above the message field stands there while such a terminal runs. With each short command it would come and go all the time.
+- **Only the background counts.** A row above the message field stands there while such a terminal runs. With each short command it would come and go all the time. A press opens the terminal, or a menu of all when there are several.
 - **Every agent uses one format**, the list `background` of ACP. The agent host makes it from the terminals of the core for Pi. OpenCode reports nothing, so its chats have an empty list.
 - **The user types at once.** The terminal is a real one: colors, full-screen programs, the mouse and all keys. Until 2026-12-28 the user only read, because the agent expects to be the only one who types. Now the next message tells the agent the names of the terminals where the user typed. It never tells what the user typed, because that can be a password. A setting asks for **Take over** first.
 - **Codex and Claude Code run their terminals themselves**, outside the core. The user only reads there.
 - **The first line is the command of the agent.** It stays there while the output scrolls, because the name of a terminal often does not tell what runs. A long command shows four lines and scrolls.
 - **The core stays the multiplexer.** The page is only a screen for it. The engine is wterm on libghostty, the same emulator as in the core, so both agree on each program.
-- **A terminal can have a tab of its own**, and tabs stand side by side as all others. To close the tab does not stop the terminal: it goes back into the tab **Terminals**. After a restart of Circus the tab is there again and waits until the agent tells about its terminal.
+- **A terminal of the agent opens no tab by itself**, because the agent starts many of them and the row of tabs belongs to the user. The row above the message field and the page of a new tab lead to it. There **Ended terminals** has those that ended. To close the tab does not stop the terminal. After a restart of Circus the tab is there again and waits until the agent tells about its terminal.
 - **Clear only hides.** The core keeps the ended terminal, so the agent can still read it.
 - **Stop ends one terminal, and the agent works on.** The button is there only if the agent offers it. A terminal that did not stop stays in the list, with the reason and **Try again**.
 - **The output does not go through the chat.** The journal of a session keeps each update, so a noisy server would fill it. The window opens a stream to the terminal, and only while the user looks at it. The core first paints the screen with its history. So a window that lost its connection clears its screen and attaches again, and no text is lost or doubled. Codex and Claude Code send the output themselves.
 - **A chat that sleeps lists nothing.** Without the agent nobody knows what still runs.
 
-The user starts a terminal with the plus in the tab **Terminals**. A new tab has one row for all terminals, **Terminals**. When there is nothing to show, this row starts a terminal at once. It runs the normal shell of the user, in the folder and on the machine of the chat.
+The row **Terminal** in the page of a new tab starts a terminal of the user. It runs the normal shell of the user, in the folder and on the machine of the chat.
 
 - **The agent does not hear of it.** Its state does not list it, and the next message does not tell that the user typed there. The output goes to the agent only with a comment. This is no protection: the agent runs as the same user of the system and can find each terminal with `circus`.
-- **It stands beside the terminals of the agent**, with an icon before its name and "Yours" in the bottom line. The row above the message field does not count it, because the user knows what they started.
+- **It says "Yours" in its last line.** The row above the message field does not count it, because the user knows what they started.
 - **It lives in Circus Core.** So it goes on after a restart of Circus, and also when the agent sleeps. The agent host starts it and tells all windows which ones there are.
-- **To close its tab does not stop it**, the same as with those of the agent. `exit` takes it off the list, and so does the middle button on its name in **Terminals**. That button does nothing on the terminals of the agent, because the agent still needs them. A shell that failed stays with its output until **Clear**, because the reason can stand there.
+- **To close its tab ends it**, as in every terminal program, and the cross says so. The user decided this on 2027-01-02. Otherwise shells that nobody sees pile up. When it does not end, a message gives the reason, and the page of a new tab has it. To close the whole panel, the window or Circus ends nothing. `exit` closes the tab too. A shell that failed stays with its output until **Clear**, because the reason can stand there.
 - **It belongs to the chat, not to the session.** A new chat has no session until its agent answers, so the chat gives its terminals a name of its own. A chat in the archive keeps them, and to delete the chat ends them.
 
 ## Workflow

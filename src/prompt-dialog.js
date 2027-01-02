@@ -2,13 +2,13 @@
 
 const openModal = require('modal');
 
-/** Returns show(title,body,submit). A button with the value "cancel" closes the dialog, any other one submits. */
+/** Returns show(title,body,submit). A button with the value "cancel" closes the dialog, any other one submits, but not the tools of a field. */
 module.exports = dialog => function show(title, body, submit) {
   dialog.innerHTML = `<div class="prompt"><h2 id="heading"></h2>${body}</div>`;
   dialog.querySelector('h2').textContent = title;
   dialog.onclick = event => {
     const button = event.target.closest('button');
-    if (!button) return;
+    if (!button || button.closest('.draft-shell')) return;
     if (button.value === 'cancel') return dialog.close();
     submit(button.value);
   };

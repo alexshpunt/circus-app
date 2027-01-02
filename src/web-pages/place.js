@@ -4,6 +4,8 @@
 const STEP = 24; // px between two looked-at points, less than the smallest menu
 const LEAST = 12; // px, a line between two panes is thinner and does not cover the page
 const PAUSE = 50; // ms between two looks for menus
+const REST = 250; // ms between two looks at a place that has no box, such as the one of a closed tab
+const MANY = 400; // changed elements, more of them cost as much as a look at all points
 const LINGER = 300; // ms the picture stays after the last menu, until the page is back above it
 // These let the pointer through, so a look at a point does not find them.
 const UNTOUCHABLE = '.drop-preview,.drop-line,.drag-ghost,.guide,.tooltip,#dropHint';
@@ -15,49 +17,125 @@ const visible = element => element.checkVisibility({visibilityProperty:true});
 module.exports = function keepPlace(stage,{place,capture,gone,aside = () => false}) {
   const chain = documentsAround(stage);
   const outer = chain.at(-1).view;
-  let shown = '',over = {covers:[],whole:false},dirty = true,looked = 0,size = '';
+  let shown = '',over = {covers:[],whole:false,found:[]},dirty = true,looked = 0,size = '',moved = 0;
   let picture = 'none',leaving = 0;
 
   // The menus and dialogs of the window are in shadow trees. A change in one is not a change of the document around it.
   const watched = new Set(),listening = new AbortController();
-  const lookAgain = () => {dirty = true};
-  const watcher = new MutationObserver(lookAgain);
+  // A look at all points takes many ms, and the text of an answer changes all the time. So a change leads to one only
+  // if it can lie over the place.
+  const changed = new Set();
+  let isTouched = false;
+  function change(element) {
+    if (!dirty && element?.nodeType === 1 && changed.add(element).size > MANY) lookAgain();
+  }
+  function lookAgain() {
+    dirty = true;
+    changed.clear();
+  }
+  const watcher = new MutationObserver(records => {
+    isTouched = true;
+    for (const {type,target,addedNodes} of records) {
+      if (dirty) return;
+      if (type === 'childList') addedNodes.forEach(change);
+      // A rule of a style can also show what stands after the changed element.
+      else for (let element = target; element && !dirty; element = element.nextElementSibling) change(element);
+    }
+  });
   function watch(root) {
     if (watched.has(root)) return;
     watched.add(root);
     watcher.observe(root,{subtree:true,childList:true,attributes:true,attributeFilter:['class','style','hidden','open']});
     // A popover closes without a change of an attribute, and a drop preview glides to its place after one.
-    for (const event of ['toggle','transitionend']) root.addEventListener(event,lookAgain,{capture:true,signal:listening.signal});
+    for (const event of ['toggle','transitionend']) root.addEventListener(event,({target}) => {
+      isTouched = true;
+      change(target);
+    },{capture:true,signal:listening.signal});
   }
 
   function step(now) {
     if (!stage.isConnected || chain.some(({frame}) => frame && !frame.isConnected)) {
       watcher.disconnect();
+      waker.disconnect();
       listening.abort();
       return gone();
     }
-    outer.requestAnimationFrame(step);
     const next = JSON.stringify(look(now));
+    if (stage.getClientRects().length) outer.requestAnimationFrame(step);
+    else rest();
     if (next === shown) return;
     shown = next;
     place(JSON.parse(next));
+  }
+  // A place without a box needs no look with each picture. The observer tells at once when it has one again, but not
+  // when it leaves the document.
+  let resting = 0;
+  const waker = new chain[0].view.IntersectionObserver(wake);
+  waker.observe(stage);
+  function rest() {
+    lookAgain();
+    resting = setTimeout(wake,REST);
+  }
+  function wake() {
+    if (!resting) return;
+    clearTimeout(resting);
+    resting = 0;
+    step(performance.now());
   }
   function look(now) {
     const box = visible(stage) && chain.every(({frame}) => !frame || visible(frame)) && boxOf(stage,chain,0);
     if (!box || box.width < 1 || box.height < 1) return {box:null};
     const scale = outer.devicePixelRatio,current = [box.left,box.top,box.width,box.height,scale].join();
-    if ((dirty || current !== size) && now - looked >= PAUSE) {
+    if (current !== size) {
+      // The edge of the panel moves with each picture. Without a menu there is nothing to find until it stops.
+      if (!size || over.found.length) lookAgain();
+      size = current;
+      moved = now;
+    } else if (moved && now - moved >= PAUSE) {
+      moved = 0;
+      lookAgain();
+    }
+    if (!dirty && isTouched && (isOther() || reaches(box))) lookAgain();
+    isTouched = false;
+    changed.clear();
+    if (dirty && now - looked >= PAUSE) {
       const roots = chain.map(({view}) => [view.document,...shadowsIn(view.document)]);
       roots.flat().forEach(watch);
       over = coversOf(stage,chain,box,roots);
       looked = now;
-      size = current;
       dirty = false;
       lay(over.whole || over.covers.length > 0);
     }
     if (over.whole && picture === 'here') return {box:null};
     if (aside()) return {box:pixels(box,scale),covers:[{...pixels(box,scale),radius:0}]};
     return {box:pixels(box,scale),covers:over.covers.map(cover => ({...pixels(cover,scale),radius:Math.round(cover.radius * scale)}))};
+  }
+  // Whether something that lay over the place closed, moved or got another size.
+  function isOther() {
+    return over.found.some(({element,level,...before}) => {
+      if (!element.isConnected || !visible(element)) return true;
+      const now = boxOf(element,chain,level);
+      return ['left','top','width','height'].some(side => now[side] !== before[side]);
+    });
+  }
+  // Whether a changed element, or one in it, can lie over the place.
+  function reaches(box) {
+    const starts = new Map(chain.map(({view:{document}},level) => {
+      const inside = document.documentElement.getBoundingClientRect(),inWindow = boxOf(document.documentElement,chain,level);
+      return [document,{left:box.left - inWindow.left + inside.left,top:box.top - inWindow.top + inside.top}];
+    }));
+    let looks = 0;
+    for (const element of changed) {
+      const start = element.isConnected && !stage.contains(element) && starts.get(element.ownerDocument);
+      if (!start) continue;
+      for (const part of [element,...element.querySelectorAll('*')]) {
+        // The backdrop of a dialog has no box of its own.
+        if (part.shadowRoot || part.matches(':modal') || ++looks > MANY) return true;
+        const {left,top,right,bottom} = part.getBoundingClientRect();
+        if (right > start.left && left < start.left + box.width && bottom > start.top && top < start.top + box.height) return true;
+      }
+    }
+    return false;
   }
   function lay(covered) {
     if (covered) {
@@ -125,13 +203,12 @@ function hitAt(document,x,y) {
 
 // Everything that lies over the place. Whole: a dialog holds the window.
 function coversOf(stage,chain,box,roots) {
-  const found = new Set(),covers = [];
+  const seen = new Set(),found = [];
   let whole = false;
   const add = (element,level) => {
-    if (found.has(element)) return;
-    found.add(element);
-    const cover = boxOf(element,chain,level);
-    if (Math.min(cover.width,cover.height) >= LEAST || element.matches(UNTOUCHABLE)) covers.push({...cover,radius:radiusOf(element)});
+    if (seen.has(element)) return;
+    seen.add(element);
+    found.push({...boxOf(element,chain,level),radius:radiusOf(element),element,level});
   };
   for (const [level,{view}] of chain.entries()) {
     const own = level ? chain[level - 1].frame : stage,around = new Set();
@@ -150,7 +227,8 @@ function coversOf(stage,chain,box,roots) {
     }
     for (const root of roots[level]) for (const element of root.querySelectorAll(UNTOUCHABLE)) if (visible(element)) add(element,level);
   }
-  return {whole,covers:covers.filter(cover => cover.left < box.left + box.width && cover.left + cover.width > box.left &&
+  return {whole,found,covers:found.filter(cover => (Math.min(cover.width,cover.height) >= LEAST || cover.element.matches(UNTOUCHABLE)) &&
+    cover.left < box.left + box.width && cover.left + cover.width > box.left &&
     cover.top < box.top + box.height && cover.top + cover.height > box.top)};
 }
 function* pointsOf({left,top,width,height}) {

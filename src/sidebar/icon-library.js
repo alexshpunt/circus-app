@@ -24,12 +24,12 @@ let sheetUrl;
 function iconDrawing(name) {
   if (!libraryIcons.has(name)) return;
   sheetUrl ??= URL.createObjectURL(new Blob([iconSheet()],{type:'image/svg+xml'}));
-  const slice = {offset:sheetIcons.indexOf(name) * SHEET_STEP,width:sheetIcons.length * SHEET_STEP};
+  const slice = {offset:sheetIcons.indexOf(name) * SHEET_STEP,width:sheetIcons.length * SHEET_STEP,svg:chatIconSources[name]};
   return `<i class="library-icon">${require('action-icons').library(name,sheetUrl,'',slice)}</i>`;
 }
 /** A single icon outside the picker does not need the sheet. */
 function libraryMark(name,kind) {
-  return require('action-icons').library(name,libraryIcons.get(name),kind);
+  return require('action-icons').library(name,libraryIcons.get(name),kind,{svg:chatIconSources[name]});
 }
 /** What the choice of an icon needs, see ../icon-picker.js. */
 const iconLibrary = {groups:iconGroups,find:findIcons,draw:iconDrawing};

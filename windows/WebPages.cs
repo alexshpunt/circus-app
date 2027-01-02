@@ -14,16 +14,18 @@ internal sealed class WebPages(SessionWindow window, CoreWebView2Environment env
 {
     // The sites keep their logins and storage apart from the storage of the app.
     const string Profile = "web";
+    // A dialog also hides a page, but only for a short time.
+    const int RestAfter = 60_000;
     readonly Dictionary<int, Page> pages = [];
     // The app counts its pages up from 1. Pages that a site opens count down.
     int opened;
     // For the next page that the app opens.
     string? script;
 
-    sealed class Page(string? source)
+    sealed class Page
     {
         /// <summary>The script of the app for each document of this page.</summary>
-        public readonly string? Source = source;
+        public readonly string? Source;
         public readonly PressedView View = new() { Visible = false };
         public Task Ready = Task.CompletedTask;
         public PageScript? Script;
@@ -31,6 +33,43 @@ internal sealed class WebPages(SessionWindow window, CoreWebView2Environment env
         /// <summary>The address that did not load, until another one loads.</summary>
         public string? Failed;
         public double Zoom = 1;
+        readonly System.Windows.Forms.Timer rest = new() { Interval = RestAfter };
+
+        public Page(string? source)
+        {
+            Source = source;
+            rest.Tick += (_, _) => Use(CoreWebView2MemoryUsageTargetLevel.Low);
+        }
+
+        public void Show()
+        {
+            if (View.Visible) return;
+            Use(CoreWebView2MemoryUsageTargetLevel.Normal);
+            View.Visible = true;
+        }
+
+        public void Hide()
+        {
+            if (View.Visible) rest.Start();
+            View.Visible = false;
+        }
+
+        // With Low, Windows gets most of the memory of the site back. Its scripts go on, unlike after TrySuspendAsync.
+        void Use(CoreWebView2MemoryUsageTargetLevel level)
+        {
+            rest.Stop();
+            try { if (View.CoreWebView2 is { } web) web.MemoryUsageTargetLevel = level; }
+            catch (Exception e) when (e is COMException or ObjectDisposedException or InvalidOperationException)
+            {
+                // A page that crashed has no memory to give back.
+            }
+        }
+
+        public void Close()
+        {
+            rest.Dispose();
+            View.Dispose();
+        }
     }
 
     // WebView2 raises GotFocus when the app gives it the focus, but not when the user presses in it. Windows tells each
@@ -123,7 +162,7 @@ internal sealed class WebPages(SessionWindow window, CoreWebView2Environment env
         if (!pages.Remove(id, out var page)) return;
         bool focused = page.View.ContainsFocus;
         window.Controls.Remove(page.View);
-        page.View.Dispose();
+        page.Close();
         if (focused) window.FocusApp();
     }
 
@@ -228,7 +267,7 @@ internal sealed class WebPages(SessionWindow window, CoreWebView2Environment env
         var view = page.View;
         if (message.GetProperty("box") is not { ValueKind: JsonValueKind.Object } place)
         {
-            view.Visible = false;
+            page.Hide();
             return;
         }
         var box = BoxOf(place);
@@ -237,7 +276,7 @@ internal sealed class WebPages(SessionWindow window, CoreWebView2Environment env
         // The user can also zoom the site itself. Only a new zoom of the app replaces that.
         if (zoom != page.Zoom) view.ZoomFactor = page.Zoom = zoom;
         CutOut(view, message.GetProperty("covers"), box);
-        view.Visible = true;
+        page.Show();
     }
 
     // A WebView2 paints over everything of the app. So the menus of the app show through holes in it.

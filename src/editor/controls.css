@@ -34,6 +34,9 @@
 #main .options :is(#openSession,#levelChip){border-radius:0 6px 6px 0}
 /* An agent that did not tell its models or levels yet has no plate for them. */
 #main .options .chip[hidden]{display:none}
+/* Settings under the field are words until the pointer comes. */
+[data-style=Minimal] #main .options .chip:not(:hover,:active,.open){background:none;box-shadow:none}
+[data-style=Minimal] #main .options .chip{border-radius:var(--corner,6px)}
 #main .options #agent:has(~#modelChip[hidden]):has(~#levelChip[hidden]){border-radius:6px}
 #main .options #modelChip:has(+#levelChip[hidden]){border-start-end-radius:6px;border-end-end-radius:6px}
 

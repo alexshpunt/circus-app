@@ -133,10 +133,10 @@ It is empty when no browser check uses the changed files, such as documents.
 | Changed file | Selected checks |
 | --- | --- |
 | A check, or a program that checks load | Each check that loads it, directly or through another file |
-| A file of the page | The seven checks that share the most rare names with the changed lines, with the path or with a row of [the source map](./source-map.md), and `live` and `app-page`, which open the whole page |
+| A file of the page | The seven checks that share the most rare names with the changed lines, with the path or with a part of [the source map](./source-map.md), and `live` and `app-page`, which open the whole page |
 | A source that neither way knows | All checks. The command names the file |
 
-A new check needs no entry, but its row in the source map helps to find it.
+A new check needs no entry, but its line in the source map helps to find it.
 
 The selection is a good guess and not a proof. In the last 200 commits before 2026-12-29, it found 73 of the 95 checks that a commit changed together with the page, and all of the five known breaks, one of them only because an unknown source selected all checks. The median was 9 checks for a change of the page, and 166 of 199 commits selected less than 10. So CI keeps the full run. [The unit test](../checks/selection.test.mjs) has the five breaks.
 
@@ -187,6 +187,7 @@ The nightly run also calls [release.yml](../.github/workflows/release.yml). It r
 
 - `dotnet run --project checks/windows-start -- <Circus.exe> <picture>` starts a built program with the Circus Core of Windows, waits until its window shows the message field, saves a file from the page into the folder for downloads and one into a chosen folder, takes a picture of the screen and closes the window. Then it starts the program again with a watcher of its own and checks that a newer page waits for **Update**. The same program in the folder `CircusPrototype` must show the page at once. The program keeps its data next to its file, so give it a new build and not the installed app. CI keeps the picture for seven days.
 - `dotnet run --project checks/agent-place` checks where the app looks for its agents, local diagnostics, crash notes and the report ZIP. On Windows it also checks crash dumps. To drop a real ZIP into a local Chromium form on Linux, run `FEEDBACK_WRITER="$PWD/checks/agent-place/bin/Debug/net10.0/AgentPlace" node checks/feedback.cjs` after that check.
+- `dotnet run --project checks/recorder -- <Circus.exe>` checks the files of the recordings and the process that records. Without the program it checks only the files, on each system. CI has no microphone, so a real recording needs a computer with one: the check records two seconds and deletes them.
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.
 - `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux in WSL 1 for it, because WSL 2 can freeze the runners of GitHub.

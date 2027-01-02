@@ -7,10 +7,10 @@ const PART_SIZES = [10,20,50],SAMPLE_CALLS = 100;
 const LINES = ['Read the code','Found the cause','Wrote a test','Changed prices','Fixed rounding','Ran the tests','Built the page','Checked the page','Updated the docs','Made the commit'];
 const partLines = size => Array.from({length:Math.ceil(SAMPLE_CALLS / size)},(_,at) => LINES[Math.min(LINES.length,Math.ceil((at + 1) * size / 10)) - 1]);
 
-const textField = (label, name) => `<label class="settings-field"><span>${label}</span><textarea data-field="${name}" rows="3" spellcheck="false"></textarea></label>`;
+const fieldHtml = (label, name) => `<label class="settings-field"><span>${label}</span><textarea data-field="${name}" rows="3" spellcheck="false"></textarea></label>`;
 
 /** agents: see agent-menus.js. groupHtml, partHtml: see work-group/group.js. */
-module.exports = function createSummarySettings({source,agents,groupHtml,partHtml,harnessIcon,chevron,esc,toast}) {
+module.exports = function createSummarySettings({source,agents,groupHtml,partHtml,harnessIcon,chevron,esc,toast,textField}) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Work summaries</h2>
     <p>A small model writes one line about each finished block of work. The chat and History show the line as the heading of the steps.</p>
@@ -19,7 +19,7 @@ module.exports = function createSummarySettings({source,agents,groupHtml,partHtm
     <div class="settings-parts"><div class="settings-card"><div class="settings-block"><div data-place="parts"></div></div></div>
       <p class="settings-foot">Work with more calls gets a line for each part of this size, also while the agent works. Parts with a line keep their size.</p></div>
     <div class="settings-head"><h3>Prompt</h3><button class="minibtn" data-do="default">Use the default</button></div>
-    <div class="settings-card"><div class="settings-block">${textField('For all agents','prompt')}</div></div>
+    <div class="settings-card"><div class="settings-block">${fieldHtml('For all agents','prompt')}</div></div>
     <h3>Agents</h3>
     <ul class="settings-agents"></ul>`;
   const find = (query, inside = box) => inside.querySelector(query);
@@ -42,7 +42,7 @@ module.exports = function createSummarySettings({source,agents,groupHtml,partHtm
         <button class="minibtn" data-do="model"><span></span>${chevron()}</button>
         <button class="minibtn" data-do="level"><span></span>${chevron()}</button>
         <button class="minibtn" data-do="own"></button></div>
-      ${textField('Only for '+esc(name),'own')}`;
+      ${fieldHtml('Only for '+esc(name),'own')}`;
     find('[data-do=model]',row).onclick = event => pickModel(id,event.currentTarget);
     find('[data-do=level]',row).onclick = event => pickLevel(id,event.currentTarget);
     find('[data-do=own]',row).onclick = () => toggleOwn(id,row);
@@ -71,6 +71,7 @@ module.exports = function createSummarySettings({source,agents,groupHtml,partHtm
   }
   // An empty text stands for the one that applies without it, so the field shows that one again.
   function keepText(field, save) {
+    textField(field);
     field.onchange = () => {
       save(field.value.trim());
       field.value = field.dataset.field === 'own' ? field.value.trim() || commonPrompt() : commonPrompt();

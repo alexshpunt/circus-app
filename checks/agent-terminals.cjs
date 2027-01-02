@@ -63,7 +63,7 @@ let failed;
   await openWithDisks(page,{disks:{'':createDisk(SHOP,{'readme.md':'# Shop'})},reply:'The shop runs.'});
   await openChat(page,{title:'Shop',session:'shop',folder:SHOP});
   await find('#chat .reply').first().waitFor();
-  const row = find('.term-call'),tab = find('#docExtension-terminals'),names = tab.locator('.term-names');
+  const row = find('.term-call');
   assert.equal(await row.count(),0,'nothing runs');
 
   // The row stands there while something runs. A command that the agent waits for does not count.
@@ -93,20 +93,26 @@ let failed;
   await tell(runs('running','server','tests'));
   await looks('row');
 
-  // The tab has the names of those that run, and a menu with those that ended.
+  // The row above the message field has a menu with all of them, and each one opens in a tab of its own.
+  const menu = find('.pop:visible'),textsOf = place => place.allInnerTexts().then(all => all.map(text => text.trim()));
+  const barTabs = () => textsOf(find('.pane-tab:visible')),tabOf = name => find('.pane-tab:visible').filter({hasText:name});
+  const open = async name => {
+    if (!await menu.count()) await row.click();
+    await menu.getByText(name,{exact:true}).click();
+  };
   await row.click();
-  const pane = find('.term-pane:visible'),screen = pane.locator('.term-screen'),foot = pane.locator('.term-foot');
+  await looks('menu');
+  assert.match(await menu.innerText(),/dev-server[^]*npm test[^]*tsc[^]*npm run lint[^]*Clear ended/);
+  await open('dev-server');
+  const pane = find('.term-pane:visible'),screen = pane.locator('.term-screen'),foot = find('.term-foot:visible');
   const printed = (place, text) => place.locator('.term-row').filter({hasText:text}).first().waitFor();
   const keys = () => page.evaluate(() => window.keys.splice(0));
   const typed = async (...wanted) => {
     await page.waitForFunction(count => window.keys.length >= count,wanted.length).catch(() => {});
     assert.deepEqual(await keys(),wanted);
   };
-  const textsOf = place => place.allInnerTexts().then(all => all.map(text => text.trim()));
-  const barTabs = () => textsOf(find('.pane-tab:visible'));
   await printed(screen,'ready on port 3000');
-  assert.deepEqual(await textsOf(names.getByRole('tab')),['dev-server','npm test']);
-  assert.ok((await barTabs()).includes('Terminals 2'),String(await barTabs()));
+  assert.deepEqual(await barTabs(),['dev-server']);
   // The command of the agent is the first line, and the output begins below it.
   const command = screen.locator('.term-command');
   assert.equal(await command.textContent(),'npm run dev -- --port 3000 --host 0.0.0.0 --strict-port --open=false');
@@ -120,7 +126,7 @@ let failed;
     await page.waitForTimeout(400);
   }
   await looks('screen');
-  await keepsAll('#docExtension-terminals');
+  await keepsAll('.review-frame:has(.term-tab):not([hidden])');
 
   // The keys go to the program at once, also those of the chat. The agent will learn of it.
   await page.keyboard.type('hi');
@@ -132,7 +138,7 @@ let failed;
   await foot.getByText('You typed here, the agent will know').waitFor();
   assert.ok(await screen.isVisible(),'Escape belongs to the program');
   // An answer of the screen itself is not the hand of the user.
-  await names.getByRole('tab',{name:'npm test'}).click();
+  await open('npm test');
   await printed(screen,'all green');
   await print('tests','\x1b[6n\x1b[c');
   await foot.getByText(/^far · 1 min$/).waitFor();
@@ -145,13 +151,12 @@ let failed;
   };
   assert.deepEqual((await focusUntil(['tests',true])).at(-1),['tests',true]);
   await print('tests','\x1b[?1004h');
-  // F6 goes to the names and back, and the arrows go through them.
+  // F6 goes to the buttons and back. A press on a tab puts the cursor into its terminal.
   await page.keyboard.press('F6');
-  await names.locator('[aria-selected=true]:focus').waitFor();
+  await foot.locator('button:focus').waitFor();
   assert.deepEqual(await focusUntil(['tests',false]),[['tests',false]]);
-  await page.keyboard.press('ArrowLeft');
-  await names.locator(':focus',{hasText:'dev-server'}).waitFor();
-  await page.keyboard.press('F6');
+  await tabOf('dev-server').click();
+  await printed(screen,'ready on port 3000');
   await page.keyboard.type('x');
   await typed(['server','x']);
   assert.deepEqual(await focusUntil(['server',true]),[['server',true]]);
@@ -204,22 +209,8 @@ let failed;
   assert.deepEqual(await keys(),[]);
   assert.equal((await host.innerText()).split('GET /cart 260').length,2,'the text stands there once');
 
-  // A terminal in a tab of its own: with the button, with the menu and with a drag. Two stand side by side.
-  await tab.getByRole('button',{name:'Open in a tab of its own'}).click();
-  await find('.pane-tab',{hasText:'dev-server'}).waitFor();
-  assert.deepEqual((await barTabs()).filter(name => /server|Terminals/.test(name)),['Terminals 1','dev-server']);
-  await printed(screen,'GET /cart 260');
-  await page.keyboard.type('y');
-  await typed(['server','y']);
-  // F6 leaves the terminal here too, and comes back.
-  await page.keyboard.press('F6');
-  await foot.locator('.icon-button:focus').first().waitFor();
-  await page.keyboard.press('F6');
-  await page.keyboard.type('y');
-  await typed(['server','y']);
-  await looks('own-tab');
-  await find('.pane-tab',{hasText:'Terminals'}).click();
-  const from = await names.getByRole('tab',{name:'npm test'}).boundingBox(),space = await find('.panel-tiles').boundingBox();
+  // A drag puts two side by side, as with every other tab.
+  const from = await tabOf('npm test').boundingBox(),space = await find('.panel-tiles').boundingBox();
   const {length:before} = await page.evaluate(() => stopped);
   await page.mouse.move(from.x + 14,from.y + from.height / 2);
   await page.mouse.down();
@@ -227,40 +218,35 @@ let failed;
   await page.mouse.move(space.x + space.width / 2,space.y + space.height * .92,{steps:3});
   await find('.drop-preview:visible').waitFor();
   await page.mouse.up();
-  await find('.pane-tab',{hasText:'npm test'}).waitFor();
   await page.waitForTimeout(300);
-  await find('.pane-tab',{hasText:'dev-server'}).click();
+  await tabOf('dev-server').click();
   assert.equal(await pane.count(),2,'both terminals show');
   await printed(pane.filter({hasText:'npm run dev'}),'GET /cart 260');
   await printed(pane.filter({hasText:'npm test'}),'all green');
-  assert.ok(!(await barTabs()).some(name => /^Terminals/.test(name)),'an empty tab goes');
   await looks('side-by-side');
-  // To close a tab does not stop its terminal.
-  const closeTab = name => find('.pane-tab',{hasText:name}).click({button:'middle'});
+  // To close a tab does not stop its terminal, and the menu opens it again.
+  const closeTab = async name => {
+    await tabOf(name).click({button:'middle'});
+    await tabOf(name).waitFor({state:'detached'});
+  };
   await closeTab('npm test');
   await closeTab('dev-server');
-  await row.click();
-  await names.getByRole('tab',{name:'npm test'}).waitFor();
-  assert.deepEqual(await textsOf(names.getByRole('tab')),['dev-server','npm test']);
+  assert.deepEqual(await barTabs(),[]);
   assert.equal((await page.evaluate(() => stopped)).length,before);
-  await names.getByRole('tab',{name:'npm test'}).click({button:'right'});
-  await find('.pop:visible').getByText('Open in a tab of its own').click();
-  await find('.pane-tab',{hasText:'npm test'}).waitFor();
-  await closeTab('npm test');
-  await row.click();
+  await open('npm test');
+  await open('dev-server');
 
   // A stop that fails says why, and the terminal stays.
-  await names.getByRole('tab',{name:'dev-server'}).click();
-  const stop = tab.getByRole('button',{name:'Stop this terminal'});
+  const stop = foot.getByRole('button',{name:'Stop this terminal'});
   await page.evaluate(() => {window.stopFails = 'The machine does not answer'});
   await stop.click();
   await foot.getByText('Not stopped: The machine does not answer').waitFor();
   assert.ok(await stop.isEnabled());
   await looks('fault');
   // The fault belongs to this terminal only.
-  await names.getByRole('tab',{name:'npm test'}).click();
+  await tabOf('npm test').click();
   await foot.getByText(/^far · \d+ min$/).waitFor();
-  await names.getByRole('tab',{name:'dev-server'}).click();
+  await tabOf('dev-server').click();
   await page.evaluate(() => {window.stopFails = undefined});
   await foot.getByRole('button',{name:'Try again'}).click();
   await foot.getByText(/^Stopping…/).waitFor();
@@ -278,29 +264,36 @@ let failed;
   // The step that started it. Its turn is folded.
   const started = find('#chat .call',{hasText:'npm run dev'});
   assert.ok(await started.isHidden());
-  await tab.getByRole('button',{name:'Show the step that started it'}).click();
+  await foot.getByRole('button',{name:'Show the step that started it'}).click();
   await started.waitFor();
 
-  // Ended ones: the menu shows each one, Clear takes one off, Clear ended the others.
-  const ended = tab.getByRole('button',{name:/^Ended/}),menu = find('.pop:visible');
-  assert.equal((await ended.innerText()).trim(),'Ended 3');
+  // Ended ones: a new tab has a menu with each one that has no tab. Clear takes one off, Clear ended the others.
+  const ended = find('#docNew .view-row',{hasText:'Ended terminals'});
+  await find('#addPane').click();
+  assert.match(await ended.innerText(),/Ended terminals\s*2/);
   await ended.click();
   await shot('ended');
   await menu.getByText('npm run lint').click();
   await foot.getByText(/^exit 1 · 1 min$/).waitFor();
+  assert.deepEqual(await barTabs(),['npm test','dev-server','npm run lint'],'it takes the place of the new tab');
   await printed(screen,'The output is gone.');
   await foot.getByRole('button',{name:'Clear'}).click();
-  await ended.filter({hasText:'Ended 2'}).waitFor();
+  await tabOf('npm run lint').waitFor({state:'detached'});
+  await find('#addPane').click();
+  assert.match(await ended.innerText(),/Ended terminals\s*1/);
   await ended.click();
   await menu.getByText('Clear ended').click();
-  await ended.waitFor({state:'hidden'});
-  assert.deepEqual(await textsOf(names.getByRole('tab')),['npm test']);
+  await ended.waitFor({state:'detached'});
+  await closeTab('New tab');
+  assert.deepEqual(await barTabs(),['npm test']);
 
   // One that the agent runs by itself, as those of Codex: only its output, as text.
   const say = text => tell({sessionUpdate:'terminal_output_chunk',terminalId:'own',data:Buffer.from(text).toString('base64')});
   await tell({sessionUpdate:'terminal_update',terminalId:'own',command:'make watch',capabilities:{cancel:{}}},runs('running','tests','own'));
   await say('from the agent\n');
-  await names.getByRole('tab',{name:'make watch'}).click();
+  // The chat shows news a moment later. Until then the row has one terminal and opens it without a menu.
+  await row.filter({hasText:'make watch'}).waitFor();
+  await open('make watch');
   await printed(screen,'from the agent');
   await foot.getByText(/^Read only/).waitFor();
   await host.click();
@@ -315,7 +308,8 @@ let failed;
   const output = text => ({type:'content',content:{type:'text',text}});
   await tell({...watch,status:'in_progress',content:[output('Step 1 passed')]},
     {sessionUpdate:'subagent_update',sessionId:'review',title:'Reviewer',description:'Reads the diff',capabilities:{cancel:{}}},works(...list));
-  await names.getByRole('tab',{name:'Watch the build'}).click();
+  await row.filter({hasText:'Watch the build'}).waitFor();
+  await open('Watch the build');
   await printed(screen,'Step 1 passed');
   assert.match(await row.innerText(),/3 in the background\s*npm test, Watch the build, Reviewer/);
   const halt = foot.getByRole('button',{name:'Stop',exact:true});
@@ -334,24 +328,15 @@ let failed;
   await tell({...watch,status:'cancelled'},works(list[0],list[2]));
   await foot.getByText(/^stopped · /).waitFor();
   await foot.getByRole('button',{name:'Clear'}).click();
-  await names.getByRole('tab',{name:'Reviewer'}).click();
+  await open('Reviewer');
   await halt.click();
   await page.waitForFunction(() => cancelled.length > 0);
   assert.deepEqual(await page.evaluate(() => cancelled),['review']);
   await tell(works(list[0]));
-  await names.getByRole('tab',{name:'Reviewer'}).waitFor({state:'detached'});
-  // With free room next to them all names show in full, also one that is only a little longer than a short one.
-  await tell(terminal('final','node listen.mjs',{name:'listen-final'}),terminal('lantern','node listen.mjs',{name:'listen-lantern9'}),runs('running','tests','final','lantern'));
-  await names.getByRole('tab',{name:'listen-lantern9'}).click();
-  await names.getByRole('tab',{name:'listen-lantern9',selected:true}).waitFor();
-  assert.deepEqual(await textsOf(names.getByRole('tab')),['npm test','listen-final','listen-lantern9']);
-  assert.equal(await names.evaluate(row => row.scrollWidth - row.clientWidth),0,'the row scrolls next to free room');
-  await shot('names');
-  await tell(runs('running','tests'));
-
+  await tabOf('Reviewer').waitFor({state:'detached'});
   // The settings are those of all chats and stay after a restart.
   const colorOf = () => screen.first().evaluate(node => getComputedStyle(node).backgroundColor);
-  await names.getByRole('tab',{name:'npm test'}).click();
+  await tabOf('npm test').click();
   // In the colors of the window it has the paper of the panels.
   assert.match(await screen.first().evaluate(node => getComputedStyle(node).backgroundImage),/^linear-gradient/);
   await find('body').evaluate(() => window.demo.openSettings('terminals-terminals'));
@@ -391,7 +376,9 @@ let failed;
   await tell(terminal('lint','npm run lint',{started:900,ended:840,exit:1}),terminal('tests','npm test',{machine:'far',started:80}),runs('running','tests'));
   await row.click();
   await printed(screen,'all green');
-  assert.ok(await tab.getByRole('button',{name:/^Ended/}).isHidden(),'a cleared one does not come back');
+  await find('#addPane').click();
+  assert.equal(await ended.count(),0,'a cleared one does not come back');
+  await closeTab('New tab');
   assert.equal(await colorOf(),'rgb(255, 255, 255)');
   assert.equal(await host.evaluate(node => getComputedStyle(node).fontSize),'16px');
   await foot.getByRole('button',{name:'Take over'}).waitFor();
@@ -409,7 +396,7 @@ let failed;
   await find('[data-extension=terminals]').uncheck();
   await find('body').evaluate(() => window.demo.pages.close());
   await row.waitFor({state:'detached'});
-  assert.equal(await tab.count(),0);
+  assert.equal(await find('.term-tab').count(),0);
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('The user works in the terminals of the agent, places them, stops them and clears them.');

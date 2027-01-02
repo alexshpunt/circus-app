@@ -4,20 +4,19 @@ const {startRecorder} = require('speech/sample-recorder');
 const voiceText = require('speech/voice-text');
 
 /**
- * assets: the attachments of the page by their reference. save(file): keeps a recording and returns its reference.
+ * assets: the attachments of the page by their reference. save(file,more): keeps a recording and returns its reference. discard(src):
+ * the user does not want it. recordings: the recorder of the Windows app, if there is one.
  * canRecord(): somebody hears recordings or writes them down, and no conversation runs. isTaken(): the message field or a call has the microphone.
  * isDeaf(): the agent gets only the text. prepare(src): makes the text. changed(): the microphone went on or off.
- * drawSound, reasonOf: see sound-row.js.
+ * drawSound, reasonOf: see sound-row.js. microphone: an object that all notes of a page share, because only one can record.
  */
-module.exports = function createVoiceNotes({assets,save,canRecord,isTaken,isDeaf,prepare,drawSound,clock,reasonOf,changed}) {
-  // The recording that has the microphone.
-  let running;
+module.exports = function createVoiceNotes({assets,save,discard,recordings,canRecord,isTaken,isDeaf,prepare,drawSound,clock,reasonOf,changed,microphone = {}}) {
   const isVoice = src => assets.get(src)?.name === voiceText.NAME;
   const write = src => isVoice(src) ? voiceText.write(src) : `![Attachment](${src})`;
 
   return {
-    canRecord,isVoice,
-    isRecording:() => !!running,
+    canRecord,isVoice,discard,
+    isRecording:() => !!microphone.running,
     /** An attachment as Markdown for the message. */
     write,
     /** The files of a field at the start of a message, as Markdown. */
@@ -29,41 +28,47 @@ module.exports = function createVoiceNotes({assets,save,canRecord,isTaken,isDeaf
       try { await prepare(src); } catch (error) { throw new Error(reasonOf(error)); }
     },
     /**
-     * Records and draws the sound in `row`. left(): the chat leaves the screen, so the recording must end. Resolves with false when it got lost. failed(reason):
-     * the microphone did not open. Returns {stop(), cancel()}, or nothing while something else has the microphone. stop()
+     * Records and draws the sound in `row`. left(): the chat leaves the screen, so the recording must end. Resolves with false when it got lost. started(): the
+     * microphone is there. failed(reason): it did not open. Returns {stop(), cancel()}, or nothing while something else has the microphone. stop()
      * resolves with the reference.
      */
-    start({row,left,failed}) {
-      if (running || isTaken()) return;
-      const own = running = {left},opening = startRecorder();
+    start({row,left,started,failed}) {
+      if (microphone.running || isTaken()) return;
+      const own = microphone.running = {left},opening = startRecorder(recordings);
       let recorder;
-      const timer = drawSound(row,() => [recorder?.level() ?? 0]);
+      const timer = drawSound(row,() => recorder && [recorder.level()]);
       changed();
       function end() {
         clock.cancel(timer);
-        if (running !== own) return;
-        running = null;
+        if (microphone.running !== own) return;
+        microphone.running = null;
         changed();
       }
-      opening.then(started => {recorder = started},error => {
-        if (running !== own) return;
+      opening.then(opened => {
+        recorder = opened;
+        if (microphone.running === own) started();
+      },error => {
+        if (microphone.running !== own) return;
         end();
         failed(reasonOf(error));
       });
       return {
         async stop() {
           end();
-          try { return save(await (await opening).stop()); } catch (error) { throw new Error(reasonOf(error)); }
+          try {
+            const opened = await opening;
+            return save(await opened.stop(),{recordedAs:opened.name});
+          } catch (error) { throw new Error(reasonOf(error)); }
         },
         cancel() {
           end();
-          opening.then(started => started.cancel(),() => {});
+          opening.then(opened => opened.cancel(),() => {});
         }
       };
     },
     /** The chat leaves the screen. No microphone stays open. */
-    leave:() => running?.left(),
+    leave:() => microphone.running?.left(),
     /** Something with this recording goes to the agent. It ends and stays in its field. Resolves with false when it got lost. */
-    finish:async () => running ? running.left() : true
+    finish:async () => microphone.running ? microphone.running.left() : true
   };
 };

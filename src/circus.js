@@ -18,8 +18,8 @@ exports.logo = logo;
 // Two quiet faces: one greets the user and one keeps watch during work.
 function minimalFace(busy) {
   const eyes = busy ? 'M10 15h2m4 0h2m4 0h.1' : 'M11 13v3m10-3v3m-8 4q3 3 6 0';
-  return `<svg class="minimal-face" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
-    <rect x="3" y="7" width="26" height="20" rx="8"/><path d="M16 7V3m-2 0h4"/><path d="${eyes}"/></svg>`;
+  return `<svg class="minimal-face" aria-hidden="true" viewBox="0 0 32 32" fill="none" stroke="var(--main-tone,currentColor)" stroke-width="2" stroke-linecap="round">
+    <rect x="3" y="7" width="26" height="20" rx="8" fill="var(--face-fill,none)"/><path d="M16 7V3m-2 0h4"/><path d="${eyes}"/></svg>`;
 }
 // The name is no button, so it is flat, and it moves the window like the rest of the header.
 exports.brand = `<span class="circus-brand">${logo}<span>${require('edition').name}</span></span>`;

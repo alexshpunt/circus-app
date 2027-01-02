@@ -143,7 +143,7 @@ module.exports = function createComments({viewers,contents,panels}) {
     const review = {
       has:mark => !!holder(mark) || isOn(name,mark),
       reveal(mark) {
-        if (!holder(mark)) open();
+        if (!holder(mark)) open(mark);
         holder(mark)?.notes.reveal(mark);
       },
       sync() {for (const {notes} of covered) notes.sync()},

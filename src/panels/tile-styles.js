@@ -7,7 +7,7 @@ module.exports = `
 .grouped #main.split.compact-pane .panel-tiles {grid-row:3}
 .panel-tiles>:is(.pane-bar,.sash) {pointer-events:auto}
 .pane-tab {touch-action:none}
-#main .pane-bar {position:absolute;padding-inline:calc(var(--edge-gap) - 2px)}
+#main .pane-bar {position:absolute;padding-inline:calc(2*var(--edge-gap)) calc(var(--edge-gap) - 2px)}
 #main .pane-bar.beside:not(.inside) {box-shadow:-1px 0 var(--sidebar-rule)}
 #main.own-bars #panelHeader :is(#paneTabs,#addPane) {display:none}
 #main.tiled #documents {position:relative;pointer-events:none}

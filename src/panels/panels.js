@@ -103,7 +103,8 @@ function createPanels(){
   function startAlone(){
     if(!alone)return;
     if(!currentPane()){
-      const first=offers.find(({name})=>name===alone.item.view.of);
+      // What makes something new waits for the user.
+      const first=offers.find(({name,makesNew})=>name===alone.item.view.of&&!makesNew);
       if(first)first.open();
       else openPane('docNew');
     }
@@ -112,7 +113,10 @@ function createPanels(){
   function focusAlone(){
     if(currentPane()==='docNew')newTab.show();
     // The view and not its tab: a focus that the program moves draws a ring around a button.
-    else panelTabs.get(currentPane())?.view.focus({preventScroll:true});
+    else {
+      const record=panelTabs.get(currentPane());
+      record?.focus?record.focus():record?.view.focus({preventScroll:true});
+    }
   }
   // These tabs open by their key alone.
   const views={
@@ -130,11 +134,16 @@ function createPanels(){
     tab.dataset.key=key;
     button.id='tab-'+key;
     button.setAttribute('aria-controls',view.id);
-    button.onclick=()=>openPane(key);
+    button.onclick=event=>{
+      openPane(key);
+      // The keyboard stays in the row of tabs.
+      if(event.detail)focusIn(key);
+    };
     dismiss.onclick=()=>dropPane(key);
     panelTabs.set(key,{button,tab,view,icon});
     nameTab(key,label);
   }
+  const focusIn=key=>panelTabs.get(key)?.focus?.();
   function nameTab(key,label){
     const record=panelTabs.get(key);
     if(!record)return;
@@ -143,7 +152,7 @@ function createPanels(){
     drawName(tab,label,composerIcon(icon));
     if(alone)tellView();
     host.remember?.();
-    dismiss.title=key==='draft'?'Move draft to bottom':'Close '+label;
+    dismiss.title=key==='draft'?'Move draft to bottom':(record.ends?.()?'End ':'Close ')+label;
     dismiss.setAttribute('aria-label',dismiss.title);
   }
   function removeTab(key){
@@ -157,12 +166,18 @@ function createPanels(){
     if(!kept.includes(key))record.view.remove();
     panelTabs.delete(key);
   }
+  // The user closes the tab. What ends with it cannot come back.
   function dropPane(key){
+    const record=panelTabs.get(key),isEnd=!!record?.ends?.();
+    takeAway(key,isEnd);
+    if(!panelTabs.has(key))record?.closed?.();
+  }
+  function takeAway(key,isEnd){
     if(held.isHeld(key)){
       held.release();
       return (panelTabs.get(currentPane())?.button??$('actToggle')).focus({preventScroll:true});
     }
-    remember(key);
+    if(!isEnd)remember(key);
     if(key==='draft'&&tiles.shown().includes('draft'))return setDraftLayout('bottom');
     if(key!==currentPane()){
       removeTab(key);
@@ -177,6 +192,7 @@ function createPanels(){
     }
     openPane(next);
     panelTabs.get(next).button.focus();
+    focusIn(next);
   }
   // The view goes for good, and the user did not close it. So the focus stays, and the tab cannot come back.
   function takeView(key){
@@ -218,7 +234,10 @@ function createPanels(){
   document.head.append(Object.assign(document.createElement('style'),{textContent:require('row-menu').css}));
   const tabs=require('tabs')({area:workspace,root:document.body,selector:'.pane-tab',strip:'.pane-tabs',idOf:tab=>tab.dataset.key,
     rowOf:key=>tiles.paneOf(key),current:()=>tiles.paneOf(currentPane()),order:()=>tiles.order(),
-    select:key=>openPane(key),focus:key=>panelTabs.get(key).button.focus(),close:key=>dropPane(key),
+    select(key){
+      openPane(key);
+      focusIn(key);
+    },focus:key=>panelTabs.get(key).button.focus(),close:key=>dropPane(key),
     open:row=>addTab(row),repaint:()=>paintPane(currentPane()),
     // The chats of the window have tabs too. The last closed one of both comes back.
     canReopen:()=>window.demo.projects?.tabs?.canReopen()??!!closed.at(),
@@ -290,10 +309,12 @@ function createPanels(){
     else if(currentPane())paintPane(tiles.active());
   }
   // again: opens the view anew after its tab was closed, when the view itself cannot come back.
-  // comesBack: who opens it after a restart, see saved-layout.js. icon: the name of its icon.
-  function openReview(view,source,label,icon,again,comesBack){
+  // comesBack: who opens it after a restart, see saved-layout.js. icon: the name of its icon. more: {ends(), closed(), focus()}, see
+  // addTabs() in extensions/api.js.
+  function openReview(view,source,label,icon,again,comesBack,more){
     if(!panelTabs.has(view.id))registerPane(view.id,label,view,icon);
-    Object.assign(panelTabs.get(view.id),{source},again&&{again},comesBack&&{comesBack});
+    Object.assign(panelTabs.get(view.id),{source},again&&{again},comesBack&&{comesBack},more);
+    if(more?.ends)nameTab(view.id,panelTabs.get(view.id).label);
     openPane(view.id);
   }
   function toggleUsage(){
@@ -451,7 +472,7 @@ function createPanels(){
     // Whether a new page shows the same tabs. A tab of an extension can hold more than it saves, such as a web page or a terminal.
     comesBack:()=>[...panelTabs].every(([key,{comesBack}])=>key in views||OWN_TABS.has(comesBack?.by)),
     snapshot:saved.snapshot,restore:saved.restore,returns:saved.returns,
-    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleUsage,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
+    toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,has:key=>panelTabs.has(key),paintOffers:newTab.paint,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleUsage,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
     actions,
     openDraft:()=>openPane('draft'),
