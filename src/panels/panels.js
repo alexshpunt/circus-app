@@ -251,6 +251,7 @@ function createPanels(){
     const shown=key?tiles.shown():[];
     workspace.classList.toggle('split',!!key);
     workspace.classList.toggle('noact',!shown.includes('history'));
+    drawHistory();
     workspace.classList.toggle('documents',shown.some(id=>id.startsWith('doc')));
     workspace.dataset.pane=key;
     if(!key)expand(false);

@@ -5,6 +5,9 @@ const chatWatchers = new Set(),changedChats = new Set(),changedPlaces = new Set(
 const placeKey = ({agent,session,machine}) => JSON.stringify([agent,session,machine ?? '']);
 let newsTimer, listed = new Set();
 
+// These come many times in a second while an agent works, and they say nothing new: no message and no entry.
+const STEPS = new Set(['tool_call','tool_call_update','agent_thought_chunk','agent_thought','usage_update','token_usage','terminal_update']);
+const saysNothing = ({method,params} = {}) => method === '_app.circus/status' || STEPS.has(params?.update?.sessionUpdate);
 // An agent that writes tells about itself many times in a second.
 function tellSoon() {
   if (!chatWatchers.size) return;
@@ -134,7 +137,7 @@ async function addEntry(id, type, data) {
 function connectExtensions(switches) {
   shell.agents?.watchEntries(takeEntries);
   shell.agents?.watchSessions(place => {
-    if (!chatWatchers.size) return;
+    if (!chatWatchers.size || saysNothing(place.message)) return;
     changedPlaces.add(placeKey(place));
     tellSoon();
   });

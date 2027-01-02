@@ -74,6 +74,9 @@
   "goto-icon": [
     "../../goto-icon.js"
   ],
+  "step-signs": [
+    "../../step-signs.js"
+  ],
   "cross": [
     "../../cross.js"
   ],
