@@ -152,6 +152,7 @@ function createPanels(){
     record.label=button.title=label;
     drawName(tab,label,composerIcon(icon));
     if(alone)tellView();
+    window.demo?.phone?.renamed(key);
     keepControls();
     host.remember?.();
     dismiss.title=key==='draft'?'Move draft to bottom':(record.ends?.()?'End ':'Close ')+label;
@@ -257,8 +258,10 @@ function createPanels(){
     workspace.dataset.pane=key;
     if(!key)expand(false);
     $('actToggle').setAttribute('aria-expanded',String(!!key));
-    $('actToggle').title=require('shortcuts').title('panel',key?'Close side panel':'Open side panel');
-    $('actToggle').setAttribute('aria-label',key?'Close side panel':'Open side panel');
+    if(!isPhone){
+      $('actToggle').title=require('shortcuts').title('panel',key?'Close side panel':'Open side panel');
+      $('actToggle').setAttribute('aria-label',key?'Close side panel':'Open side panel');
+    }
     $('contextChip').classList.toggle('open',key==='docUsage');
     $('contextChip').setAttribute('aria-expanded',String(key==='docUsage'));
     for(const [id,{view}] of panelTabs)if(id.startsWith('doc'))view.hidden=!shown.includes(id);
@@ -492,7 +495,11 @@ function createPanels(){
     toggle,releaseDraft,openArtifact,openReview,nameTab,closeTab:dropPane,takeView,has:key=>panelTabs.has(key),paintOffers:newTab.paint,takeOut:options=>tiles.takeOut(options),landing:open=>tiles.landing(open),offer,widen,narrow,stretch,fit:fitPanel,resetWidth,toggleUsage,currentPane,shows:key=>!!currentPane()&&tiles.shown().includes(key),
     openHistory:()=>openPane('history'),
     /** The list of the views, which is the page of a new tab. */
-    openWork:()=>openPane('docNew'),listOfViews:()=>newTab.view,nameOf:key=>panelTabs.get(key)?.label,close:closePane,
+    openWork:()=>openPane('docNew'),
+    /** What is open and has no row in that list. closing: what its cross does. */
+    openTabs:()=>[...panelTabs].filter(([key,{label}])=>!['docNew','draft','history'].includes(key)&&!newTab.hasRow(label))
+      .map(([key,{label:name,icon,tab}])=>({key,name,icon,closing:tab.querySelector('.dismiss').title})),
+    openTab:key=>chooseView({name:panelTabs.get(key).offer,open:()=>openPane(key)}),listOfViews:()=>newTab.view,nameOf:key=>panelTabs.get(key)?.label,close:closePane,
     actions,
     openDraft:()=>openPane('draft'),
     closeIfCompact,

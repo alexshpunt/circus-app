@@ -61,6 +61,8 @@ function follow(element) {
   element.addEventListener('touchcancel',end);
 }
 const followed = new WeakSet();
+/** A panel that can move holds even a fixed part in its own box. */
+const isInPanel = element => !!element.closest('#documents,#activity,#panelHeader');
 
 /** A modal dialog. It has its own shade, and a viewer with the class `whole` keeps the whole page. */
 exports.openDialog = function openDialog(dialog) {
@@ -99,7 +101,7 @@ exports.open = function open(element, close) {
   shade.className = 'phone-shade';
   fitSize(element);
   shade.addEventListener('click',() => close());
-  const wasPopover = !!element.popover,isOver = wasPopover || sheets.some(sheet => sheet.element.ownerDocument === document);
+  const wasPopover = !!element.popover,isOver = wasPopover || isInPanel(element) || sheets.some(sheet => sheet.element.ownerDocument === document);
   if (!isOver) element.before(shade);
   element.classList.add('phone-sheet');
   element.style.removeProperty('--pulled');

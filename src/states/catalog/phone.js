@@ -91,5 +91,30 @@ module.exports = {place:'Phone',states:[
     await press(['button','Files']);
     await see('#docFiles');
     await press('#panelHeader .phone-back');
-  })
+  }),
+  phone('Open terminal in the work',async ({press,see}) => {
+    await press(WORK);
+    await press(['.view-row','Terminal']);
+    await see('.term-pane');
+    await press('#panelHeader .phone-back');
+    await see('.open-row');
+  }),
+  phone('Open terminal goes away',async ({press,see,gone}) => {
+    await press(WORK);
+    await press(['.view-row','Terminal']);
+    await see('.term-pane');
+    await press('#panelHeader .phone-back');
+    await press('.open-row .view-row');
+    await see('.term-pane');
+    await press('#panelHeader .phone-back');
+    await press('.open-row .icon-button');
+    await gone('.open-row');
+  }),
+  {...find('changes','One changed file'),...PHONE,name:'File tree of the changes',async open({press,see}) {
+    await press(WORK);
+    await press(['button','Changes']);
+    await see('#docChanges .changed-file');
+    await press('#docChanges .files-toggle');
+    await see('.file-tree.phone-sheet');
+  }}
 ]};
