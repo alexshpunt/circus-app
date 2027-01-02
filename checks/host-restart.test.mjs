@@ -757,6 +757,16 @@ test('a chat on another machine begins with the instructions of its project, and
   here.instruct('');
   await until(() => far.projects.length > 1);
   assert.deepEqual(far.projects.slice(1),[{projects:{garden:{text}}}]);
+
+  // The user saves and sends at once: the message does not overtake the change, also when the note of it is late.
+  text = 'Water the herbs';
+  let atMessage;
+  far.delay = ({method}) => {
+    if (method === 'session/prompt') atMessage = far.projects.at(-1);
+  };
+  remote.request('pi','session/prompt',{sessionId:SESSION,prompt:[{type:'text',text:'Hi'}]}).catch(() => {});
+  await until(() => far.received.includes('session/prompt'));
+  assert.deepEqual(atMessage,{projects:{garden:{text}}});
 });
 
 test('a chat starts on a machine whose Circus Core takes no instructions of projects',async () => {

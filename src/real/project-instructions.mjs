@@ -32,6 +32,13 @@ export function createCourier({share, bring}) {
       if (project || brought === undefined) await start();
       else await way;
     },
+    /**
+     * Before each message to an agent there, so that it does not overtake a change that the user just saved. It asks only this
+     * computer, if nothing changed. The message goes also when this fails.
+     */
+    async settle() {
+      if (hasChats) await start().catch(() => brought = undefined);
+    },
     /** Something changed on this computer. What fails comes with the next change or the next chat. */
     update() {
       if (hasChats) start().catch(() => brought = undefined);
