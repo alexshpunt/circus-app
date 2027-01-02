@@ -308,7 +308,7 @@ const draftEditor=(()=>{
     if(view){view.updateState(state);return}
     view=new EditorView(rich,{state,attributes:{role:'textbox','aria-label':'Markdown message','aria-multiline':'true'},
       nodeViews:{image:(node,view,getPos)=>{
-        const {src}=node.attrs;let dom=assetView(src);
+        const {src}=node.attrs;let dom=draftView(src);
         if(assets.has(src))return require('editor/inline-file')({content:dom,name:assets.get(src).name||'Attachment',view,getPos,focus});
         if(dom.nodeType===3){const span=document.createElement('span');span.append(dom);dom=span}return {dom,stopEvent:e=>!!e.target.closest?.('audio,video,a'),ignoreMutation:()=>true}}},
       dispatchTransaction(tr){this.updateState(this.state.apply(tr));if(tr.docChanged)sync()},
