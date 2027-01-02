@@ -2,7 +2,7 @@
 module.exports = `
 .own-agents,.own-list,.own-add {display:grid;gap:12px;min-width:0}
 .own-agents [hidden] {display:none}
-.settings-page>.is-adding>:not(.own-agents) {display:none}
+.settings-page>.is-adding:has(>.own-agents)>:not(.own-agents) {display:none}
 .own-add .settings-head>p {flex:1}
 .own-agents li {position:relative}
 .own-who {display:flex;align-items:center;gap:10px}

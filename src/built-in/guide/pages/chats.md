@@ -8,7 +8,7 @@ Right-click a word in a message or a passage that you selected. **Copy** puts th
 The name of the open chat stands above it as a tab. The right button on a chat in the sidebar, or on its tab, opens its menu. The menu of a tab also has **Close** when several chats stand in the window.
 
 - **Restart** ends the agent and starts it again with the same conversation.
-- **Fork** copies the whole conversation into a new chat. It is off while the agent works.
+- **Fork** copies the whole conversation into a new chat inside this one. It is off while the agent works.
 - **Rename** changes the name. F2 does the same. **Reset to Default Name** brings back the title from the agent.
 - **Change Icon** opens the icons. The user can also take an own picture.
 - **Change Color** opens the colors.
@@ -21,7 +21,7 @@ The name of the open chat stands above it as a tab. The right button on a chat i
 
 The button with the name of the agent under the message field gives the chat to another agent. See the page agents.
 
-To fork from an earlier place, press **Fork** below an answer. The new chat has the conversation up to that answer.
+To fork from an earlier place, press **Fork** below an answer. The new chat has the conversation up to that answer and stands inside its source.
 
 What a chat in the sidebar shows:
 
