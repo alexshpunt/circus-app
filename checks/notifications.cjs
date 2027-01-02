@@ -85,6 +85,28 @@ const time = new Date().toISOString(),talk = name => [{from_user:true,text:`Hell
   assert.ok(await page.evaluate(() => tones > 0));
   assert.ok(!await heard.isChecked(),'Listen leaves the switch');
 
+  // A finished task is news only for a user who asked for it, and only once. One from before the window is none.
+  const finished = settings.getByRole('checkbox',{name:'Tell also when an agent finished its task'});
+  let after = 0;
+  async function finish(minutes = ++after) {
+    await page.clock.fastForward(6000);
+    await page.evaluate(minutes => {
+      asked = [];
+      window.told = {done:[{agent:'pi',session:'baker',time:new Date(Date.now() + minutes * 60_000).toISOString()}]};
+      playApp({op:'join'});
+    },minutes);
+    await page.clock.runFor(300);
+    return page.evaluate(() => asked.map(({title,text}) => `${title}: ${text}`));
+  }
+  assert.ok(!await finished.isChecked());
+  assert.deepEqual(await finish(),[]);
+  await finished.check();
+  assert.deepEqual(await finish(),['Baker: Finished its task']);
+  await page.clock.fastForward(6000);
+  await page.evaluate(() => {asked = [];playApp({op:'join'})});
+  await page.clock.runFor(300);
+  assert.equal(await page.evaluate(() => asked.length),0,'the same result comes once');
+
   assert.deepEqual(errors,[]);
   await browser.close();
   console.log('Notifications and their sound come while another window is in front, and each has a switch.');
