@@ -36,7 +36,7 @@ export default function framePage(thing){
         const value=values[key];
         root.style.setProperty('--'+key,/^\d{1,2}px$/.test(value)?value:'');
       }
-      root.style.setProperty('--ui-face',values['ui-face']==='system-ui, sans-serif'?values['ui-face']:'');
+      root.style.setProperty('--ui-face',/^(system-ui|["']Segoe Names)/.test(values['ui-face'])?'system-ui, sans-serif':'');
     }else if(data.type==='follow'){marks=data.marks;told='';thing.marked?.(marks);thing.open?.(marks.find(({open})=>open)?.place??null);drawn()}
     else if(data.type==='look')thing.look(data.place);
     else if(data.type==='wheel')thing.wheel(new WheelEvent('wheel',{...data.wheel,bubbles:true,cancelable:true}));

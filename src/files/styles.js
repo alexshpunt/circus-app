@@ -58,10 +58,10 @@ module.exports = `
 .sheet-grid td {position:relative;cursor:cell}
 .sheet-grid td:focus-visible {outline:1px solid var(--panel-accent);outline-offset:-2px}
 .sheet-grid .number-cell {text-align:right;font-variant-numeric:tabular-nums}
-.sheet-grid .title-cell {font-size:17px;font-weight:600;overflow:visible}
-.sheet-grid .head-cell {color:#fff;background:#1f4e79;font-weight:600}
-.sheet-grid .bold-cell {font-weight:600}
-.sheet-grid .total-cell {border-top:2px solid #1f4e79;font-weight:600}
+.sheet-grid .title-cell {font-size:17px;font-weight:var(--strong,600);overflow:visible}
+.sheet-grid .head-cell {color:#fff;background:#1f4e79;font-weight:var(--strong,600)}
+.sheet-grid .bold-cell {font-weight:var(--strong,600)}
+.sheet-grid .total-cell {border-top:2px solid #1f4e79;font-weight:var(--strong,600)}
 .sheet-grid td[style] {background:linear-gradient(90deg,#f2a7a0 var(--bar),transparent 0)}
 .sheet-grid td:is(.picked,.review-target,.review-current) {outline:0;border-radius:0}
 .sheet-grid td:is(.picked,.review-target,.review-current)::after {content:'';position:absolute;inset:-1px;pointer-events:none;background:color-mix(in srgb,var(--panel-accent) 16%,transparent)}

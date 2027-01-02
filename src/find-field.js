@@ -15,5 +15,5 @@ module.exports = require('check-rows')+`
 .find-note span {flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :is(.find-note button,.again) {min-height:0;padding:0;border:0;background:none;cursor:pointer;font:inherit;color:var(--row-focus);text-decoration:underline;text-underline-offset:2px}
 .find-settings:not([hidden]) {position:absolute;z-index:5;padding:6px;border-radius:10px;background:var(--composer);box-shadow:var(--raised-edge),0 8px 26px var(--lift),0 2px 6px var(--lift)}
-.find-settings h2 {margin:4px 8px 2px;font:var(--font-small);font-weight:600;color:var(--muted)}
+.find-settings h2 {margin:4px 8px 2px;font:var(--font-small);font-weight:var(--strong,600);color:var(--muted)}
 `;
