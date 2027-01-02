@@ -11,7 +11,7 @@ const HEADERS = {
   // Another site must not show Circus under its own buttons.
   'Content-Security-Policy':"frame-ancestors 'none'",'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Resource-Policy':'same-origin'
 };
-const ICON = new URL('../../docs/circus.svg',import.meta.url);
+const ICON = new URL('icon.svg',import.meta.url);
 const NO_KEY = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Circus</title><link rel="icon" href="/icon.svg">
 <style>:root{color-scheme:light dark}body{max-width:32rem;margin:20vh auto;padding:0 1rem;font:15px/1.5 'Segoe UI',system-ui,sans-serif}</style>
 <h1>This browser has no key</h1>
