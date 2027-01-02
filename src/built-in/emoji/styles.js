@@ -1,6 +1,6 @@
 module.exports = `
 .pop.emoji-picker {padding:8px;overflow:hidden}
-.emoji-box {display:grid;gap:8px}
+.emoji-box {display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
 .emoji-box .find-field>.ico {flex:none;width:16px;height:16px}
 .emoji-bar {margin:-8px -8px 0;padding-inline:6px;border-bottom:1px solid var(--sidebar-rule);--tab-under:var(--composer)}
 .gif-columns button:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px}

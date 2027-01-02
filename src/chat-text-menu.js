@@ -4,6 +4,8 @@ const icon = require('action-icons');
 const {selectedIn,isAt,wordAt} = require('contents/text');
 
 module.exports = ({chat,copy,copyIcon,find}) => {
+  // A long press selects text on a phone, and the phone shows its own menu there.
+  if (require('phone/index').isPhone) return;
   createContextMenu({
     area:document,root:document.body,name:'chat-text-menu',
     at(event) {
