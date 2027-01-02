@@ -1,4 +1,5 @@
 // The window caption and zoom controls stay at the system scale.
+const {scale} = require('phone/index');
 module.exports = function createZoom(menu) {
   const style = document.createElement('style');
   style.textContent = `
@@ -59,7 +60,7 @@ module.exports = function createZoom(menu) {
   }
   function restore(value) {
     percent = Math.max(70, Math.min(160, value));
-    document.body.style.zoom = percent / 100;
+    document.body.style.zoom = percent / 100 * scale;
     document.body.style.setProperty('--caption-scale', 100 / percent);
     caption.style.zoom = panel.style.zoom = 100 / percent;
     // All chats of a window and its sidebar have one zoom.
@@ -96,5 +97,6 @@ module.exports = function createZoom(menu) {
   out.onclick = () => change(-10);
   zoomIn.onclick = () => change(10);
   reset.onclick = () => change(0);
+  if (scale !== 1) restore(100);
   return {get percent() {return percent;}, restore, hide, change, keydown};
 };

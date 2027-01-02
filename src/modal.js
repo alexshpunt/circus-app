@@ -26,4 +26,5 @@ module.exports = function openModal(dialog) {
   if (!known.has(dialog)) closeOutside(dialog);
   known.add(dialog);
   dialog.showModal();
+  require('phone/sheet').openDialog(dialog);
 };

@@ -137,7 +137,9 @@ module.exports = function createScreen({terminal,attach,look,links,copy,typed,re
     return texts;
   }
   async function showLine(line, stays) {
-    const height = parseFloat(getComputedStyle(host.querySelector('.term-row')).height),top = line * height;
+    const height = parseFloat(getComputedStyle(host.querySelector('.term-row')).height);
+    // The rows begin below the edge of the host.
+    const top = parseFloat(getComputedStyle(host).paddingTop) + line * height;
     if (!stays) {
       follows = false;
       if (top < host.scrollTop || top + height > host.scrollTop + host.clientHeight) host.scrollTop = Math.max(0,top - host.clientHeight / 2);

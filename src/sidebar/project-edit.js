@@ -7,6 +7,11 @@ function projectMenu(project) {
   const look = projectAppearance(project);
   return [
     {head:project.name,icon:projectIcon(look),color:colorValue(look.color)},
+    ...(isPhone ? [
+      {name:'New Chat',icon:icon('chat'),run:() => startChat(project)},
+      {name:'New Tab',icon:icon('tab'),run:() => openNewTab(project)},
+      {name:'New Project',icon:icon('project'),run:() => createProject(project)}
+    ] : []),
     ...newClownRow(project),
     {name:'Rename',id:'renameRow',key:require('shortcuts').key('renameRow'),icon:actionIcon('rename'),run:() => renameProject(project)},
     {name:'Change Icon',icon:projectIcon(look),run:() => changeProjectIcon(project)},
