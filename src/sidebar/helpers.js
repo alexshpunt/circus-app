@@ -138,7 +138,7 @@ function attachHelper(owner, {agent,session,folder,title:told}, machine) {
   // Without a machine the chat takes its default, this computer.
   const stored = {title,real:{session},state:{...(machine && {machine}),harness:agent,folder}};
   const chat = topic(title ?? 'New helper',folder,{harness:agent,stored});
-  // An agent that runs must be in sight, so it does not go into a closed project.
-  attachUnder(owner && !ancestors(owner).some(isClosed) ? owner : state.root,chat);
+  // An agent that runs must be in sight, so it does not go into a closed project, or into one of an older archive.
+  attachUnder(owner && !ancestors(owner).some(({type,parked}) => type === 'group' && parked) ? owner : state.root,chat);
   return chat;
 }

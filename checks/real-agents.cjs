@@ -395,8 +395,8 @@ const scenarios = {
     await isClosedToPip();
 
     await garden.click({button:'right'});
-    await page.getByRole('menuitem',{name:'Delete',exact:true}).click();
-    await tree.locator('.confirm').getByRole('button',{name:'Delete',exact:true}).click();
+    await page.getByRole('menuitem',{name:'Close Project',exact:true}).click();
+    await tree.locator('.confirm').getByRole('button',{name:'Close Project',exact:true}).click();
     await garden.waitFor({state:'detached'});
     await bob.waitFor();
     assert.equal(await bob.locator('.of').count(),0,'the clown stays and is bound to no project');
