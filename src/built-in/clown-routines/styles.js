@@ -9,7 +9,7 @@ module.exports = `
 .view-row.clown-run>:is(span,small) {font:var(--font-body)}
 .clown-run>small {flex:none;color:var(--ink-secondary);font-variant-numeric:tabular-nums}
 .clown-run.is-failed>.clown-state {color:var(--err)}
-.view-row.clown-run.is-important>.clown-state {color:var(--ok);font-weight:600}
+.view-row.clown-run.is-important>.clown-state {color:var(--ok);font-weight:var(--strong,600)}
 .clown-empty {display:grid;gap:4px;padding:12px;color:var(--ink-secondary)}
 .clown-empty strong {color:var(--text)}
 /* One size for all text. Only the color and the weight tell the parts apart. */
@@ -18,15 +18,15 @@ module.exports = `
 .routine-head {color:inherit;text-align:left;cursor:pointer}
 .routine-icon {display:inline-grid;flex:none;width:16px;height:16px}
 .routine-icon svg {width:16px;height:16px}
-.clown-list :is(b,strong) {font-weight:600}
+.clown-list :is(b,strong) {font-weight:var(--strong,600)}
 .clown-state,.day-title small {color:var(--ink-secondary);font-variant-numeric:tabular-nums}
 .is-failed .clown-state,.is-bad small,small.is-bad {color:var(--err)}
-.clown-list .is-important .clown-state {color:var(--ok);font-weight:600}
+.clown-list .is-important .clown-state {color:var(--ok);font-weight:var(--strong,600)}
 
 
 /* The timeline */
 .is-time {gap:2px}
-.day-name {margin:12px 0 4px 12px;color:var(--ink-secondary);font-weight:600}
+.day-name {margin:12px 0 4px 12px;color:var(--ink-secondary);font-weight:var(--strong,600)}
 .day-name:first-child {margin-top:0}
 .day-row {cursor:pointer;display:grid;grid-template-columns:40px 28px minmax(0,1fr);width:100%;padding:6px 12px 6px 8px;border-radius:6px;color:inherit;text-align:left}
 .day-row>time {padding-top:1px;color:var(--ink-secondary);font-variant-numeric:tabular-nums}
@@ -43,7 +43,7 @@ module.exports = `
 .day-next.is-running {background:color-mix(in srgb,var(--accent) 12%,var(--raised-fill))}
 .day-next.is-waiting {background:color-mix(in srgb,var(--call) 14%,var(--raised-fill))}
 .is-past.is-done b {font-weight:400}
-.day-now {display:flex;align-items:center;gap:8px;margin:6px 0 6px 8px;color:var(--panel-accent);font-weight:600;font-variant-numeric:tabular-nums}
+.day-now {display:flex;align-items:center;gap:8px;margin:6px 0 6px 8px;color:var(--panel-accent);font-weight:var(--strong,600);font-variant-numeric:tabular-nums}
 .day-now::after {content:'';flex:1;height:2px;border-radius:1px;background:currentColor}
 
 .day-rest {justify-self:start;min-height:28px;margin:6px 0 0 4px;padding:0 8px;border-radius:6px;color:var(--ink-secondary);text-align:left}
@@ -66,7 +66,7 @@ module.exports = `
 .page-top strong {flex:0 1 auto;min-width:0;overflow:hidden;font:var(--font-title);text-overflow:ellipsis;white-space:nowrap}
 .page-state {flex:1 0 auto;color:var(--ink-secondary);text-align:right}
 .page-state.is-bad {color:var(--err)}
-:is(.page-state.needs,.is-waiting>.clown-state,.is-waiting .day-title small) {color:var(--call-ink);font-weight:600}
+:is(.page-state.needs,.is-waiting>.clown-state,.is-waiting .day-title small) {color:var(--call-ink);font-weight:var(--strong,600)}
 .routine-page small {color:var(--ink-secondary);}
 .page-origin {padding:0 12px;color:var(--ink-secondary)}
 .page-ask {flex-basis:100%;padding:0 12px 4px}
@@ -75,7 +75,7 @@ module.exports = `
 .page-changed span {flex:1;min-width:0}
 .page-facts {display:grid;gap:12px;margin:0;padding:12px;border-radius:6px;background:var(--raised-fill);box-shadow:var(--raised-edge)}
 .page-facts>div {display:grid;gap:2px}
-.page-facts dt {display:flex;align-items:center;gap:8px;font-weight:600}
+.page-facts dt {display:flex;align-items:center;gap:8px;font-weight:var(--strong,600)}
 .page-facts dd {margin:0 0 0 24px;overflow-wrap:anywhere;white-space:pre-line;user-select:text}
 .page-facts .page-note {color:var(--ink-secondary);}
 .page-runs {display:grid;grid-template-columns:minmax(0,1fr);gap:4px;justify-items:start}

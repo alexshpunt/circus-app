@@ -5,7 +5,7 @@ module.exports = `
 #main .changed-file>summary {position:sticky;top:0;z-index:2;min-height:31px;padding-inline:9px;line-height:31px;background:var(--chrome)}
 #main .changed-file>summary:hover {background:linear-gradient(var(--hover),var(--hover)) var(--chrome)}
 #main .changed-file[open]>summary {border-bottom:1px solid var(--hairline)}
-#main .changed-file>summary strong {font-weight:600}
+#main .changed-file>summary strong {font-weight:var(--strong,600)}
 #main .changed-file>summary:focus-visible {outline-offset:-2px}
 .no-changes {margin:0;padding:24px 8px;color:var(--muted)}
 .changed-file .file-note {margin:0;padding:12px 9px;color:var(--muted)}
@@ -13,7 +13,7 @@ module.exports = `
 
 #main .diff-page .code-row {position:relative}
 #main .diff-page .code-row .number {cursor:pointer}
-#main .diff-page .code-row .number:hover {color:var(--panel-accent);opacity:1;font-weight:600}
+#main .diff-page .code-row .number:hover {color:var(--panel-accent);opacity:1;font-weight:var(--strong,600)}
 :is(#main,.window-page) .diff-page :is(.code-row.picked,.code-row.review-current,.code-row.review-target) {outline:none;border-radius:0}
 :is(#main,.window-page) .diff-page :is(.code-row.picked,.code-row.review-current)::after {content:'';position:absolute;inset:0;pointer-events:none;background:color-mix(in srgb,var(--panel-accent) 14%,transparent)}
 :is(#main,.window-page) .diff-page :is(.code-row.picked,.code-row.review-current,.code-row.review-target) {box-shadow:inset 3px 0 var(--panel-accent)}

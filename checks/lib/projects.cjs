@@ -61,19 +61,19 @@ async function checkNestedColors(tree) {
   const flat = await samples();
   assert.deepEqual(flat,[flat[0],flat[0],flat[0]],'Minimal uses branches instead of tinted cards');
   const branch = await website.evaluate(row => {
-    const curve = getComputedStyle(row.parentElement,'::before');
-    return [curve.borderLeftWidth,curve.borderBottomWidth,curve.borderBottomLeftRadius];
+    const {borderLeftWidth,borderBottomWidth} = getComputedStyle(row.parentElement,'::before');
+    return [borderLeftWidth,borderBottomWidth];
   });
-  assert.deepEqual(branch,['1px','1px','8px']);
+  assert.deepEqual(branch,['1px','0px'],'A straight line shows the children');
   const names = await tree.locator('#list .row:is(.s-needs,.s-failed):not(.current)').evaluateAll(rows =>
     rows.map(row => ({
       state:row.matches('.s-needs') ? 'call' : 'error',
-      color:getComputedStyle(row.querySelector('.name')).color,
-      light:getComputedStyle(row.querySelector('.light')).backgroundColor
+      color:getComputedStyle(row.querySelector('.word')).color,
+      sign:getComputedStyle(row.querySelector('.light')).backgroundColor
     })));
   assert.equal(new Set(names.map(item => item.state)).size,2);
   assert.equal(new Set(names.map(item => item.color)).size,2);
-  for (const item of names) assert.equal(item.light,'rgba(0, 0, 0, 0)');
+  assert.equal(new Set(names.map(item => item.sign)).size,2,'Each state has a sign in a color of its own');
   await page.reload();
   await tree.waitFor();
 }

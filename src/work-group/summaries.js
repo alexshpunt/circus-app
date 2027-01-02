@@ -17,7 +17,7 @@ const workDuration=heading=>heading.replace(/^\D+/,'');
 function summaryHeading(text,duration,jump){
   // The chevron and the arrow must not wrap without the last word.
   const [,start,end]=/^(.*?)(\S+)$/s.exec(text.trim());
-  return `<span class="work-summary">${esc(start)}<span>${esc(end)}${chevron()}<button class="work-jump" title="${jump}">${ICONS.goto}</button></span></span><time>${duration}</time>`;
+  return `<span class="work-summary">${esc(start)}<span>${esc(end)}${chevron()}<button class="work-jump" title="${jump}">${stepSigns.sign('goto')}</button></span></span><time>${duration}</time>`;
 }
 // The lines came or went with the switch in the settings, so History folds and opens again as for new work.
 function repaintSummaries(){

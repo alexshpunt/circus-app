@@ -23,6 +23,7 @@ module.exports = function createEditor(circus, {save,leave,isTaken}) {
   const first = createChoice(circus,{label:'Runs on'}),fallback = createChoice(circus,{label:'Fallback',none:'No fallback'});
   form.querySelector('.workflow-choices').append(first.box,fallback.box);
   const {name,description,instructions} = form.elements,[cancel,submit] = form.querySelectorAll('.settings-actions button');
+  const fields = [description,instructions].map(field => circus.kit.textField(field));
   const say = (place, text) => {form.querySelector(`[data-error=${place}]`).textContent = text};
 
   /** Returns the field with the first mistake. */
@@ -39,6 +40,7 @@ module.exports = function createEditor(circus, {save,leave,isTaken}) {
   }
   form.onsubmit = async event => {
     event.preventDefault();
+    for (const field of fields) if (!await field.finish()) return;
     const mistake = findMistake();
     if (mistake) return mistake.focus();
     say('save','');

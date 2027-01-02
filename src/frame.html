@@ -29,7 +29,7 @@
 /* The main button with a label. It is darker than the icon button of the composer, because small letters need more contrast. */
 .mainbtn { --fill: oklch(from var(--chat-accent, var(--main-tone)) var(--button-lightness) calc(c * var(--button-lightness) / max(l, var(--button-lightness))) h);
   --fill-hover: color-mix(in srgb, var(--fill) 92%, white); --ring: 0 0 0 1px color-mix(in srgb, var(--fill) 88%, black);
-  height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight: 600; white-space: nowrap;
+  height: 26px; padding: 0 10px; border-radius: var(--corner,6px); font-weight:var(--strong,600); white-space: nowrap;
   background: var(--fill); box-shadow: var(--flat-effect,inset 0 1px #ffffff59, 0 1px 2px color-mix(in srgb, var(--fill) 55%, transparent), var(--ring)); color: var(--main-ink); }
 .mainbtn:hover { background: var(--fill-hover); }
 .mainbtn:active { background: color-mix(in srgb, var(--fill) 90%, black); box-shadow: var(--flat-effect,inset 0 1px 2px #0006, var(--ring)); }
@@ -109,7 +109,7 @@ body:not(.home) .dockwrap{padding-bottom:10px}
   .options .place{flex-basis:100%}
 }
 .launch-error{margin:22px 0 0;display:grid;justify-items:start;gap:8px}
-.launch-error strong{font-weight:600;color:var(--err);overflow-wrap:anywhere}
+.launch-error strong{font-weight:var(--strong,600);color:var(--err);overflow-wrap:anywhere}
 /* The buttons stand on the right, and the main one is the last. */
 .launch-error>:is(.minibtn,div){justify-self:end}
 .launch-error div{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
@@ -161,7 +161,7 @@ body.markdown #rich{display:block;max-height:min(240px,36vh);min-height:19px;ove
 body.markdown.editing #rich{max-height:none}
 /* The field is low until the user expands it. Its files are as small as on the shelf, so that the text keeps its place. */
 body.markdown:not(.editing) .ProseMirror img:not(.ProseMirror-separator){max-height:64px}
-body.markdown:not(.editing) .ProseMirror .resource :is(video,audio){display:none}
+body.markdown:not(.editing) .ProseMirror .large-file,body.editing .ProseMirror .small-file:has(~.large-file){display:none}
 body.editing #rich{flex:1;min-height:0}
 .ProseMirror{outline:none;min-height:100%;position:relative;white-space:pre-wrap;white-space:break-spaces;overflow-wrap:anywhere;user-select:text;cursor:var(--cursor-text)}
 .ProseMirror-selectednode{outline:2px solid var(--text)}
@@ -170,7 +170,7 @@ body.editing #rich{flex:1;min-height:0}
 .ProseMirror img.ProseMirror-separator{width:0;height:0;margin:0;border:0}
 .bubble.md{white-space:normal;overflow-wrap:anywhere}
 :is(.md,.ProseMirror) :is(p,ul,ol,pre,blockquote){margin:0 0 .65em}
-:is(.md,.ProseMirror) :is(h1,h2,h3,h4,h5,h6){line-height:1.3;font-weight:600;margin:1em 0 .42em}
+:is(.md,.ProseMirror) :is(h1,h2,h3,h4,h5,h6){line-height:1.3;font-weight:var(--strong,600);margin:1em 0 .42em}
 :is(.md,.ProseMirror) h1{font-size:1.65em}
 :is(.md,.ProseMirror) h2{font-size:1.35em}
 :is(.md,.ProseMirror) :is(ul,ol){padding-left:1.6em}
@@ -192,7 +192,7 @@ body.editing .draft-shell{display:flex;flex-direction:column;flex:1;min-height:0
 .pop .pop-row:has(.attach-icon) .desc{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
 #dropHint{position:fixed;inset:10px;display:grid;place-items:center;z-index:90;pointer-events:none;border:2px dashed var(--accent);border-radius:16px;background:color-mix(in srgb,var(--bg) 68%,transparent)}
 #dropHint[hidden]{display:none}
-#dropHint span{padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);background:var(--bg);color:var(--text);font:var(--font-body);font-weight:600}
+#dropHint span{padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);background:var(--bg);color:var(--text);font:var(--font-body);font-weight:var(--strong,600)}
 #dropHint.inline{background:transparent;align-items:start;padding-top:22px}
 .resource .filename .ico{height:16px;width:16px}
 .picker-search{display:flex;gap:5px;align-items:center;margin-bottom:6px}
@@ -310,6 +310,7 @@ function textIcon(name) {
     side:'<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M14 4h5a2.5 2.5 0 0 1 2.5 2.5v11A2.5 2.5 0 0 1 19 20h-5Z" fill="currentColor"/>',
     bottom:'<rect x="2.5" y="4" width="19" height="16" rx="2.5"/><path d="M2.5 14h19v3.5A2.5 2.5 0 0 1 19 20H5a2.5 2.5 0 0 1-2.5-2.5Z" fill="currentColor"/>',
     emoji:'<circle cx="12" cy="12" r="9"/><path d="M8 14.2a4.800 4.800 0 0 0 8 0M9 9v.900M15 9v.900"/>',
+    'as-text':'<path d="M5.500 7.500V5h13v2.500M12 5v14M9 19h6" stroke-width="1.7"/>',
     undo:'<path d="M8 4 3.500 8.500 8 13M4 8.500h10.500a5.500 5.500 0 0 1 0 11H9" stroke-width="1.9"/>',
     redo:'<path d="m16 4 4.500 4.500L16 13m4-4.500H9.500a5.500 5.500 0 0 0 0 11H15" stroke-width="1.9"/>',
     'send-now':'<path d="M12 19V5.500M6 11.500l6-6 6 6" stroke-width="1.7"/>',
@@ -485,7 +486,7 @@ function renderTurn(x,i){
     // The agent can work before the first message, such as after its history was cut.
     main.className=x.user===''?'turn unasked':'turn';side.className='a-turn';
     main.turn=side.turn=x;main.number=number;main.user=x.user;main.thought=main.thoughtKey=undefined;
-    main.innerHTML=`${newAgentHtml(x)}${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
+    main.innerHTML=`${newAgentHtml(x)}${x.receipt==='follow-up'?'':'<div class="u-time">'+timeMarkup(localStamp(x,x.t))+'</div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
       <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${editButton.markup()}${moreButton.markup()}<span class="message-footer"></span></div><div class="agent-stack"></div>`;
     side.replaceChildren();
     drawTranscripts(main);
@@ -496,16 +497,17 @@ function renderTurn(x,i){
   // The heading of stopped work already says it.
   const notice=x.notice&&!(x.notice==='Stopped.'&&groups.at(-1)?.parts.at(-1)?.stopped)?`<div class="notice">${esc(x.notice)}</div>`:'';
   const progress=compaction?.turn===x?compactProgress():'';
-  const combined=narrowLayout.matches||$('main').classList.contains('noact');
+  const combined=narrowLayout.matches||!isHistoryShown();
   patchContent(stack,launchFeedback(x.launch)+agentHtml(groups,x,number)+(x.launch||compaction?.turn===x?'':nowLine(groups,x))+notice+compactHtml(x,number)+(combined?progress:''));
-  patchContent(side,receipt(x,true)+historyHtml(groups,x,number)+(combined?'':progress));
+  drawHistoryRow(side,groups,number,combined?'':progress);
   stepFilter.paint();
-  main.classList.toggle('no-steps',!side.childElementCount);
+  main.classList.toggle('no-steps',side.isBehind?!receipt(x,true)&&!hasWork(groups):!side.childElementCount);
   editButton.paint(main);
   const isRunning=!!(st.running&&x===turns.at(-1));
   draftEditor.blocks?.paint(stack,{reply:turns.slice(i+1).find(({user})=>user)?.user,isRunning});
   drawFooters(main);answerEntries?.paint(main);
-  for(const row of [main,side])embeds.paint(row,{isRunning});
+  embeds.paint(main,{isRunning});
+  if(!side.isBehind)embeds.paint(side,{isRunning});
   refreshCallLayout(stack);
   messageParts.drawn(main);
 }

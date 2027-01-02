@@ -6,7 +6,13 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .tasks-view .task-words[open]>summary>small {visibility:hidden}
 .tasks-bar {display:flex;flex:none;align-items:center;gap:8px;padding:8px}
 .tasks-bar .button-plate>button {height:32px;padding:0 12px}
-.tasks-bar .button-plate>[aria-checked=true] {font-weight:600}
+.tasks-bar .button-plate>[aria-checked=true] {font-weight:var(--strong,600)}
+.tasks-bar {container-type:inline-size}
+/* All names fit in a narrow panel. */
+@container (max-width:420px) {
+  .tasks-bar>.button-plate {display:grid;flex:1;grid-auto-flow:column;min-width:0}
+  .tasks-bar>.button-plate>button {min-width:0;padding:0 3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+}
 .tasks-bar .button-plate>button:focus-visible {outline:1px solid var(--focus,var(--accent));outline-offset:-2px;border-radius:6px}
 .tasks-filter {position:relative;display:grid;flex:none;grid-template-columns:minmax(0,1fr);gap:8px;padding:0 8px 8px}
 .tasks-filter .find-field>.ico,.tasks-filter .find-field>.ico>svg {display:block;flex:none;width:16px;height:16px}
@@ -14,8 +20,14 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .tasks-filter .find-settings h2:not(:first-child) {margin-top:8px}
 .tasks-filter .find-settings label>span:not(.count) {flex:1;min-width:0;overflow-wrap:anywhere}
 .tasks-filter .find-settings .count {color:var(--muted)}
-.tasks-filter-line {display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--ink-secondary)}
-.tasks-filter-line>[role=status] {padding-left:4px}
+.tasks-filter-line {display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;color:var(--ink-secondary)}
+.tasks-filter-line>[role=status] {flex:1;padding-left:4px;white-space:nowrap}
+.tasks-filter-line {container-type:inline-size}
+/* Two buttons stay next to each other, so the number goes above them. */
+@container (max-width:340px) {
+  .tasks-filter-line>[role=status]:has(~[data-order]) {flex-basis:100%}
+  .tasks-filter-line>[data-order] {margin-right:auto}
+}
 .tasks-chips {display:flex;flex-wrap:wrap;gap:4px}
 .tasks-chips svg {flex:none;width:14px;height:14px}
 .tasks-filter .again {align-self:center;padding:0 4px}
@@ -49,6 +61,22 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .task-signs {display:flex;flex-wrap:wrap;gap:4px 16px}
 .task-signs>span {display:flex;align-items:center;gap:8px}
 .task-signs :is(.ico,.color-icon,svg) {display:block;flex:none;width:16px;height:16px}
+.task-usage {font-variant-numeric:tabular-nums;user-select:text}
+.task-usage dl {grid-template-columns:auto minmax(0,1fr)}
+.task-usage dt {white-space:nowrap}
+.tasks-page .task-usage dd {overflow-wrap:anywhere}
+.tasks-page .task-usage>p:last-child {margin-bottom:0}
+.task-statistics {width:100%;margin-bottom:8px;border-collapse:collapse;font-variant-numeric:tabular-nums;user-select:text}
+.task-statistics :is(th,td) {padding:3px 0 3px 12px;font-weight:inherit;text-align:right;white-space:nowrap}
+.task-statistics :is(th,td):first-child {padding-left:0;text-align:left}
+.task-statistics th {color:var(--ink-secondary)}
+.carrier .task-statistics {width:calc(100% - 24px);margin:4px 12px 8px}
+@container (max-width:380px) {
+  .task-statistics :is(th,td) {padding-left:8px}
+  .task-statistics tbody th {white-space:normal}
+}
+/* The value is the content of this row, so it stays also next to a progress. */
+.tasks-page .task-row.task-row>small.is-value {display:flex;color:var(--text);font-variant-numeric:tabular-nums}
 .task-start {display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;color:var(--ink-secondary)}
 .tasks-view .task-main {--fill:oklch(from var(--chat-accent,var(--main-tone)) .54 calc(c*.54/max(l,.54)) h);height:32px;padding:0 12px;background:var(--fill);color:#fff}
 .tasks-view .task-main:hover {background:color-mix(in srgb,var(--fill) 92%,white)}
@@ -62,11 +90,11 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .task-sign {display:grid;place-items:center;height:19px}
 .task-sign svg {display:block;width:14px;height:14px}
 .task-steps>.is-done {color:var(--ink-secondary)}
-.task-steps>.is-now {font-weight:600}
+.task-steps>.is-now {font-weight:var(--strong,600)}
 .task-text .md>:first-child {margin-top:0}
 .task-text .md>:last-child {margin-bottom:0}
 /* A name of a section is as strong as the strongest text in it. */
-.tasks-page .fold-card>summary>.card-name,.tasks-page strong {font-weight:600}
+.tasks-page .fold-card>summary>.card-name,.tasks-page strong {font-weight:var(--strong,600)}
 :is(#main,.window-page) .tasks-page .md code {font:var(--font-code)}
 .tasks-page .task-steps>li>:first-child,.tasks-page .task-steps>li>:first-child .ico {display:grid;place-items:center;height:19px}
 .tasks-page .task-steps svg {display:block}
@@ -78,7 +106,7 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .tasks-page .card-empty {margin:0}
 .tasks-view button:disabled {cursor:default}
 .tasks-page .milestone-row {display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:4px 8px;height:auto;padding-block:8px;text-align:left}
-.tasks-page .milestone-row>.milestone-name {font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.tasks-page .milestone-row>.milestone-name {font-weight:var(--strong,600);white-space:normal;overflow-wrap:anywhere}
 .tasks-page .milestone-row>small {max-width:none}
 .tasks-page .milestone-row>:is(.milestone-words,.milestone-count) {grid-column:2/-1}
 .milestone-words {overflow:hidden;color:var(--ink-secondary);text-overflow:ellipsis;white-space:nowrap}
@@ -144,7 +172,7 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .graph-tools {position:absolute;inset:8px 8px auto;z-index:4;display:flex;flex-wrap:wrap;align-items:center;gap:4px;pointer-events:none;cursor:default}
 .graph-tools button {pointer-events:auto}
 .graph-tools .minibtn {background-color:var(--panel,var(--bg))}
-.graph-tools [aria-pressed=true] {background:var(--chosen,color-mix(in srgb,var(--accent) 18%,transparent));font-weight:600}
+.graph-tools [aria-pressed=true] {background:var(--chosen,color-mix(in srgb,var(--accent) 18%,transparent));font-weight:var(--strong,600)}
 .graph-tools .count {color:var(--ink-secondary)}
 .graph-zoom:not([hidden]) {display:flex;gap:4px;margin-left:auto}
 .graph-line {display:grid;grid-template-columns:minmax(0,1fr);position:absolute;top:0;left:0;width:216px}
@@ -152,9 +180,9 @@ module.exports = require('cards').css + require('chat-button').css + require('go
 .graph-line.is-held>.graph-task {box-shadow:0 0 0 1.5px var(--accent),0 10px 24px var(--flat-shade,rgb(0 0 0/.18))}
 .graph-line:has(>.graph-milestone) {width:240px}
 .graph-task.graph-milestone {min-height:96px;background:color-mix(in srgb,var(--grain) 50%,var(--panel,var(--bg)))}
-.graph-milestone .graph-title {font-weight:600}
+.graph-milestone .graph-title {font-weight:var(--strong,600)}
 .is-far .graph-milestone .graph-top {display:none}
-.is-far .graph-milestone .graph-title {font:var(--font-large);font-weight:600;line-height:26px;-webkit-line-clamp:3}
+.is-far .graph-milestone .graph-title {font:var(--font-large);font-weight:var(--strong,600);line-height:26px;-webkit-line-clamp:3}
 .is-far .graph-line:has(>.goto-button) .graph-milestone .graph-title {padding-right:20px}
 .graph-belongs {fill:none;stroke:color-mix(in srgb,var(--ink-secondary) 45%,transparent);stroke-width:1.25}
 .graph-line>:not(.task-peek) {grid-area:1/1}

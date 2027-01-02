@@ -25,7 +25,9 @@ type Connection = {
   voices?: string;
 };
 
-const IDS = [NOBODY, ...MODELS.map(({ id }) => id), ...SERVICES.map(({ id }) => id)];
+/** The Windows app of Circus gives the recording to this program of the user. Circus Core only keeps the choice. */
+const PROGRAM = "super-whisper";
+const IDS = [NOBODY, ...MODELS.map(({ id }) => id), ...SERVICES.map(({ id }) => id), PROGRAM];
 
 /** All that run on this computer: some write and some speak. */
 const LOCAL = [...MODELS, ...SPEAKERS];
@@ -61,13 +63,14 @@ async function show() {
   const mark = ({ id, isReady }: { id: string; isReady: boolean }) =>
     `  ${id === json.used ? "*" : " "} ${id.padEnd(14)} ${isReady ? "ready" : "not set up"}`;
   const rows = [`  ${json.used === NOBODY ? "*" : " "} ${NOBODY}`, ...[...json.models, ...json.services].map(mark)];
+  rows.push(`  ${json.used === PROGRAM ? "*" : " "} ${PROGRAM.padEnd(14)} in the Windows app`);
   return { text: `Who makes the text of voice messages:\n${rows.join("\n")}\n\nSettings: ${FILE}`, json };
 }
 
 async function use({ source }: { source: string }) {
   known(source);
   const { models, services } = await state();
-  if (source !== NOBODY && ![...models, ...services].find(({ id }) => id === source)?.isReady) {
+  if (source !== NOBODY && source !== PROGRAM && ![...models, ...services].find(({ id }) => id === source)?.isReady) {
     const command = service(source) ? `connect ${source}` : `download ${source}`;
     throw refusal("not_ready", `${source} is not set up`, `run \`circus voice ${command}\` first`);
   }
@@ -126,6 +129,7 @@ export default function addTranscripts(core: Core) {
     const used = source ?? settings.used;
     known(used);
     if (used === NOBODY) throw refusal("not_ready", "nobody makes the text of voice messages", "see `circus voice show`");
+    if (used === PROGRAM) throw refusal("not_ready", "only the Windows app of Circus can give a recording to Super Whisper", "name another one with --source");
     if (model) settings = withModel(settings, used, model);
     const wav = await readWav(resolve(folder, file));
     const there = service(used);

@@ -158,6 +158,10 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     if (message.op === 'list' && message.request.path === '/tasks/take') {
       (window.taken ??= []).push(message.request.body);
       send({op:'done',id:message.id,result:window.takeFails ? {status:409,body:{error:window.takeFails}} : {status:200,body:{}}});
+    } else if (message.op === 'list' && message.request.path === '/tasks/statistics') {
+      const {statistics} = window.taskAnswer ?? {};
+      // An older Circus Core looks for a task with this name.
+      if (statistics !== 'never') send({op:'done',id:message.id,result:statistics === 'fails' ? {status:500,body:{error:'The disk is full'}} : statistics ? {status:200,body:{tasks:statistics}} : {status:404,body:{error:'No task has this number'}}});
     } else if (message.op === 'list' && /^\/(tasks|todo)/.test(message.request.path)) {
       const {steps,status,tasks,milestones} = window.taskAnswer ?? {steps:[],status:200,tasks:[]};
       send({op:'done',id:message.id,result:{status,body:status === 200 ? {tasks,milestones,task:null,todo:steps} : {error:'A fault'}}});

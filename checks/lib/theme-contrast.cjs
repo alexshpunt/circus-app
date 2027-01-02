@@ -91,7 +91,7 @@ module.exports = async function checkContrast({app,pick,button}) {
         assert.equal(paper,!minimal,theme+' Settings paper');
         const selected = app.locator('#sections .current .primary');
         assert.equal(await selected.locator('svg.color-icon > g:visible').evaluate(g =>
-          g.getAttribute('stroke')),minimal ? 'currentColor' : 'none',theme);
+          g.getAttribute('stroke')),'none',theme);
         assert.equal(await app.locator('#sections').evaluate(el =>
           getComputedStyle(el).backgroundImage === 'none'),minimal,theme);
         assert.equal(await button('apply').evaluate(el => getComputedStyle(el).boxShadow === 'none'),minimal,theme);
@@ -118,12 +118,13 @@ module.exports.change = change;
 module.exports.required = required;
 
 // Each icon has one visible drawing, including after a change in another window.
-module.exports.drawings = async function drawings(locator,style,minimum = 1) {
-  const shown = await locator.evaluateAll(icons =>
-    icons.map(icon => [...icon.children].filter(part => getComputedStyle(part).display !== 'none')
+/** icons: the set of the theme. A flat drawing and one with relief both have colors. */
+module.exports.drawings = async function drawings(locator,icons,minimum = 1) {
+  const shown = await locator.evaluateAll(all =>
+    all.map(icon => [...icon.children].filter(part => getComputedStyle(part).display !== 'none')
       .map(part => part.getAttribute('stroke') === 'currentColor' ? 'line' : 'color')));
   assert.ok(shown.length >= minimum,`${locator}: found ${shown.length}, expected at least ${minimum}`);
-  for (const parts of shown) assert.deepEqual(parts,[style === 'Minimal' ? 'line' : 'color'],String(locator));
+  for (const parts of shown) assert.deepEqual(parts,[icons === 'Line' ? 'line' : 'color'],String(locator));
 };
 
 // Show both scenes in the same chat and switch the theme without remounting the chat.

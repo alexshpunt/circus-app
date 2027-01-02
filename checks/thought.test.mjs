@@ -8,7 +8,7 @@ const settled = () => new Promise(resolve => setImmediate(resolve));
 
 /** texts: the words of the pieces in their order, or an error. judge(words): whether they are complete. */
 function converse(texts, judge) {
-  const sent = [],asked = [],timers = new Map();
+  const sent = [],asked = [],files = [],forgotten = [],timers = new Map();
   const thought = createThought({
     async transcribe() {
       const text = await texts.shift();
@@ -19,10 +19,15 @@ function converse(texts, judge) {
       asked.push(words);
       return judge(words);
     },
-    async send(samples, words) {sent.push([samples.length,await words])},
+    async send(samples, words, goesOn, given) {
+      files.push(given);
+      sent.push([samples.length,await words]);
+    },
+    keep:samples => 'file of ' + samples.length,
+    forget:given => forgotten.push(given),
     clock:{after(run, time) {const id = {};timers.set(id,{run,time});return id},cancel:id => timers.delete(id)}
   });
-  return {thought,sent,asked,timers,
+  return {thought,sent,asked,files,forgotten,timers,
     async say(length = 1) {
       thought.began();
       thought.ended(new Float32Array(length));
@@ -47,6 +52,15 @@ test('a pause for thought sends nothing, and the end of the thought sends all pi
   await say(5);
   assert.deepEqual(sent[1],[5,'Run the tests.']);
   assert.deepEqual(asked,['Look at','Look at the tests.','Run the tests.']);
+});
+
+test('each piece is a file at once, and the files go with their thought or are forgotten with their silence',async () => {
+  const {say,files,forgotten} = converse(['','Look at','the tests.'],isWhole);
+  await say(2);
+  assert.deepEqual([files,forgotten],[[],[['file of 2']]]);
+  await say(3);
+  await say(4);
+  assert.deepEqual([files,forgotten.length],[[['file of 3','file of 4']],1]);
 });
 
 test('an incomplete thought goes after a long silence, and not while the user speaks',async () => {
@@ -104,7 +118,7 @@ test('nothing is lost when a service fails or the conversation ends',async t => 
 });
 
 test('a mark sends the words before it at once, without the judge, and tells that more comes',async () => {
-  const goesOn = [],thought = createThought({transcribe:async () => 'Look at',isFinished:async () => false,clock:{after:() => 1,cancel() {}},
+  const goesOn = [],thought = createThought({keep() {},transcribe:async () => 'Look at',isFinished:async () => false,clock:{after:() => 1,cancel() {}},
     send:(samples, words, more) => goesOn.push([samples.length,more])});
   thought.began();
   thought.ended(new Float32Array(3));

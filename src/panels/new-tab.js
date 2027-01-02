@@ -31,7 +31,13 @@ function createNewTab({offers,pick,composerIcon}) {
   view.hidden = true;
   view.innerHTML = `<style>${styles}</style><div class="view-rows" role="group" aria-label="Open in the side panel"></div>`;
   const list = view.querySelector('.view-rows');
-  let rows = [],drawn;
+  // drawn: the elements of the rows by what they show. The HTML does not tell this, because each copy of an icon has names of its own.
+  let rows = [],drawn = new Map();
+  const elementOf = html => {
+    const box = document.createElement('div');
+    box.innerHTML = html;
+    return box.firstElementChild;
+  };
   list.onclick = event => {
     const row = event.target.closest('.view-row');
     if (!row) return;
@@ -48,14 +54,18 @@ function createNewTab({offers,pick,composerIcon}) {
   };
   function paint() {
     rows = offers.flatMap(offer => [offer,...offer.more?.() ?? []]);
-    const html = rows.map(row => rowHtml({...row,facts:''},composerIcon)).join('');
-    // A row stays while only its facts change, so that no press gets lost.
-    if (html !== drawn) {
-      const at = [...list.children].indexOf(document.activeElement);
-      drawn = html;
-      list.innerHTML = html;
-      if (at >= 0) list.children[Math.min(at,rows.length - 1)].focus({preventScroll:true});
+    // A row stays in its place while others come and go, so that no press gets lost. Two rows can have one name.
+    const all = [...list.children],at = all.indexOf(document.activeElement),next = new Map();
+    for (const row of rows) {
+      let key = JSON.stringify([row.name,row.icon,!!row.menu]);
+      while (next.has(key)) key += ' ';
+      next.set(key,drawn.get(key) ?? elementOf(rowHtml({...row,facts:''},composerIcon)));
     }
+    drawn = next;
+    const now = [...next.values()];
+    for (const element of all) if (!now.includes(element)) element.remove();
+    now.forEach((element, index) => { if (list.children[index] !== element) list.insertBefore(element,list.children[index] ?? null); });
+    if (at >= 0 && !all[at].isConnected) now[Math.min(at,now.length - 1)]?.focus({preventScroll:true});
     rows.forEach(({facts = ''},at) => { list.children[at].querySelector('small').textContent = facts; });
   }
   return {

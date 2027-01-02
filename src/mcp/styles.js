@@ -5,7 +5,7 @@ module.exports = `
 .mcp-list>li {display:grid;gap:8px}
 .mcp-row {display:flex;align-items:center;gap:8px;min-height:32px;min-width:0}
 .mcp-row>input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
-.mcp-name {display:flex;align-items:center;gap:8px;min-width:0;height:32px;margin-right:auto;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.mcp-name {display:flex;align-items:center;gap:8px;min-width:0;height:32px;margin-right:auto;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:var(--strong,600);cursor:pointer}
 .mcp-name>span:first-child {overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .is-off .mcp-name {color:var(--ink-secondary)}
 .mcp-state,.mcp-text {color:var(--muted)}

@@ -12,6 +12,7 @@ internal sealed class Program : ApplicationContext
     readonly Preview preview;
     readonly UpdateControl updates;
     readonly OpenWindows open;
+    readonly RecorderDesk recorder;
     readonly StartOptions options;
     int nextId, seedCount;
 
@@ -28,6 +29,12 @@ internal sealed class Program : ApplicationContext
         if (args is ["--mark-shortcut", var shortcut, var taskbarId])
         {
             Taskbar.MarkShortcut(shortcut, taskbarId);
+            return;
+        }
+
+        if (args is [RecorderProgram.Argument])
+        {
+            RecorderProgram.Run();
             return;
         }
 
@@ -57,6 +64,7 @@ internal sealed class Program : ApplicationContext
         this.options = options;
         // The updates finish their waits on this thread, also before the first window opens.
         SynchronizationContext.SetSynchronizationContext(new WindowsFormsSynchronizationContext());
+        recorder = new RecorderDesk();
         preview = new Preview(options, place);
         updates = new UpdateControl(options, preview, () => windows.OrderBy(entry => entry.Key).Select(entry => entry.Value));
         open = new OpenWindows(() => windows);
@@ -72,7 +80,7 @@ internal sealed class Program : ApplicationContext
             return;
         }
 
-        var window = new SessionWindow(preview);
+        var window = new SessionWindow(preview, recorder);
         windows.Add(id, window);
         window.HandleCreated += (_, _) => Taskbar.Describe(window.Handle, options);
         window.HandleDestroyed += (_, _) => Taskbar.Forget(window.Handle);
@@ -116,6 +124,7 @@ internal sealed class Program : ApplicationContext
                     window.Post(updates.State);
                     updates.PageStarted();
                     if (isStart) OpenOthers(id);
+                    if (isStart && !Edition.Current.IsPrototype) recorder.Prepare();
                     break;
                 case "update":
                     updates.Receive(window, message);
@@ -212,6 +221,7 @@ internal sealed class Program : ApplicationContext
         if (disposing)
         {
             open.Dispose();
+            recorder.Dispose();
             updates.Dispose();
             preview.Dispose();
         }

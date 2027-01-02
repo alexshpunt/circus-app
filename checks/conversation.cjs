@@ -36,6 +36,18 @@ const SPOKEN_SECONDS = 40;
       return start.apply(this,given);
     };
   });
+  // The Windows app keeps what the user said as files.
+  await page.addInitScript(() => {
+    let count = 0;
+    window.kept = new Map();
+    window.toHost = ({type,id,op,name,about}) => {
+      if (type !== 'recordings') return;
+      if (op === 'keep') kept.set(name = 'said-' + ++count,about);
+      if (op === 'note' && kept.has(name)) Object.assign(kept.get(name),about);
+      if (op === 'drop') kept.delete(name);
+      fromApp({type,id,result:op === 'list' ? [] : {name}});
+    };
+  });
   await page.exposeFunction('runCommand',([name,action,,words]) => {
     if (name !== 'voice') return {error:'Circus Core is too old for this.'};
     if (action === 'speak') return {data:wav(SPOKEN_SECONDS).toString('base64'),mimeType:'audio/wav'};
@@ -57,7 +69,7 @@ const SPOKEN_SECONDS = 40;
   // The host keeps each recording there.
   disk.write('/home/ada/recordings/a (1).wav',wav(2));
   const answered = await watchVoiceAnswers(page);
-  await openWithDisks(page,{disks:{'':disk},talks:{talk}});
+  await openWithDisks(page,{disks:{'':disk},start:{recordings:true},talks:{talk}});
   await openChat(page,{title:'Talk',session:'talk',folder:FOLDER});
   await (await page.context().newCDPSession(page)).send('Runtime.evaluate',{expression:'0',userGesture:true});
   const app = appOf(page),at = (selector, options) => app.locator(selector,options),row = at('#call'),start = at('#send[data-action=wave]');
@@ -85,6 +97,8 @@ const SPOKEN_SECONDS = 40;
     }
     assert.fail(what);
   };
+  // Each file with whether the agent got it.
+  const keptAre = (what, ...sent) => became(what,async () => String(await page.evaluate(() => [...kept.values()].map(({inTalk,sent}) => inTalk && !!sent))) === String(sent));
   let count = 0;
   const say = text => page.evaluate(([id,text]) => window.addEntry('talk','speech',{id,text}),['m' + ++count,text]);
   const plays = text => at('.spoken').filter({hasText:text}).locator('audio').evaluateAll(players => players.some(player => !player.paused));
@@ -158,6 +172,7 @@ const SPOKEN_SECONDS = 40;
   await speak();
   await became('the words did not go',async () => (await prompts()).length === 3);
   assert.deepEqual((await prompts())[2],[{type:'text',text:MARK + '\n\nLook at the errors'}]);
+  await keptAre('a message has no file, or the sound without words left one',true,true,true);
   await rests();
   await row.locator('#endCall').click();
   await row.waitFor({state:'hidden'});
@@ -172,6 +187,7 @@ const SPOKEN_SECONDS = 40;
   await speak();
   await at('#dictation').getByText('The service is away').waitFor();
   assert.equal(await row.isVisible(),false);
+  await keptAre('what did not arrive is not in the last recordings',true,true,true,false);
   await shot('failed');
   await page.keyboard.press('Enter');
   await became('Try again did not send the words',async () => (await prompts()).length === 4);
@@ -198,9 +214,11 @@ const SPOKEN_SECONDS = 40;
   await became('nobody asked the judge',() => core.judged.length === 1,7000);
   await page.waitForTimeout(1500);
   assert.equal((await prompts()).length,4,'a pause for thought sent a message');
+  await keptAre('a piece that waits for the rest of its thought is no file',true,true,true,true,false);
   await speak();
   await became('the complete thought did not go',async () => (await prompts()).length === 5);
   assert.deepEqual([(await prompts())[4][0].text,core.judged],[MARK + '\n\nLook at the errors',['Look at','Look at the errors']]);
+  await keptAre('a thought has not one file in place of its pieces',true,true,true,true,true);
   assert.deepEqual(core.by,Array(2).fill({source:'openai',model:'t'}));
   assert.deepEqual(await linesFrom(3),['rules','rules'],'the words that Try again sent and the next conversation');
   await rests();

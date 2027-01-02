@@ -91,6 +91,12 @@ module.exports = {place:'List of chats',states:[
   }),
   question('Question before a restart','Restart','works','still working'),
   question('Question before sleep','Sleep','works','still working'),
+  ...['Restart','Sleep'].map(action => day(`Question before ${action.toLowerCase()} ends a build`,async stage => {
+    act(stage,{budget:'waits'});
+    await seeWait(stage,'Waits for npm run build');
+    await choose(stage,'Budget',action);
+    await stage.see(['.confirm','runs a terminal']);
+  })),
   question('Question before the archive','Archive','needs','waits for your answer'),
   question('Question before the end of a chat at work','Delete','works','still working'),
   day('Question before a chat is deleted',async stage => {await choose(stage,'Budget','Delete');await stage.see(['.confirm','Delete'])}),

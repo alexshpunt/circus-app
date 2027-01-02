@@ -14,7 +14,7 @@ The name of the open chat stands above it as a tab. The right button on a chat i
 - **Change Color** opens the colors.
 - **Copy Address** copies the address of the agent, such as t7. Give it to another agent, and that agent can write to this one or read its chat.
 - **Stop** ends the current work, as Esc in the chat does.
-- **Sleep** ends the program of the agent and frees its memory. The chat stays in its place, and the next message wakes the agent. An agent also falls asleep by itself after 10 minutes of rest. It stays awake while it asks something or while a command, a helper or other work of it runs.
+- **Sleep** ends the program of the agent and frees its memory. Work in its background ends too, so Circus asks first. The chat stays in its place, and the next message wakes the agent. An agent also falls asleep by itself after 10 minutes of rest. It stays awake while it asks something or while a command, a helper or other work of it runs, also a program that it left running with nohup.
 - **Hide** takes the chat out of sight without a stop. It is then in **Hidden** at the bottom of the sidebar, and the eye there brings it back.
 - **Archive** stops the agent and puts the chat away. See the page archive.
 - **Delete** removes the chat from the sidebar. Its history stays until the user deletes it too.
@@ -26,7 +26,7 @@ To fork from an earlier place, press **Fork** below an answer. The new chat has 
 What a chat in the sidebar shows:
 
 - An icon that hops and does tricks: the agent works.
-- An icon that moves slowly, with long rests: the agent waits for something else than the user, such as a build, a helper or a service. It breathes, looks around, taps its foot or turns over. Point at the chat to read what it waits for.
+- An icon that moves slowly, with long rests: the agent waits for something else than the user, such as a build, a helper or a service. It breathes, looks around, taps its foot or turns over. A small icon in the second line of a folded chat or project does not turn over. Point at the chat to read what it waits for.
 - An icon that stands still: the agent does nothing and waits for a message.
 - Warm light and **Needs you**: the agent waits for an answer or a permission.
 - Green light: the agent finished its task, and the user did not look yet.

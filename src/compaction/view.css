@@ -14,11 +14,11 @@
 #chat .compact{padding:6px 0 14px}
 #main :is(.compact>summary,.new-agent){position:relative;display:flex;align-items:center;gap:10px;color:var(--muted)}
 #main .new-agent{padding:6px 0 0;text-align:center}
-#main .new-agent b{color:var(--text);font-weight:600}
+#main .new-agent b{color:var(--text);font-weight:var(--strong,600)}
 /* Equal rails leave room for both actions without shifting the label on hover. */
 #main :is(.compact>summary,.new-agent)::before,#main :is(.compact>summary,.new-agent)::after{content:"";flex:1 0 53px;border-top:1px dashed var(--hairline)}
 #main .compact-label{display:inline-flex;align-items:center;gap:6px;text-align:center;text-wrap:balance;padding:1px 8px;border-radius:6px}
-#main .compact-label b{margin-right:2px;color:var(--text);font-weight:600}
+#main .compact-label b{margin-right:2px;color:var(--text);font-weight:var(--strong,600)}
 #main .compact-label time{font-variant-numeric:tabular-nums;white-space:nowrap}
 #main .compact-icon{flex:none;width:12px;height:12px}
 #main .compact>summary:hover .compact-label{background:var(--hover);color:var(--text)}

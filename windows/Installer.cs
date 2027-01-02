@@ -60,7 +60,7 @@ internal static class Installer
         {
             using (process)
             {
-                if (process.Id == Environment.ProcessId) continue;
+                if (process.Id == Environment.ProcessId || process.Id == RecorderDesk.ProcessId) continue;
                 try
                 {
                     if (InstallFolder.Program.Equals(process.MainModule?.FileName, StringComparison.OrdinalIgnoreCase))

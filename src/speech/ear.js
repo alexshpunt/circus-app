@@ -1,6 +1,7 @@
 // The open microphone of a conversation. The browser takes the voice of the agent out of its sound, so the user can speak
 // against it without headphones.
-const {loudness,RATE} = require('speech/recorder');
+const {RATE} = require('speech/recorder');
+const {loudness} = require('speech/loudness');
 const {FRAME} = require('speech/detector');
 const createTurns = require('speech/turns');
 

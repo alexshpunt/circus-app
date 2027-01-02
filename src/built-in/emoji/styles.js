@@ -11,7 +11,7 @@ module.exports = `
 /* A new favorite can add a row above the visible part. The list then keeps its place by itself. */
 .emoji-scroll {overflow-anchor:none}
 .emoji-hint {margin:2px 4px 6px;color:var(--muted)}
-.emoji-list h3 {margin:6px 4px 2px;font:var(--font-body);font-weight:600;color:var(--muted)}
+.emoji-list h3 {margin:6px 4px 2px;font:var(--font-body);font-weight:var(--strong,600);color:var(--muted)}
 .emoji-list .look-choices {gap:0;height:calc(var(--rows)*35px);grid-auto-rows:35px}
 .emoji-list .look-choices button {height:35px;border:0;color:var(--text);font:22px/35px 'Segoe UI Emoji','Noto Color Emoji',sans-serif}
 .emoji-scroll>:not([data-name=Favorites]) [data-favorite] {position:relative}
@@ -19,7 +19,7 @@ module.exports = `
   content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;background:#ef9a1d;
   clip-path:polygon(50% 0,64% 34%,100% 37%,72% 60%,81% 96%,50% 76%,19% 96%,28% 60%,0 37%,36% 34%);
 }
-[data-style=Minimal] .emoji-scroll>:not([data-name=Favorites]) [data-favorite]::after {background:currentColor}
+[data-icons=Line] .emoji-scroll>:not([data-name=Favorites]) [data-favorite]::after {background:currentColor}
 .emoji-note {display:flex;flex-direction:column;align-items:center;gap:8px;margin:24px 16px;text-align:center;color:var(--muted);overflow-wrap:anywhere}
 .gif-columns {display:flex;gap:6px}
 .gif-column {flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}

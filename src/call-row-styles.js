@@ -10,7 +10,7 @@ module.exports=`
 #main :is(.call,.thought)>summary>time {flex:none;font-variant-numeric:tabular-nums}
 #main :is(.call,.thought)>summary>.chevron {margin-left:-3px}
 #main :is(.call,.thought)>summary>strong {
-  min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:600;
+  min-width:0;overflow:hidden;text-overflow:ellipsis;color:var(--text);font-weight:var(--strong,600);
 }
 #main .call>summary>.pending {align-self:center;line-height:9px}
 #main .thought {color:var(--muted)}

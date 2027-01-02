@@ -18,7 +18,8 @@ async function startRecorder() {
       const hum = (_, i) => LOUD * sampleLevel(Math.floor(i / RATE * 1000 / BAR_MS)) * Math.sin(i / RATE * HUM_HZ * 2 * Math.PI);
       return toWav(Float32Array.from({length:Math.round(RATE * seconds)},hum),RATE);
     },
-    cancel() {}
+    cancel() {},
+    leave() {}
   };
 }
 

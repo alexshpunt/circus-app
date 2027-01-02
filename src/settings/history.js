@@ -148,7 +148,7 @@ module.exports = function createHistorySettings({source,sidebar,Pop,esc,toast,ha
 module.exports.css = `
 #settings .settings-history :is(p,h3,li,.settings-row,small,.minibtn) {font:var(--font-body)}
 #settings .settings-history h2 {font:var(--font-title)}
-#settings .settings-history :is(h3,.who) {font-weight:600}
+#settings .settings-history :is(h3,.who) {font-weight:var(--strong,600)}
 #settings .settings-history [data-kept]:not([hidden]) {display:contents}
 #settings .settings-history .kept {color:var(--muted)}
 `;

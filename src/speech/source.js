@@ -1,5 +1,6 @@
 // Who turns recordings into text. The app keeps the models and the keys, and the page gets no key back.
 // Without the app the chats of a page share a sample, so that the prototype shows every step.
+const {PROGRAM} = require('speech/super-whisper');
 const STEP_MS = 200,CHECK_MS = 900,MEGABYTES_A_STEP = 9;
 
 const MODELS = [
@@ -39,8 +40,8 @@ function createSample() {
     tell();
   }
   return {
-    state:() => ({used,models,services,judge,hasChime}),
-    latest:async () => ({used,models,services}),
+    state:() => ({used,models,services,programs:[PROGRAM],judge,hasChime}),
+    latest:async () => ({used,models,services,programs:[PROGRAM]}),
     async transcribe() {
       await wait(CHECK_MS);
       return 'Look at the errors of the payment page first.';
@@ -105,7 +106,7 @@ function createSample() {
 
 // The app asks Circus Core, see core-source.js. It must not show the sample.
 function sourceOf(host) {
-  if (host.agents) return require('speech/core-source')(host.agents);
+  if (host.agents) return require('speech/super-whisper')(require('speech/core-source')(host.agents),host.superWhisper);
   return host.native ? null : host.sampleTranscription ??= createSample();
 }
 /** chat(): the ID of the chat. forChat: who makes the text there, see chat-source.js. */

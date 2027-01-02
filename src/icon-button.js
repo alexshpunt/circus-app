@@ -31,6 +31,8 @@ ${raised}:hover::before {background:var(--raised-hover)}
 ${raised}:is(:active,.open,[aria-expanded=true]:not(#sidebarToggle,#actToggle,#closePane),[aria-pressed=true])::before {
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);
 }
+/* A tool keeps its full line. */
+[data-style=Minimal] :is(.icon-button:not([role=tab]),.minibtn:not(.plan-task),.mainbtn) {--line-weight:1.35}
 /* A name at the left end of a header. Its plate keeps the gap of the header to the edge. The name of the app stands
    in the same place without a plate. */
 :is(.head-name.head-name,.circus-brand.circus-brand) {

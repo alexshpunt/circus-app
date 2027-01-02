@@ -1,5 +1,5 @@
 // Settings → Instructions. A change to another setting must not replace an unfinished edit.
-module.exports = function createInstructions({source}) {
+module.exports = function createInstructions({source,textField}) {
   const box = document.createElement('div');
   box.innerHTML = `<h2>Instructions</h2>
     <p>Circus gives these instructions to every agent and helper, including those on other machines.</p>
@@ -17,6 +17,7 @@ module.exports = function createInstructions({source}) {
     <p class="needs-core">This needs a newer Circus Core.</p>`;
   const form = box.querySelector('form'),field = form.querySelector('textarea'),error = form.querySelector('.settings-error');
   const cancel = form.querySelector('.minibtn'),save = form.querySelector('.mainbtn');
+  const tools = textField(field);
   let dirty = false,saving = false;
 
   function paint() {
@@ -42,7 +43,7 @@ module.exports = function createInstructions({source}) {
   };
   form.onsubmit = async event => {
     event.preventDefault();
-    if (saving || !dirty) return;
+    if (saving || !dirty || !await tools.finish()) return;
     saving = true;
     error.textContent = '';
     paint();

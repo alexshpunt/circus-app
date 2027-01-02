@@ -15,6 +15,7 @@ on:
       - checks/passwords/**
       - checks/extension-databases/**
       - checks/folder-dialog/**
+      - checks/recorder/**
       # The side of the page that talks to the program, and the drawing of its icon.
       - src/windows.js
       - src/circus.js
@@ -103,6 +104,11 @@ jobs:
       - name: Passwords
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: dotnet run --project checks/passwords
+
+      # The runner has no microphone, so the process only tells that, and ends with its app.
+      - name: Recordings
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: dotnet run --project checks/recorder -- "$env:RUNNER_TEMP/circus/Circus.exe"
 
       - name: Databases of the extensions
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}

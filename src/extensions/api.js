@@ -284,9 +284,9 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       /**
        * Adds a button to the left of the microphone, in the message field and in each kit.answerField(). icon: a name for
        * kit.textIcon. press(button, field) can open kit.menu({anchor:button}). field: {insert(text), attach(files)} of the
-       * field with this button, as below.
+       * field with this button, as below. A kit.textField() has no attach(), and textTitle is the title there.
        */
-      addButton({icon,title,press}) { undo(messageTools.addButton({icon,title,press:guard(press)})); },
+      addButton({icon,title,textTitle,press}) { undo(messageTools.addButton({icon,title,textTitle,press:guard(press)})); },
       /** Puts a text at the cursor. */
       insert:messageTools.insert,
       /** Puts files of any type on the shelf, as a drop of them does. */

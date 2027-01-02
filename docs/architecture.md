@@ -70,6 +70,7 @@ Circus has no address and no port of its own. A chat on another machine uses the
 
 The view Changes shows all changes of the folder of the chat since the last commit, also those of the user and of other agents. So it asks Git and not the history of the chat. [changes.mjs](../src/real/changes.mjs) runs `git` with `circus exec` on the machine of the folder, so no machine needs a new version of the core for it.
 
+- **A chat can work in a worktree of its own.** Its changes are there, and the folder of the chat shows only those of others. What makes the worktree names it in `~/.circus/worktrees`, such as `git config --file ~/.circus/worktrees chat.<session>.folder <path>`, and removes the line at the end. The view then shows this folder and names it in its bar. The file is in the home and not in the repository, because the folder of a chat can also be above its repositories.
 - **It only reads.** `git diff` normally writes new times of files into the index, and that can stop a Git command of the agent. Circus turns this off, so Git also names files with only a new time, and Circus leaves them out.
 - **It asks again only while the user sees the view**, every two seconds. After a slow answer it waits ten times as long as the answer took. A file without a change does not come again.
 - **A comment follows its lines** by their text. When they are gone, it stays in the list with the old text. While the user writes a comment, the lines wait.
@@ -95,6 +96,7 @@ A broken commit must not take Circus from the user. So a second app can stand ne
 - **One build runs as both.** The folder of the app tells which one it is, see [Edition.cs](../windows/Edition.cs): the name, the icon, the button in the taskbar and the branch that it follows. An option of the command line would stop an older build, which can come back after a failed update.
 - **The present app became Circus Dev** and kept its folder, so nobody lost data. The finished one is in `CircusStable`.
 - **Circus has a checkout of its own**, `~/.local/share/circus/stable`. Its watcher [moves it forward](../src/follow.mjs) with `main` each minute. Nobody works in it, so an edit or a broken worktree cannot stop the updates.
+- **The checkout of Circus Dev follows `develop`** in the same way, because [each change is made in a worktree of its own](./development.md#a-change). Open edits stay as they are. When they meet the new commits, the checkout waits, and Circus Dev gets nothing new until they are gone.
 - **An open window changes only when the user presses Update.** The apps look for updates all the time and prepare them, but a reload or a restart by itself took the user out of the work, often several times in an hour. Until 2026-12-31 Circus Dev loaded each new page at once, and a pause of 10 seconds was enough for a restart. A start of the app still takes the newest version, because it interrupts nothing.
 - **An update needs an answer from every window.** All windows load the same page or restart together. [UpdateControl](../windows/UpdateControl.cs) checks them in parallel and tries once more if an answer is missing or the set of windows changes. An incomplete check postpones the update. Confirmation covers only the losses that the user saw, so a change in another chat can require a new confirmation.
 - **Circus Prototype is one more edition of the same build.** It opens [each state of the program](./states.md), so the user finds a fault of a rare case without waiting for it. The page is the one of the app in a simulated world. A page of samples, such as [the prototype](./prototype.md), would show what its samples show and not what the app does. It has no agents, no chats and no passwords of the user. It follows `develop` in the checkout `~/.local/share/circus/prototype` and shows each new page at once, because it has no work to disturb. A new build comes at its next start, from the packages of Circus Dev: a second build of each commit would only cost time.
@@ -132,6 +134,8 @@ For a bug, each available field starts checked. The user can exclude a field or 
 
 A web page is a separate WebView2 above the page of the app. The scripts of a site cannot reach the app. A menu over a web page shows through a hole in it, and a dialog replaces the web page with its picture. [The place of the page](../src/web-pages/place.js) finds what lies over it by itself, in the chat and in the window around it. It asks the browser at thousands of points, so it looks only after a change that can lie over the page, and not for each new text of an answer. Only an element that lets the pointer through must be in its list.
 
+A site that was out of view for a minute gives most of its memory back to Windows, and its scripts go on. In a measurement with three sites, their processes went from 528 to 36 MB, and each came back in less than 25 ms. WebView2 uses the graphics card by itself: flags for it changed nothing.
+
 ### Extensions run in the page
 
 An extension has full access to the interface. There is no sandbox, because an extension of an agent already runs with all rights of the user. The [calls](./extensions.md#the-interface-circus) record what an extension adds, so it can go off without a restart. Extensions of one project, with a question about trust for its folder, are planned.
@@ -151,6 +155,26 @@ The browser takes the voice of the agent out of the microphone, so the user need
 A mark goes through `pointInCall()` in [talk.js](../src/speech/talk.js). It takes its place between the recordings at once, and its text can come later, such as after the last line of a drawing. The comments ask only `conversation.isOn()` and `conversation.point()`, so they know nothing of the microphone. What the agent reads about the conversation is in [talk-rules.js](../src/speech/talk-rules.js). The page adds it when it posts the message, and takes it out of what the user sees.
 
 For the agent, the pieces and the marks stay messages of their own, in this order. Only the chat joins them, in [pieces.js](../src/speech/pieces.js). It knows them by the line for the agent in each of them, so a chat that opens again shows the same.
+
+### The recorder of Windows
+
+The Windows app starts `Circus.exe --record` after its first page. [This process](../windows/RecorderProgram.cs) opens the microphone only for a recording, writes [the WAV file](../windows/SoundFile.cs) and has a high priority. One thread takes the sound from Windows, which keeps two seconds of it, and another one writes. The header of the file is right after each second, so a crash costs at most the sound after that. The process is there before the first press, because its start would cost the first words. It ends when its pipe closes, and a recording that runs then stays as a file.
+
+[The app](../windows/RecorderDesk.cs) answers the page with the message `recordings` and has the files in `WebView2/recordings` next to the program. It deletes them after 24 hours. The page gets a file from `https://runner.invalid/recordings/<name>`. Sound never goes through the page before the end, so a slow page only draws the wave late.
+
+- Next to each recording lies a note with its text and whether an agent got it. [The page](../src/speech/kept-recordings.js) writes the note, because only the page knows what became of a recording. All windows of the app have the same list.
+- The process has the name of the app. So the installer knows its number, or it would take it for another copy of Circus and wait.
+- Without the process, and in an older app, [the page records itself](../src/speech/recorder.js) as before. A conversation always listens in the page, because the browser takes the voice of the agent out of the sound.
+- What the user says in a conversation goes to the app at each short pause, with the operation `keep`. So a crash costs at most the words since the last pause. A thought of several pieces gets one file when it goes to the agent, and a sound without words loses its file.
+
+### Super Whisper
+
+Circus Core keeps the choice `super-whisper`, but only the Windows app can reach this program. So [the page](../src/speech/super-whisper.js) sends the finished file with the message `superWhisper`, and `circus voice transcribe` refuses this source. The program has no interface for others. [The app](../windows/SuperWhisper.cs) uses its links `superwhisper://mode?key=…` and `superwhisper://file//…`, and reads the text from `recordings/<time>/meta.json` in its folder. This is so in version 1.8.2:
+
+- It reads its modes only at its start and ignores the link of a mode that it does not know. `preferences.json` names the active mode about 0.1 s after the link, so the app waits for this name before it gives the file. When the mode is new and the program runs already, the user must start the program again once.
+- A file gets a folder within a second, and its `meta.json` has the name of the mode and the device “From File”. Both tell it from what the user speaks into the program at the same time.
+- A recording without words gets no folder and no error. So the app stops after 10 seconds without a folder.
+- The text goes into the clipboard also without pasting. [The app](../windows/SuperWhisperDesk.cs) gives back what was there, if the user copied nothing meanwhile.
 
 ### Voice messages as text
 

@@ -16,7 +16,7 @@ transcription??=require('speech/source')(host,chatId);
 const folderSource=require('folders/source')({
   host,nameOf:id=>MACHINES.find(machine=>machine.id===id)?.name??id,ofChats:machine=>window.demo.projects?.folders(machine)??[]
 });
-document.head.append(Object.assign(document.createElement('style'),{textContent:require('window-pages/styles')+require('settings/styles')+require('mcp/styles')+require('agents/setup-styles')+require('chat-options').css+require('memory/chat-recall').css+require('export/index').css}));
+document.head.append(Object.assign(document.createElement('style'),{textContent:require('speech/row-styles')+require('window-pages/styles')+require('settings/styles')+require('mcp/styles')+require('own-agents/styles')+require('agents/setup-styles')+require('chat-options').css+require('memory/chat-recall').css+require('export/index').css}));
 const extensionSwitches=require('extensions/switches')(host.agents);
 // The rows of extensions in the menu of the chat and in that of a file.
 const menuRows={chat:new Set(),file:new Set()};
@@ -24,7 +24,7 @@ const menuRows={chat:new Set(),file:new Set()};
 const shownFiles=new Set();
 const fileFilters=require('files/filters')();
 const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
-const {harnessIcon}=require('agents/icon');
+const {harnessIcon,nameOfHarness}=require('agents/icon');
 const agentSource=require('settings/agents')({
   link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
 });
@@ -48,12 +48,17 @@ const mcpServers=require('mcp/client')(mcpSamples||{
 });
 mcpServers.watch(()=>appSettings.paint());
 window.addEventListener('pagehide',mcpServers.stop);
+const ownSamples=!host.agents&&(sampleShelf.sampleOwnAgents??=require('own-agents/samples')({after:(ms,run)=>clock.after(run,ms)}));
+const ownAgents=require('own-agents/client')(ownSamples||{ask:request=>host.agents.on('').list(request)});
+ownAgents.watch(()=>appSettings.paint());
 const scriptAgents=()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)}));
 const tips=require('tips')();
+// The fields that hold only text. They get the microphone and the buttons of extensions below.
+const textFields=require('editor/text-fields')(),textField=textFields.add;
 const appSettings=require('settings/index')({
   pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
-  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon}),
-    require('settings/instructions')({source:settingsSource}),
+  sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,own:{agents:ownAgents,working:id=>window.demo.projects?.working(id)??[],esc,settingsStep},page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon,textField}),
+    require('settings/instructions')({source:settingsSource,textField}),
     require('settings/codemode')({source:settingsSource,agents:scriptAgents,stepHtml:callHtml,harnessIcon,esc,toast}),
     require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
@@ -79,7 +84,7 @@ let agentInstall=null;
 let home = !turns.length && !cfg.real, connecting = false, fail = false, ask = false, disconnected = false, timer, attachment = '';
 require('agents/icon').setAgents({piLogo:PI_LOGO,harnesses:Object.values(HARNESSES).flat()});
 const agentTurn=Object.assign(require('agents/turn')({
-  chat:$('chat'),ask:$('ask'),clock,agent:currentAgent,asleep:cfg.asleep,
+  chat:$('chat'),ask:$('ask'),textField,clock,agent:currentAgent,asleep:cfg.asleep,
   live:real&&{connecting:()=>real.connecting()&&!launch,answer:text=>real.answer(text),restart:()=>restart(),goOn:()=>real.goOn(),login:real.login},
   player:{
     turns:()=>turns,launching:()=>!!launch,running:()=>st.running,restarting:()=>disconnected,harness:()=>st.harness,
@@ -646,12 +651,20 @@ document.addEventListener('keydown',e=>{
 let beginMessage=()=>{};
 // The microphone has one user at a time: a dictation or a call.
 /*SPEECH*/
+const keptRecordings=require('speech/kept-recordings')({recordings:host.recordings??require('speech/sample-recordings'),assets:host.images,save:saveRecording});
+require('speech/recording-list')({button:$('dictate'),kept:keptRecordings,icon:textIcon,Pop,actions:keptActions});
 function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
-const voiceNotes=require('speech/voice-note')({
-  assets:host.images,save:saveRecording,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),isTaken:()=>!!speechMode,
+const noteParts={microphone:{},isTaken:()=>!!speechMode,drawSound,clock,reasonOf};
+const voiceNotes=require('speech/voice-note')({...noteParts,
+  assets:host.images,save:saveRecording,discard:discardRecording,recordings:host.recordings,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),
   isDeaf:()=>!!real&&!real.takesAudio(),prepare:src=>real.prepareRecording(src),
-  drawSound,clock,reasonOf,changed(){if(voiceNotes.isRecording())beginMessage();extensions.emit('recording')}
+  changed(){if(voiceNotes.isRecording())beginMessage();extensions.emit('recording')}
 });
+const wordsOnly=require('speech/words-only')({...noteParts,transcription,recordings:host.recordings,drop:name=>host.recordings.ask('drop',{name}),
+  canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice(),changed(){extensions.emit('recording')}
+});
+// The popups of extensions belong to the page, so they cannot open over a modal dialog.
+textFields.start((field,{isInDialog}={})=>require('editor/text-field')({field,textIcon,voice:wordsOnly,...(isInDialog?{look:'icon-button'}:{tools:messageTools})}));
 // During a conversation the user marks things too, so Escape first closes the window of a comment or stops the tool.
 function givesEscape(e){
   if(document.querySelector('.feedback-popup:popover-open,.inspect[aria-pressed=true]'))return true;
@@ -666,7 +679,8 @@ function givesEscape(e){
 document.addEventListener('keydown',e=>{
   if(speechMode&&e.key==='Escape'&&!Pop.isOpen()&&!document.querySelector('dialog[open]')){
     if(speechMode==='voice'&&givesEscape(e))return;
-    e.preventDefault();e.stopImmediatePropagation();leaveSpeech()
+    e.preventDefault();e.stopImmediatePropagation();
+    if(speechMode==='dictate')$('dropTake').click();else leaveSpeech()
   }
 },true);
 /*DOCUMENT_REVIEW*/
@@ -700,7 +714,7 @@ require('picture-menu')({clock});
 require('copy-block').watch(document,copy);
 const savedMarks=require('contents/kept')(cfg.annotations,turns);
 messageParts.add(savedMarks.part);
-const chatPlaces=require('contents/chat-places')({chat:$('chat'),history:$('activity'),
+const chatPlaces=require('contents/chat-places')({chat:$('chat'),history:$('activity'),keepHistory,
   openStep(step){
     if(step.id.startsWith('side-'))revealHistory();
     else panels?.showChat();
@@ -777,7 +791,7 @@ if(panels&&(cfg.synthetic||real)){
   }};
   const system=systemOn(()=>st.machine);
   const openReal=system&&programs(()=>st.folder,system);
-  const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine});
+  const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine,session:()=>cfg.real?.session});
   const diskOf=system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine}));
   fileViewers=require('files/viewer')({disk,diskOf,players:documentPlayers,contents,
     steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,drawAnswer,reviewPicture,
@@ -839,6 +853,7 @@ if(panels&&(cfg.synthetic||real)){
   chatTasks=require('tasks/index')({
     shared:parent.runner,panels,documents:$('documents'),Pop,icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
     agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
+    agentName:nameOfHarness,
     source(){
       if(samples)return samples;
       const link=host.agents.on(st.machine);

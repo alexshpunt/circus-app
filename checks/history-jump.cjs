@@ -60,9 +60,9 @@ async function checkTarget(app,id,name) {
       const {page,app} = await start(scene,width);
       const chat = await blocksOf(app,'#chat .work-group');
       assert.ok(chat.length);
-      assert.deepEqual(await blocksOf(app,'#activity .work-block'),chat);
 
       const history = app.locator('#activity');
+      if (!await history.isVisible()) assert.equal(await history.locator('.call').count(),0,'History draws its steps before the user opens it');
       const close = async () => { if (await app.locator('#activity:visible,#documents:visible').count()) await page.keyboard.press('Control+j'); };
       for (const [i,{key,heading,steps}] of chat.entries()) {
         await close();
@@ -105,6 +105,7 @@ async function checkTarget(app,id,name) {
           await checkTarget(app,'inline-'+step,'back to '+step);
         }
       }
+      assert.deepEqual(await blocksOf(app,'#activity .work-block'),chat);
       // The arrow below a reply leads to all blocks of that reply. No example reply has two, so the
       // first one gets the block of the next.
       await app.locator('#chat').evaluate(root => {

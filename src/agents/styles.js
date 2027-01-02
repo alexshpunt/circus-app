@@ -24,25 +24,20 @@ module.exports = `
 @keyframes now-text {from {max-height:0;margin-block:0;padding-block:0}}
 /* The buttons of a reply come when it is finished. */
 .agent-stack>.reply-wrap:has(+.now)>.acts {display:none}
+[data-style=Minimal] .ask {--raised-fill:var(--bg);border-radius:calc(var(--corner,6px) + 6px)}
 .launch-line {padding-top:22px}
 .ask {
   --call:#ffb52e;display:grid;gap:12px;margin-bottom:8px;padding:14px;border-radius:11px;box-shadow:var(--raised-edge);
   background:linear-gradient(color-mix(in srgb,var(--call) 13%,transparent) 0 0),var(--bg);
   font:var(--font-body);animation:ring 1.1s ease-in-out 3;
 }
-.ask strong {font-weight:600}
+.ask strong {font-weight:var(--strong,600)}
 .ask :is(strong,p) {margin:0;white-space:pre-line;overflow-wrap:anywhere}
 .ask pre {
   margin:0;padding:8px 12px;max-height:120px;overflow:auto;border-radius:6px;background:var(--sunken-fill);box-shadow:var(--sunken-edge);
   font:var(--font-code);white-space:pre-wrap;overflow-wrap:anywhere;
 }
-/* The own field of the card. The answer field of a question draws its edge itself. */
-.ask>textarea {
-  display:block;width:100%;min-height:96px;max-height:40vh;margin:0;padding:8px 12px;border:0;border-radius:6px;background:var(--sunken-fill);
-  box-shadow:var(--sunken-edge);color:var(--text);font:inherit;resize:none;field-sizing:content;overflow-wrap:anywhere;outline:none;
-}
-.ask>textarea:focus-visible {outline:var(--field-outline);outline-offset:-1px}
-.ask>textarea::placeholder {color:var(--muted)}
+.ask>.draft-shell .only-text textarea {min-height:72px;max-height:40vh;overflow-wrap:anywhere}
 .ask-actions {display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
 .ask-actions button {width:auto;height:32px;padding:0 14px;border-radius:6px;font:inherit}
 .ask-actions .mainbtn {min-width:120px}
@@ -62,4 +57,5 @@ module.exports = `
 @media (prefers-reduced-motion:reduce) {
   .ask,#titlebar #sidebarToggle[data-waits] {animation:none!important}
 }
+${require('agents/sign-styles')}
 `;

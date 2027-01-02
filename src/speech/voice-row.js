@@ -1,12 +1,18 @@
 // The row of a recording that belongs to a comment or to a field inside a block, such as the answer to a question. The recording
 // is a file of its target. What ends with it, such as Send, first stops the recording.
 
+function ownTarget() {
+  const own = {attachments:[]};
+  return () => own;
+}
+
 /**
  * voice: see voice-note.js. icon(name): the drawing of a button. label: what the user records. target(): the object that gets
- * the recording into its `attachments`. changed(): the row or the files changed. look: the class of the round buttons.
+ * the recording into its `attachments`. words(text): takes the text of the recording in place of a target, see words-only.js.
+ * changed(): the row or the files changed. look: the class of the round buttons.
  * keep: the title of a button that ends the recording. Without it another button does that, such as the one that began it.
  */
-module.exports = function createVoiceRow({voice,icon,label,target,changed,look = 'plate',keep:keepTitle}) {
+module.exports = function createVoiceRow({voice,icon,label,words,target = ownTarget(),changed,look = 'plate',keep:keepTitle}) {
   const row = document.createElement('section');
   row.className = 'sound-row';
   row.hidden = true;
@@ -22,8 +28,11 @@ module.exports = function createVoiceRow({voice,icon,label,target,changed,look =
     phase = row.dataset.phase = next;
     row.hidden = !next;
     row.querySelector('.note').textContent = note;
-    if (keepTitle) row.querySelector('[data-voice=keep]').disabled = next !== 'recording';
+    const button = row.querySelector('[data-voice=keep]'),isOver = next !== 'recording';
+    if (button && !isOver) button.disabled = false;
     changed();
+    // A disabled button loses the focus, so changed() moves it first.
+    if (button && isOver) button.disabled = true;
   }
   function fail(reason,run) {
     again = run;
@@ -31,11 +40,11 @@ module.exports = function createVoiceRow({voice,icon,label,target,changed,look =
   }
   function start() {
     const own = take = {target:target()};
-    own.recording = voice.start({row,left:ready,failed(reason) {
+    own.recording = voice.start({row,left:ready,started:() => show('recording'),failed(reason) {
       take = null;
       fail(reason,start);
     }});
-    if (own.recording) return show('recording');
+    if (own.recording) return show('recording','Starting…');
     take = null;
     fail('Something else uses the microphone.',start);
   }
@@ -57,16 +66,24 @@ module.exports = function createVoiceRow({voice,icon,label,target,changed,look =
       return false;
     }
   }
-  /** Only ends the recording. It stays in its target. */
+  function giveWords() {
+    const own = target(),text = own.attachments.map(voice.words).join(' ');
+    own.attachments = [];
+    words(text);
+  }
+  /** Only ends the recording. It stays in its target, or its words go into the field. */
   async function keep() {
-    if (phase !== 'recording' || !await finish()) return;
+    if (phase !== 'recording') return;
+    if (words) return settle(giveWords);
+    if (!await finish()) return;
     take = null;
     show('');
   }
   /** Ends a recording that runs. Resolves with false when it got lost, so nothing may go without it. */
   async function ready() {
     if (phase === 'recording') ending = keep();
-    else if (phase !== 'working') return true;
+    // A recording without its words waits for another try.
+    else if (phase !== 'working') return !words || !take?.src;
     await ending;
     return !phase;
   }
@@ -99,7 +116,10 @@ module.exports = function createVoiceRow({voice,icon,label,target,changed,look =
     const own = take;
     take = null;
     if (own && !own.src) own.recording?.cancel();
-    if (own?.src) own.target.attachments = own.target.attachments.filter(src => src !== own.src);
+    if (own?.src) {
+      own.target.attachments = own.target.attachments.filter(src => src !== own.src);
+      voice.discard(own.src);
+    }
     show('');
     return true;
   }
@@ -124,7 +144,8 @@ module.exports = function createVoiceRow({voice,icon,label,target,changed,look =
     button:() => voice.canRecord() ? phase === 'recording' ? 'on' : 'off' : undefined,
     /** The window or the field goes. The recording stays with its target, and nothing goes to the agent later. */
     leave() {
-      if (phase === 'recording') return keep();
+      // The words still go into their field.
+      if (phase === 'recording' || words) return keep();
       take = null;
       if (phase) show('');
     }

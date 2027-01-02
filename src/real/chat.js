@@ -606,6 +606,7 @@ module.exports = function createRealChat({links,saved,fork,former = [],loaded,co
       return conversation.isLocal(id) && queuePost(id,text,mode,choice).then(({answer}) => answer);
     });
     answer.catch(() => {});
+    ui.posted?.(text);
     return {answer};
   }
 
@@ -760,9 +761,9 @@ module.exports = function createRealChat({links,saved,fork,former = [],loaded,co
       ? {session,children:subagents.save(),fork,offered:offeredText.save(),unsent:[...unsent,...conversation.unsent().map(({id,value,mode,at}) => ({id,value,mode,at}))]} : undefined,
     /** A message with files is on its way. The files exist only in this page. */
     isSendingFiles:() => conversation.unsent().some(({value}) => value.match(ATTACHMENTS)),
-    harnesses:() => link().agents().map(({id,name,options:known}) => {
+    harnesses:() => link().agents().map(({id,name,registered,options:known}) => {
       const {models,levels} = id === state.harness ? choices() : readOptions(known);
-      return {id,name,real:true,entries:models,models:models.map(({key}) => key),levels};
+      return {id,name,real:true,...registered?.icon && {shape:registered.icon},entries:models,models:models.map(({key}) => key),levels};
     }),
     levels:() => choices().levels,
     /** The skills and prompts for the plus menu. A new chat shows those that its agent told in a chat before. */

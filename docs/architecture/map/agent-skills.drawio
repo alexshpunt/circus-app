@@ -1,0 +1,82 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="agent-skills" name="Skills of extensions">
+<mxGraphModel dx="1460" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1400" pageHeight="960" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="as-title" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=24;whiteSpace=wrap;html=1;fontColor=#222222;" value="What an agent can read about Circus and its extensions" vertex="1">
+<mxGeometry height="44" width="760" x="40" y="24" as="geometry" />
+</mxCell>
+<mxCell id="as-l0" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="Exists" vertex="1">
+<mxGeometry height="34" width="125" x="830" y="30" as="geometry" />
+</mxCell>
+<mxCell id="as-l1" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="Decided" vertex="1">
+<mxGeometry height="34" width="125" x="965" y="30" as="geometry" />
+</mxCell>
+<mxCell id="as-l2" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="Proposed" vertex="1">
+<mxGeometry height="34" width="125" x="1100" y="30" as="geometry" />
+</mxCell>
+<mxCell id="as-l3" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="Alternative" vertex="1">
+<mxGeometry height="34" width="125" x="1235" y="30" as="geometry" />
+</mxCell>
+<mxCell id="as-1" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="1 · From short to long. Example: Ada says “Use another voice for the spoken messages”" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="88" as="geometry" />
+</mxCell>
+<mxCell id="as-1A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1A · Always in the instructions&lt;/b&gt;&lt;br&gt;&lt;br&gt;When an extension helps, in one or two&lt;br&gt;sentences, and the name of its skill.&lt;br&gt;A block that the agent writes, such as a&lt;br&gt;question, keeps its example here." vertex="1">
+<mxGeometry height="140" width="312" x="40" y="130" as="geometry" />
+</mxCell>
+<mxCell id="as-1B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1B · circus --skill&lt;/b&gt;&lt;br&gt;&lt;br&gt;The overview: each extension and each&lt;br&gt;subject of Circus in one line.&lt;br&gt;Today this text has all details, 27 KB." vertex="1">
+<mxGeometry height="140" width="312" x="376" y="130" as="geometry" />
+</mxCell>
+<mxCell id="as-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1C · circus --skill voice&lt;/b&gt;&lt;br&gt;&lt;br&gt;The skill: what is possible, the usual steps,&lt;br&gt;the commands, the settings and the names&lt;br&gt;of the pages with more." vertex="1">
+<mxGeometry height="140" width="312" x="712" y="130" as="geometry" />
+</mxCell>
+<mxCell id="as-1D" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1D · circus --skill voice services&lt;/b&gt;&lt;br&gt;&lt;br&gt;One page with the details of one subject.&lt;br&gt;For the options of a command:&lt;br&gt;circus voice use --help, as now." vertex="1">
+<mxGeometry height="140" width="312" x="1048" y="130" as="geometry" />
+</mxCell>
+<mxCell id="as-2" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="2 · Each extension has a skill. Example: Ada installs the extension “Notes”" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="300" as="geometry" />
+</mxCell>
+<mxCell id="as-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2A · Written by its author&lt;/b&gt;&lt;br&gt;&lt;br&gt;The folder skill/ of the extension:&lt;br&gt;SKILL.md and a file for each page.&lt;br&gt;No key in package.json." vertex="1">
+<mxGeometry height="140" width="312" x="40" y="342" as="geometry" />
+</mxCell>
+<mxCell id="as-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2B · Made by Circus&lt;/b&gt;&lt;br&gt;&lt;br&gt;“Notes” has no such folder. Then its skill is&lt;br&gt;its title, its description and its commands.&lt;br&gt;So no extension is without one." vertex="1">
+<mxGeometry height="140" width="312" x="376" y="342" as="geometry" />
+</mxCell>
+<mxCell id="as-2C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2C · Filled in at each call&lt;/b&gt;&lt;br&gt;&lt;br&gt;The commands and the settings come from the&lt;br&gt;extension that runs now, not from the text.&lt;br&gt;So they fit the installed version." vertex="1">
+<mxGeometry height="140" width="312" x="712" y="342" as="geometry" />
+</mxCell>
+<mxCell id="as-2D" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2D · Off&lt;/b&gt;&lt;br&gt;&lt;br&gt;The overview names an extension that is off.&lt;br&gt;The agent can tell Ada where to turn it on.&lt;br&gt;Its commands do not work." vertex="1">
+<mxGeometry height="140" width="312" x="1048" y="342" as="geometry" />
+</mxCell>
+<mxCell id="as-3" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="3 · Paths. Example: an agent needs the file with the settings of the voice" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="512" as="geometry" />
+</mxCell>
+<mxCell id="as-3A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3A · Names in place of paths&lt;/b&gt;&lt;br&gt;&lt;br&gt;The agent types “voice services”. This is the&lt;br&gt;same on Linux, on Windows, on another&lt;br&gt;machine and after an update." vertex="1">
+<mxGeometry height="140" width="312" x="40" y="554" as="geometry" />
+</mxCell>
+<mxCell id="as-3B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3B · Real paths in the text&lt;/b&gt;&lt;br&gt;&lt;br&gt;A skill says {settings} or {folder}, and&lt;br&gt;Circus puts in the path of this machine.&lt;br&gt;Today the manual names a file that is not there." vertex="1">
+<mxGeometry height="140" width="312" x="376" y="554" as="geometry" />
+</mxCell>
+<mxCell id="as-3C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3C · circus --skill places&lt;/b&gt;&lt;br&gt;&lt;br&gt;All files of Circus with their real paths: what&lt;br&gt;is in each one, which command changes it,&lt;br&gt;and what only Ada can change." vertex="1">
+<mxGeometry height="140" width="312" x="712" y="554" as="geometry" />
+</mxCell>
+<mxCell id="as-3D" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3D · A skill file for each agent&lt;/b&gt;&lt;br&gt;&lt;br&gt;Copies in the skill folders of Pi, Claude Code&lt;br&gt;and Codex. Each session pays for the list, and&lt;br&gt;the copies can be older than the program." vertex="1">
+<mxGeometry height="140" width="312" x="1048" y="554" as="geometry" />
+</mxCell>
+<mxCell id="as-4" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="4 · The texts stay true" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="724" as="geometry" />
+</mxCell>
+<mxCell id="as-4A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;4A · A check in CI&lt;/b&gt;&lt;br&gt;&lt;br&gt;It fails for a built-in extension without a skill,&lt;br&gt;for a command, a setting or a page that does&lt;br&gt;not exist, and for a fixed path to the home." vertex="1">
+<mxGeometry height="140" width="312" x="40" y="766" as="geometry" />
+</mxCell>
+<mxCell id="as-4B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;4B · One text, one owner&lt;/b&gt;&lt;br&gt;&lt;br&gt;What belongs to an extension moves out of&lt;br&gt;the manual of the core into its skill.&lt;br&gt;The user guide stays: it tells what Ada presses." vertex="1">
+<mxGeometry height="140" width="312" x="376" y="766" as="geometry" />
+</mxCell>
+<mxCell id="as-4C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;4C · A trial with real agents&lt;/b&gt;&lt;br&gt;&lt;br&gt;Pi, Claude Code, Codex and OpenCode get&lt;br&gt;the same questions before and after. We compare&lt;br&gt;the answers and the size of what they read." vertex="1">
+<mxGeometry height="140" width="312" x="712" y="766" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

@@ -1,4 +1,4 @@
-// The tab Tasks of the side panel. It has three views: the task of this chat, the milestones, and all tasks of its project. A
+// The tab Tasks of the side panel. It has the task of this chat, the milestones, all tasks of its project, a graph and the statistics. A
 // press on a row opens a task or a milestone in place of the view, and the way back leads to where the user was.
 // The user looks and can start an agent for a free task. The agents change the tasks. The view draws again after each change
 // and keeps the focus, the place and the folds.
@@ -9,14 +9,16 @@ const createPage = require('tasks/page');
 const createMilestones = require('tasks/milestones');
 const createGraph = require('tasks/graph');
 const createFolds = require('tasks/folds');
+const createStatistics = require('tasks/statistics');
+const {spentOf} = require('tasks/spent');
 const {createTaskFilter} = require('tasks/filter');
 const {STATUSES} = require('tasks/words');
 const TEXTS = ['description','state','findings','deviations','verification'];
-const VIEWS = ['mine','milestones','all','graph'],MENU_WAIT_MS = 150;
+const VIEWS = ['mine','milestones','all','graph','statistics'],MENU_WAIT_MS = 150;
 
 /**
  * chat(): see tasks/index.js. client(): see tasks/client.js. mine(): the task of this chat. ownSteps(): of a chat without a task.
- * subscribe(run): after each change. icon(name), textIcon(name) and agentIcon(agent) as HTML, markdown(text) as an element.
+ * subscribe(run): after each change. icon(name), textIcon(name) and agentIcon(agent) as HTML, agentName(agent), markdown(text) as an element.
  * chatOf({agent, session}): the chat in the sidebar as {name, open()}, or nothing. copy(text).
  * Pop: the menu of a button. start(task): a new chat works on it. nextAgent(task): the agent that this chat gets.
  */
@@ -50,7 +52,8 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   /** An older Circus Core has no milestones, and then nothing leads to them. */
   // A tab of the tree without an agent has no chat whose task it could show.
   const first = require('panels/alone') ? 'all' : 'mine';
-  const views = () => VIEWS.filter(view => (view !== 'mine' || first === 'mine') && (!['milestones','graph'].includes(view) || client().hasMilestones()));
+  const views = () => VIEWS.filter(view => (view !== 'mine' || first === 'mine') && (!['milestones','graph'].includes(view) || client().hasMilestones())
+    && (view !== 'statistics' || client().statistics().state !== 'old'));
   const isHere = ({chat:holder}) => !!holder?.session && holder.session === chat().session && holder.agent === chat().agent;
   /** Who works on the task: {name, icon, isHere, open()}. A chat that this window does not show has no open(). */
   function holderOf(task) {
@@ -78,9 +81,13 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
       page.scrollTop = 0;
     },
     focusList:() => page.querySelector('summary,.view-row')?.focus()});
-  root.append(bar,filter.element,page);
   const shared = {page,filter,ui,client,chat,tasks,milestones,mine,ownSteps,holderOf,isFree,needs,rowMenu,openTask,openMilestone,nameOfPlace,nameOfProject,back,show};
   const list = createList(shared),one = createPage({...shared,list}),plan = createMilestones({...shared,list}),graph = createGraph(shared);
+  const statistics = createStatistics({...shared,list,changed() {
+    draw();
+    page.scrollTop = 0;
+  }});
+  root.append(bar,filter.element,page);
 
   let isPressed = false,isLate = false,drawn;
   // A new drawing during a press would take the pressed button away.
@@ -94,7 +101,8 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   /** What the view shows now, so that a change of another task does not draw it again. */
   function contentOf(task) {
     const known = client(),links = task && known.full(task.number);
-    return JSON.stringify([filter.key(),ui.view,ui.milestone,ui.task,ui.trail,milestones(),known.state(),known.error(),chat(),ownSteps(),new Date().toDateString(),task ? [task,links,holderOf(task),isFree(task) && needs.nextAgent(task),
+    const values = known.statistics(),spent = ui.view === 'statistics' ? [values.state,values.error,[...values.of]] : [values.state === 'old',task && spentOf(task.number,tasks(),values.of)];
+    return JSON.stringify([filter.key(),statistics.filter.key(),spent,ui.view,ui.milestone,ui.task,ui.trail,milestones(),known.state(),known.error(),chat(),ownSteps(),new Date().toDateString(),task ? [task,links,holderOf(task),isFree(task) && needs.nextAgent(task),
       links && ['blocked_by','blocks','related'].flatMap(kind => links[kind].map(({number}) => known.get(number)?.status))] : tasks().map(task => [task,holderOf(task)]),known.hasMilestones(),task?.parts && tasks().map(task => [task,holderOf(task)])]);
   }
   function draw() {
@@ -114,6 +122,7 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
     }
     const task = known.get(ui.task) ?? (ui.view === 'mine' ? mine() : undefined);
     if (task && !known.isFresh(task.number)) known.load(task.number).then(draw,() => {});
+    known.readStatistics();
     const content = contentOf(task);
     if (content === drawn) return;
     drawn = content;
@@ -122,12 +131,16 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
     const milestone = milestones().find(({id}) => id === ui.milestone);
     root.dataset.shown = known.state() + ' ' + ui.view + ' ' + (milestone?.id ?? '') + ' ' + (task?.number ?? '');
     drawBar();
-    filter.draw(known.state() === 'here' && !task && ui.view === 'all');
+    // Only the filter of the view is in the page.
+    const field = ui.view === 'statistics' ? statistics.filter : filter;
+    if (!field.element.isConnected) root.querySelector('.tasks-filter').replaceWith(field.element);
+    field.draw(known.state() === 'here' && !task && ['all','statistics'].includes(ui.view));
     if (known.state() !== 'here') drawState(known);
-    else if (task) one.draw(task,known.full(task.number));
+    else if (task) one.draw(task,known.full(task.number),spentOf(task.number,tasks(),known.statistics().of));
     else if (ui.view === 'mine') list.drawOwn();
     else if (ui.view === 'milestones') milestone ? plan.draw(milestone) : plan.drawAll();
     else if (ui.view === 'graph') graph.draw();
+    else if (ui.view === 'statistics') statistics.draw();
     else list.draw();
     page.scrollTop = shown === root.dataset.shown ? top : ui.scroll;
     if (known.state() === 'here') ui.scroll = 0;
@@ -139,14 +152,8 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   function drawState(known) {
     const words = {waiting:'Reading the tasks…',old:'The Circus Core of this chat has no tasks yet. They show here after its update.',
       failed:'The tasks did not come: ' + known.error()}[known.state()];
-    const box = Object.assign(document.createElement('div'),{className:'tasks-empty'});
-    box.append(Object.assign(document.createElement('p'),{textContent:words}));
-    if (known.state() === 'failed') {
-      const again = Object.assign(document.createElement('button'),{type:'button',className:'minibtn',textContent:'Try again',title:'Read the tasks again',onclick:known.read});
-      again.dataset.key = 'again';
-      box.append(again);
-    }
-    page.replaceChildren(box);
+    if (known.state() === 'failed') list.drawFault(words);
+    else page.replaceChildren(list.empty(words));
   }
   function reveal() {
     panels.openReview(root,'','Tasks','task',undefined,{by:'tasks',state:() => ({view:ui.view,milestone:ui.milestone,task:ui.task})});
@@ -164,7 +171,8 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   function nameOfPlace({view,milestone,task}) {
     if (task) return task;
     if (view === 'milestones') return milestones().find(({id}) => id === milestone)?.name ?? 'Milestones';
-    return view === 'graph' ? 'Graph' : view === 'all' ? 'All tasks' : mine()?.number ?? 'This chat';
+    // No state: the chat let its task go while a linked one was open.
+    return {all:'All tasks',graph:'Graph',statistics:'Statistics'}[view] ?? mine()?.number ?? 'This chat';
   }
   const placeNow = () => ({view:ui.view,milestone:ui.milestone,task:ui.task,scroll:page.scrollTop});
   function openMilestone(id) {
@@ -181,7 +189,7 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   function drawBar() {
     const {name,projectName,isFar,isClown} = chat();
     const whole = isFar ? 'All tasks of this machine' : isClown ? 'The tasks of all projects' : projectName ? 'All tasks of ' + projectName : 'All tasks without a project';
-    const VIEW_WORDS = {mine:['This chat','The task of ' + name],milestones:['Milestones','The milestones and their progress'],all:['All tasks',whole],graph:['Graph','The open tasks and what waits for what']},shown = views();
+    const VIEW_WORDS = {mine:['This chat','The task of ' + name],milestones:['Milestones','The milestones and their progress'],all:['All tasks',whole],graph:['Graph','The open tasks and what waits for what'],statistics:['Statistics','What the tasks took: time, tokens and cost']},shown = views();
     bar.innerHTML = '<div class="diff-view button-plate" role="radiogroup" aria-label="View">' + shown.map(view => `<button type="button" role="radio" data-key="view-${view}">${VIEW_WORDS[view][0]}</button>`).join('') + '</div>';
     [...bar.querySelectorAll('[role=radio]')].forEach((button, at) => {
       const view = shown[at],isOn = ui.view === view;
@@ -220,14 +228,15 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
   panels.held.offer('tasks',{key:root.id,open:reveal,
     take(isLeaving) {
       const {project,projectName,isFar,isClown} = chat(),now = {...placeNow(),scroll:root.checkVisibility() ? page.scrollTop : ui.scroll};
-      return {...isLeaving ? lasting(now) : now,trail:isLeaving ? ui.trail.map(lasting) : ui.trail,folds:[...ui.folds],graph:{...ui.graph},words:filter.words(),
+      return {...isLeaving ? lasting(now) : now,trail:isLeaving ? ui.trail.map(lasting) : ui.trail,folds:[...ui.folds],graph:{...ui.graph},words:filter.words(),statisticsWords:statistics.filter.words(),
         scope:isLeaving ? {project,projectName,isFar,isClown} : scope};
     },
-    put({trail,folds,graph:look,words,scope:next,...place}, isHome) {
+    put({trail,folds,graph:look,words,statisticsWords,scope:next,...place}, isHome) {
       go(place,trail);
       ui.folds = createFolds(folds);
       Object.assign(ui.graph,look);
       filter.setWords(words);
+      statistics.filter.setWords(statisticsWords);
       scope = isHome ? undefined : next;
       drawn = undefined;
       delete root.dataset.shown;

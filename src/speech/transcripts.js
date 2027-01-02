@@ -17,9 +17,9 @@ function blockOf(player, bubble) {
 /**
  * source: see speech/source.js, or null. assets: the attachments of the page by their reference. keepFile(asset): brings a
  * recording to the machine of the agent and resolves with its path. readKept(path): the recording as a Blob.
- * keep(transcript): gives it to the agent host. changed(): the chat draws the transcripts again.
+ * keep(transcript): gives it to the agent host. written(asset,text): a recording of this window has its text. changed(): the chat draws the transcripts again.
  */
-module.exports = function createTranscripts({source,assets,keepFile,readKept,keep,changed}) {
+module.exports = function createTranscripts({source,assets,keepFile,readKept,keep,written = () => {},changed}) {
   const known = new Map(),running = new Set();
   const isUsed = async () => !!source && !!(await source.latest()).used;
 
@@ -96,7 +96,10 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
         set(one);
         return save(one);
       }
-      if (await isUsed()) await write(recording,() => asset.file);
+      if (!await isUsed()) return;
+      await write(recording,() => asset.file);
+      const {state,text} = known.get(recording);
+      if (state === 'done') written(asset,text);
     },
     /** Makes the text for an agent that does not hear. Fails with a reason for the user, and with isEmpty for no words. */
     async prepare(reference) {
@@ -105,6 +108,7 @@ module.exports = function createTranscripts({source,assets,keepFile,readKept,kee
       if (!await isUsed()) throw new Error(DEAF);
       const words = await source.transcribe(asset.file);
       if (!words) throw Object.assign(new Error('No words in this recording.'),{isEmpty:true});
+      written(asset,words);
       return asset.words = words;
     },
     /** The text for the agent. Its machine gets the recording for the player. */

@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 export const APP = process.env.CIRCUS_APP;
 /** The folder where the app looks for its next build. The app names none when its builds come from elsewhere. */
 export const FEED = process.env.CIRCUS_FEED;
-/** The branch that the checkout follows. Without one, somebody works in it, and the app shows each commit. */
+/** The branch that the checkout of a finished app follows. Circus Dev has none: it follows develop and also shows each commit of its checkout. */
 export const FOLLOWED = process.env.CIRCUS_FOLLOW;
 /** The app shows the prototype: its page has no real agents. */
 export const IS_PROTOTYPE = !!process.env.CIRCUS_PROTOTYPE;

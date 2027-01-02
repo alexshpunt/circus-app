@@ -1,4 +1,7 @@
 document.head.append(Object.assign(document.createElement('style'),{textContent:require('call-row/styles')}));
+const stepSigns=require('step-signs')({goto:ICONS.goto,copy:ICONS.copy,comment:composerIcon('comment'),
+  zoom:'<svg viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="6.4" cy="6.4" r="4.3"/><path d="m9.5 9.5 4 4"/></svg>'});
+document.head.append(Object.assign(document.createElement('style'),{textContent:stepSigns.css}));
 // Code looks as large as the text around it. The same height of the letters is not enough, because
 // the letters of the code font are wider. The size is the middle between both matches.
 function matchCodeSize(){
@@ -17,18 +20,20 @@ const stepFilter=require('work-group/filter')({area:$('activity'),turns:()=>turn
   older:{place:()=>real?.conversation.before,countFailed:()=>real.countFailed()},
   changed(){turns.forEach(renderTurn);olderTurns&&olderTurns.fill()}});
 const stampFor=ms=>new Date(ms).toTimeString().slice(0,8);
+// Minimal hides the seconds (chat.css). The tooltip always has them.
+const timeMarkup=time=>time?`<span title="${time}">${time.slice(0,5)}<i class="seconds">${time.slice(5)}</i></span>`:'<span></span>';
 const localStamp=(turn,t)=>turn.recorded?stampFor(Date.parse(turn.date+'T'+t+'Z')):t;
 function attachMetadata(history){
   for(const turn of history)for(const call of turn.tools)call.t=stampFor(call.at);
   return history;
 }
 function elapsed(ms){return ms<1000?ms+' ms':(ms/1000).toFixed(1)+' s'}
-const commentButton=()=>`<button data-comment-call title="Comment">${composerIcon('comment')}</button>`;
+const commentButton=()=>`<button data-comment-call title="Comment">${stepSigns.sign('comment')}</button>`;
 // Where a step stands: in the chat (false), in History (true) or in the work of a subagent.
 const APART='apart';
 const placeOfStep=side=>side===APART?'apart-':side?'side-':'inline-';
 // The work of a subagent is in no other column.
-const jumpButton=side=>side===APART?'':`<button data-jump-call title="${side?'Go to in Chat':historyAction}">${ICONS.goto}</button>`;
+const jumpButton=side=>side===APART?'':`<button data-jump-call title="${side?'Go to in Chat':historyAction}">${stepSigns.sign('goto')}</button>`;
 const stepButtons=side=>side===APART?'':commentButton()+jumpButton(side);
 function callHtml(call,i,j,side=false){
   const key=`${i}-${j}`,id=placeOfStep(side)+key;
@@ -40,12 +45,12 @@ function callHtml(call,i,j,side=false){
   const notes=(actions.length>1&&step.failed?`<span class="step-failed">${step.failed} failed</span>`:'')+(step.changed?changeCount(step):'')+subagentView.list.linksHtml(call);
   const open=call[side===true?'sideOpen':'open']??opensItself(step,call);
   // Zoom shows only on a clipped step and keeps its place, so it is first: the other buttons stand together.
-  const zoom=side?'':`<button data-zoom-call title="Zoom ${esc(call.name)}"><svg viewBox="0 0 16 16" stroke="currentColor" fill="none" stroke-width="1.5"><circle cx="6.4" cy="6.4" r="4.3"/><path d="m9.5 9.5 4 4"/></svg></button>`;
+  const zoom=side?'':`<button data-zoom-call title="Zoom ${esc(call.name)}">${stepSigns.sign('zoom')}</button>`;
   const buttons=zoom+stepButtons(side);
   return stepOnce(id,`<details class="call ${failed?'failed':''}" id="${id}" data-t="${i}" data-j="${j}" ${open?'open':''}><summary data-tool title="${esc(call.t+' · '+call.name)}" ${failed?'aria-label="Failed: '+esc(step.verb+' '+step.target)+'"':''}>
     <time class="${call.live?'pending':''}">${esc(call.t)}</time>
     <strong>${esc(step.verb)}</strong>${chevron()}<time>${state}</time><span class="argument">${facts}</span>${notes}
-    <div class="call-actions">${buttons}<button data-copy-call title="Copy">${ICONS.copy}</button></div></summary>
+    <div class="call-actions">${buttons}<button data-copy-call title="Copy">${stepSigns.sign('copy')}</button></div></summary>
     <div class="call-content">${body||`<span>${state} · ${esc(call.t)}</span>`}</div></details>`);
 }
 function thoughtHtml(thought,index,id,side=false){
@@ -53,7 +58,7 @@ function thoughtHtml(thought,index,id,side=false){
   const text=esc(thought.text);
   return stepOnce(key,`<details class="thought" id="${key}"${real?'':' title="Simulated thinking"'}><summary><time>${thought.t??stampFor(thought.at)}</time>
     <strong>Thinking</strong>${chevron()}<time></time><span class="argument">${text.replaceAll("**","")}</span>
-    <div class="call-actions">${stepButtons(side)}<button data-copy-thought title="Copy thinking">${ICONS.copy}</button></div></summary><em>${text}</em></details>`);
+    <div class="call-actions">${stepButtons(side)}<button data-copy-thought title="Copy thinking">${stepSigns.sign('copy')}</button></div></summary><em>${text}</em></details>`);
 }
 // A turn has four kinds of steps. The ID tells the kind: a thought is t0, a message of another agent m0, a notice n0, a call 0.
 function stepIn(turn,id){
@@ -155,7 +160,7 @@ function agentHtml(groups,turn,index){
     const stamp=timed&&Number.isFinite(g.startedAt)?stampFor(g.startedAt):localStamp(turn,turn.t);
     const late=n||turn.user===''||turn.recorded&&g.startedAt-turnTime(turn,turn.t)>=120_000;
     // The row of a message has its own time.
-    const start=g.parts[0]?.kind==='communication'?'':late||turn.receipt==='follow-up'?`<div class="r-meta"><span>${stamp}</span></div>`:'';
+    const start=g.parts[0]?.kind==='communication'?'':late||turn.receipt==='follow-up'?`<div class="r-meta">${timeMarkup(stamp)}</div>`:'';
     // The buttons belong to the finished reply, so a compaction, a notice or a change of the system prompt after it stands below them.
     const end=turn.working?g.parts.length:g.parts.findLastIndex(part=>part.kind!=='compaction'&&!standsAlone(part,turn))+1;
     const html=parts=>parts.map(part=>partHtml(part,turn,index)).join('');

@@ -24,7 +24,7 @@
   content:attr(data-emoji);position:absolute;left:calc(100% + 4px);top:-1px;width:24px;height:24px;border-radius:6px;
   background:var(--composer);box-shadow:var(--raised-edge),0 1px 4px var(--lift);font:14px/24px 'Segoe UI Emoji','Segoe UI',sans-serif;
 }
-[data-style=Minimal] .picture-pin[data-emoji]::after {color:var(--text);font-family:'Noto Emoji',sans-serif;filter:grayscale(1)}
+[data-icons=Line] .picture-pin[data-emoji]::after {color:var(--text);font-family:'Noto Emoji',sans-serif;filter:grayscale(1)}
 .picture-pin.flip::after {left:auto;right:calc(100% + 4px)}
 /* The number appears with the comment. Until then it only holds the place for the menu. */
 .picture-pin.empty {visibility:hidden}

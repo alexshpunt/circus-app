@@ -119,6 +119,16 @@ let failed;
   await find('#addPane').click();
   await until(async () => (await rowsOfNew()).filter(name => /^Terminal|server/.test(name)),['Terminal','dev-server']);
   await looks('new-tab');
+  // A press gets lost when its row is drawn anew below it. So a row stays while those of the agent go and come.
+  const rowNow = await find('#docNew .view-row').filter({hasText:/^\s*Terminal\s*$/}).elementHandle();
+  const ofAgent = (...ids) => page.evaluate(ids => tell('shop',
+    {sessionUpdate:'state_update',state:'idle',background:ids.map(terminalId => ({type:'terminal',terminalId}))}),ids);
+  const rowOfServer = find('#docNew .view-row',{hasText:'dev-server'});
+  await ofAgent();
+  await rowOfServer.waitFor({state:'detached'});
+  await ofAgent('server');
+  await rowOfServer.waitFor();
+  assert.ok(await rowNow.evaluate(row => row.isConnected),'the row Terminal is still the same');
   await closeTab('New tab');
 
   // The next message says nothing about the typing.
@@ -254,12 +264,12 @@ let failed;
   await chatRow.locator('.primary').focus();
   for (const key of ['ArrowDown','ArrowDown','Enter']) await page.keyboard.press(key);
   await until(selected,['Terminal 2']);
-  // The cross ends one. A failure gives the reason, and the row stays.
+  // The cross ends one. A failure gives the reason, and the row stays. The message of the earlier failure can still be there.
   const last = tree.locator('.row',{hasText:'Terminal 2'}),end = last.getByRole('button',{name:'End Terminal 2'});
-  await page.evaluate(() => {window.endFails = 'The core does not answer'});
+  await page.evaluate(() => {window.endFails = 'The core is busy'});
   await last.hover();
   await end.click();
-  await find('body').getByText('Terminal 2 did not end: The core does not answer').first().waitFor();
+  await find('body').getByText('Terminal 2 did not end: The core is busy').first().waitFor();
   await page.evaluate(() => {window.endFails = undefined});
   await last.hover();
   await end.click();

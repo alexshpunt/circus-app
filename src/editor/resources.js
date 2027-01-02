@@ -1,3 +1,5 @@
+  const fileSight=require('editor/file-sight');
+  const fileTile=require('editor/file-tile')({textIcon,esc,open:tile=>preview.open(tile),render,steps:{editDiff,codeRow,esc}});
   function assetView(src,compact=false){
     const item=assets.get(src);
     if(!item){
@@ -13,18 +15,29 @@
       token.innerHTML=`<span class="filename">${textIcon(item.kind==='prompt'?'prompt':'skill')}<span>${esc(name)}</span><small>${{skill:'Skill',prompt:'Prompt',command:'Command'}[item.kind]}</small></span>`;
       return token;
     }
-    if(/^image\/(png|jpeg|gif|webp|avif|bmp)$/i.test(type)){
+    const kind=fileSight.kindOf(item);
+    if(kind==='picture'){
       const img=document.createElement('img');img.src=url;img.alt=name;return img;
     }
-    const media=/^(video|audio)\//.exec(type)?.[1];
+    if(compact)return fileTile(item,kind);
+    const media={film:'video',sound:'audio'}[kind];
     const card=document.createElement('span');card.className='resource';card.contentEditable='false';
-    if(media&&!compact){
+    if(media){
       const player=document.createElement(media);player.controls=true;player.preload='metadata';player.src=url;player.setAttribute('aria-label',name);card.append(player);
     }
-    const label=document.createElement(compact?'span':'a');label.className='filename';label.title=name;
-    if(!compact){label.href=url;label.download=name}
+    const label=document.createElement('a');label.className='filename';label.title=name;
+    label.href=url;label.download=name;
     label.innerHTML=require('message/file-label')({name,media,size,esc});
     card.append(label);return card;
+  }
+  /** A file in the text of the draft. The low field shows it as the shelf does, and the expanded one shows its player. */
+  function draftView(src){
+    const large=assetView(src),item=assets.get(src);
+    if(!item||item.kind||large.localName==='img')return large;
+    const view=document.createElement('span'),small=document.createElement('span');
+    view.className='draft-file';small.className='small-file';small.append(assetView(src,true));view.append(small);
+    if(large.querySelector('video,audio')){large.classList.add('large-file');view.append(large)}
+    return view;
   }
   function safeUrl(text){
     if(!text||/\s/.test(text)||! /^(https?:\/\/|mailto:)/i.test(text))return false;

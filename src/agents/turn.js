@@ -9,7 +9,7 @@ const samples = require('agents/samples');
 
 // A chat with a real agent gives live: what an answer, a restart after an exit and more work after a failure of the
 // model do there.
-module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,asleep:startAsleep,live}) {
+module.exports = function agentTurn({chat,ask,textField,clock,player,agent:currentAgent,asleep:startAsleep,live}) {
   let asleep = !!startAsleep,beat;
   const last = () => player.turns().at(-1);
   const seconds = turn => Math.max(0,Math.round((clock.now() - turn.started) / 1000));
@@ -133,7 +133,7 @@ module.exports = function agentTurn({chat,ask,clock,player,agent:currentAgent,as
       ...(denied ? {cancelled:'Denied'} : {durationMs:640,exit:0,result:'Done.'})});
     goOn(turn);
   }
-  const form = createAnswerForm({changed:() => player.typed(),send(text) {
+  const form = createAnswerForm({textField,changed:() => player.typed(),send(text) {
     answer(text);
     player.focus();
   }});

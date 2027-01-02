@@ -38,6 +38,13 @@ What the user said stands in italics below the player, because it is a reading o
 
 - An agent that hears gets the recording at once and never the transcript. The transcript comes later. **Try again** makes only the transcript, and the message does not go again.
 - An agent that does not hear gets only the transcript, as an ordinary message. So it is made first, while the recording stays in its row. If it fails, nothing goes to the agent, and the row has the reason with **Try again**.
+- **No recording gets lost.** A person cannot say the same again, and the page is often busy with the agents. So [a process of its own](./architecture.md#the-recorder-of-windows) records, and the sound is on the disk while the user speaks. The file stays for one day, also when the page or the app crashes.
+- **The row says “Starting…” until the first sound is there.** Before, it drew a recording while the microphone was still closed, and the first words were missing.
+- **Escape and the cross delete the recording at once**, also its file, because the user decided against it. The end of a recording by another chat is no such decision, so that file stays for the day.
+- **Super Whisper can make the text.** Who has it on this computer has set up its models and words already. It stands below **Other programs** in **Settings → Voice messages** and not in the list of the services, because Circus can neither add it nor remove it. Circus records, so the recording stays for the day also when the program fails. It works in a mode of its own, “Circus”, which does not paste: the text belongs into the message, and not into the window that is in front by then. The mode and the clipboard of the user come back after each recording. Circus never gives it a recording in another mode, and the error then says what to do.
+- **The list has of a conversation only what did not arrive.** A conversation makes a recording with each sentence, and these would hide the others. What the agent got is in the chat.
+- **The last recordings stand over the microphone.** A long press or the right button opens them, and a short press records as before. Nobody finds a long press alone, so the title of the button names both. Each row has the time, the length, the first words and whether an agent got it, because the user looks for the one that did not arrive. The buttons are Listen, Send, Insert as text and Delete. Send and Insert as text go through the row of a recording, so they show the same progress and the same failures. Delete asks nothing: the file would go after a day in any case.
+- **Hold to talk is not there.** The long press has a meaning already.
 - A recording that still runs ends when the user leaves the chat, so no microphone stays open by mistake. After Send it is a message: it arrives also when the user is in another chat by then, and a failure waits in the row of its chat.
 - Old messages get no transcript. Nobody asked for one, and a service would take money for each of them.
 
@@ -67,6 +74,11 @@ The agents keep their tasks in Circus Core with `circus tasks`. The user runs ma
 - **An epic is a task that has others in it.** Its row has the icon of the stack before the bar, and **4 of 9** counts tasks and not steps. A press shows its tasks below it, and the finished ones are one line. An epic in progress is open at first. A group counts an epic as one row. With a filter the list is flat, and each task names its epic on the right. A row with a progress has room for this name only in a wide list, and its tooltip always has it. An open task of a finished epic stands by itself.
 - **Milestones is the overview:** the date, the first line of the description and the progress of each milestone, in groups by its state. The bar has a dark part for what is done and a light one for what is in work. A press shows its epics and tasks, and its page has the whole description and the tasks by status. The open tasks without a milestone are one row at the end, and its button shows them in **All tasks**.
 - **Graph is a sheet without an end.** It has the open tasks: each milestone, its epics on the right and their tasks behind them. A thin line means "belongs to", and an arrow leads from a task to one that waits for it. Only real links show. A closed epic stands for its tasks, also at the end of an arrow. More than three tasks without an epic are one card. A press unfolds a card on the sheet, its button opens the page, and the way back leads to the same place of the sheet.
+- **The page of a task has the card Usage:** its start, its end, the clock time with the part in which the agent worked, the models, the tokens and the cost. Clock time includes the wait for the user, because the user also wants to know how long a task took from take to end. The work of helpers counts and also stands separately. An epic shows the sum of its tasks. The cost has the same words about a subscription as the tab **Usage**. A value that no agent reported is **unknown** and never zero.
+- **Statistics compares what the tasks took:** a card with the average, the median and the total of each value, then the tasks sorted by one of them. Groups by priority, agent, model, milestone or label come in place of the one list, each with the same table. The median stands next to the average, because a few long tasks pull the average up.
+- **Statistics has its own filters,** apart from those of **All tasks**, with the same controls. **Done** is chosen at first and is a chip like each other filter, because a task in work has only a part of its values. An epic is not in the numbers: its tasks count already. A task under one minute was only recorded after the work, so it does not count until the filter **Recorded afterwards** brings it back, and a line tells how many are missing.
+- **A group of an agent or a model has only its own tokens and cost.** Nobody knows which part of the time it had, so the time is that of the whole task, and a line says so.
+- **In a narrow panel the views share its whole width,** so all five names fit.
 - **The hand moves the graph, and the wheel changes its zoom** at the pointer. The squares keep their size and only move along. From far away a milestone shows only its name, in large letters. The keys are **0**, **+** and **−**.
 - **The user can put a card of the graph elsewhere.** What belongs to it goes along, and the other cards make room: no card lies on another one. The places stay for each project, in all windows, and **Tidy up** brings the order back. This changes nothing in a task. **Only what waits** has its own places.
 - **The way up stands above a task:** the milestone with the flag and the epic with the stack. They are the [breadcrumbs](#where-a-chat-comes-from) of a chat. The milestone stands nowhere else on the page. A task without both has no way up. The arrow on the left leads to the place before, and the breadcrumbs lead up.
@@ -77,7 +89,7 @@ The agents keep their tasks in Circus Core with `circus tasks`. The user runs ma
 - **The list has the tasks of the whole project.** A chat in a project inside of another one sees the tasks of the outermost one and of everything in it. A private project inside shares nothing with those around it.
 - **A task tells when Linear got its copy,** or why Linear did not take it. The line is there only if the user has the copy turned on. The interval and the last round are the same for all tasks, so they are in **Settings → Linear**. The page is there only while a project has one in Linear.
 - **The task stands only in the row above the message field.** The head of the chat does not repeat it. What is on the screen already is not shown again in another place.
-- **An older Circus Core has no tasks.** Then only the tab says so. One without milestones has no views **Milestones** and **Graph**, and a task shows the name of its milestone below its title.
+- **An older Circus Core has no tasks.** Then only the tab says so. One that does not count what a task takes has no view **Statistics** and no card **Usage**. One without milestones has no views **Milestones** and **Graph**, and a task shows the name of its milestone below its title.
 
 ### Where a chat comes from
 
@@ -195,7 +207,10 @@ An extension of Pi can write into the message field, or ask for a long text.
 - **They do not go back to the shelf** when the draft gets shorter, because the field would jump. The next empty draft begins with the shelf again.
 - **A file in the text has the cross of the shelf** under the pointer. Undo brings the file back. Backspace takes a file out too, so Tab does not stop at the cross.
 - **A skill or a prompt stays on the shelf.** An agent takes only one, and only at the start of the message, so it has no place in the text.
-- **In the low field a picture is 64px high, as on the shelf**, and a film or a sound shows only its name. The expanded field shows them large and with their players.
+- **A file that Circus can show has its preview before it goes.** A film shows its first frame and its length, a text, code or a web page shows its start next to the name, and a sound has its player. Before, all of them had only a name, and a name such as `20270102-0809.mp4` does not tell if it is the right file. A file without a preview, such as an archive, keeps its name.
+- **A press on the tile opens the large preview**, the one of the pictures, with the other files next to it. A page runs there without the web. In the tile it is a picture, because many running pages would slow the chat down.
+- **A web link stays text.** To show its page, Circus would have to open each address that the user pastes.
+- **In the low field the files are 64px high, as on the shelf.** The expanded field shows pictures and films large, and films and sounds with their players.
 
 ## Suggestions of the agent
 
@@ -282,9 +297,9 @@ A menu of the right button opens at the pointer. It does not open at the row or 
 
 ## Relief
 
-In Circus, the relief of an element shows what it does. Minimal uses outlines and changes of fill instead. It keeps the same focus rings, hover and selection states. A thin outline separates a menu from the surface below it.
+In Circus, the relief of an element shows what it does. Minimal uses a light fill for a surface and a line between rows instead. Only the message field and what floats, such as a menu, have an edge and a shadow. It keeps the same focus rings, hover and selection states.
 
-In Minimal, small actions without a plate give the extra space to the adjacent text. Keep the 16 px icon, its 1 px stroke and the focus ring. With a mouse, use a 24 px target and a 4 px gap in the composer. The shared icon button includes the gap in its 28 px target. Use 44 px targets for touch. Send keeps its fill and size.
+In Minimal, small actions without a plate give the extra space to the adjacent text. Keep the 16 px icon and the focus ring. With a mouse, use a 24 px target and a 4 px gap in the composer. The shared icon button includes the gap in its 28 px target. Use 44 px targets for touch. Send keeps its fill and size.
 
 | Element | Look |
 | --- | --- |
@@ -339,7 +354,7 @@ All text of the interface takes one of the styles of [kit.css](../src/kit.css), 
 - `--font-title` is for the title of a panel or of a page in it. `--font-code` is for code, commands and paths.
 - `--font-large` is for a short text that stands alone in an empty window, such as the greeting of a new chat.
 - `--font-small` stays in the tooltips, menus and hints that have it. A new view does not take it.
-- Weight and color show what is more important: a name is semibold, and a note is muted. A smaller size does not show this.
+- Weight and color show what is more important: a name is semibold, and a note is muted. Write `font-weight:var(--strong,600)` for a name, because Minimal has the lighter 500. The user chose it on 2027-01-02. Segoe UI draws 500 as semibold, so [the theme](../src/themes/look.js) takes the variable file of Segoe there. Windows 10 does not have this file and keeps the semibold. A smaller size does not show this.
 - If no style fits, ask the user before you add one to the UI kit. [A check](../checks/text-sizes.test.mjs) refuses new sizes in `src/` and names the exceptions, such as an emoji, a sample page and the headings of a document.
 
 ## Gaps and sizes
@@ -366,7 +381,10 @@ Every button has a tooltip, because an icon alone does not say what it does.
 Each field in which the user writes free text is the message field: [the same element](../src/editor/answer-field.js) with files, a recording and the emoji. It is so for the answer to a question, for the change of a message that was sent and for a message that waits. The user decided this on 2027-01-02. A field with less looks like the same thing and then refuses what the user does everywhere else. And who cannot type, or does not want to, must be able to speak in every place and not only in one.
 
 - **A place only takes away.** If a text goes where no file can go, the field there has no plus. Nothing is added or drawn in another way for one place.
-- **Dictation stays in each field.** Where a recording cannot go, its words go into the field.
+- **Dictation stays in each field.** Where a recording cannot go, its words go into the field. So [a field that holds only text](../src/editor/text-field.js), such as the instructions in the settings, the prompt of the work summaries, the task of a clown or a message in Feedback, has the microphone **Dictate** and the emoji, but no files and no GIFs. The words also arrive when the user opened another page meanwhile.
+- **No emoji in a dialog of the sidebar.** The dialog covers the whole page, so the list of the emoji cannot open above it.
+- **The window of a comment keeps its own tools.** It has the same files and the same recording, but its reactions stand in place of the emoji.
+- **A secret has no microphone,** because a service could get it with the recording.
 - **A conversation by voice stays in the message field,** because it belongs to the chat and not to one answer.
 - **Send works during a recording.** The recording ends and goes along. If it got lost, nothing goes, and the field says why.
 - **A short value is another thing.** A name, an address, a key, a number and a search have a field of one line without buttons.
@@ -379,11 +397,12 @@ A chat, a project and a mark on a picture take any color from one [picker](../sr
 - **Any value goes in as it is.** The field reads all these formats, with commas or spaces, and also the names of CSS. A pasted value brings its own format with it, so the user never chooses the format before. The text does not change under the cursor. After the field loses the focus, it shows the color in the usual form. A value that is not complete changes nothing.
 - **No transparency.** The color is mixed with the paper anyway, so the transparency of a pasted value is left out.
 
-## Two sets of icons
+## Three sets of icons
 
-- **Interface icons follow the style.** Menus, panels and the sidebar use color drawings from Fluent System Icons in Circus and monochrome [line drawings](../src/minimal-icons.js) in Minimal. Both drawings share a name and a 16 px box. The palette changes the ink, not the drawing. This includes the editor logos in Open with and the asset icons of Creative Studio. An extension that supplies its own SVG uses `--color-drawing` and `--line-drawing` to show one drawing at a time.
-- **Chats and projects take their icons from one library.** The picker, the sidebar and the chat header use the same pair of drawings. Changing the style does not change the stored choice or recolor an uploaded picture. In Circus, the color of a chat or project belongs to its card. In Minimal, it tints the line icon.
-- **Agent marks and clown portraits follow the style too.** In Minimal, the shape of the hat identifies the clown without color. Emoji in the picker, reactions and annotations use Noto Emoji. The text of a message keeps its own emoji.
+- **Interface icons have three sets.** Relief is the color drawings from Fluent System Icons. [Flat](../src/flat-icon.js) is the same drawings in plain colors, made from them by the program: ten hues with three tones each, no gradient, no light and no depth. Line is the monochrome [line drawings](../src/minimal-icons.js). All share a name and a 16 px box. The theme field **Icons** chooses the set. Its automatic value is Relief in Circus and Flat in Minimal. The user decided on Flat for Minimal on 2027-01-02, because gray outlines have no character and all look alike.
+- **An icon with two drawings works in each set.** An extension that supplies its own SVG uses `--color-drawing` and `--line-drawing` to show one drawing at a time. To have a flat drawing too, it uses `--relief-drawing` and `--flat-drawing` in place of `--color-drawing`. The logos of agents and editors have only two: their colors belong to the brand.
+- **Chats and projects take their icons from one library.** The picker, the sidebar and the chat header use the same drawings. Changing the style does not change the stored choice or recolor an uploaded picture. In Circus, the color of a chat or project belongs to its card. In Minimal, a chat with a color has a light fill. With line icons, the color tints the icon.
+- **Agent marks and clown portraits follow the set too.** With line icons, the shape of the hat identifies the clown without color, and emoji in the picker, reactions and annotations use Noto Emoji. The text of a message keeps its own emoji.
 - **The search over the library is in English and Russian**, as the one of the emoji. Each icon has [words](../src/sidebar/icon-words.js) of its own next to its name. The field has the focus when the panel opens. Enter takes the first icon, and the card stays open, because the row or the header already shows the choice.
 - **The color set in the icon picker shows parts of one picture**, not an image for each icon. For the browser, an image of an SVG is a document of its own, which takes 1 ms. A place with a few icons that repeat, such as the sidebar, has images.
 - **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
@@ -394,7 +413,9 @@ Signs without a body, such as arrows, the plus, the cross and the buttons of the
 
 The sidebar answers three questions at a glance: who needs me, who works and who is stuck. Circus has no spinners, dots or badges for this. The card itself changes.
 
-In Minimal, rounded branches connect a project to its children instead of nested cards. Each branch ends at the first line of the last child. Use the colors below on the names instead of the row backgrounds. The current name is semibold in the accent color. Keep the status words, motion and keyboard focus ring.
+In Minimal, a faint line and the indent show the children of a project instead of nested cards. The current row has the one blue fill. Keep the status words and the keyboard focus ring.
+
+**Signs in place of motion.** The theme field **State of an agent** chooses how a row tells the state. Motion is the play of Circus. [Signs](../src/agents/sign-styles.js) are for Minimal: the icon stands still, and a small sign at the end of the row says work, wait, silence, question, failure or finished. Each sign has a form of its own, so color is never alone. Only the ring of work turns. An icon without a row, such as one of a helper, has a dot in the same color. The user asked for it on 2027-01-02.
 
 | State | Card | Word |
 | --- | --- | --- |
@@ -410,6 +431,7 @@ In Minimal, rounded branches connect a project to its children instead of nested
 - An icon moves only while its agent works or waits. So an icon that stands still means that nothing goes on. Before, an agent that waited for a build stood still too, and looked like one that forgot its work. All chats that wait for the user move at the same moment. The chat in use stays blue, so only its icon moves. With reduced motion nothing moves at all.
 - **Only the agent knows that its task is done.** It says so with [`circus work done`](./extensions.md#the-work-of-a-chat) before its last answer, and the green light comes when it stops. Circus does not guess from the end of a turn, because an agent also stops to wait. The light goes when the user looks at the chat or writes a message. On a machine with an older Circus Core each reply gives the green light.
 - **Circus knows a wait from facts, and the tooltip names it**, such as "Waits for npm test". The agent stopped, and one of its helpers works, a program runs that it started in its last turn, or it told the wait with `circus work wait`. An older program can be a server, which never ends, so it does not count, and nothing counts after `circus work done`. An agent that works waits too while it has a pause of 5 seconds or more, such as `sleep 60`, or while only its subagents work. A question to the user is no such wait: it calls.
+- **No icon turns over in the second line of a folded card.** The name is close above it, and the icon reached into the text. It does the other motions there.
 - **The motion of a wait is slow and stays low**, so nobody takes it for work or for a call. The four motions come in turn, because one alone gets dull in a long wait. A pendulum was a fifth one: it never rested, and at its turning point it looked like a silent agent.
 - **Silent means that nothing came from the agent, its model or its commands for 3 minutes.** What extensions and the host tell does not count, and neither does the output of a terminal in the background, because it goes on while the agent hangs. The first news ends the state. It is a fact and not a guess, so Circus does not say that the agent hangs.
 - **A wait that the agent told is not silence**: a question, a compaction, the pause before the next try, a tool that only waits, or a command that begins with `sleep`. After the end of such a pause, the silence counts from there.
@@ -453,7 +475,7 @@ In Minimal, rounded branches connect a project to its children instead of nested
 - **A notice stays after a replay.** An agent does not tell its notices again, so the chat keeps those that it has and puts them into the same turns. The agent host keeps them in the journal only until the next whole replay, so a page that opens later shows only the newer ones.
 - **A failure of the model is a failure of the chat.** The card stands at the end of the turn. Its heading says in plain words what happened, such as "The model did not answer", and the text of the provider stands below it, without the JSON around it. The heading is for everybody, and the text is what a search or the support needs. The sidebar says **Failed**, or the user takes the chat for a finished one. **Try again** asks the agent to go on in the same session. The agent has the message of the user already, so it does not go again: the request is a message of Circus, as a step. A stop of the user and a reached limit are no failures and stay a line below the turn. A restart of the agent does not finish the work, so the card stays. After an exit, the button only restarts the agent.
 - **A missing login is a question to the user and no failure of the agent.** The card stands where the failure would stand, names the agent and offers only the ways that work: **Log in** opens the browser, **Use an API key…** stands only at an agent that takes a key, and an agent that logs in only in a terminal gets its command. On another machine there is no **Log in**, because the page would open there. The message stays in the chat and goes out one time after the login, also when the user logs in somewhere else. If the agent has the message already, it only gets the request to go on. The key goes to the agent and to no other place. With an older Circus Core the card does not offer a key, because the key would get into its journal. The sidebar says **Needs you**, and its tooltip names the login.
-- **History** in the side panel has all steps in the same blocks as the chat. An arrow leads from a block or a step to the same place in the other column.
+- **History** in the side panel has all steps in the same blocks as the chat. An arrow leads from a block or a step to the same place in the other column. **The steps come into it only when the user opens it.** Before, each open chat had all of its steps twice: half of the elements of the window were in a History that nobody saw.
 - **History can show only a kind of steps**: those that failed, that took over 10 seconds or that changed files, and what changed the context. The bar over the steps has the choice and says how many of them there are. A kind that is rare in a long chat needs older parts, so up to ten of them load at once, and more when the user scrolls up. For failed steps the host counts those that are not loaded.
 - **A search of the agent in the history is a step of its own**, "Searched history", with what it found, by chat. A press on a found step opens its chat at this place. A link `#step-<ID>` in an answer does the same, so the agent can prove what it says. A step opens in History, and a message in the chat. A chat that is in no row opens [as from the search](./search.md#all-chats), without a start of its agent.
 - **"System prompt changed" is a step at the time of the change**: the user sees which instruction file, tool or skill came, went or has another text, and opens it to the diff. An agent that suddenly works in another way often has another prompt. The agent does not tell it. The host compares the versions, and names what it could not read. A change after the answer stands below it as a row of its own, because it is no work of the agent.
@@ -556,6 +578,15 @@ A message field without an agent makes no sense. So on a computer without any of
 - One installation runs at a time, and all of them have one log below the list. So no row changes its height, and nothing moves under the pointer.
 - **Settings → All agents** has the same list, and the menu of a chat has only the installed agents.
 
+Below it, **Added agents** has what the user added: each agent that speaks ACP can work in Circus.
+
+- **The list to choose from comes from the public registry of ACP,** with some known agents that are not in it. Circus asks for it only when the user opens **Add an agent…**, so no window goes to the web for it on its own. What is on the computer already comes first.
+- **Circus installs such an agent for itself**, in its own folder, and takes the program of the user if there is one. It does not log in: each maker has its own way, so the chat tells what the agent asks for.
+- **Circus starts an agent once before it takes it into the list.** So a wrong command gives its reason in the form and not in the first chat.
+- **The mark of an added agent has the color of the text.** The registry has only shapes, and a shape in one color fits each theme.
+- **An added agent has no page of its own.** Circus does not know its login or its options before a chat has them. Its command and its variables are in its row.
+- **An agent from an extension has no buttons.** It comes and goes with its extension.
+
 Each installed agent has a page of its own below **All agents**. It has only what belongs to one agent: the version, the login and the options that no other agent has. The model and the reasoning stay in the chat, and scripts stay in **Tools**.
 
 - **The version is that of the chats.** Claude Code and Codex run inside an adapter, which brings its own version. The program of the user is named beside it only if it differs.
@@ -615,7 +646,7 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **A clown stands in its chat as a moving figure.** Its head is its icon, made of the same layers, so nobody draws a face twice. It stands beside the text, and on the message field when there is no room. It never takes a press. An empty chat has the greeting in its place.
 - **The figure shows the state of the chat:** it thinks, runs on its ball while a tool works, moves its mouth while it writes or speaks aloud, waves at a question, is glad at the end and falls after a failure. Then the ball loses its air. To go on, the clown blows it up, puts its hat on and jumps onto it. Steps shorter than about a second do not change what it does, because an agent changes between thoughts and tools all the time.
 - **No change of the figure jumps.** All movements start from standing on the ball, and [the movement](../src/clown-figure/motion.js) goes on from the pose of that moment. A chat that opens shows the right state at once. [A check](../checks/clown-motion.test.mjs) measures the way of each part in each picture.
-- **At rest the figure costs nearly nothing:** only a blink and a breath draw. With reduced motion there is one still picture for each state. The user turns the figure off in **Settings → Clowns**, and a clown makes a movement of its own with `circus clown move`.
+- **At rest the figure costs nearly nothing:** only a blink and a breath draw. In motion it takes every second picture of the screen, up to 30 in a second, as the clown on the page of a new chat does. Each picture makes the browser go through the whole window, and the eye sees no difference. With reduced motion there is one still picture for each state. The user turns the figure off in **Settings → Clowns**, and a clown makes a movement of its own with `circus clown move`.
 - **A picture that the user chose gets the same eyes, nose and hat,** also in the sidebar. They are smaller than on the icons of Circus, so the picture stays clear at 16 px.
 - **The user has the last word on the look.** A clown can draw an icon for itself until the user chooses one. **New Clown Colors** and the icon of the agent permit it again.
 - **The menu has no Hide, Sleep, Fork and Reset to Default Name,** because they do not fit an agent that stays. Archive stops the clown, and Delete keeps its folder and says where it is.
@@ -685,7 +716,7 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font with lighter names, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
 
 ### Coding palettes
 
@@ -727,6 +758,6 @@ The Windows icons of all apps have a cream outline, because the dark tent was ha
 
 ### Panels
 
-**No panel is plain white.** Each large surface has the paper of the chat. In Circus, both Light and Dark use a fixed gradient. The first 14% has a touch of the chat color on the paper of the current mode. The rest changes to the sidebar color. Minimal keeps a flat background. This applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.
+**No panel is plain white.** Each large surface has the paper of the chat. In Circus, both Light and Dark use a fixed gradient. The first 14% has a touch of the chat color on the paper of the current mode. The rest changes to the sidebar color. Minimal keeps a flat background, and with Paper it is white: the user decided this exception on 2027-01-02. The rule applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.
 
 A view paints nothing, or `var(--paper-fill,var(--bg))` when it must cover what lies below it, such as a bar over text that scrolls. The fill is fixed to the window, so such a bar does not show as a strip. [chat.css](../src/chat.css) defines it. `--bg` alone is for what is no panel: a menu, a dialog, a card or a field. A file that has a white page of its own, such as a sheet or a web page, keeps it, and so does a terminal with other colors than the window.

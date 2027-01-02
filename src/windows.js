@@ -56,6 +56,17 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       }
     };
   }
+  // The recorder is a process of the app. It tells the power of the sound that it hears, for the wave.
+  function connectRecordings(){
+    const {ask,receive}=connectService('recordings');
+    let heard={};
+    return {
+      ask,
+      address:name=>'https://runner.invalid/recordings/'+name,
+      power:name=>heard.name===name?heard.power:0,
+      receive(data){if('power' in data)heard=data;else receive(data)}
+    };
+  }
   const hasFiles=draft=>!!(draft?.attached?.length||draft?.refs?.length||draft?.fields?.hasFiles);
   function* chatsWithFiles(){
     for(const [frame,session] of frames){
@@ -219,6 +230,8 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     if(data.type==='databases')runner.databases?.receive(data);
     if(data.type==='folderDialog')runner.folderDialog?.receive(data);
     if(data.type==='exportFolder')runner.exportFolder?.receive(data);
+    if(data.type==='recordings')runner.recordings?.receive(data);
+    if(data.type==='superWhisper')runner.superWhisper?.receive(data);
     if(data.type==='locks')runner.locks?.receive(data);
     if(data.type==='feedback')runner.feedback?.receive(data);
     if(data.type==='feedbackState'&&runner.feedback){
@@ -252,6 +265,8 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
       if(data.databases)runner.databases=connectService('databases');
       if(data.folderDialog)runner.folderDialog=connectService('folderDialog');
       if(data.exportFolder)runner.exportFolder=connectService('exportFolder');
+      if(data.recordings)runner.recordings=connectRecordings();
+      if(data.superWhisper)runner.superWhisper=connectService('superWhisper');
       if(data.locks)runner.locks=connectService('locks');
       const {id,simulate}=data;
       let {session,restore}=data;

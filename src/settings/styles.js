@@ -18,7 +18,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-page>div {display:grid;gap:12px;max-width:640px;margin-inline:auto}
 .settings-page :is(h2,h3,p,ul) {margin:0}
 .settings-page h2 {font:var(--font-title)}
-.settings-page h3 {font:var(--font-body);font-weight:600}
+.settings-page h3 {font:var(--font-body);font-weight:var(--strong,600)}
 .settings-page p {color:var(--ink-secondary)}
 .settings-switch {display:flex;align-items:center;gap:8px;min-height:32px;cursor:pointer}
 .settings-switch input {flex:none;width:16px;height:16px;margin:0;accent-color:var(--chosen-ink);cursor:pointer}
@@ -40,12 +40,12 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-field {display:grid;gap:4px}
 .settings-field[hidden] {display:none}
 .settings-field>span {color:var(--muted)}
-.settings-field :is(textarea,input) {
+.settings-field :is(textarea:not(.answer-input),input) {
   display:block;box-sizing:border-box;width:100%;max-height:50vh;margin:0;padding:8px;border:0;border-radius:var(--corner,6px);resize:none;field-sizing:content;
   background:var(--sunken-fill);box-shadow:var(--sunken-edge);color:inherit;font:inherit;outline:none;
 }
 #settings :is(input,button):focus-visible {outline:1px solid var(--row-focus);outline-offset:-1px}
-#settings :is(textarea,input:where([type=text],[type=password],:not([type]))):focus-visible {outline:var(--field-outline);outline-offset:-1px}
+#settings :is(textarea:not(.answer-input),input:where([type=text],[type=password],:not([type]))):focus-visible {outline:var(--field-outline);outline-offset:-1px}
 .settings-actions {display:flex;justify-content:flex-end;gap:8px}
 .settings-facts {display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 16px;margin:0}
 .settings-facts dt {color:var(--muted)}
@@ -55,7 +55,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-agents>li {display:grid;gap:8px}
 .settings-page .settings-codemode label.settings-agent {min-height:32px}
 .settings-agent {display:flex;flex-wrap:wrap;align-items:center;gap:8px}
-.settings-agent .who {display:flex;align-items:center;gap:8px;flex:1 1 120px;min-width:0;font-weight:600}
+.settings-agent .who {display:flex;align-items:center;gap:8px;flex:1 1 120px;min-width:0;font-weight:var(--strong,600)}
 .settings-agent .minibtn {display:inline-flex;align-items:center;gap:6px;max-width:100%}
 .settings-agent .minibtn[hidden] {display:none}
 .settings-agent .minibtn>span:first-child {overflow:hidden;text-overflow:ellipsis}
@@ -65,7 +65,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-providers[hidden] {display:none}
 .settings-agent-page.is-adding>.settings-agent-part {display:none}
 .providers-view {display:grid;gap:12px}
-.provider-who>.provider-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.provider-who>.provider-name {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--strong,600)}
 .provider-code {font:var(--font-title);font-family:var(--code-family,monospace);letter-spacing:.08em;user-select:text}
 /* The field shows the focus, not the input in it. */
 #settings .find-field input:focus-visible {outline:none}
@@ -95,6 +95,7 @@ module.exports = `${require('settings/themes').css}${require('settings/examples'
 .settings-page h3 {margin-top:8px}
 .settings-page ${CARDS} {display:block;margin:0;padding:0;list-style:none;border-radius:var(--corner,8px);background:var(--raised-fill);box-shadow:var(--raised-edge)}
 .settings-page ${CARDS}:not(:has(>${ROW})) {display:none}
+[data-style=Minimal] .settings-page ${CARDS} {border-radius:0;background:none;box-shadow:none;border-block:1px solid var(--divider)}
 .settings-page ${CARDS}>${ROW} {box-sizing:border-box;min-height:48px;padding:var(--control-gap,8px) 12px}
 .settings-page ${CARDS}>${ROW}~${ROW} {border-top:1px solid var(--divider)}
 .settings-page p.settings-foot {margin-top:-4px;color:var(--muted)}

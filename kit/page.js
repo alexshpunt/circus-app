@@ -22,7 +22,7 @@ function withStates(css){
   })(sheet.cssRules);
   return sheet;
 }
-const sharedCss=appCss+require('chevron').css+require('breadcrumbs').css+require('icon-button').css+require('tabs/look').css+require('number-field').css+require('copy-block').css+require('editor/attachment-styles')+require('call-row/styles')+require('chat-settings/styles')+require('row-menu').css+require('window-pages/styles')+require('settings/styles')+require('color-picker/styles')+require('agents/styles')+require('changes/styles')+require('files/tree-styles')+require('files/styles')+require('tasks/styles')+require('embeds/styles')+require('panels/new-tab').styles+require('suggestions').css+require('field-row').css+require('panels/content-split').styles+browserCss+annotationsCss;
+const sharedCss=appCss+require('speech/row-styles')+require('chevron').css+product.stepSigns.css+require('breadcrumbs').css+require('icon-button').css+require('tabs/look').css+require('number-field').css+require('copy-block').css+require('editor/attachment-styles')+require('call-row/styles')+require('chat-settings/styles')+require('row-menu').css+require('window-pages/styles')+require('settings/styles')+require('color-picker/styles')+require('agents/styles')+require('changes/styles')+require('files/tree-styles')+require('files/styles')+require('tasks/styles')+require('embeds/styles')+require('panels/new-tab').styles+require('suggestions').css+require('field-row').css+require('panels/content-split').styles+browserCss+annotationsCss;
 const baseCss=`
   :host {display:block;font:13.2px/18.7px "Segoe UI",system-ui,sans-serif;color:var(--text)}
   .kit-row {display:flex;flex-wrap:wrap;align-items:flex-start;gap:16px 24px}
@@ -68,7 +68,7 @@ function performIn(root){
 const paneButton=(svg,label,cls='',attrs='')=>`<button class="icon-button ${cls}" title="${label}" aria-label="${label}" ${attrs}>${svg}</button>`;
 const button=(label,cls='',attrs='')=>`<button class="ui-btn ${cls}" ${attrs}>${label}</button>`;
 const check=(label,type,attrs='',cls='')=>`<label class="ui-check"><input type="${type}" class="${cls}" ${type==='checkbox'&&cls?'role="switch"':''} ${attrs}>${label}</label>`;
-const chatIcon=name=>require('action-icons').library(name,'data:image/svg+xml,'+encodeURIComponent(sidebar.chatIconSources[name]),'harness');
+const chatIcon=name=>require('action-icons').library(name,'data:image/svg+xml,'+encodeURIComponent(sidebar.chatIconSources[name]),'harness',{svg:sidebar.chatIconSources[name]});
 
 // A press on the anchor of an open menu closes it, as in the product.
 function menu(button,options){

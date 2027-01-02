@@ -1,6 +1,6 @@
 // Invented tasks for the prototype, in the form in which Circus Core tells them. The chat Backend works on DEV-14. The
 // sessions of the sample chats are their names.
-const createMany = require('tasks/samples-many');
+const createMany = require('tasks/samples-many'),spentOfSample = require('tasks/samples-spent');
 const HOUR = 3600000;
 const ago = hours => new Date(Date.now() - hours * HOUR).toISOString();
 const steps = (...all) => all.map(([state,text], at) => ({number:at + 1,text,state}));
@@ -41,10 +41,11 @@ const createTasks = () => [
   task('TASK-1','Find a name for the newsletter','next','low',{project:null,project_id:null,shared_in:null})
 ];
 
-/** For the checks: `tasks`, `milestones`, `copies` and `own`, the steps of the chats without a task, can change. Then changed() tells the windows. An older Circus Core has no `milestones`. */
+/** For the checks: `statistics` (a function that tells the values, or nothing for an older Circus Core), `tasks`, `milestones`, `copies` and `own`, the steps of the chats without a task, can change. Then changed() tells the windows. An older Circus Core has no `milestones`. */
 module.exports = function createSamples() {
   const many = createMany(task),few = createTasks(),used = new Set(few.map(({milestone}) => milestone));
   const watchers = new Set(),samples = {tasks:few,milestones:many.milestones.filter(({name}) => used.has(name)),own:{Website:steps(['done','Match the switch with the brief'],['now','Shorten the text of the yearly plan'],['next','Take screenshots for the phone'])},status:200,
+    statistics:() => samples.tasks.map(spentOfSample).filter(Boolean),
     copies:[{project:'Product launch',project_id:'Product launch',linear:'Launch',copies:true,rounds:{minutes:30,ended:ago(.2),fault:null},waits:3,refused:[]}]};
   const isOpen = ({status}) => ['working','next','backlog'].includes(status),find = number => samples.tasks.find(task => task.number === number);
   const linked = numbers => numbers.map(find).filter(Boolean).map(({number,title,status}) => ({number,title,status}));
@@ -91,6 +92,7 @@ module.exports = function createSamples() {
         }
         return {status:200,body:samples.copies[0]};
       }
+      if (path === '/tasks/statistics') return samples.statistics ? {status:200,body:{tasks:samples.statistics()}} : {status:404,body:{error:'No task has the number STATISTICS'}};
       const url = new URL(path,'http://samples'),number = url.pathname.split('/')[2];
       if (number) return {status:200,body:structuredClone(fullOf(find(number)))};
       return {status:200,body:url.pathname === '/tasks' ? {tasks:structuredClone(samples.tasks.map(briefOf)),milestones:structuredClone(milestonesNow())} : {task:null,todo:structuredClone(samples.own[url.searchParams.get('session')] ?? [])}};

@@ -30,7 +30,7 @@ body.home #main #chatTop {position:absolute;z-index:3;top:0;right:0;left:0;paddi
 #documents pre {white-space:pre-wrap;font:var(--font-code)}
 #documents h1:not(.answer-page *) {margin:0 0 15px;font-size:18px}
 #documents h2:not(.answer-page *) {margin-top:20px;font:var(--font-title)}
-#chat :is(a[href="#shot-list"],a[href^="#pricing-"]) {color:var(--panel-accent);font-weight:600;text-underline-offset:3px}
+#chat :is(a[href="#shot-list"],a[href^="#pricing-"]) {color:var(--panel-accent);font-weight:var(--strong,600);text-underline-offset:3px}
 #chat a[href="#shot-list"]:before {content:'';display:inline-block;width:12px;height:14px;vertical-align:-2px;margin-right:5px;background:currentColor;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 16' fill='none' stroke='black' stroke-width='1.5' stroke-linejoin='round'%3E%3Cpath d='M2 1h6l4 4v10H2zM8 1v4h4M4 8h6M4 11h5'/%3E%3C/svg%3E") center/contain no-repeat}
 
 /* The dock's containing block stops at the chat track, not at the window edge. */
