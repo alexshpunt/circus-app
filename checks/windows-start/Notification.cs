@@ -57,6 +57,9 @@ internal static partial class Check
                 }
                 catch (ElementNotAvailableException) { /* The window closed meanwhile. */ }
             }
-        throw new TimeoutException("Windows does not show the notification.");
+        var windows = AutomationElement.RootElement.FindAll(TreeScope.Children, Condition.TrueCondition).Cast<AutomationElement>().Select(window => window.Current.Name);
+        var settings = Microsoft.Win32.Registry.GetValue(@"HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\PushNotifications", "ToastEnabled", "not set");
+        var shell = Process.GetProcesses().Select(process => process.ProcessName).Where(name => name is "explorer" or "ShellExperienceHost" or "svchost").Distinct();
+        throw new TimeoutException($"Windows does not show the notification. Windows: {string.Join(", ", windows)}. ToastEnabled: {settings}. Running: {string.Join(", ", shell)}.");
     }
 }
