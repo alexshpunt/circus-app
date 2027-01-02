@@ -1,32 +1,51 @@
+#!/usr/bin/env node
 // Circus without the app: a server on this computer that shows the chats in a browser.
 import { parseArgs } from 'node:util';
 import { AgentHosts } from './real/hosts.mjs';
 import { createServers } from './real/servers.mjs';
+import { prepareCore } from './server/install-core.mjs';
 import { keep, readKept } from './server/kept.mjs';
 import { openTab, openWindow } from './server/open-browser.mjs';
+import { COMMAND, isNewer, VERSION } from './server/release.mjs';
+import { askRunning, startInBackground, stopRunning } from './server/running.mjs';
+import { createShortcut, NAME, PLACE, removeShortcut, renewCopy } from './server/shortcut.mjs';
 import { createSite } from './server/site.mjs';
 
 const HELP = `Shows Circus in your browser. The agents work on when it stops.
 
-Usage: node src/server.mjs [OPTIONS]
+Usage: ${COMMAND} [COMMAND] [OPTIONS]
+
+Commands:
+  shortcut           Make a shortcut that opens Circus in a window, also when it does not run yet
+  shortcut --remove  Remove the shortcut
+  stop               Stop the Circus that runs in the background
 
 Options:
   --window       Open a window without tabs and an address bar. This needs Edge, Chrome or Chromium
+  --background   Run without this terminal
   --no-open      Only print the address
   --port <PORT>  The port for this start and the next ones. The open tabs of Circus belong to it
+  --version      Print the version
   --help         Print help`;
 
-const {values:options} = parseArgs({allowNegative:true,options:{
-  window:{type:'boolean'},open:{type:'boolean',default:true},port:{type:'string'},help:{type:'boolean'}
-}});
-
-/** Asks the server that runs for a ticket. Resolves with nothing if none runs there. */
-async function askRunning({key,port}) {
+function readWords() {
   try {
-    const answer = await fetch(`http://127.0.0.1:${port}/tickets`,{method:'POST',headers:{authorization:'Bearer ' + key}});
-    if (answer.ok) return (await answer.json()).ticket;
-  } catch { /* Nobody listens there. */ }
+    const {values,positionals} = parseArgs({allowNegative:true,allowPositionals:true,options:{
+      window:{type:'boolean'},background:{type:'boolean'},open:{type:'boolean',default:true},port:{type:'string'},
+      remove:{type:'boolean'},version:{type:'boolean'},help:{type:'boolean'}
+    }});
+    const [command = 'open',...rest] = positionals;
+    if (!Object.hasOwn(COMMANDS,command) || rest.length) throw new Error(`Unknown command: ${positionals.join(' ')}`);
+    return {command,options:values};
+  } catch (error) {
+    fail(`${error.message}\nSee: ${COMMAND} --help`);
+  }
 }
+function fail(message) {
+  console.error(message);
+  process.exit(1);
+}
+
 async function show({key,port},ticket) {
   const address = `http://localhost:${port}/`,more = options.window ? '&window' : '';
   console.log(`Circus with its key: ${address}#key=${key}`);
@@ -35,26 +54,51 @@ async function show({key,port},ticket) {
   if (isOpen) return;
   console.log(options.window ? 'Edge, Chrome or Chromium did not start. Open the address above in your browser.' : 'The browser did not start. Open the address above.');
 }
-function start(kept) {
-  const servers = createServers(),site = createSite({key:kept.key,agents:new AgentHosts({servers}),openOutside:openTab});
-  site.on('error',error => {
-    console.error(error.code === 'EADDRINUSE' ? `Another program has the port ${kept.port}. Choose one with --port.` : error.message);
-    process.exit(1);
-  });
+function serve(kept) {
+  const servers = createServers(),stop = () => process.exit();
+  const site = createSite({key:kept.key,agents:new AgentHosts({servers}),openOutside:openTab,stop});
+  site.on('error',error => fail(error.code === 'EADDRINUSE' ? `Another program has the port ${kept.port}. Choose one with --port.` : error.message));
   site.listen(kept.port,'127.0.0.1',async () => {
     // The port 0 takes a free one.
     const own = {...kept,port:site.address().port};
     keep(own);
-    await show(own,await askRunning(own));
+    await show(own,(await askRunning(own)).ticket);
     console.log('Stop it with Ctrl+C. The agents work on.');
   });
   process.on('exit',() => servers.end());
-  for (const signal of ['SIGINT','SIGTERM','SIGHUP']) process.on(signal,() => process.exit());
+  for (const signal of ['SIGINT','SIGTERM','SIGHUP']) process.on(signal,stop);
 }
 
-if (options.help) console.log(HELP);
-else {
-  const kept = readKept(),ticket = await askRunning(kept);
-  if (ticket && (!options.port || Number(options.port) === kept.port)) await show(kept,ticket);
-  else start({...kept,...options.port && {port:Number(options.port)}});
+async function open() {
+  const kept = readKept(),port = options.port && Number(options.port),running = await askRunning(kept);
+  const isOld = running && isNewer(VERSION,running.version);
+  if (running && !isOld && (!port || port === kept.port)) return show(kept,running.ticket);
+  const problem = await prepareCore();
+  // Without a terminal nobody reads it. The page tells it then.
+  if (problem && process.stdout.isTTY) fail(problem);
+  if (isOld) await stopRunning(kept);
+  renewCopy();
+  if (!options.background) return serve({...kept,...port !== undefined && {port}});
+  const started = await startInBackground(process.argv[1],port === undefined ? [] : ['--port',options.port]);
+  if (!started) fail('Circus did not start.');
+  await show(started.kept,started.running.ticket);
 }
+async function shortcut() {
+  if (options.remove) {
+    if (!await removeShortcut()) fail('The shortcut is still there.');
+    return console.log('The shortcut is gone.');
+  }
+  const problem = await prepareCore();
+  if (problem) fail(problem);
+  if (!await createShortcut()) fail('The shortcut could not be made on this computer.');
+  console.log(`The shortcut "${NAME}" is ${PLACE}.`);
+}
+async function stop() {
+  console.log(await stopRunning(readKept()) ? 'Circus stopped. The agents work on.' : 'Circus does not run.');
+}
+
+const COMMANDS = {open,shortcut,stop};
+const {command,options} = readWords();
+if (options.help) console.log(HELP);
+else if (options.version) console.log(VERSION ?? 'A checkout has no version');
+else await COMMANDS[command]();

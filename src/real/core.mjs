@@ -5,7 +5,7 @@ import { createReadStream } from 'node:fs';
 import { access, copyFile, mkdtemp, rm } from 'node:fs/promises';
 import { connect } from 'node:http2';
 import { connect as connectSocket, createServer } from 'node:net';
-import { tmpdir } from 'node:os';
+import { homedir, tmpdir } from 'node:os';
 import { basename, delimiter, join } from 'node:path';
 import { buffer, text } from 'node:stream/consumers';
 import { pipeline } from 'node:stream/promises';
@@ -270,14 +270,18 @@ function findOnWindows() {
     [join(process.env.LOCALAPPDATA,'Programs',basename(name,ENDING)),...folders].map(folder => join(folder,name))));
 }
 
-/** The Windows app starts this without the profile of the user. The profile can print a greeting first. */
-async function findProgram() {
+/**
+ * Resolves with the path of Circus Core. The Windows app starts this without the profile of the user, and the profile can print a
+ * greeting first.
+ */
+export async function findProgram() {
   if (IS_WINDOWS) return findOnWindows();
   // An interactive shell takes the terminal of this program and stops it. In a session of its own it has no terminal.
   const shell = spawn(process.env.SHELL ?? '/bin/bash',['-lic',`echo; command -v ${PROGRAM}; command -v ${FORMER}`],{detached:true,stdio:['ignore','pipe','ignore']});
   const [output] = await Promise.all([text(shell.stdout),once(shell,'close')]);
   const paths = output.trimEnd().split('\n').slice(-2);
-  return firstCore(paths.filter(path => path.startsWith('/')));
+  // The installer puts it there, also when the PATH of the user has not got this folder.
+  return firstCore([...paths.filter(path => path.startsWith('/')),join(homedir(),'.local','bin',PROGRAM)]);
 }
 
 /** Circus Core tells an error as JSON or as text. */

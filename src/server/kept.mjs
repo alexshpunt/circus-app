@@ -1,9 +1,9 @@
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { mkdirSync, openSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import { createKey } from './access.mjs';
 
-const FILE = join(process.env.XDG_STATE_HOME ?? join(homedir(),'.local','state'),'circus','server.json');
+const FOLDER = join(process.env.XDG_STATE_HOME ?? join(homedir(),'.local','state'),'circus'),FILE = join(FOLDER,'server.json');
 /** The browser keeps the windows by the address, so the server must have the same port each time. */
 const PORT = 41780;
 
@@ -18,8 +18,14 @@ export function readKept() {
   }
   return {key:createKey(),port:PORT};
 }
+const makeFolder = () => mkdirSync(FOLDER,{recursive:true,mode:0o700});
+/** Returns the open file for what a server without a terminal tells. */
+export function openLog() {
+  makeFolder();
+  return openSync(join(FOLDER,'server.log'),'w',0o600);
+}
 export function keep(kept) {
-  mkdirSync(dirname(FILE),{recursive:true,mode:0o700});
+  makeFolder();
   const draft = FILE + '.' + process.pid;
   writeFileSync(draft,JSON.stringify(kept),{mode:0o600});
   renameSync(draft,FILE);

@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { createLiveRoutes, sendLivePage } from '../real/routes.mjs';
 import { createAccess } from './access.mjs';
+import { COMMAND, readPage, VERSION } from './release.mjs';
 
 /** Only the page sends more than this, and it has the key. */
 const TICKET_LENGTH = 1000;
@@ -17,13 +18,13 @@ const NO_KEY = `<!doctype html><html lang="en"><meta charset="utf-8"><title>Circ
 <h1>This browser has no key</h1>
 <p>Circus starts agents on this computer, so it opens only with its key. Start the server again in a terminal:
 it finds the one that runs, and opens the address with the key.</p>
-<pre>node src/server.mjs</pre></html>`;
+<pre>${COMMAND}</pre></html>`;
 
 /**
  * The server of Circus for the browsers of this computer. key: see access.mjs. agents: see AgentHosts. openOutside(url) opens an address
- * in the browser of the system. Returns an HTTP server that does not listen yet.
+ * in the browser of the system. stop() ends the server. Returns an HTTP server that does not listen yet.
  */
-export function createSite({key,agents,openOutside}) {
+export function createSite({key,agents,openOutside,stop}) {
   const access = createAccess(key),live = createLiveRoutes(agents);
 
   async function answer(req, res) {
@@ -31,15 +32,16 @@ export function createSite({key,agents,openOutside}) {
     const {port} = req.socket.address(),route = `${req.method} ${req.url}`;
     if (!access.isOwnHost(req,port)) return res.writeHead(403).end();
     // The page itself has nothing private.
-    if (route === 'GET /') return sendLivePage(req,res);
+    if (route === 'GET /') return sendLivePage(res,await readPage());
     if (route === 'GET /key') return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(NO_KEY);
     if (route === 'GET /icon.svg') return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(ICON));
     if (route === 'POST /ticket') return takeTicket(req,res);
     // The script of an extension goes into the page by its address, so it has no key. It is code and not a secret.
     const isScript = req.method === 'GET' && req.url.startsWith('/extensions/') && req.headers['sec-fetch-site'] === 'same-origin';
     if (!isScript && !access.hasKey(req)) return res.writeHead(401).end();
-    if (route === 'POST /tickets') return sendJson(res,{ticket:access.issueTicket()});
+    if (route === 'POST /tickets') return sendJson(res,{ticket:access.issueTicket(),version:VERSION});
     if (req.method !== 'GET' && !access.isOwnPage(req)) return res.writeHead(403).end();
+    if (route === 'POST /stop') return res.writeHead(204).end(stop);
     if (route === 'POST /live/outside') return openLink(req,res);
     if (!await live(req,res)) res.writeHead(404).end();
   }

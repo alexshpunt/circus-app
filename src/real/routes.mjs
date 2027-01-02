@@ -6,10 +6,9 @@ import { AgentHosts } from './hosts.mjs';
 const FLAG = '<script>window.circusLive=true</script>';
 const KEEP_ALIVE_MS = 15000;
 
-// This page does not reload after a change of the source: the reload would close the chats.
-export async function sendLivePage(_, res) {
-  const html = await appPreview();
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html.replace('<script',() => FLAG + '<script'));
+/** page: the one of the app, see appPreview(). */
+export function sendLivePage(res, page) {
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(page.replace('<script',() => FLAG + '<script'));
 }
 
 /** Returns a function that answers a request and tells whether the request was for the live page. */
@@ -22,10 +21,14 @@ export function createLiveRoutes(agents = new AgentHosts()) {
 
   async function liveRoutes(req, res) {
     const extension = req.method === 'GET' && req.url.startsWith('/extensions/') && sendExtension;
-    const route = extension || {'GET /live':sendLivePage,'GET /live/lines':sendLines,'POST /live/messages':takeMessage}[`${req.method} ${req.url}`];
+    const route = extension || {'GET /live':sendPreview,'GET /live/lines':sendLines,'POST /live/messages':takeMessage}[`${req.method} ${req.url}`];
     if (!route) return false;
     await route(req,res);
     return true;
+  }
+  // This page does not reload after a change of the source: the reload would close the chats.
+  async function sendPreview(_, res) {
+    sendLivePage(res,await appPreview());
   }
   async function sendExtension(req, res) {
     const text = await agents.readExtension(req.url);
