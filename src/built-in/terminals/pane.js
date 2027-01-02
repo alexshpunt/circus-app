@@ -7,9 +7,10 @@ const {factsOf,hasFailed,stopWords} = require('./text');
 /**
  * attach(options): see work.js, for this terminal. typed: see typed.js. act: {changed(), stop(id), take(id, on), clear(ids)}, also that of tools.js.
  * Returns {box, foot, before: the button of foot after those of the comments, focus(), focusTools(), draw(terminal, state), say({title, text, action}), dress(look), rest()}.
+ * links: see circus.links.
  * state: {isStopping, fault, isLost, isTaken}. action: {name, run}. rest(): nobody looks, so the screen goes until the next draw().
  */
-module.exports = function createPane({attach,typed,look,kit,act}) {
+module.exports = function createPane({attach,typed,look,links,kit,act}) {
   const make = (tag, properties) => Object.assign(document.createElement(tag),properties);
   const box = make('section',{className:'term-pane'}),foot = make('footer',{className:'term-foot'});
   const words = make('span'),action = make('button',{type:'button',className:'term-action',hidden:true});
@@ -19,8 +20,11 @@ module.exports = function createPane({attach,typed,look,kit,act}) {
   action.addEventListener('click',() => run());
   foot.append(words,action,...tools.nodes);
 
+  /** No word about it: in a terminal this happens with each selection. */
+  const copy = text => navigator.clipboard.writeText(text).catch(() => kit.toast('Could not copy: the clipboard is blocked here'));
+
   function open(terminal) {
-    screen = createScreen({terminal,attach,look,searchable:kit.searchable,
+    screen = createScreen({terminal,attach,look,links,copy,searchable:kit.searchable,
       typed() {
         // The agent does not hear of the terminals of the user.
         if (terminal.isOwn || typed.has(terminal.id)) return;

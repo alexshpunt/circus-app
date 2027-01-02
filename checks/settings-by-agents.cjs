@@ -38,7 +38,7 @@ const FOLDER = '/home/ada/shop';
   const rows = app.locator('#chat .setting-change');
 
   const {settings} = await ask({action:'list'}),names = settings.map(({name}) => name);
-  for (const name of ['archive','theme.preset','sidebar.helpers','ask.delete','notifications.sound','notifications.finished','text.width','summaries','terminals.size','extension.terminals']) assert.ok(names.includes(name),name);
+  for (const name of ['archive','theme.preset','sidebar.helpers','ask.delete','notifications.sound','notifications.finished','text.width','summaries','terminals.size','terminals.line-height','terminals.letter-width','extension.terminals']) assert.ok(names.includes(name),name);
   assert.ok(!names.includes('extension.settings'));
   assert.ok(!names.some(name => /private|read|password|key/.test(name)),names.join());
   assert.equal(await rows.count(),0,'a look at the settings has a row');
@@ -81,7 +81,7 @@ const FOLDER = '/home/ada/shop';
   await page.locator('.shell[data-style=Circus][data-theme=paper]').waitFor();
 
   // The settings of an extension, of the workspace and of the host.
-  for (const [name,value] of [['terminals.size','18'],['theme.code','Nord'],['theme.terminals','Dracula'],['theme.terminal-mode','Dark'],['text.width','narrow'],['summaries','on'],['extension.emoji','off']]) {
+  for (const [name,value] of [['terminals.size','18'],['terminals.line-height','135'],['theme.code','Nord'],['theme.terminals','Dracula'],['theme.terminal-mode','Dark'],['text.width','narrow'],['summaries','on'],['extension.emoji','off']]) {
     assert.equal((await set(name,value)).changed?.to,value,name);
     assert.equal(await valueOf(name),value,name);
   }
@@ -89,7 +89,7 @@ const FOLDER = '/home/ada/shop';
   await shot('rows');
   await page.keyboard.press('Control+,');
   await section('Terminals').click();
-  assert.equal(await app.locator('#settings .number-field input').inputValue(),'18');
+  assert.equal(await app.locator('#settings .term-size input').inputValue(),'18');
   await shot('terminals');
   assert.deepEqual(errors,[]);
   await browser.close();

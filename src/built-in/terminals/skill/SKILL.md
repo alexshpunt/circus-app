@@ -18,6 +18,8 @@ Change them only when your user asks, see `circus --skill settings`:
 
 - `circus settings set terminals.font <name>`: the font.
 - `circus settings set terminals.size <pixels>`: the size of the text.
+- `circus settings set terminals.line-height <percent>`: how close the rows are, from 100 to 200. Normal is 120.
+- `circus settings set terminals.letter-width <percent>`: how close the letters are, from 80 to 130. Normal is 100.
 - `circus settings set terminals.typing <free|take>`: with `take`, your user types into a terminal of an agent only after a press on
   Take over.
 - `circus settings set theme.terminals <palette>`: the colors.

@@ -2,6 +2,8 @@
 // The line does not scroll and is not a part of the output, so a full-screen program keeps the whole screen below it.
 const {nameOf} = require('./text');
 const {WTerm,GhosttyCore} = require('./engine');
+const followLinks = require('./links');
+const onSelected = require('./selected');
 
 // What the engine tells the program by itself: answers to its questions.
 // A string has more after its first letter: Alt+Shift+P alone is a key.
@@ -12,8 +14,8 @@ const FOCUS = /^\x1b\[[IO]$/;
 const MOTION = /^\x1b\[<(?:3[2-9]|[4-9]\d|\d{3,});/;
 const NEW_SCREEN = '\x1bc\x1b[3J',HIDE_CURSOR = '\x1b[?25l';
 
-/** attach(screen): see chat.terminals. Returns {box, focus(), draw(terminal, canType), close()}. */
-module.exports = function createScreen({terminal,attach,look,typed,refused,searchable}) {
+/** attach(screen): see chat.terminals. links: see circus.links. copy(text): into the clipboard. Returns {box, focus(), draw(terminal, canType), close()}. */
+module.exports = function createScreen({terminal,attach,look,links,copy,typed,refused,searchable}) {
   const box = document.createElement('div'),stage = document.createElement('div'),host = document.createElement('div'),latest = document.createElement('button');
   const command = document.createElement('div');
   // Takes the text that the user types before the engine is there.
@@ -28,12 +30,12 @@ module.exports = function createScreen({terminal,attach,look,typed,refused,searc
   box.append(command,stage);
   // isPrinting: the engine draws output now. isTold: the size comes from the terminal and not from the panel.
   let isPrinting = false,isTold = false;
-  let engine,line,canType = false,isClosed = false,wantsFocus = false,isEnded = false,isBlank = true,isReady = false;
+  let engine,line,followed,canType = false,isClosed = false,wantsFocus = false,isEnded = false,isBlank = true,isReady = false;
   const life = new AbortController();
 
   function dress(now) {
-    const {family,size,row} = look.fontOf(now);
-    for (const [name,value] of Object.entries({'font-family':family,'font-size':size,'row-height':row,'line-height':row})) box.style.setProperty('--term-' + name,value);
+    const {family,size,row,space} = look.fontOf(now);
+    for (const [name,value] of Object.entries({'font-family':family,'font-size':size,'row-height':row,'line-height':row,'letter-space':space})) box.style.setProperty('--term-' + name,value);
     // The engine keeps the first height of a row on its own element.
     host.style.setProperty('--term-row-height',row);
     engine?.fit();
@@ -65,6 +67,7 @@ module.exports = function createScreen({terminal,attach,look,typed,refused,searc
     isPrinting = true;
     engine.write(output);
     isPrinting = false;
+    followed?.refresh();
   }
   async function start() {
     const [core] = await Promise.all([GhosttyCore.load({wasmPath:require('./engine-core')}),look.ready()]);
@@ -79,6 +82,8 @@ module.exports = function createScreen({terminal,attach,look,typed,refused,searc
         if (canType) typed();
         else refused();
       },
+      // A program puts something into the clipboard, such as an editor on another machine.
+      onClipboardWrite:copy,
       onResize(cols, rows) {
         if (!isTold) line?.resize(cols,rows);
         if (follows) requestAnimationFrame(toEnd);
@@ -86,6 +91,8 @@ module.exports = function createScreen({terminal,attach,look,typed,refused,searc
     await engine.init();
     if (isClosed) return engine.destroy();
     engine.fit();
+    followed = followLinks({stage,host,engine,links,signal:life.signal});
+    onSelected({host,engine,run:copy,signal:life.signal});
     line = attach({cols:engine.cols,rows:engine.rows,
       clear:() => print(NEW_SCREEN),show:print,
       ended(reason) {

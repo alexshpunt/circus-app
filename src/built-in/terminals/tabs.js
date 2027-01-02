@@ -3,14 +3,14 @@
 const createPane = require('./pane');
 const {nameOf} = require('./text');
 
-/** typed, look: see pane.js. act: that of the panes. Returns {has(id), open(id), begin(), reopen(state, label), paint(), dress(look), isUsed()}. */
-module.exports = function createTerminalTabs({tabs,work,kit,typed,look,act}) {
+/** typed, look, links: see pane.js. act: that of the panes. Returns {has(id), open(id), begin(), reopen(state, label), paint(), dress(look), isUsed()}. */
+module.exports = function createTerminalTabs({tabs,work,kit,typed,look,links,act}) {
   // id: {tab, pane, name, isOwn, isStarting, wasThere}. A closed tab stays here while its terminal is in the list.
   const made = new Map();
   const has = id => !!made.get(id)?.tab.isKept();
 
   function create(id, name, isOwn) {
-    const pane = createPane({typed,look,kit,act,attach:options => work.attach(id,options)}),own = {pane,name,isOwn};
+    const pane = createPane({typed,look,links,kit,act,attach:options => work.attach(id,options)}),own = {pane,name,isOwn};
     own.tab = tabs.create({label:name,thing:{id,name},bar:pane.foot,before:pane.before,isBarBelow:true,
       again:() => open(id),goTo:() => open(id),state:() => ({id,isOwn:own.isOwn}),focus:pane.focus,
       ends:() => own.isOwn,
