@@ -15,6 +15,7 @@ node tools/change.mjs finish                # in that folder, after your commits
 - Change and commit nothing in the shared checkout. It only follows `develop`. Changes that you find there belong to another agent.
 - Finish as soon as one part works, and start again for the next part. An old worktree gets conflicts.
 - Bring only a complete change to `develop`, never to `main`. Circus Dev, one of [the two apps](./docs/architecture.md#two-apps-next-to-each-other), offers it to the user at once, behind the button **Update**.
+- `start` tells which files others change now, and a commit tells who else changes the files in it. Before you change a file much, ask with `node tools/change.mjs others src/chat.js`. At **the same lines**, read the other version and agree with its chat. Nobody has to wait.
 - Do not wait for others or for CI. [The rules](./docs/development.md#branches) say which failures are your work.
 - Each commit names its chat. `node .githooks/chat.mjs <commit>` gives you its address, so ask there about a change of another agent.
 

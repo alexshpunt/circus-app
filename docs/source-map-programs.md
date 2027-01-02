@@ -175,6 +175,8 @@
 
 - [rules](./development.md#a-change)
 - [start, finish and list](../tools/change.mjs)
+- [what others change now](../tools/overlaps.mjs)
+- [worktrees and their chats](../tools/worktrees.mjs)
 - [check](../checks/change.test.mjs)
 
 ## Keeper of develop
