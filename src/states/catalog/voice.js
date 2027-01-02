@@ -29,6 +29,7 @@ const useVoice = ({texts,speech,speak,written,keeps = true} = {}) => ({
   transcribe:() => written ?? {text:WORDS}
 });
 const NOBODY = {texts:{used:'nobody'},speech:{isOn:false}};
+const BY_PROGRAM = {texts:{used:'super-whisper'}};
 const recording = (name = 'a.wav') => ({type:'resource_link',uri:'file://' + RECORDINGS + name,name:'Voice message',mimeType:'audio/wav'});
 const withRecordings = ({createDisk,SHOP,files}, names = ['a.wav','a (1).wav','b.wav','c.wav']) => {
   const disk = createDisk(SHOP,files);
@@ -190,6 +191,9 @@ module.exports = {place:'Voice',states:[
   }}),
   record('Microphone gave no sound',{microphone:{isEmpty:true},last:send(({see}) => see(['#dictation','gave no sound']))}),
   record('Recording becomes text',{about:'The agent does not hear, so it gets the text.',voice:{written:never()},microphone:{hears:false},last:send(({see}) => see(['#dictation','Transcribing']))}),
+  record('Super Whisper did not make the text',{microphone:{hears:false},voice:BY_PROGRAM,world:{start:{superWhisper:true},services:{superWhisper() {throw new Error('Super Whisper did not answer in time.')}}},
+    last:send(({see}) => see(['#dictation','did not answer in time']))}),
+  record('Super Whisper is not on this computer',{microphone:{hears:false},voice:BY_PROGRAM,last:send(({see}) => see(['#dictation','is not on this computer']))}),
   record('Recording has no words',{voice:{written:{text:''}},microphone:{hears:false},last:send(({see}) => see(['#dictation','No words in this recording.']))}),
   record('Recording did not become text',{voice:{written:{error:NO_CREDIT}},microphone:{hears:false},last:send(({see}) => see(['#dictation','no credit left']))}),
   record('Recording did not reach the agent',{host:{fails:'The agent is gone'},last:send(({see}) => see(['#dictation','The agent is gone']))}),
@@ -378,6 +382,7 @@ module.exports = {place:'Voice',states:[
 
   card('Chat follows the voice of the settings',{last:({see}) => see(['.chat-options','Nikolay'])}),
   card('Chat has its own transcriber',{by:{source:'small'},last:({see}) => see(['.chat-options','Small model'])}),
+  {...card('Super Whisper writes only in this chat',{by:{source:'super-whisper'},last:pressField('Transcribed by')}),world:{start:{superWhisper:true},host:useVoice()}},
   card('Transcriber of the chat is gone',{by:{source:'tiny'},last:({see}) => see(['.chat-options','not set up any more'])}),
   card('Chat stays without text of recordings',{by:{source:'nobody'},last:({see}) => see(['.chat-options','Nobody'])}),
   card('Nobody speaks and nobody writes yet',{voice:{texts:{used:'nobody',models:[],services:[]},speech:{isOn:false,models:[],here:[],services:[]}},last:({see}) => see(['.chat-options','Turn on in Settings'])}),

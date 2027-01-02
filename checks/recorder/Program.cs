@@ -1,4 +1,4 @@
-// The files of the recordings, on each system. With the path of a built Circus.exe also the process that records.
+// The files of the recordings and the way to Super Whisper, which the check plays, on each system. With the path of a built Circus.exe also the process that records.
 // A computer without a microphone, such as the one of CI, checks there only that the process tells it and ends.
 // Usage, from the root of the checkout: dotnet run --project checks/recorder [-- <Circus.exe>]
 using System.Diagnostics;
@@ -13,6 +13,8 @@ try
     CheckFile();
     CheckFolder();
     Console.WriteLine("A recording is a whole file at each moment, and the folder keeps it for one day.");
+    await CheckWhisper();
+    Console.WriteLine("Super Whisper gives the text of its recording in its own mode, and the mode of the user comes back.");
     if (args is [var program]) await CheckProcess(program);
 }
 finally
@@ -126,6 +128,25 @@ async Task CheckProcess(string program)
             if (Json(line) is var told && told.GetProperty("type").GetString() != "level") return told;
         throw new InvalidOperationException("The process ended.");
     }
+}
+
+async Task CheckWhisper()
+{
+    var played = new PlayedWhisper(Path.Combine(root, "whisper"), SecondBytes);
+    Check(await played.Whisper.Transcribe(new byte[500]) == "500 bytes", "the text is not the one of this recording");
+    Check(played.Modes.SequenceEqual(["circus", "mail"]) && played.Active == "mail", "the mode of the user did not come back");
+    var mode = played.Read("modes/circus.json");
+    Check((string?)mode["voiceModelID"] == "fast" && (bool?)mode["autoPaste"] == false, "the mode is no copy of the usual one, or it pastes");
+    Check(!File.Exists(OperatingSystem.IsWindows() ? played.Sound! : "/" + played.Sound), "the file stays");
+
+    // Another mode than the one before must not stay on, and a program that hangs must not hold the next recording.
+    played.IsDeaf = true;
+    try
+    {
+        await played.Whisper.Transcribe(new byte[500]);
+        Check(false, "a program that does not answer gave a text");
+    }
+    catch (IOException e) { Check(e.Message.Contains("did not turn on"), e.Message); }
 }
 
 string Record(RecordingFolder folder, DateTime start, int seconds)

@@ -320,6 +320,9 @@
   "speech/recorder": [
     "../../speech/recorder.js"
   ],
+  "speech/super-whisper": [
+    "../../speech/super-whisper.js"
+  ],
   "speech/source": [
     "../../speech/source.js"
   ],
