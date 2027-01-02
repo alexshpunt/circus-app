@@ -29,7 +29,7 @@ To continue a session that started in a terminal, close it there first. Then ope
 
 ## Circus in a browser
 
-Circus also works without its Windows app, in an ordinary browser. For now this needs the source code of Circus: run `node src/server.mjs` in its folder. The browser opens with the same chats as the app. `node src/server.mjs --window` opens a window without tabs and an address bar, which needs Edge, Chrome or Chromium.
+Circus also works without its Windows app, in an ordinary browser. Run `npx circus-app@latest` in a terminal of Windows, WSL or Linux. This needs Node.js 22 or later. The browser opens with the same chats as the app. `npx circus-app@latest --window` opens a window without tabs and an address bar, which needs Edge, Chrome or Chromium.
 
 - After a reload the open tabs and the drafts are back. Each tab of the browser is a window of Circus.
 - Ctrl+C in the terminal stops the server, and the agents keep working. The page says that the server does not run. It goes on by itself after the next start.
@@ -38,17 +38,17 @@ Circus also works without its Windows app, in an ordinary browser. For now this 
 
 ### A shortcut
 
-`node src/server.mjs shortcut` makes the shortcut **Circus in the browser**. It opens Circus in a window without tabs and starts the server if it does not run. From WSL it goes to the desktop and the start menu of Windows. `shortcut --remove` removes it. On macOS there is no shortcut yet.
+`npx circus-app@latest shortcut` makes the shortcut **Circus in the browser**. It opens Circus in a window without tabs and starts the server if it does not run. From WSL it goes to the desktop and the start menu of Windows. `shortcut --remove` removes it. On macOS there is no shortcut yet.
 
 ### Circus on a phone
 
 The phone and the computer must be in the same Tailscale network, and the computer must be on.
 
-1. Run `node src/server.mjs phone` on the computer. It shows a QR code, an address and a code of eight characters.
+1. Run `npx circus-app@latest phone` on the computer. It shows a QR code, an address and a code of eight characters.
 2. Scan the QR code with the phone, or open the address and type the code. The code works once and for 10 minutes.
 3. Add the page to the home screen: on an iPhone with "Add to Home Screen" in the share menu of Safari, on Android in the menu of the browser. Circus then starts from there like an app.
 
 - If Tailscale says that the access is denied on Linux or in WSL, run `sudo tailscale set --operator=$USER` once.
 - The address stays the same, and the server starts at each login. Run `phone` again for each other device.
-- `node src/server.mjs phone --off` takes the access from all devices.
+- `npx circus-app@latest phone --off` takes the access from all devices.
 - A viewer of Creative Studio and other local addresses do not open on the phone.
