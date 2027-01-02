@@ -32,11 +32,7 @@ function saveRecording(file,more){
   host.saveAsset(key,{file,name:require('speech/voice-text').NAME,type:file.type,size:file.size,isNew:true,...more});
   return key;
 }
-// The user does not want it, so its file goes at once and not after a day.
-function discardRecording(key){
-  const {recordedAs:name,isKept}=host.images.get(key)??{};
-  if(name&&!isKept)host.recordings.ask('drop',{name});
-}
+const discardRecording=key=>keptRecordings.discard(host.images.get(key));
 // Draws the sound until clock.cancel(), and the time if the row shows it. The timer is slow in a hidden window, so it does not measure the time. sound(n) returns a level and, for the agent, its class, or nothing before the recording begins.
 function drawSound(row,sound){
   const wave=row.querySelector('.take-wave'),time=row.querySelector('.time');

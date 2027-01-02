@@ -49,9 +49,10 @@ module.exports = function addChatVoice(circus, openPage) {
     text:{
       nobody:'Nobody',
       groups() {
-        const {models,services} = texts.state(),rowOf = (by, more) => ({id:this.idOf(by),by,who:by,...more});
+        const {models,services,programs = []} = texts.state(),rowOf = (by, more) => ({id:this.idOf(by),by,who:by,...more});
         const here = models.filter(({isReady}) => isReady).map(({id,name,about}) => rowOf({source:id},{name,about,place:HERE,price:'free',note:'free'}));
-        return [...here.length ? [{name:HERE,rows:here}] : [],...services.filter(({isReady}) => isReady).map(service => {
+        const others = programs.filter(({isReady}) => isReady).map(({id,name,about}) => rowOf({source:id},{name,about}));
+        return [...here.length ? [{name:HERE,rows:here}] : [],...others.length ? [{name:'Other programs',rows:others}] : [],...services.filter(({isReady}) => isReady).map(service => {
           const offered = service.models ?? [{id:service.model,name:service.model}];
           return {name:service.name,rows:offered.map(({id,name,hour}) => rowOf({source:service.id,model:id},{name,place:service.name,price:dollars(hour,'hour'),note:hour && `$${hour.toFixed(2)}`}))};
         })];

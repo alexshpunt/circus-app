@@ -12,7 +12,7 @@ function noticeHtml(notice,index,id,side=false){
   return stepOnce(key,`<details class="call notice-row ${tone}" id="${key}" data-t="${index}" data-j="${id}" ${notice[side===true?'sideOpen':'open']?'open':''}><summary>
     <time>${esc(notice.t)}</time>
     <strong>${name}</strong>${count>1?`<span class="times">×${count}</span>`:''}${chevron()}<time>${time}</time><span class="argument">${facts}</span>
-    <div class="call-actions">${stepButtons(side)}<button data-copy-notice title="Copy">${ICONS.copy}</button></div></summary>
+    <div class="call-actions">${stepButtons(side)}<button data-copy-notice title="Copy">${stepSigns.sign('copy')}</button></div></summary>
     <div class="call-content notice-text">${body.filter(Boolean).map(text=>`<p>${esc(text)}</p>`).join('')}${tries&&`<ol>${tries}</ol>`}${often}</div></details>`);
 }
 // Without work around them, these rows have no heading to fold under.

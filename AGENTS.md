@@ -2,17 +2,21 @@
 
 Use the skill [circus-interface](./.agents/skills/circus-interface/SKILL.md) and read [the design](./docs/design.md) before you change the interface and [the architecture](./docs/architecture.md) before you change how the parts work together. [Development](./docs/development.md) has the build and the checks. [Where the code is](./docs/source-map.md) lists the files of each part.
 
-## Share the checkout
+## A change
 
-Several agents can edit one checkout at the same time. Changes without a commit that you did not make belong to another agent, also in a file that you edit.
+Make each change in a short worktree of its own. Several agents work at the same time, and in one checkout their unfinished work gets into the commits and the checks of the others.
 
-- Commit only your own changes, by path. Do not use `git add -A`, `git add .` or `git commit -a`.
-- Do not revert, reformat, finish or delete the changes of others.
-- Read a file again before you edit it, and change only the lines that you need.
-- Push to `develop`, never to `main`, and do not wait for others or for CI. [The rules of the branches](./docs/development.md#branches) say which failures are your work.
+```sh
+node tools/change.mjs start keep-the-cart   # makes ../app-keep-the-cart from develop
+node tools/change.mjs finish                # in that folder, after your commits: merges, tests, pushes to develop, removes the folder
+```
+
+- Use the full path of the worktree in each command and for each file. The folder of your chat is the shared checkout.
+- Change and commit nothing in the shared checkout. It only follows `develop`. Changes that you find there belong to another agent.
+- Finish as soon as one part works, and start again for the next part. An old worktree gets conflicts.
+- Bring only a complete change to `develop`, never to `main`. Circus Dev, one of [the two apps](./docs/architecture.md#two-apps-next-to-each-other), offers it to the user at once, behind the button **Update**.
+- Do not wait for others or for CI. [The rules](./docs/development.md#branches) say which failures are your work.
 - Each commit names its chat. `node .githooks/chat.mjs <commit>` gives you its address, so ask there about a change of another agent.
-
-Circus Dev, one of [the two apps](./docs/architecture.md#two-apps-next-to-each-other), offers each commit of its checkout to the user at once, behind the button **Update**. Commit only a complete change.
 
 ## Structure
 

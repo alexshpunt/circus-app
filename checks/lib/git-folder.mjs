@@ -19,8 +19,8 @@ export const run = (folder,[program,...words]) => {
   return {code:status,stdout,stderr};
 };
 
-/** files: the text of each file of the first commit, by its path. Without them the repository has no commit. */
-export function createGitFolder(files) {
+/** files: the text of each file of the first commit, by its path. Without them the repository has no commit. home: that of the user. */
+export function createGitFolder(files,home = '/home/ada') {
   const folder = mkdtempSync(join(tmpdir(),'circus-git-'));
   const git = (...words) => execFileSync('git',['-c','user.name=Ada','-c','user.email=ada@example.com','-c','commit.gpgsign=false',...words],{cwd:folder,encoding:'utf8',stdio:['ignore','pipe','ignore']});
   const own = {
@@ -33,7 +33,7 @@ export function createGitFolder(files) {
       git('add','.');
       git('commit','-qm','Work');
     },
-    changes:createChanges({run,look,read,home:() => '/home/ada'}),
+    changes:createChanges({run,look,read,home:() => home}),
     remove:() => rmSync(folder,{recursive:true})
   };
   git('init','-q');

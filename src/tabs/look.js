@@ -2,6 +2,8 @@
 // A row stands in a bar with a line. The chosen tab lies over the line, in the color of the view below it.
 const {cross} = require('cross'),ownColors = require('own-colors');
 const SHORT_NAME = 10;
+// The least width of a tab with a long name, and the fade at an end of the row where more tabs are. In px.
+const LONG_TAB = 112,FADE = 24;
 const chosen = ':has(>[aria-selected=true])';
 
 /**
@@ -48,8 +50,10 @@ exports.css = `
 .tab bdi {flex:0 1 auto;min-width:max-content;overflow:hidden;text-align:left;text-overflow:ellipsis}
 .tab bdi.long {min-width:0}
 /* Never wider than the name needs. The row does not count such a minimum in its own width, and would scroll next to free room. */
-.tab:has(.long) {min-width:calc-size(max-content,min(size,112px,100%))}
+.tab:has(.long) {min-width:calc-size(max-content,min(size,${LONG_TAB}px,100%))}
 .tab${chosen}:has(.long) {min-width:calc-size(max-content,min(size,216px,100%))}
+/* In a short row the chosen tab stays between the fades, so that its cross is clear. */
+.tab${chosen}:has(.long):not(:only-child) {min-width:calc-size(max-content,min(size,216px,100% - ${2*FADE}px))}
 /* The name keeps the width of its bold form, so that a choice moves nothing. */
 .tab bdi::after {content:attr(data-name);display:block;height:0;overflow:hidden;visibility:hidden;font-weight:600}
 .tab${chosen} bdi {font-weight:600}
@@ -92,14 +96,16 @@ exports.followRow = row => {
   let seen = '',shown;
   const fade = () => {
     const rest = row.scrollWidth-row.clientWidth-row.scrollLeft;
-    row.style.setProperty('--more-before',row.scrollLeft > 1 ? '24px' : '0px');
-    row.style.setProperty('--more-after',rest > 1 ? '24px' : '0px');
+    row.style.setProperty('--more-before',row.scrollLeft > 1 ? FADE+'px' : '0px');
+    row.style.setProperty('--more-after',rest > 1 ? FADE+'px' : '0px');
   };
   const follow = () => {
     const tab = row.querySelector('.tab'+chosen),size = [row.clientWidth,row.scrollWidth,row.children.length].join();
     // The user can scroll away from the chosen tab, until another one is chosen or the row changes.
     if (tab && row.clientWidth && (tab !== shown || size !== seen)) {
-      const start = tab.offsetLeft-row.firstElementChild.offsetLeft,end = start+tab.offsetWidth;
+      const left = tab.offsetLeft-row.firstElementChild.offsetLeft;
+      // The fade lies over the neighbors and not over the chosen tab.
+      const start = left-(tab.previousElementSibling ? FADE : 0),end = left+tab.offsetWidth+(tab.nextElementSibling ? FADE : 0);
       row.scrollLeft = Math.min(start,Math.max(row.scrollLeft,end-row.clientWidth));
       shown = tab;
       seen = size;
@@ -113,6 +119,11 @@ exports.followRow = row => {
     shown = null;
     follow();
   };
+};
+/** The least width of a row that can show each of its tabs whole, one at a time, with its cross and outside of the fades. */
+exports.leastWidth = row => {
+  const widths = [...row.children].map(tab => tab.querySelector('.long') ? LONG_TAB : tab.getBoundingClientRect().width/tab.currentCSSZoom);
+  return Math.min(widths.reduce((sum,width) => sum+width,0),Math.max(0,...widths)+2*FADE);
 };
 /** icon: the markup of a drawing. A long name gets shorter in a full row, a short one never. */
 exports.nameTab = (tab, name, icon = '') => {

@@ -74,6 +74,9 @@
   "goto-icon": [
     "../../goto-icon.js"
   ],
+  "step-signs": [
+    "../../step-signs.js"
+  ],
   "cross": [
     "../../cross.js"
   ],
@@ -335,6 +338,9 @@
   "speech/recorder": [
     "../../speech/recorder.js"
   ],
+  "speech/super-whisper": [
+    "../../speech/super-whisper.js"
+  ],
   "speech/source": [
     "../../speech/source.js"
   ],
@@ -572,6 +578,9 @@
   ],
   "workspace/text-width": [
     "../../workspace/text-width.js"
+  ],
+  "panels/header-room": [
+    "../../panels/header-room.js"
   ],
   "panels/column-grip": [
     "../../panels/column-grip.js"

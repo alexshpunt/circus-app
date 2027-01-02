@@ -61,6 +61,12 @@ test("a new user has nobody, and nothing leaves the computer", async () => {
   assert.deepEqual(asked, []);
 });
 
+test("only the Windows app gives recordings to Super Whisper, and the choice is kept here", async () => {
+  assert.equal((await run("use", { source: "super-whisper" })).used, "super-whisper");
+  await assert.rejects(run("transcribe", { file: "a.wav" }), { kind: "not_ready", message: /Windows app/ });
+  assert.deepEqual(asked, []);
+});
+
 test("a service keeps its key apart from the settings and gives a clean text", async () => {
   const state = await run("connect", own);
   assert.equal(state.used, "nobody");

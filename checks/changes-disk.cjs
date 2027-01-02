@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const {chmodSync,mkdtempSync,renameSync,rmSync} = require('node:fs');
 const {tmpdir} = require('node:os');
-const {join} = require('node:path');
+const {basename,join} = require('node:path');
 const {openView} = require('./lib/panel.cjs');
 const {chromium} = require('./lib/browser.cjs');
 const {appOf} = require('./lib/app.cjs');
@@ -18,6 +18,7 @@ async function main() {
   const own = createGitFolder({'src/pay.js':PAY,'src/old-name.js':linesOf(12,'same'),'gone.js':'last words;\n','run.sh':'echo\n','logo.png':Buffer.from([1,0,2]),'long.txt':'start\n','keep.js':'kept;\n'});
   const other = createGitFolder({'far.js':'far;\n'}),clean = createGitFolder({'a.js':'a;\n'}),plain = mkdtempSync(join(tmpdir(),'circus-plain-'));
   let problem;
+  own.answers = own.changes;
   // Every folder of a machine, with what the host answers for it.
   const diskOf = changes => ({answer({action,...request}) {
     if (action === 'changes') {
@@ -45,7 +46,7 @@ async function main() {
   const page = await browser.newPage({viewport:{width:1600,height:900},reducedMotion:'reduce'}),errors = [];
   page.setDefaultTimeout(10_000);
   page.on('pageerror',error => errors.push(error.stack));
-  await openWithDisks(page,{disks:{'':diskOf(own.changes),far:diskOf(other.changes)},reply:'Done.',talks:{work:[{from_user:true,text:'Change it'},{from_user:false,text:'Done.'}]}});
+  await openWithDisks(page,{disks:{'':diskOf(request => own.answers(request)),far:diskOf(other.changes)},reply:'Done.',talks:{work:[{from_user:true,text:'Change it'},{from_user:false,text:'Done.'}]}});
   const app = appOf(page),changes = selector => app.locator('#docChanges ' + selector);
   const shot = async name => {if (shots) await page.screenshot({path:`${shots}/changes-disk-${name}.png`})};
   const file = name => changes('.changed-file').filter({has:page.locator(`strong:text-is("${name}")`)});
@@ -165,6 +166,19 @@ async function main() {
   await page.setViewportSize({width:760,height:800});
   await shot('narrow');
   await page.setViewportSize({width:1600,height:900});
+
+  // The chat works in a worktree of its own, and the bar names it. Its end brings the folder of the chat back.
+  let worktree = clean.folder;
+  own.answers = request => worktree ? clean.changes({...request,folder:worktree}).then(found => ({...found,worktree})) : own.changes(request);
+  await empty.getByText(`The folder ${basename(worktree)} has no uncommitted changes.`).waitFor();
+  clean.write('fix.js','fixed;\n');
+  await line('fix.js','fixed;').waitFor();
+  assert.equal(await changes('.files-count').innerText(),`1 file in ${basename(worktree)}`);
+  await shot('worktree');
+  worktree = '';
+  await line('late.js','late;').waitFor();
+  assert.equal(await file('fix.js').count(),0);
+  rmSync(join(clean.folder,'fix.js'));
 
   // Another machine, and the folders without changes.
   await open('Far',other.folder,'far');

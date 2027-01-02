@@ -1,7 +1,7 @@
 // The figure of a clown, in the colors of its icon. Its head is the icon in layers, so the figure shows who it is.
 //
 // motion.js says where everything is, and this file draws it. At rest no picture is drawn: only a blink wakes the figure.
-const {circusBall,glove,shoe,costume} = require('circus');
+const {circusBall,glove,shoe,costume,nextPicture} = require('circus');
 const createMotion = require('clown-figure/motion');
 const {BALL,GROUND,ARM,moves,states} = createMotion;
 const {sin,cos,PI,acos,atan2,hypot,min,max,abs} = Math;
@@ -52,7 +52,7 @@ function createClownFigure({clock = () => performance.now() / 1000} = {}) {
   view.className = 'clown-figure';
   view.hidden = true;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  let face,nodes,eyes,state = 'rest',frame,timer,last = 0,blinkAt = -9,isOnScreen = false,frames = 0;
+  let face,nodes,eyes,state = 'rest',stop = () => {},timer,last = 0,blinkAt = -9,isOnScreen = false,frames = 0;
   const put = (node, name, value) => node.setAttribute(name,value);
 
   function paint(pose) {
@@ -114,7 +114,7 @@ function createClownFigure({clock = () => performance.now() / 1000} = {}) {
     last = now;
     // The window was away. The clown is where he must be, and does not catch up.
     paint(dt > 1 && !motion.isStill() ? motion.place() : motion.step(min(dt,.05)));
-    if (!motion.isStill() || age < BLINK) frame = requestAnimationFrame(tick);
+    if (!motion.isStill() || age < BLINK) stop = nextPicture(tick);
     // A breath is so slow that 15 pictures in a second are enough.
     else if (age < BLINK + BREATH) timer = setTimeout(tick,66);
     else timer = setTimeout(blink,BLINK_EVERY * 1000 * (.7 + Math.random() * .6));
@@ -127,7 +127,7 @@ function createClownFigure({clock = () => performance.now() / 1000} = {}) {
     run();
   }
   function run() {
-    cancelAnimationFrame(frame);
+    stop();
     clearTimeout(timer);
     if (!nodes || view.hidden || !isOnScreen) return;
     // One picture for each state: the clearest moment of its movement.
