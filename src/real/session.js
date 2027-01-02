@@ -30,7 +30,9 @@ async function showAnswer(id,find){
   };
   while(!rowOf()&&real&&await loadOlderPart());
   const row=rowOf();
-  if(row)showPlace(find(row)??row);
+  // One turn can have several answers, so its row alone is not the place.
+  const own=row&&[...row.querySelectorAll('[data-answer]')].find(one=>one.dataset.answer===id);
+  if(row)showPlace(find?.(row)??own??row);
   return !!row;
 }
 // Where a turn has the item with this ID of the agent: {step} as in stepIn(), or {response}, or nothing for the message of the user.

@@ -273,6 +273,21 @@ module.exports = {place:'Voice',states:[
       await press(find('#chat .acts button[title="Read aloud"]').at(-1));
       await see(['.player','The tests passed. The helper found nothing else.']);
     }},
+  {name:'Player leads to the answer and not to the start of the turn',about:'What the agent said between its steps stands above the answer.',
+    world:{host:useVoice({keeps:false,speak:never()})},async open({host,find,press,until,pause}) {
+      for (const update of [{sessionUpdate:'user_message',messageId:'w1',content:text('Check the shop.')},state('running'),agentSays('w2','I start with the tests.'),ran('w3'),
+        agentSays('w4','The tests passed.' + '\n\nThe order has one number on every retry.'.repeat(30)),state('idle')]) {
+        host.tell('retry',update);
+        // The order of texts and steps comes from their times.
+        await pause(30);
+      }
+      // The first one belongs to the answer before.
+      await press(await until(() => find('#chat .acts button[title="Read aloud"]')[1],'the button of the new answer'));
+      await press(['.player button','Show in the chat']);
+      const shown = find('#chat .response').filter(one => one.getAnimations().length);
+      if (shown.length !== 1 || !shown[0].textContent.startsWith('The tests passed.')) throw new Error(`The player leads to another text: ${shown.map(one => one.textContent)}`);
+      if (shown[0].getBoundingClientRect().top < find('.player')[0].getBoundingClientRect().bottom) throw new Error('The player covers the start of the answer');
+    }},
   spoken('Agent speaks, but speech is off',[['The tests passed.',{state:'off'}]],{voice:NOBODY}),
   spoken('Old spoken messages',[['The tests passed.',{state:'speaking'}],[LONG,{state:'speaking'}],['I need your answer.',{state:'waits'}]]),
   spoken('Voice used other words',[['I fix it in ten minutes.',{state:'speaking',said:'I fix it in a couple of minutes.'}]]),

@@ -13,7 +13,7 @@ body:not(.home) #main.split:not(.compact-pane) {
 body:not(.home) #main #chatTop {grid-area:2/1;align-self:start;position:relative;z-index:3;min-width:0;padding-inline:var(--edge-gap)}
 body.home #main #chatTop {position:absolute;z-index:3;top:0;right:0;left:0;padding-inline:var(--edge-gap)}
 /* Classes and siblings, not :has: on #main it is checked at each change of a chat and makes views slow to update. */
-#main.has-player #chat {padding-top:var(--player-room)}
+#main.has-player #chat {padding-top:var(--player-room);scroll-padding-top:var(--player-room)}
 #chatFind:not([hidden]) ~ #chatTop {margin-top:52px}
 /* No state: they go with the chat behind the side panel. */
 #main:is(.expanded,.split.compact-pane) #chatTop {display:none}

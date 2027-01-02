@@ -32,10 +32,12 @@ function showTargets(targets){
   const column=targets[0].closest('.col');
   const area=column.getBoundingClientRect();
   const scale=area.height/column.offsetHeight||1;
-  const free=column.clientHeight-(parseFloat(getComputedStyle(column).scrollPaddingBottom)||0);
+  // The player of a voice covers the top, and the message field the bottom.
+  const {scrollPaddingTop,scrollPaddingBottom}=getComputedStyle(column),covered=parseFloat(scrollPaddingTop)||0;
+  const free=column.clientHeight-covered-(parseFloat(scrollPaddingBottom)||0);
   const {top}=targets[0].getBoundingClientRect();
   const height=(targets.at(-1).getBoundingClientRect().bottom-top)/scale;
-  column.scrollTop+=(top-area.top)/scale-Math.max(8,(free-height)/2);
+  column.scrollTop+=(top-area.top)/scale-covered-Math.max(8,(free-height)/2);
   // Following the latest content would take the targets away again.
   column.follow=atEnd(column);column.followTop=column.scrollTop;
   for(const target of targets){

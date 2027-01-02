@@ -23,10 +23,10 @@ module.exports = function addReadButton(circus, openSettings) {
     const show = place?.closest('#chat') ? () => {if (place.isConnected) chat.showPlace(place)} : undefined;
     return read('selection',words,show);
   }});
-  const footer = circus.addMessageFooter((box, {last,lastId}) => {
+  const footer = circus.addMessageFooter((box, {last,firstId,lastId}) => {
     // Only a finished answer of the agent has it.
     const id = speaker && last ? lastId : undefined;
-    box.message = {id,last};
+    box.message = {id,last,firstId};
     const isReading = !!id && speaker.isReading(id),state = id ? `${isReading}` : '';
     if (box.dataset.state === state) return;
     const hadFocus = box.contains(document.activeElement);
@@ -37,8 +37,8 @@ module.exports = function addReadButton(circus, openSettings) {
     if (!button) return;
     if (hadFocus) button.focus();
     button.onclick = () => {
-      const {id,last} = box.message;
-      if (speaker.isReading(id)) speaker.stopReading(id); else read(id,last,() => chat.showAnswer(id,row => row.querySelector('.reply')));
+      const {id,last,firstId} = box.message;
+      if (speaker.isReading(id)) speaker.stopReading(id); else read(id,last,() => chat.showAnswer(firstId));
     };
   });
   return {

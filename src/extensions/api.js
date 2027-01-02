@@ -65,10 +65,10 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       repaint();
     },
     /**
-     * Adds something next to the buttons below each message. draw(box, {ids, isUser, text, last, lastId}) runs again in the same box
+     * Adds something next to the buttons below each message. draw(box, {ids, isUser, text, last, firstId, lastId}) runs again in the same box
      * when the message changes. ids: those of the message, or of all texts in the answer in their order. They stay the
      * same after a restart. isUser: the user wrote it. last: the words on which the agent stopped since the message of the user,
-     * without what it said between its steps. lastId: of the latest of these texts. Both are missing while the agent
+     * without what it said between its steps. firstId, lastId: of the first and the latest of these texts. All are missing while the agent
      * still works. Returns {update()}, which draws all of them again.
      */
     addMessageFooter(draw) {
@@ -458,7 +458,7 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
         const part = await chat.readOlderAnswers(before);
         return {answers:part.answers.map(({id,text,time}) => ({id,text,time})),before:part.before};
       },
-      /** Goes to a text of the agent, also in a part that is not loaded. find(row): the element there. Resolves with whether the chat has it. */
+      /** Goes to a text of the agent, also in a part that is not loaded. find(row): an element in its turn, by default the text itself. Resolves with whether the chat has it. */
       showAnswer:chat.showAnswer
     }
   };

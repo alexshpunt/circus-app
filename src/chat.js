@@ -113,7 +113,7 @@ function partHtml(part,turn,index){
   if(part.kind==='work')return workHtml(part,turn,index);
   if(part.kind==='communication')return part.memberIds.map(id=>stepHtml(turn,index,id)).join('');
   if(part.kind==='compaction')return compactEntryHtml(turn,index,part.entry);
-  return `<div class="response">${part.html}</div>`;
+  return `<div class="response" data-answer="${esc(answerOf([part],turn,index)[0][0]??'')}">${part.html}</div>`;
 }
 // The texts of an answer with their IDs. A sample has no IDs of an agent.
 function answerOf(parts,turn,index){
@@ -128,12 +128,12 @@ function lastTexts(parts){
 }
 // What the agent answered in the turns before this one, if something else than the user woke it since their message.
 function answersBefore(turn){
-  const words=[];
+  const answers=[];
   for(let at=turns.indexOf(turn);at>0&&!turns[at].user;at--){
     const {responses=[]}=turns[at-1];
-    words.unshift(...responses.filter((response,index)=>response.isFinal||index===responses.length-1).map(({text})=>text).filter(Boolean));
+    answers.unshift(...responses.filter((response,index)=>response.text&&(response.isFinal||index===responses.length-1)));
   }
-  return words;
+  return answers;
 }
 // The texts on which the agent stopped in this turn: its report, and what it added after something woke it. What it said between its
 // steps is not one of them.
@@ -166,9 +166,10 @@ function agentHtml(groups,turn,index){
     let finals=finalTexts(groups.slice(0,n).flatMap(one=>one.parts).concat(shown),turn,isWorking);
     if(!finals.length&&!isWorking)finals=shown.filter(({id})=>last.includes(id));
     const [finalIds,finalWords]=answerOf(finals,turn,index);
-    const lastWords=isWorking?undefined:[...answersBefore(turn),finalWords].filter(Boolean).join('\n\n');
+    const before=isWorking?[]:answersBefore(turn),firstId=before[0]?.agentId??finalIds[0];
+    const lastWords=isWorking?undefined:[...before.map(({text})=>text),finalWords].filter(Boolean).join('\n\n');
     // A quiet pause can part a message from its reply. The buttons of its row are enough for it.
-    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${forkButton.markup(turn,answerOf(g.parts,turn,index)[0].at(-1),n===groups.length-1)}${messageFooters?.markup(...answerOf(shown,turn,index),lastWords,finalIds.at(-1))??''}${moreButton.markup(last)}</div>`;
+    const acts=g.parts.every(part=>part.kind==='communication')?'':`<div class="acts left"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${forkButton.markup(turn,answerOf(g.parts,turn,index)[0].at(-1),n===groups.length-1)}${messageFooters?.markup(...answerOf(shown,turn,index),lastWords,finalIds.at(-1),firstId)??''}${moreButton.markup(last)}</div>`;
     return `<div class="reply-wrap">${start}<div class="reply md">${html(g.parts.slice(0,end))}</div>
       ${acts}</div>`+html(g.parts.slice(end));
   }).join('');

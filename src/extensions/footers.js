@@ -27,11 +27,11 @@ module.exports = function createFooters({fail}) {
     },
     /**
      * The HTML of the place below an answer. ids: of the texts in it. last: the words on which the agent stopped, once
-     * they are there. lastId: of the latest of these texts.
+     * they are there. firstId, lastId: of the first and the latest of these texts.
      */
-    markup(ids, text, last, lastId) {
+    markup(ids, text, last, lastId, firstId) {
       const key = encodeURIComponent(ids.join(' '));
-      answers.set(key,{ids,isUser:false,text,last,lastId});
+      answers.set(key,{ids,isUser:false,text,last,lastId,firstId});
       return ids.length ? `<span class="message-footer" data-message="${key}"></span>` : '';
     },
     /** Draws the places in the row of a turn. ids: of the message of the user, once the agent has it. text: its words. */
