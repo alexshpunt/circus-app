@@ -191,15 +191,23 @@ function playAgent() {
   };
   window.namePart = (line, first, last) => call(first,{_meta:{'app.circus/workPart':{line,last}}});
   window.savedSettings = [];
+  // The instructions for all projects, the newest first.
+  window.instructions = [];
+  function keepInstructions({path,body}) {
+    if (path === '/instructions') return {instructions:[]};
+    if (path === '/instructions/change') instructions.unshift({version:instructions.length + 1,time:new Date().toISOString(),what:'changed',by:null,text:body.text,before:instructions[0]?.text ?? ''});
+    return {steps:instructions};
+  }
   window.playApp = message => {
     if (message.op === 'join') ready();
     if (message.op === 'page') send({op:'done',id:message.id,result:{updates:[],before:null}});
     if (message.op === 'history') send({op:'history',agent:'pi',session:'s1',lines:[]});
+    if (message.op === 'list' && message.request.path.startsWith('/instructions')) {
+      const isChange = message.request.path.endsWith('change'),answer = (status, body) => send({op:'done',id:message.id,result:{status,body}});
+      if (isChange && window.delaySave) window.refuseSave = () => answer(500,{error:'Disk full'});
+      else answer(200,keepInstructions(message.request));
+    }
     if (message.op === 'change_settings') {
-      if (window.delaySave) {
-        window.refuseSave = () => send({op:'error',id:message.id,message:'Disk full'});
-        return;
-      }
       savedSettings.push(settings = message.settings);
       ready();
       send({op:'done',id:message.id});
@@ -261,6 +269,7 @@ async function checkInstructions(page, app) {
   await page.keyboard.press('Control+,');
   await app.locator('#sections button',{hasText:'Instructions'}).click();
   const form = app.locator('.settings-page form'),field = form.locator('textarea'),save = form.locator('.mainbtn');
+  await form.locator('textarea:not([readonly])').waitFor();
   assert.equal(await field.inputValue(),'');
   assert.ok(await save.isDisabled());
   const rules = '# Checks\nRun the tests.\n';
@@ -274,7 +283,7 @@ async function checkInstructions(page, app) {
   await form.getByText('The instructions were not saved: Disk full').waitFor();
   assert.equal(await field.inputValue(),rules);
   await save.press('Enter');
-  await page.waitForFunction(text => savedSettings.at(-1)?.instructions === text,rules);
+  await page.waitForFunction(text => instructions[0]?.text === text,rules);
   await form.locator('.mainbtn:disabled').waitFor();
   await page.setViewportSize({width:420,height:800});
   await field.fill('Discard this');
@@ -283,7 +292,7 @@ async function checkInstructions(page, app) {
   assert.ok(await form.evaluate(box => box.scrollWidth <= box.clientWidth));
   await field.fill('');
   await save.click();
-  await page.waitForFunction(() => savedSettings.at(-1).instructions === '');
+  await page.waitForFunction(() => instructions[0].text === '');
   assert.equal(await page.evaluate(() => savedSettings.at(-1).summaries.part_size),20);
 }
 // A setting that changes something in sight shows all its results, and a press on one of them chooses it.

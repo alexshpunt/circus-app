@@ -225,6 +225,11 @@ class FakeHost {
   tell(method, params) {
     this.#add('from_agent',{method,params});
   }
+  /** An agent or a window changes the instructions for all projects. */
+  instruct(text) {
+    this.settings.instructions = text;
+    this.#add('host',{method:'_circus/work_changed',params:{topic:'instructions'}});
+  }
   /** The host loses the agent, which works on. */
   lose() {
     this.#add('host',undefined,`Lost the connection to the keeper (session ${SESSION})`);
@@ -692,13 +697,13 @@ test('only a machine with a chat gets the saved instructions and learns when the
   const shared = text => [{name:'circus-shared-instructions',instructions:[text]},...extensions];
   assert.deepEqual(far.brought.at(-1).extensions,shared('Use the guide.'));
   await assert.rejects(agents.changeSettings({instructions:'An unsaved draft'}));
-  await agents.changeSettings({...agents.settings(),instructions:''});
+  here.instruct('');
   await until(() => far.brought.length >= 3);
   assert.deepEqual(far.brought.map(item => item.extensions),[extensions,shared('Use the guide.'),shared('')]);
   assert.equal(far.settings.instructions,'Local rules');
   assert.deepEqual(here.brought,[{version:'7',extensions}]);
   here.settings.instructions = 'Changed in another app';
-  await agents.changeSettings({...agents.settings(),provider_limits:false});
+  await agents.changeSettings({...agents.settings(),provider_limits:false,instructions:'An old copy'});
   assert.equal(here.settings.instructions,'Changed in another app');
   assert.equal(agents.settings().instructions,here.settings.instructions);
 });

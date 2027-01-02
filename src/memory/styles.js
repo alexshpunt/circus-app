@@ -29,8 +29,8 @@ module.exports = `
 .memory-problem {margin:0;color:var(--err);overflow-wrap:anywhere}
 .memory-problem:empty {display:none}
 .memory-state {display:grid;justify-items:start;gap:8px;padding:8px;color:var(--ink-secondary)}
-#main .memory-note .call-content p {white-space:pre-line}
-#main .memory-note .call-content .memory-problem {color:var(--err)}
-.memory-note .memory-actions {justify-content:flex-start;margin-top:8px}
+#main .change-row .call-content p {white-space:pre-line}
+#main .change-row .call-content .memory-problem {color:var(--err)}
+.change-row .memory-actions {justify-content:flex-start;gap:4px;margin-block:8px 2.4px}
 .memory-got {margin:8px 0 0;padding-left:20px}
 `;

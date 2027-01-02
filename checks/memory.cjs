@@ -184,7 +184,7 @@ async function checkGlobal(page) {
 async function checkRecall(page) {
   const {app,open,title} = partsOf(page);
   await open('Website');
-  const got = app.locator('.memory-note').filter({hasText:'From the memory'});
+  const got = app.locator('.change-row').filter({hasText:'From the memory'});
   await got.locator('summary').click();
   await shot(page,'recall');
   await got.getByRole('button',{name:'Trial offers'}).click();

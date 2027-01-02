@@ -3,7 +3,7 @@ const AGENTS = ['claude','codex','pi','opencode'].map(id => ({id,program:null,ve
 /** What the host found: these agents are on the computer. */
 const installed = (ids = ['claude','codex','pi'], more = {}) => ({list:AGENTS.map(agent => ids.includes(agent.id) ? {...agent,program:'/home/ada/bin/' + agent.id,version:'1.2.3',...more[agent.id]} : agent)});
 const small = model => ({model,effort:'low',prompt:null});
-const SETTINGS = {instructions:'',summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:small('openai/gpt-6.3'),claude:small('sonnet')}},extensions_off:[],provider_limits:true,codemode_agents:['claude'],agents_read:'all',agent_options:{},
+const SETTINGS = {summaries:{enabled:true,prompt:null,part_size:10,agents:{pi:small('openai/gpt-6.3'),claude:small('sonnet')}},extensions_off:[],provider_limits:true,codemode_agents:['claude'],agents_read:'all',agent_options:{},
   profiles:[]};
 const OLD = {summaries:{enabled:false,prompt:null,agents:{}},extensions_off:[]};
 const PROMPT = 'Write one short line about the finished work below, as the heading of its steps.\nSay what came out of it, not how it was done.';
@@ -110,14 +110,6 @@ module.exports = {place:'Settings',states:[
     await stage.key('Control+Alt+b');
     await stage.see(['.settings-body nav button','Questions']);
   }},
-  page('Instructions','no instructions'),
-  page('Instructions','saved rules',undefined,{keptSettings:{...SETTINGS,instructions:'Run the tests before you finish.'}}),
-  page('Instructions','change was not saved',async ({type,press,see}) => {
-    await type('.settings-page textarea','Check the result.');
-    await press('.settings-page .mainbtn');
-    await see(['.settings-error','The instructions were not saved: ' + FULL]);
-  },{settingsFail:FULL}),
-  old('Instructions'),
   page('Work summaries','on'),
   page('Work summaries','off',undefined,{keptSettings:{...SETTINGS,summaries:{...SETTINGS.summaries,enabled:false}}}),
   page('Work summaries','own prompts for all and for one agent',async ({see}) => (await see(['.settings-agents button','Use the common prompt'])).closest('li').nextElementSibling.scrollIntoView({block:'end'}),
@@ -340,4 +332,4 @@ module.exports = {place:'Settings',states:[
     await see(['.settings-error','The folder dialog did not open']);
   })
 ]};
-module.exports.parts = {AGENTS,installed,SETTINGS,OLD,hostWith,openPage,FULL};
+module.exports.parts = {AGENTS,installed,SETTINGS,OLD,hostWith,openPage,page,sees,KEPT,FULL};

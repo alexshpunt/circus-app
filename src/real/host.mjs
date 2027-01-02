@@ -461,9 +461,8 @@ export class AgentHost {
     this.#onInstructions?.(this.#settings.settings?.instructions);
   }
   async #changeSettings(settings) {
-    // An unrelated change from an older window must not write back its copy of the instructions.
-    const body = settings.instructions === this.#settings.settings.instructions ? {...settings,instructions:undefined} : settings;
-    await this.#post('/settings',body,'PUT');
+    // The instructions have a request of their own. The copy in the settings of a window can be from before a change.
+    await this.#post('/settings',{...settings,instructions:undefined},'PUT');
     await this.#tellSettings();
   }
   async #tellSettings() {
@@ -552,7 +551,12 @@ export class AgentHost {
     if (line.direction === 'host' && line.message?.method === SHELLS_CHANGED) return this.#tellShells().catch(() => {});
     if (line.direction === 'host' && line.message?.method === DONE_CHANGED) return this.#tellDone().catch(() => {});
     if (line.direction === 'host' && line.message?.method === LIST_CHANGED) return this.#broadcast({op:'list_changed'});
-    if (line.direction === 'host' && line.message?.method === WORK_CHANGED) return this.#broadcast({op:'work_changed',topic:line.message.params?.topic});
+    if (line.direction === 'host' && line.message?.method === WORK_CHANGED) {
+      const topic = line.message.params?.topic;
+      // The settings have a copy of the instructions for all projects, and the other machines get them from here.
+      if (topic === 'instructions') this.#tellSettings().catch(() => {});
+      return this.#broadcast({op:'work_changed',topic});
+    }
     const learned = this.#index.facts(line.agent) !== before;
     if (learned) this.#broadcast(this.#introduction());
     for (const {session,line:each} of lines) this.#broadcast({op:'line',agent:line.agent,session,line:each});

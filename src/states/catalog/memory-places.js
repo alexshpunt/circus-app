@@ -11,11 +11,11 @@ const memory = (records, steps, more) => ({memoryAnswer:{all:{catalogs:CATALOGS,
 /** The row of a record in the answer. */
 const note = (name, steps, {records = [RETRIES,KEYS],version = 1,host = memory(records,steps),last} = {}) => ({name:'Record in the answer: ' + name,world:{host:{...host,
   keptEntries:{retry:[{id:'n1',timestamp:minutesAgo(1),customType:'memory',data:{number:1,version}}]}}},async open(stage) {
-  await stage.see('#chat .memory-note summary');
+  await stage.see('#chat .change-row summary');
   // The chat draws its answers again after the start.
   await stage.pause(1000);
-  await stage.press('#chat .memory-note summary');
-  await stage.see('#chat .memory-note [open] .call-content');
+  await stage.press('#chat .change-row summary');
+  await stage.see('#chat .change-row [open] .call-content');
   await last?.(stage);
 }});
 const old = {...RETRIES,summary:'Every retry uses a new ID'},moved = {...RETRIES,catalog:'c2'};
@@ -49,8 +49,8 @@ module.exports = {place:'Memory, in the answer and in rare places',states:[
   note('changed again later',[step({...RETRIES,version:9},'corrected',{by:other,before:old}),step(RETRIES,'added')],{records:[{...RETRIES,version:9},KEYS]}),
   note('Undo fails',[step(RETRIES,'added')],{async last({host,press,see}) {
     host.answerList = ({method}) => method !== 'GET' && {status:500,body:{error:'The disk is full.'}};
-    await press(['#chat .memory-note button','Undo']);
-    await see(['#chat .memory-note','The disk is full']);
+    await press(['#chat .change-row button','Undo']);
+    await see(['#chat .change-row','The disk is full']);
   }}),
   page('records that link here',both,['Keys of the bank']),
   page('closed chat of a record',both,['Keys of the bank'],undefined,async stage => {
@@ -64,7 +64,7 @@ module.exports = {place:'Memory, in the answer and in rare places',states:[
   page('project of another machine',of('project-Far'),['Project 1 of this machine'],{list:[newChat(),chat('far','Far shop','pi',{machine:'workstation'})],selected:'far',talks:{far:[]}}),
   page('clowns of another machine',of('clowns'),['Clowns'],{list:[newChat(),chat('far','Far shop','pi',{machine:'workstation'})],selected:'far',talks:{far:[]}}),
   note('its project is not around the chat',[step(RETRIES,'added')],{host:of('project-Gone'),last:async stage => {
-    await stage.press(['#chat .memory-note button','Show in Memory']);
+    await stage.press(['#chat .change-row button','Show in Memory']);
     await stage.see(['#docMemory .memory-page','Another project']);
   }}),
   page('user deleted a record',memory([RETRIES,{...KEYS,is_deleted:true}],[step({...KEYS,is_deleted:true},'deleted',{by:null})]),['Recent changes','Keys of the bank'])

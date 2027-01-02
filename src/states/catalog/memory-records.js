@@ -45,8 +45,8 @@ const card = (name, host, text, open) => ({name:'Chat: ' + name,world:{host:host
 }});
 const choose = name => ({press}) => press(['.chat-recall button',name]);
 const row = (name, data, text) => ({name:'Answer: ' + name,world:{host:{keptEntries:{retry:[{id:'e0',timestamp:minutesAgo(20),customType:'memory_recall',data}]}}},async open({press,see}) {
-  await press(['#chat .memory-note summary',text]);
-  await see('#chat .memory-note .notice-text');
+  await press(['#chat .change-row summary',text]);
+  await see('#chat .change-row .notice-text');
 }});
 
 module.exports = {place:'Records of the memory with a message',states:[

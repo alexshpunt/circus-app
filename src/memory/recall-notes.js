@@ -9,7 +9,7 @@ module.exports = function createRecallNotes({entries,show,openSettings,esc}) {
   function draw(box, {time,data:{records = [],failed,isLate}}) {
     if (box.childElementCount) return;
     const names = records.map(({name}) => name).join(' · ');
-    box.classList.add('memory-note');
+    box.classList.add('change-row');
     box.innerHTML = `<details class="call notice-row"><summary><time>${esc(new Date(time).toTimeString().slice(0,8))}</time><strong>${failed ? 'No records' : isLate ? 'Records came too late' : 'From the memory'}</strong>${chevron()}
       <span class="argument">${esc(failed ?? names)}</span></summary><div class="call-content notice-text"></div></details>`;
     const content = box.querySelector('.call-content');

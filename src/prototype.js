@@ -48,6 +48,13 @@ const mcpServers=require('mcp/client')(mcpSamples||{
 });
 mcpServers.watch(()=>appSettings.paint());
 window.addEventListener('pagehide',mcpServers.stop);
+const instructionSamples=!host.agents&&(sampleShelf.sampleInstructions??=require('instructions/samples')(session=>({agent:'pi',session})));
+const instructions=require('instructions/client')(instructionSamples||{
+  ask:request=>host.agents.on('').list(request),watch:run=>host.agents.on('').watchWork(topic=>{if(!topic||topic==='instructions')run()})
+});
+instructions.subscribe(()=>appSettings.paint());
+window.addEventListener('pagehide',instructions.stop);
+const instructionField={textField:field=>textField(field),esc,diffHtml,nameOf:chat=>(host.agents?demo.projects?.withSession(chat):demo.projects?.find(({name})=>name===chat.session))?.name};
 const ownSamples=!host.agents&&(sampleShelf.sampleOwnAgents??=require('own-agents/samples')({after:(ms,run)=>clock.after(run,ms)}));
 const ownAgents=require('own-agents/client')(ownSamples||{ask:request=>host.agents.on('').list(request)});
 ownAgents.watch(()=>appSettings.paint());
@@ -58,12 +65,12 @@ const textFields=require('editor/text-fields')(),textField=textFields.add;
 const appSettings=require('settings/index')({
   pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,own:{agents:ownAgents,working:id=>window.demo.projects?.working(id)??[],esc,settingsStep},page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon,textField}),
-    require('settings/instructions')({source:settingsSource,textField}),
+    require('settings/instructions')({client:instructions,...instructionField}),
     require('settings/codemode')({source:settingsSource,agents:scriptAgents,stepHtml:callHtml,harnessIcon,esc,toast}),
     require('mcp/settings')({servers:mcpServers,source:settingsSource,agents:scriptAgents,openTools:()=>appSettings.enter('codemode'),harnessIcon,esc,toast}),
     require('settings/history')({source:settingsSource,sidebar:()=>demo.projects,Pop,esc,toast,harnessIcon,trash:require('action-icons')('trash')}),memorySettings,
     require('settings/limits')({source:settingsSource,meterHtml:limitsSection.meterHtml,toast}),
-    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/clowns')(()=>demo.projects),require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')({sidebar:()=>demo.projects,esc,toast,trash:require('action-icons')('trash')}),require('settings/helpers')(()=>demo.projects),require('settings/themes')({themes:()=>window.demo.themes,Pop,esc})]:[]),require('settings/shortcuts')(),require('settings/tips')({tips,textIcon}),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
+    require('settings/extensions')({list:()=>extensions.list(),switches:extensionSwitches,esc,toast,icon:composerIcon,textIcon}),...(host.hasProjects?.(window)?[require('settings/clowns')(()=>demo.projects),require('settings/questions')(()=>demo.projects),require('settings/archive')(()=>demo.projects),require('settings/projects')({sidebar:()=>demo.projects,instructions,field:instructionField,readFile:instructionSamples?instructionSamples.readFile:require('instructions/project-file')(host),esc,toast,trash:require('action-icons')('trash')}),require('settings/helpers')(()=>demo.projects),require('settings/themes')({themes:()=>window.demo.themes,Pop,esc})]:[]),require('settings/shortcuts')(),require('settings/tips')({tips,textIcon}),...(host.exportFolder?[require('settings/export')({folder:host.exportFolder})]:[]),require('updates/settings')({updates})]
 });
 {
   const summaries=()=>JSON.stringify(settingsSource.settings()?.summaries.enabled);
@@ -913,6 +920,15 @@ if(panels&&(cfg.synthetic||real)){
     setTimeout(put);
   }
 }
+const instructionNotes=require('instructions/notes')({
+  entries:extensions.answerEntries,client:instructions,esc,diffHtml,
+  nameOf:place=>demo.projects?.kept.all().find(project=>project.place===place)?.name,
+  show(place){
+    const project=demo.projects.kept.all().find(project=>project.place===place);
+    project?appSettings.openAt('projects',project.id):appSettings.open('instructions');
+  }
+});
+if(instructionSamples&&window.frameElement)setTimeout(()=>instructionSamples.follow(window.frameElement.topic?.name,data=>demoEntries.addEntry('instructions',data)));
 panels?.restore(home&&!require('panels/alone')?undefined:cfg.layout);
 panels?.start();
 if(agentSetup){

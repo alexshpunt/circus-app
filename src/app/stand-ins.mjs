@@ -33,6 +33,7 @@ export const standIns = {
   'tasks/samples-many.js':'module.exports=()=>null;',
   'tasks/samples-spent.js':'module.exports=()=>null;',
   'memory/samples.js':'module.exports=()=>null;',
+  'instructions/samples.js':'module.exports=()=>null;',
   'clowns/samples.js':'module.exports=()=>null;',
   'built-in/browser/samples.js':'module.exports=()=>{};',
   'built-in/emoji/samples.js':'module.exports=[];',

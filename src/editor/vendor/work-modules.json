@@ -128,6 +128,9 @@
   "memory/notes": [
     "../../memory/notes.js"
   ],
+  "memory/change-row": [
+    "../../memory/change-row.js"
+  ],
   "memory/chat-recall": [
     "../../memory/chat-recall.js"
   ],
@@ -148,5 +151,20 @@
   ],
   "memory/samples": [
     "../../memory/samples.js"
+  ],
+  "instructions/client": [
+    "../../instructions/client.js"
+  ],
+  "instructions/field": [
+    "../../instructions/field.js"
+  ],
+  "instructions/notes": [
+    "../../instructions/notes.js"
+  ],
+  "instructions/project-file": [
+    "../../instructions/project-file.js"
+  ],
+  "instructions/samples": [
+    "../../instructions/samples.js"
   ]
 }
