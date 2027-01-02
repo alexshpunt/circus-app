@@ -1,5 +1,7 @@
 // The place of the tree. With enough room it stands next to the page, and the user can fold it for good.
 // Without the room it floats over the page and closes after a choice. `full` says that there is no page yet.
+const sheet = require('phone/sheet');
+
 module.exports = function createTreePlace({root,toggle,box,tree,options,name,save,room,offered = () => true,full = () => false,before = () => {}}) {
   let beside = false, floating = false;
   function place() {
@@ -13,7 +15,9 @@ module.exports = function createTreePlace({root,toggle,box,tree,options,name,sav
     root.classList.toggle('tree-beside',beside);
     toggle.setAttribute('aria-expanded',String(shown));
     if (box.hidden !== shown) return;
+    if (!shown) sheet.close(box);
     box.hidden = !shown;
+    if (shown && floating) sheet.open(box,() => set(false));
     if (shown) tree().showCurrent();
   }
   function set(shown) {

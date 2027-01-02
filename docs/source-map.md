@@ -33,6 +33,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [what a phone is, and its scale](../src/phone/index.js)
 - [order of the panels and back](../src/phone/window.js) with [styles](../src/phone/window-styles.js)
 - [a chat and its work](../src/phone/chat.js) with [styles](../src/phone/chat-styles.js) and [Back](../src/phone/back-button.js)
+- [styles of the views of the work](../src/phone/work-styles.js), and [what is open there](../src/phone/open-tabs.js)
 - [styles of the list](../src/phone/list-styles.js)
 - [swipe](../src/phone/swipe.js)
 - [motion of the panels](../src/phone/slide.js)

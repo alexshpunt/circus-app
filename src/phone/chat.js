@@ -5,17 +5,18 @@ const WORK = 'docNew';
 const PULL = 24; // px
 
 /** panels: the side panel. isHome(): a new chat has no work yet. */
-module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,toggle,panels,isHome}) {
+module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,toggle,panels,isHome,composerIcon}) {
   if (!isPhone) return;
-  document.head.append(Object.assign(document.createElement('style'),{textContent:require('phone/chat-styles')}));
+  document.head.append(Object.assign(document.createElement('style'),{textContent:require('phone/chat-styles') + require('phone/work-styles')}));
   document.body.classList.add('phone');
   title.classList.add('phone-title');
   toggle.title = 'Work of this chat';
+  toggle.setAttribute('aria-label',toggle.title);
   const name = Object.assign(document.createElement('span'),{className:'phone-name'});
   // fromWork: the view opened from the list of the work, so Back leads there.
   let shown = '',fromWork = false,under,isMoving = false;
   const slide = createSlide(window,share => main.style.setProperty('--work-x',share * 100 + '%'));
-  const phone = {moved() {},leave() {},depth,back,swipe,changed,close:() => shown && panels.close()};
+  const phone = {moved() {},renamed,leave() {},depth,back,swipe,changed,close:() => shown && panels.close()};
   chatHeader.prepend(backButton('Back to the chats',() => phone.leave()));
   panelHeader.prepend(backButton('Back',() => back()),name);
 
@@ -26,6 +27,7 @@ module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,tog
     wide = innerWidth;
     document.body.classList.toggle('phone-keys',innerHeight < tallest * .75);
   });
+  const paintOpen = require('phone/open-tabs')({view:panels.listOfViews(),rows:panels.openTabs,open:panels.openTab,close:panels.closeTab,composerIcon});
   const messages = main.querySelector('#chat');
   messages.addEventListener('touchstart',({touches:[{screenY}]}) => {pulledFrom = screenY},{passive:true});
   messages.addEventListener('touchmove',({touches:[{screenY}]}) => {
@@ -33,6 +35,11 @@ module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,tog
     if (screenY - pulledFrom > PULL && document.body.classList.contains('phone-keys')) document.activeElement?.blur();
   },{passive:true});
 
+  /** A view has another name now, such as a web page. */
+  function renamed(key) {
+    // No state: a web page of a state has one name.
+    if (key === shown && key !== WORK) name.textContent = panels.nameOf(key);
+  }
   function depth() {
     return !shown ? 0 : shown !== WORK && fromWork ? 2 : 1;
   }
@@ -66,16 +73,16 @@ module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,tog
     if (key === shown) return;
     const before = shown;
     shown = key;
+    if (key === WORK) paintOpen();
     name.textContent = key === WORK ? 'Work' : key && panels.nameOf(key);
     // The way back shows the list below the view already.
+    if (!isMoving && key && before === WORK) fromWork = true;
+    else if (!isMoving && !before || !key) fromWork = false;
+    // What a page shows from its start does not move.
     if (!isMoving && key && navigator.userActivation?.hasBeenActive !== false) {
-      if (before === WORK) {
-        fromWork = true;
-        putListBelow();
-      } else if (!before) fromWork = false;
+      if (before === WORK) putListBelow();
       if (key !== WORK || !before) slideIn();
     }
-    if (!key) fromWork = false;
     phone.moved();
   }
   function goBack() {

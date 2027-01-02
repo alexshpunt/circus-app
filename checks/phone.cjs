@@ -129,6 +129,25 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
     await page.keyboard.type('Two');
     assert.equal(await chat.locator('#input').inputValue(),'One\n\nTwo');
 
+    // The work has what is open without a row of its own, and the tree of the files is a sheet.
+    await chat.getByTitle('Work of this chat').tap();
+    await chat.locator('.view-row',{hasText:/^Terminal/}).tap();
+    await chat.locator('.term-pane').waitFor();
+    await chat.locator('#panelHeader').getByTitle('Back',{exact:true}).tap();
+    await chat.locator('.open-row .icon-button').tap();
+    await chat.locator('.open-row').waitFor({state:'detached'});
+    await chat.locator('.view-row',{hasText:'Changes'}).tap();
+    await chat.locator('#docChanges').getByTitle('File tree').tap();
+    await chat.locator('.file-tree.phone-sheet .tree-row').first().waitFor();
+    await page.goBack();
+    await chat.locator('.file-tree').locator('visible=true').waitFor({state:'detached'});
+    assert.equal(await chat.locator('.phone-name').textContent(),'Changes','the back of the phone closes only the tree');
+    await chat.locator('#panelHeader').getByTitle('Back',{exact:true}).tap();
+    await chat.locator('.phone-name',{hasText:'Work'}).waitFor();
+    await page.waitForTimeout(400);
+    await chat.locator('#panelHeader').getByTitle('Back',{exact:true}).tap();
+    await places.chat();
+
     // Each button of the list is large enough, and a finger that stays on a row opens its menu.
     await page.setViewportSize({width:393,height:852});
     await chat.getByTitle('Back to the chats').tap();
