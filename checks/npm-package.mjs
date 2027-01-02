@@ -63,10 +63,10 @@ console.log('The page gets the agents from Circus Core');
 const isRunning = () => fetch(address + 'tickets',{method:'POST',headers}).then(({ok}) => ok,() => false);
 assert.match(circus('stop'),/stopped/);
 assert.equal(await isRunning(),false);
-circus('shortcut');
+console.log(circus('shortcut'));
 if (IS_WINDOWS) {
   const link = join(powershell("[Environment]::GetFolderPath('Programs')"),'Circus in the browser.lnk');
-  assert.ok(existsSync(link));
+  assert.ok(existsSync(link),link + powershell("Get-ChildItem ([Environment]::GetFolderPath('Programs')),([Environment]::GetFolderPath('Desktop'))|% FullName"));
   powershell(`Invoke-Item '${link}'`);
   await until('The start by the shortcut',isRunning);
   const windows = () => powershell("(Get-CimInstance Win32_Process -Filter \"Name='msedge.exe' or Name='chrome.exe'\").CommandLine -match '--app=http://localhost' | Measure-Object | % Count");

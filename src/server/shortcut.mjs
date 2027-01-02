@@ -16,6 +16,10 @@ const COPY = join(DATA,'circus-app');
 const MENU = join(DATA,'applications','circus-app.desktop');
 const OPTIONS = ['--background','--window'];
 
+const windowsPath = path => execFileSync('wslpath',['-w',path],{encoding:'utf8'}).trim();
+/** The root has a path as \\\\wsl.localhost\\Ubuntu\\. A session over SSH has no variable with the name. */
+const distribution = () => windowsPath('/').split('\\')[3];
+
 /** Puts this package into the place of the copy. */
 function copyPackage() {
   const draft = COPY + '.new';
@@ -38,8 +42,8 @@ export async function createShortcut() {
     wsl:() => onWindows({
       // Only this one opens no terminal.
       target:"(@((Join-Path $env:ProgramFiles 'WSL\\wslg.exe'),(Join-Path $env:SystemRoot 'System32\\wslg.exe'),(Join-Path $env:SystemRoot 'System32\\wsl.exe'))|Where-Object {Test-Path $_})[0]",
-      words:['--distribution',process.env.WSL_DISTRO_NAME,'--user',userInfo().username,'--cd','~','--exec',...words],
-      icon:execFileSync('wslpath',['-w',file('server/icon.ico')],{encoding:'utf8'}).trim()
+      words:['--distribution',distribution(),'--user',userInfo().username,'--cd','~','--exec',...words],
+      icon:windowsPath(file('server/icon.ico'))
     }),
     linux:() => inMenu(words,file('server/icon.svg')),
     darwin:() => false

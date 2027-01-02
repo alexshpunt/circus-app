@@ -33,5 +33,5 @@ export function powershell(script) {
   // The PATH of WSL can be without Windows.
   const inWsl = '/mnt/c/Windows/System32/' + POWERSHELL,program = existsSync(inWsl) ? inWsl : 'powershell.exe';
   const code = Buffer.from(`$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';${script}`,'utf16le').toString('base64');
-  return [program,'-NoProfile','-NonInteractive','-EncodedCommand',code];
+  return [program,'-NoProfile','-NonInteractive','-OutputFormat','Text','-EncodedCommand',code];
 }
