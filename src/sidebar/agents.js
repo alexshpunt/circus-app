@@ -12,8 +12,8 @@ function agentState(item) {
   if (isLauncher(item) || item.view) return '';
   return asksInReply(item) || pausedByFailures(item) && !item.parked ? 'needs' : shown(agentNow(item),item);
 }
-// An agent that stopped can wait for its helpers. Only the tree knows them. After it said that its task is done, what still
-// runs is only left there, such as a server.
+// An agent that stopped can wait for its helpers, but not for a fork. Only the tree knows them. After it said that its task is
+// done, what still runs is only left there, such as a server.
 function agentNow(item) {
   const {wait,...agent} = item.agent ?? {state:'idle'};
   if (agent.state !== 'idle' || agent.stopped || item.done || item.parked) return agent;
@@ -21,7 +21,7 @@ function agentNow(item) {
 }
 const HAS_WORK = ['needs','working','waiting','frozen'];
 function helperWait(item) {
-  const helpers = helpersOf(item).filter(helper => HAS_WORK.includes(agentState(helper)));
+  const helpers = helpersOf(item).filter(helper => isHelper(helper) && HAS_WORK.includes(agentState(helper)));
   return helpers.length > 1 ? `Waits for ${helpers.length} helpers` : helpers.length ? 'Waits for '+helpers[0].name : undefined;
 }
 /** ids: all chats that have such a question now. */
@@ -82,6 +82,10 @@ function groupState(item) {
   // The row already shows the name.
   return {classes,word,title:(item.about || item.path || 'Project: '+item.name)+(about ? ' · '+about : '')};
 }
+function crewWords(item) {
+  const crew = helpersOf(item);
+  return crew.length ? ' with its '+listOf([crew.some(isHelper) && 'helpers',crew.some(isFork) && 'forks']) : '';
+}
 // A chat has × only while it rests, so a press by mistake stops no work. A project in use closes only from its menu.
 function rowAction(item) {
   // A clown stays. Its menu archives it.
@@ -92,7 +96,7 @@ function rowAction(item) {
   if (item.view) return action('park','Close '+item.name);
   if (isDraft(item)) return isBegun(item) ? action('park','Delete '+item.name) : '';
   if (item.type === 'group' || !rests(item)) return '';
-  return action('park',(keepsClosed() ? 'Archive ' : 'Delete ')+item.name+(helpersOf(item).length ? ' with its helpers' : ''));
+  return action('park',(keepsClosed() ? 'Archive ' : 'Delete ')+item.name+crewWords(item));
 }
 // The chat in use is blue. The other chats of the open space are light blue.
 function topicKinds(item) {

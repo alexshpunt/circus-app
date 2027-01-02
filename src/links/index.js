@@ -19,9 +19,12 @@ function open(href,outside) {
   else inside()(href);
 }
 
-/** pages: the real web pages of the Windows app. Without them a press on a link is the work of the browser around. */
-function start({pages,Pop,composerIcon,textIcon,ico,copy}) {
-  if (pages) openOutside = pages.openOutside;
+/**
+ * pages: the real web pages of the Windows app. openElsewhere: opens an address in the browser of the system. Without both, a press
+ * on a link is the work of the browser around.
+ */
+function start({pages,openElsewhere = pages?.openOutside,Pop,composerIcon,textIcon,ico,copy}) {
+  if (openElsewhere) openOutside = openElsewhere;
 
   function rowsOf({href}) {
     const copyRow = (name,text) => ({name,lead:ico('copy'),run:() => copy(text)});
@@ -45,7 +48,7 @@ function start({pages,Pop,composerIcon,textIcon,ico,copy}) {
     Pop.open({anchor:link,point,items:rowsOf(link),width:240,onPick:item => item.run()});
   });
 
-  if (!pages) return;
+  if (!openElsewhere) return;
   function follow(event) {
     const link = !event.defaultPrevented && event.button <= 1 && linkAt(event.target);
     if (!link) return;

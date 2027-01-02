@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1.5 -1.5 35 35">
+  <!-- The tent of ../circus.js. The line in cream keeps it visible on a dark tab, as in windows/icon.py. -->
+  <g stroke="#fff4d9" stroke-width="3" stroke-linejoin="round">
+    <path d="M1 18Q14 14 15 7V2H17V7Q18 14 31 18L28 21 30 29H24Q17 23 16 13Q15 23 8 29H2L4 21Z"/>
+    <path d="M15 1Q20 4 26 2L22 7 15 6Z"/>
+    <circle cx="16" cy="24" r="3.5"/>
+  </g>
+  <path fill="#282049" d="M1 18Q14 14 15 7V2H17V7Q18 14 31 18L28 21 30 29H24Q17 23 16 13Q15 23 8 29H2L4 21Z"/>
+  <path fill="#f74230" d="M15 1Q20 4 26 2L22 7 15 6Z"/>
+  <circle cx="16" cy="24" r="3.5" fill="#ef382d"/>
+</svg>

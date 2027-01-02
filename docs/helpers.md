@@ -17,9 +17,18 @@ The user can describe the kinds of helpers with their models in [Settings → Wo
 - **Another owner.** An agent can claim a chat that runs already, and release one. The row moves under the new owner or out of the old one. A helper that the user took out of its owner stays where the user put it.
 - **Archive together.** **Archive** in the menu of the owner, or × [while all of them rest](./design.md#archive), takes its helpers along, and the message with Undo names their number. **Delete** takes them too, without Undo. If one of them works, both [always ask first](./design.md#archive). Undo or a press on the owner in the archive brings all of them back. One helper alone goes to the archive as a chat of its own.
 - **Closed by its owner.** An agent closes a helper that it needs no more with `circus agents close`. The chat then leaves the window for good, also from the archive, with the helpers under it. Nothing asks and there is no Undo, because the agent of the helper ended already. A window that was closed meanwhile does it at its next start. If the helper is on the screen, the next tab or the chat of its owner takes its place. The core refuses to close a helper that talks with the user. Its messages stay in the history, and [the search](./search.md#all-chats) finds and opens it.
-- **A fork by the user is no helper.** It stands beside its source, because the user works in both.
 
 A chat with its first helper is folded, because a row that the user reads must not grow by itself. Undo brings the chats back asleep. A helper whose owner is open in another window stays out of this window. One without a known owner stands at the top level.
+
+## Forks
+
+A [fork](./chat-menu.md) stands inside its source, in the same card, the same second line and the same stack as a helper. The user decided it on 2027-01-02: a fork is a thread of its chat, and beside the chat nothing showed what belongs together. Before, it stood right below its source, because the user works in both.
+
+- **The source opens for a new fork,** because the user made it and wants to see it. A helper leaves its owner folded.
+- **It goes with its source** to the archive, to **Hidden** and back. **Delete** takes it too, and the question names the number of the forks, because they are chats of the user.
+- **It works for the user.** So the source does not wait for it, and it has no **Give back** and no task of its source. It can become a [clown](./design.md#clowns).
+- **The user can drag it out.** Then it is a chat of its own, which still names its source at the top. Undo puts it back, but a drag into a chat is not possible. Forks from before this decision stay where they are.
+- **When an agent closes the helper that it is a copy of,** the fork stays and moves to the project.
 
 ## Terminals of the user
 

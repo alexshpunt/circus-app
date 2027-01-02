@@ -149,6 +149,38 @@ async function openApp(browser, {home,env,storage,beside,window = 55}) {
   };
 }
 
+/** What a user does in the chats of a page. folder: of the new ones. */
+function chatIn({page,app,folder}) {
+  return {
+    /** Opens a new chat with Pi in the project. */
+    async open() {
+      await page.waitForFunction(() => runner.agents?.on().agents().length);
+      await page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'pi',folder}}),folder);
+      await app.locator('#input:visible').waitFor();
+    },
+    async send(text) {
+      await app.locator('#input').fill(text);
+      await app.locator('#input').press('Enter');
+    },
+    /** Waits for an answer with this text, in the same case: a reminder of `circus work` has the words "circus work done". */
+    answered:text => app.locator('#chat .reply',{hasText:new RegExp(RegExp.escape(text))}).waitFor(),
+    /**
+     * The messages and the answers in their order, without notices, reminders of `circus work` and changes of the system prompt.
+     * An extension that starts later than the agent changes the prompt, and that can be at any time.
+     */
+    texts:() => app.locator('#chat .bubble,#chat .reply').evaluateAll(parts => {
+      // The browser gives no innerText of a turn that is far from the view, see src/far-turns.js.
+      const all = document.head.appendChild(document.createElement('style'));
+      all.textContent = '#chat>.turn {content-visibility:visible !important}';
+      const texts = parts.map(part => [...part.querySelectorAll('.kept-notices,.hc')]
+        .filter(row => row.matches('.kept-notices') || row.querySelector('strong').innerText === 'Work')
+        .reduce((text,row) => text.replace(row.innerText,''),part.innerText).trim()).filter(Boolean);
+      all.remove();
+      return texts;
+    })
+  };
+}
+
 /** Starts everything and opens the window. settings: more settings of Pi, such as the packages of an extension. other: {core, variables}, another version of Circus Core and more variables of the user. Returns {page, app, model, home, folder, circus, hcIn, reload, chat, openApp, killHost, close}. */
 async function startApp(browser, settings, other) {
   const model = await startModel(),{home,folder,hc,env} = await createHome(model,settings,other),others = [];
@@ -222,34 +254,7 @@ async function startApp(browser, settings, other) {
     hc:async (...args) => JSON.parse((await run(hc,args,{env})).stdout),
     /** The same as the agent in this terminal. */
     hcIn:async (terminal, ...args) => JSON.parse((await run(hc,args,{env:{...env,HC_TERMINAL_ID:terminal}})).stdout),
-    chat:{
-      /** Opens a new chat with Pi in the project. */
-      async open() {
-        await page.waitForFunction(() => runner.agents?.on().agents().length);
-        await page.evaluate(folder => runner.openStored(document.querySelector('iframe').contentWindow,{title:'Shop',state:{harness:'pi',folder}}),folder);
-        await app.locator('#input:visible').waitFor();
-      },
-      async send(text) {
-        await app.locator('#input').fill(text);
-        await app.locator('#input').press('Enter');
-      },
-      /** Waits for an answer with this text, in the same case: a reminder of `circus work` has the words "circus work done". */
-      answered:text => app.locator('#chat .reply',{hasText:new RegExp(RegExp.escape(text))}).waitFor(),
-      /**
-       * The messages and the answers in their order, without notices, reminders of `circus work` and changes of the system prompt.
-       * An extension that starts later than the agent changes the prompt, and that can be at any time.
-       */
-      texts:() => app.locator('#chat .bubble,#chat .reply').evaluateAll(parts => {
-        // The browser gives no innerText of a turn that is far from the view, see src/far-turns.js.
-        const all = document.head.appendChild(document.createElement('style'));
-        all.textContent = '#chat>.turn {content-visibility:visible !important}';
-        const texts = parts.map(part => [...part.querySelectorAll('.kept-notices,.hc')]
-          .filter(row => row.matches('.kept-notices') || row.querySelector('strong').innerText === 'Work')
-          .reduce((text,row) => text.replace(row.innerText,''),part.innerText).trim()).filter(Boolean);
-        all.remove();
-        return texts;
-      })
-    },
+    chat:chatIn({page,app,folder}),
     /** Kills the agent host as a crash does. Circus Core starts the next one. */
     killHost() {
       const hosts = processesOf(home).filter(({words}) => words[1] === 'agent-host');
@@ -260,4 +265,4 @@ async function startApp(browser, settings, other) {
   };
 }
 
-module.exports = {startApp};
+module.exports = {startApp,createHome,processesOf,chatIn};

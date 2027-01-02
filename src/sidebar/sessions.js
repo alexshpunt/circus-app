@@ -252,7 +252,8 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     opened:sessionOpened,
     helpers:showHelpers,
     done:showDone,
-    ownerOf:chat => ownerOf(chat)?.gone ? null : ownerOf(chat),
+    // The chat that a helper works for. A fork has a source and no owner.
+    ownerOf:chat => isHelper(chat) && !ownerOf(chat).gone ? ownerOf(chat) : null,
     originsOf,
     giveBack:chat => shell.giveBack(chat),
     fork:forkFrom,changeAgent,
@@ -273,7 +274,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     /** The names of the chats on this computer whose agent works, or can work already. */
     working:agent => topics(state.root).filter(chat => chat.harness === agent && !chat.agent?.login && workOf(chat) && !shell.agents?.machineOf(shell.sessionOf(chat)?.machine)).map(({name}) => name),
     // Where the chats of the user run on a machine. A helper is no choice of the user.
-    folders:machine => topics(state.root).filter(chat => !ownerOf(chat)).map(shell.sessionOf)
+    folders:machine => topics(state.root).filter(chat => !isHelper(chat)).map(shell.sessionOf)
       .filter(session => session && (session.machine ?? folders.here) === machine).map(({folder}) => folder),
     // Also in the archives.
     find:test => [...topics(state.root),...topics(state.root,true)].find(test),
