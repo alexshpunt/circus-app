@@ -76,7 +76,7 @@
 <mxCell id="r-5" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="5 · The conversation without buttons. It comes after 1–4" vertex="1">
 <mxGeometry height="34" width="1310" x="40" y="896" as="geometry" />
 </mxCell>
-<mxCell id="r-5A" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=14;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;5A · Each piece is a file at once&lt;/b&gt;&lt;br&gt;&lt;br&gt;The page still listens, because it removes&lt;br&gt;the voice of the agent from the sound." vertex="1">
+<mxCell id="r-5A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;fontSize=14;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;5A · Each piece is a file at once&lt;/b&gt;&lt;br&gt;&lt;br&gt;The page still listens, because it removes&lt;br&gt;the voice of the agent from the sound." vertex="1">
 <mxGeometry height="130" width="424" x="40" y="938" as="geometry" />
 </mxCell>
 <mxCell id="r-5B" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=14;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;5B · The own program listens too&lt;/b&gt;&lt;br&gt;&lt;br&gt;It needs its own way to remove&lt;br&gt;the voice of the agent. A trial comes first." vertex="1">

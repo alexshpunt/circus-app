@@ -84,7 +84,7 @@ internal sealed class SuperWhisper(string data, int bytesPerSecond, Action<strin
                 : $"Super Whisper did not turn on its mode “{key}” again.");
     }
 
-    HashSet<string> Names() => Directory.Exists(Recordings) ? [.. Directory.GetDirectories(Recordings).Select(Path.GetFileName)!] : [];
+    HashSet<string> Names() => Directory.Exists(Recordings) ? [.. Directory.GetDirectories(Recordings).Select(path => Path.GetFileName(path))] : [];
 
     /// <summary>The user can speak into Super Whisper at the same time. The mode and the device tell which text is this one.</summary>
     async Task<string> Text(HashSet<string> before, TimeSpan limit)

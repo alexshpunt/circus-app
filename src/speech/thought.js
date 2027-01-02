@@ -14,31 +14,35 @@ function join(pieces) {
 }
 /**
  * transcribe(samples): resolves with the words. isFinished(words): resolves with true for a complete thought.
- * send(samples, words, goesOn): words is a promise, which gives undefined when nobody could read a piece. goesOn: a mark of
- * the user parts the thought here. clock: {after, cancel}.
+ * send(samples, words, goesOn, files): words is a promise, which gives undefined when nobody could read a piece. goesOn: a mark of
+ * the user parts the thought here. files: what keep(samples) gave for each piece, because a thought can wait long. forget(files):
+ * they had no words. clock: {after, cancel}.
  */
-module.exports = function createThought({transcribe,isFinished,send,clock}) {
+module.exports = function createThought({transcribe,isFinished,send,clock,keep,forget}) {
   let pieces = [],timer,turn = 0;
   const wordsOf = async given => {
     const words = await Promise.all(given.map(piece => piece.words));
     return words.includes(undefined) ? undefined : words.filter(Boolean).join(' ');
   };
+  const filesOf = given => given.map(piece => piece.file);
   function add(samples) {
-    pieces.push({samples,words:transcribe(samples).catch(error => {console.warn('A piece has no words:',error)})});
+    pieces.push({samples,file:keep(samples),words:transcribe(samples).catch(error => {console.warn('A piece has no words:',error)})});
   }
   function sendAll(goesOn = false) {
     clock.cancel(timer);
     turn++;
     const given = pieces;
     pieces = [];
-    if (given.length) send(join(given),wordsOf(given),goesOn);
+    if (given.length) send(join(given),wordsOf(given),goesOn,filesOf(given));
   }
   async function consider() {
     const own = ++turn,words = await wordsOf(pieces);
     if (own !== turn) return;
     // Sound without words is no message. What nobody could read goes, and the way of a message tells the reason.
-    if (words === '') pieces = [];
-    else if (words === undefined) sendAll();
+    if (words === '') {
+      forget(filesOf(pieces));
+      pieces = [];
+    } else if (words === undefined) sendAll();
     else {
       let wait = WITHOUT_JUDGE_MS;
       try { wait = await isFinished(words) ? 0 : MOST_MS; } catch (error) { console.warn('Nobody told whether the thought is complete:',error); }

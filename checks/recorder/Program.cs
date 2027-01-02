@@ -61,6 +61,15 @@ void CheckFolder()
     Check(list[1].GetProperty("about").GetProperty("sent").GetBoolean() && list[1].GetProperty("about").GetProperty("text").GetString() == "Привет", "the notes");
     Check(list[1].GetProperty("time").GetInt64() == new DateTimeOffset(now.AddHours(-2)).ToUnixTimeMilliseconds(), "the time of the start");
 
+    // The page records a conversation itself.
+    var said = folder.Keep(File.ReadAllBytes(folder.PathOf(first)), now, Json("""{"inTalk":true}"""));
+    var again = folder.Keep(File.ReadAllBytes(folder.PathOf(first)), now, Json("""{"inTalk":true}"""));
+    var kept = Listed(folder, running)[0];
+    Check(said != again && kept.GetProperty("name").GetString() == again && kept.GetProperty("seconds").GetDouble() == 3 && kept.GetProperty("about").GetProperty("inTalk").GetBoolean(), "a piece of a conversation");
+    Check(Math.Abs(kept.GetProperty("time").GetInt64() - new DateTimeOffset(now.AddSeconds(-3)).ToUnixTimeMilliseconds()) <= 2, "the time of the start of a piece");
+    folder.Delete(said);
+    folder.Delete(again);
+
     // A note that a power failure cut off.
     File.WriteAllText(Path.ChangeExtension(folder.PathOf(second), ".json"), "{\"sen");
     Check(Listed(folder, running)[0].GetProperty("about").ValueKind == JsonValueKind.Null, "a damaged note");
