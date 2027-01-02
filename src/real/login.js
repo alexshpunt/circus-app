@@ -1,6 +1,6 @@
 // The login of an agent. A turn that found no login keeps what waits for it in turn.login, and the card of the chat shows it,
 // see agents/login-card. After the login the chat goes on by itself, one time.
-const {waysOf,commandOf,browserLogin,keyLogin,REQUEST_CANCELLED} = require('real/login-ways');
+const {waysOf,addedWays,hintOf,commandOf,browserLogin,keyLogin,REQUEST_CANCELLED} = require('real/login-ways');
 
 /**
  * goOn(after, turn, needsStart): goes on with what waits, see turn.login, if needed with a new process of the agent. agent(): {id, name, login} of the chat, with the facts of real/index.
@@ -22,8 +22,10 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession,op
     changed();
   }
   const ways = () => waysOf(agent()?.id,agent()?.login,!!machine());
+  const isAdded = () => !!agent()?.registered;
   /** What the card shows besides the step. */
   function view() {
+    if (isAdded()) return {agent:agent().name,added:true,...addedWays(agent().login,!!machine()),hint:hintOf(waiting()?.reason),machine:machine()};
     const {browser,key,providers} = ways();
     // No state: a chat with this card knows its agent.
     return {agent:agent()?.name ?? 'The agent',browser:!!browser,key:!!key,providers:!!providers,...commandOf(agent()?.id),machine:machine()};
@@ -46,7 +48,8 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession,op
     show(step);
     try {
       await link().request(agent().id,'auth/login',params,own.id);
-      if (running === own) proceed();
+      // An added agent can know its login only in the processes that start after it.
+      if (running === own) proceed(isAdded());
     } catch (error) {
       if (running !== own) return;
       running = undefined;
@@ -79,10 +82,10 @@ function createLogin({conversation,link,agent,machine,changed,goOn,hasSession,op
     watch:watchNews => watchNews('auth/status_update',news => {
       if (news.agent === agent()?.id && news.machine === machine()) heard(news.params.state);
     }),
-    /** The steps of the card: begin, providers, enter-key, send-key with the key, cancel and again. */
-    act(action, key) {
+    /** The steps of the card: begin, for an added agent with one of its offers, providers, enter-key, send-key with the key, cancel and again. */
+    act(action, key, offer) {
       if (!waiting()) return;
-      if (action === 'begin') return logIn(browserLogin(ways().browser),'wait');
+      if (action === 'begin') return logIn(browserLogin(offer ?? ways().browser),'wait');
       if (action === 'enter-key') return show('key');
       if (action === 'providers') return openProviders(agent().id);
       if (action === 'send-key') return key && logIn(keyLogin(ways().key,key),'send');
