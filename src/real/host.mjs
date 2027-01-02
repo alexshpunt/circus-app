@@ -292,6 +292,8 @@ export class AgentHost {
   }
   async #tellHelpers() {
     await this.#readHelpers();
+    // Another agent can start one of an agent that was added a moment ago, and the windows open its chat.
+    if (this.#helpers?.some(({agent}) => !this.#agents.some(({id}) => id === agent))) await this.#refreshAgents();
     this.#broadcast(this.#introduction());
   }
   async #readShells() {

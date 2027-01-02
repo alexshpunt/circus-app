@@ -13,6 +13,7 @@ const begin = async ({press,see}) => {
   await see(['.login-card','Waits for the login']);
 };
 module.exports = {place:'Login of an agent',states:[
+  {name:'Agent of the chat is removed',world:({chat,newChat,said}) => ({agents:[codex],selected:'shop',list:[newChat(),chat('shop','Shop','goose')],talks:{shop:[said(5,true,'Hello'),said(4,false,'I am here.')]}}),open:({see}) => see(['#agent','goose'])},
   login('Agent needs a login'),
   login('Waits for the browser',begin),
   login('Login did not work',async stage => {
