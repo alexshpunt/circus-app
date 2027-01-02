@@ -92,7 +92,7 @@ The agents keep their tasks in Circus Core with `circus tasks`. The user runs ma
 ### Where a chat comes from
 
 - **Breadcrumbs stand before the name of the chat, only if it belongs to another one**: **Backend › Retry tests** for a helper, **Pip › Morning digest** for a routine. More levels stand in one row. Each name is a button with the icon of its chat, so the user sees that it leads somewhere. A press opens this chat. An ordinary chat has only its name, and its project is in the sidebar.
-- **A copy has the icon of Fork in place of the arrow**, because it is no helper of its source. A source in the archive opens there. A deleted source has no breadcrumb. The list stores the source when the copy is made. A copy without it has only its name.
+- **A copy has the icon of Fork in place of the arrow**, because it is no helper of its source, although it [stands inside it](./helpers.md#forks). A source in the archive opens there. A deleted source has no breadcrumb. The list stores the source when the copy is made. A copy without it has only its name.
 - **The tabs of a group do not move.** With several tabs in one group, the breadcrumbs stand after them.
 - **The name of the chat keeps its room.** The names before it get shorter. Then they show only their icon, and at last they go into the list behind **…**, the outermost one first.
 - **The tab Memory has the same breadcrumbs** above a catalog and a record, with the icon of the project and of the catalog.
@@ -677,7 +677,7 @@ The user decided on 2027-01-01 that the agent of each chat can change at any tim
 - **The projects around a hidden row stand there too,** in pale rows of their own, so the tree in the block reads like the tree above it.
 - **Each row has the eye.** It brings back that row alone, and the rest of a hidden project stays hidden. The eye of a project, also of a pale one, brings back all that is hidden in it.
 - **No notice after Hide and Show.** Each of them undoes the other in one step.
-- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or runs something in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. A terminal that the user started in the chat counts as well. Circus knows only these and the terminals that the agent reports, and no other processes.
+- **An active agent must be in sight.** The row Hide is off while the agent works, waits for the user, has helpers or an active fork, or runs something in the background, and says which. A project with such an agent cannot go either. A hidden agent that becomes active comes back alone, and a short message names it. A terminal that the user started in the chat counts as well. Circus knows only these and the terminals that the agent reports, and no other processes.
 - **A drag does not hide.** A drag out of Hidden puts the row at the new place, and its Undo hides the row again.
 
 ## Comments on everything

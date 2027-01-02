@@ -2,6 +2,7 @@ const {row,rested,menu,choose,act,insist,core,LONG,said} = require('sidebar'),{c
 const TASKS = [['h1','Read the bank API'],['h2','Write the tests','claude'],['h3','Review the change','codex'],['h4','Check the refunds'],['h5','Measure the speed','claude'],['h6','Update the guide'],['h7','Look for other retries','codex'],['h8','Try it with a slow bank']];
 const helpers = (count, more) => TASKS.slice(0,count).map(([id,name,agent]) => chat(id,name,agent,more));
 const team = (children, more) => ({list:[newChat(),project('Shop',[chat('retry','Payment retries','pi',{children,...more}),chat('budget','Budget','claude')],{appearance:{icon:'Planet',color:'Violet'}})]});
+const fork = () => chat('f1','Fork: Payment retries','pi',{source:'retry'});
 const folded = {expanded:false};
 const stack = world => () => {
   localStorage.setItem('circus.helper-look','stack');
@@ -35,6 +36,9 @@ module.exports = {place:'Chats of helpers',states:[
   {name:'Helpers as a stack',world:stack(() => team(helpers(4),folded)),open:({see}) => see('.stacked .edge')},
   {name:'One helper as a stack',world:stack(() => team(helpers(1),folded)),open:({see}) => see('.stacked .edge')},
   doing('Helper in a stack needs you',stack(() => team(helpers(4),folded)),{h1:'works',h2:'needs'},['.stacked .word','needs you']),
+  {name:'Fork inside its source',world:() => team([...helpers(1),fork()]),open:shown('Fork: Payment retries')},
+  {name:'Fork in a folded chat',world:() => team([...helpers(1),fork()],folded),open:({see}) => see(['.fold','1 helper and 1 fork of Payment retries'])},
+  {name:'Question before a chat with a fork is deleted',world:() => team([fork()]),async open(stage) {await rested(stage,'Payment retries','Fork: Payment retries');await choose(stage,'Payment retries','Delete');await stage.see(['.confirm','with 1 fork'])}},
   {name:'Terminal of the user in a folded chat',world:() => withTerminals([1],[],folded),open:({see}) => see('.crew .dot')},
   {name:'Folded helpers and terminals of the user',world:() => withTerminals([1,2],helpers(2),folded),open:({see}) => see(['.fold','2 helpers and 2 terminals of Payment retries'])},
   {name:'Helpers and terminals of the user',world:() => withTerminals([1,2],helpers(2)),open:shown('Terminal 2')},
