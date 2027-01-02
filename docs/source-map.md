@@ -528,7 +528,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [bridge](../src/windows.js)
 - [what a window remembers, also in a browser](../src/window-memory.js)
 - [check of the stored window](../checks/window-state.cjs)
-- [check of the start](../checks/windows-start/Program.cs)
+- [check of the start](../checks/windows-start/Program.cs) and [of a notification](../checks/windows-start/Notification.cs)
 - [place of the agents](../windows/AgentPlace.cs)
 - [its check](../checks/agent-place/Program.cs)
 - [start of the watcher](../windows/Watcher.cs)
