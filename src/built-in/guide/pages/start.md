@@ -1,4 +1,4 @@
-<!-- Describes: src/frame.html, src/sidebar/create.js, src/sidebar/draft-rows.js, src/prototype.js, src/settings/installed-agents.js -->
+<!-- Describes: src/frame.html, src/sidebar/create.js, src/sidebar/draft-rows.js, src/prototype.js, src/settings/installed-agents.js, src/server.mjs, src/browser-window/index.js, src/browser-window/transport.js -->
 # Circus and the first chat
 
 What Circus is, the parts of the window, and how to begin.
@@ -26,3 +26,12 @@ The next new chat starts with the same choices. The agents run commands and chan
 If no agent is installed, Circus offers to install one. The same list is in **Settings → All agents**.
 
 To continue a session that started in a terminal, close it there first. Then open a new chat, choose the same agent and folder, and press **Open Session…** or Ctrl+O.
+
+## Circus in a browser
+
+Circus also works without its Windows app, in an ordinary browser. For now this needs the source code of Circus: run `node src/server.mjs` in its folder. The browser opens with the same chats as the app. `node src/server.mjs --window` opens a window without tabs and an address bar, which needs Edge, Chrome or Chromium.
+
+- After a reload the open tabs and the drafts are back. Each tab of the browser is a window of Circus.
+- Ctrl+C in the terminal stops the server, and the agents keep working. The page says that the server does not run. It goes on by itself after the next start.
+- If a page says that this browser has no key, run the command again. It opens the address with the key.
+- Web pages inside Circus, saved passwords, recordings, databases of extensions and updates need the Windows app. A link to a site opens in the browser.

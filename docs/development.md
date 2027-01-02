@@ -13,6 +13,8 @@ No page is in Git. The Windows build embeds `windows/app.html` for Circus, `wind
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. At `/states` it serves [the states of the program](./states.md). The server listens on loopback only.
 
+`node src/server.mjs` shows [Circus in your browser](./architecture.md#circus-in-a-browser-without-the-app) with your real chats, and `--window` opens it without tabs and an address bar. It assembles the page for each load from the files on disk. Its checks are [server.test.mjs](../checks/server.test.mjs) for the access and [server.cjs](../checks/server.cjs) for the page, with Circus Core and an agent of their own.
+
 Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window.
 
 ## Branches

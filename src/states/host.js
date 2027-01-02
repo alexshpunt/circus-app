@@ -224,6 +224,8 @@ function playHost({reply,extensions,talks:first,part,pages,agent,agents = [agent
     const {id,method,params} = message.message,session = params.sessionId ?? 'empty',talk = talks[session];
     // window.silent: {[method]: true for no answer, or the text of an error}. window.restartHost(): the answers never come.
     window.restartHost = () => send({op:'restarted'});
+    // As the server of a page in an ordinary browser, see browser-window/transport.js.
+    window.loseServer = message => send({op:'gone',message});
     const silent = window.silent?.[method];
     if (silent) {
       (window.unanswered ??= []).push(method);
