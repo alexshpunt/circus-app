@@ -14,7 +14,7 @@ internal static class SuperWhisperDesk
     static readonly TimeSpan Look = TimeSpan.FromMilliseconds(100), CopyLimit = TimeSpan.FromSeconds(3), Patience = TimeSpan.FromSeconds(10);
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     static readonly string Program = Path.Combine(Local, "superwhisper", "Superwhisper.exe");
-    static readonly SuperWhisper Whisper = new(Path.Combine(Local, "com.superwhisper.app"), Microphone.Rate * Microphone.SampleBytes, Open, Patience);
+    static readonly SuperWhisper Whisper = new(Path.Combine(Local, "com.superwhisper.app"), Microphone.Rate * Microphone.SampleBytes, Open, SuperWhisperWindow.Veil, Patience);
 
     public static bool IsHere => File.Exists(Program);
 
