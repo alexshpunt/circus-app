@@ -171,6 +171,12 @@
 - [parts for CI](../checks/lib/parts.mjs) with [their check](../checks/parts.test.mjs)
 - [the times](../checks/times.mjs)
 
+## A change from its start to develop
+
+- [rules](./development.md#a-change)
+- [start, finish and list](../tools/change.mjs)
+- [check](../checks/change.test.mjs)
+
 ## Keeper of develop
 
 - [rules](./development.md#the-keeper-of-develop)

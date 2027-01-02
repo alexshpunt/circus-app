@@ -8,5 +8,6 @@
   <ItemGroup>
     <Compile Include="../../windows/SoundFile.cs" />
     <Compile Include="../../windows/RecordingFolder.cs" />
+    <Compile Include="../../windows/SuperWhisper.cs" />
   </ItemGroup>
 </Project>

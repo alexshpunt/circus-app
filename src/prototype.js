@@ -791,7 +791,7 @@ if(panels&&(cfg.synthetic||real)){
   }};
   const system=systemOn(()=>st.machine);
   const openReal=system&&programs(()=>st.folder,system);
-  const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine});
+  const disk=system&&require('files/disk')({system,folder:()=>st.folder,machine:()=>st.machine,session:()=>cfg.real?.session});
   const diskOf=system&&(({machine,folder})=>require('files/disk')({system:systemOn(()=>machine),folder:()=>folder,machine:()=>machine}));
   fileViewers=require('files/viewer')({disk,diskOf,players:documentPlayers,contents,
     steps:{editDiff,codeRow,fileName,counted,chevron,esc},render:draftEditor.render,drawAnswer,reviewPicture,

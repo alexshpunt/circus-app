@@ -32,7 +32,7 @@ module.exports=`
 .film-sign small{font:inherit;font-variant-numeric:tabular-nums}
 .film-sign small:empty{display:none}
 .file-sight{position:relative;flex:none;align-self:stretch;width:100px;overflow:hidden;border-right:1px solid var(--hairline);background:var(--bg)}
-.attachment-shelf .file-sight img,.file-sight>img{display:block;width:100%;height:100%;max-width:none;margin:0;border-radius:0;object-fit:cover;object-position:top}
+.file-tile.document-tile .file-sight>img{display:block;width:100%;height:100%;max-width:none;margin:0;border-radius:0;object-fit:cover;object-position:top}
 /* The text has its usual look, only smaller. */
 .small-sheet{position:absolute;inset:0 auto auto 0;width:250px;height:160px;overflow:hidden;transform:scale(.4);transform-origin:0 0}
 .document-tile .filename{display:flex;align-items:center;gap:7px;min-width:0;padding:7px 32px 7px 10px}
