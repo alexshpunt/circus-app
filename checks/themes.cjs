@@ -119,7 +119,8 @@ async function check(profile) {
     await tree.locator('.harness:visible').first().waitFor();
     await tree.locator('#clowns .harness:visible').first().waitFor();
     assert.equal(await tree.locator('img.harness').count(),0);
-    await drawings(shell.locator(':is(.project-icon,.harness):visible > svg:has(image)'),icons,2);
+    // The portrait of a clown has no character, so it keeps its lines.
+    await drawings(shell.locator(`:is(.project-icon,.harness):visible > svg${icons === 'Nerd' ? '[style*="--glyph"]' : ':has(image)'}`),icons,2);
     await drawings(app.locator('.find-options > svg'),icons);
     assert.equal(await projectPicture(),picture);
   }
