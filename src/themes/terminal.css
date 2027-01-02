@@ -35,7 +35,6 @@
 /* The examples in the settings are shadow trees. */
 :host-context([data-style=Terminal]) * {border-radius:0!important}
 :host-context([data-style=Terminal]) .reply pre {background:none;box-shadow:inset 0 0 0 1px var(--rule)}
-[data-style=Terminal] .examples:disabled .example-choice {opacity:1;color:var(--muted)}
 [data-style=Terminal] ::selection {background:var(--clear-accent);color:var(--bg)}
 [data-style=Terminal] :is(input,textarea,.ProseMirror,#input) {caret-color:var(--clear-accent);caret-shape:block}
 
@@ -99,7 +98,7 @@
 [data-style=Terminal] .button-plate>button:is([aria-pressed=true],[aria-checked=true]) {background:var(--clear-accent);color:var(--bg)}
 [data-style=Terminal] .button-plate>button:is([aria-pressed=true],[aria-checked=true])::before {content:none}
 /* The work of an agent is a turning letter. */
-[data-style=Terminal] .now.s-working::before {content:'|';display:grid;place-items:center;background:none;-webkit-mask:none;mask:none;animation:console-spin .5s steps(1) infinite!important;color:var(--sign-ink);font-weight:700}
+[data-style=Terminal] .now.now.now.s-working::before {content:'|';display:grid;place-items:center;background:none;-webkit-mask:none;mask:none;animation:console-spin .5s steps(1) infinite!important;color:var(--sign-ink);font-weight:700}
 @keyframes console-spin {0% {content:'|'} 25% {content:'/'} 50% {content:'-'} 75% {content:'\\'}}
 
 .terminal-face {margin:0;max-width:none!important;color:var(--clear-accent);font:700 15px/17px var(--ui-face);text-align:left;white-space:pre;font-variant-ligatures:none}

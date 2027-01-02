@@ -26,6 +26,7 @@ export default function framePage(thing){
     if(data.type==='theme'){
       const root=document.documentElement,{theme,style,palette,accent,values}=data;
       Object.assign(root.dataset,{theme,style,palette});
+      // No state: the viewer is a page of its own server.
       root.toggleAttribute('data-flat',style!=='Circus');
       root.toggleAttribute('data-accent',accent);
       // Only theme values, never arbitrary CSS from a page that embeds this viewer.
@@ -37,8 +38,8 @@ export default function framePage(thing){
         const value=values[key];
         root.style.setProperty('--'+key,/^\d{1,2}px$/.test(value)?value:'');
       }
-      // No state: the viewer is a page of its own server.
       const face=values['ui-face'];
+      // No state: the viewer is a page of its own server.
       root.style.setProperty('--ui-face',/monospace$/.test(face)?'ui-monospace, Consolas, monospace':/^(system-ui|["']Segoe Names)/.test(face)?'system-ui, sans-serif':'');
     }else if(data.type==='follow'){marks=data.marks;told='';thing.marked?.(marks);thing.open?.(marks.find(({open})=>open)?.place??null);drawn()}
     else if(data.type==='look')thing.look(data.place);

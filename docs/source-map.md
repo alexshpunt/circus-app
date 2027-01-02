@@ -573,7 +573,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [saved choices and agent settings](../src/themes/store.js)
 - [kit tokens](../src/themes/look.js)
 - icons as characters: [the sets](../src/themes/glyphs.js), [their drawings](../src/themes/glyph-sets.js), and [the program](../tools/glyphs/make.py) that makes them from [the table](../tools/glyphs/names.txt)
-- Terminal: [the page](../src/themes/terminal.css), [the sidebar](../src/themes/terminal-sidebar.js) and [the old monitor](../src/themes/old-monitor.js)
+- Terminal: [states of other places in this style](../src/states/catalog/terminal-style.js), [the page](../src/themes/terminal.css), [the sidebar](../src/themes/terminal-sidebar.js) and [the old monitor](../src/themes/old-monitor.js)
 - [palettes](../src/themes/palettes.js)
 - [the former themes of the terminals](../src/themes/former-terminals.js)
 - [preview and controls](../src/settings/themes.js)
