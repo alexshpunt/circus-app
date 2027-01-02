@@ -5,6 +5,9 @@ const [notificationLook,setNotificationLook] = createLook('circus.notifications'
 const [soundLook,setSoundLook] = createLook('circus.notification-sound',['on','off']);
 const notifies = () => notificationLook() === 'on',setNotifies = value => setNotificationLook(value ? 'on' : 'off');
 const sounds = () => soundLook() === 'on',setSounds = value => setSoundLook(value ? 'on' : 'off');
+// An agent that only finished does not need the user, and with many agents this comes often. So the user turns it on.
+const [finishedLook,setFinishedLook] = createLook('circus.notification-finished',['off','on']);
+const tellsFinished = () => finishedLook() === 'on',setTellsFinished = value => setFinishedLook(value ? 'on' : 'off');
 // What waited before the start of the window, such as an old question, is no news. The other windows get the same news within
 // a moment, and several agents at once need only one sound.
 const START_MS = 10_000,SAME_MS = 5000,SOUND_MS = 2000;
@@ -29,4 +32,12 @@ async function tellNews(news) {
     });
     await pause(SAME_MS);
   });
+}
+const windowStart = Date.now();
+/** The chat has a result that the user did not read. Its time, if there is one, tells whether it is from before this window. */
+function tellFinished(item, time) {
+  // The result of a helper goes to its owner.
+  if (!away || !tellsFinished() || isHelper(item) || time && Date.parse(time) < windowStart) return;
+  // No state: Windows draws it, see checks/notifications.cjs.
+  tellNews({id:item.id,name:item.name,text:'Finished its task',open:() => requestTopic(item)});
 }
