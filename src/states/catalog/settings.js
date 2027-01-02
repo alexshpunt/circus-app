@@ -239,6 +239,14 @@ module.exports = {place:'Settings',states:[
     await see(['[data-shortcut] [role=alert]',reason]);
   })),
   page('Themes','the current theme'),
+  page('Themes','the sets of icons',({press}) => press('[data-theme-pick=icons]')),
+  page('Themes','line icons and the motion of the agents in Minimal',async ({press,see}) => {
+    for (const [field,value] of [['style','Minimal'],['icons','Line'],['status','Motion']]) {
+      await press('[data-theme-pick='+field+']');
+      await press(['.pop-row',value]);
+    }
+    await see('.theme-preview[data-icons=Line][data-status=Motion]');
+  }),
   page('Themes','the palettes',({press}) => press('[data-theme-pick=palette]')),
   page('Themes','the palettes of the terminals',({press}) => press('[data-theme-pick=terminals]')),
   page('Themes','no palette with this name',async ({press,type}) => {

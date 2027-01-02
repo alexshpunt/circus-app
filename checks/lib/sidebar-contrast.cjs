@@ -85,13 +85,7 @@ module.exports = async function sidebarContrast(page) {
   for (const style of choices.style) for (const palette of choices.palette) {
     await change(page,{style,palette,mode:'Dark'});
     const values = await sample(page);
-    const targets = {...reference};
-    if (style === 'Minimal') {
-      for (const name of ['Product launch','Development','Website','Release notes','Competitor research','Budget','Invoices','Tax return','Settings']) {
-        targets[name+' icon'] = reference['Development arrow'];
-      }
-    }
-    for (const [part,light] of Object.entries(targets)) {
+    for (const [part,light] of Object.entries(reference)) {
       // A chat on the third card has the second color of text, on a lighter ground.
       // The gray icon of an old chat has 3:1 there, the limit of WCAG for graphics.
       const min = part.endsWith(' icon') && isBorrowed(palette) ? 3 : required(light,palette,'Dark',5.5);

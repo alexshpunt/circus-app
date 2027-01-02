@@ -34,9 +34,13 @@ function paint(root,theme) {
   root.dataset.theme = dark ? 'ink' : 'paper';
   root.dataset.style = style;
   root.dataset.palette = palette;
+  // Auto follows the style: Circus plays, Minimal tells.
+  const {icons = 'Auto',status = 'Auto'} = theme;
+  root.dataset.icons = icons !== 'Auto' ? icons : minimal ? 'Flat' : 'Relief';
+  root.dataset.status = status !== 'Auto' ? status : minimal ? 'Signs' : 'Motion';
   if (root.dataset.mascots !== mascots) root.dataset.mascots = mascots;
   const set = (key,value) => root.style.setProperty('--'+key,value ?? '');
-  set('corner',theme.radius !== undefined ? theme.radius+'px' : minimal ? '4px' : 'initial');
+  set('corner',theme.radius !== undefined ? theme.radius+'px' : minimal ? '6px' : 'initial');
   set('control-gap',compact ? '6px' : '8px');
   set('ui-face',system ? 'system-ui, sans-serif' : "'Segoe UI', system-ui, sans-serif");
   for (const [key,value] of Object.entries(inks(theme))) set(key,value);
@@ -52,8 +56,10 @@ function paint(root,theme) {
   const side = terminalSide(theme),{page:ground,terminal:{ink,cursor,ansi}} = colorsOf(side.palette,side.mode);
   // A terminal in the colors of the window has the paper of the panels.
   root.dataset.terminals = side.palette === palette && side.mode === mode ? 'panel' : side.palette+' '+side.mode;
-  set('term-bg',ground);
-  set('term-fg',ink);
+  // Paper is plain in Minimal, see kit.css, and its terminal too.
+  const plain = minimal && side.palette === 'Paper';
+  set('term-bg',plain ? side.mode === 'Dark' ? '#1c1c1f' : '#ffffff' : ground);
+  set('term-fg',plain ? side.mode === 'Dark' ? '#ededf0' : '#1a1a1e' : ink);
   set('term-cursor',cursor);
   set('term-selection-bg',`color-mix(in srgb,${ink} 22%,${ground})`);
   for (const [i,color] of ansi.entries()) set('term-color-'+i,color);

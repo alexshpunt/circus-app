@@ -47,4 +47,5 @@ module.exports = `
 @media (prefers-reduced-motion:reduce) {
   .light,.harness,.project-icon {animation:none!important}
 }
+${require('agents/sign-styles')}
 `;

@@ -264,44 +264,40 @@ ${require('folders/styles')}
 .dragging.invalid,.dragging.invalid * {cursor:not-allowed!important}
 #validation:empty {display:none}
 
-/* In Minimal the branches show the groups. Ink shows the state, not the card face. */
+/* In Minimal a faint line and the indent show the groups. The color of a project is in its icon. */
 :host-context([data-style=Minimal]) {
-  & :is(#tree,#sections,#foot) :is(.project,.row.topic,.row.history,.row.section,.empty) {
-    background-color:transparent;
+  & :is(#tree,#sections,#foot,#clowns,#shelf) :is(.project,.row:is(.topic,.history,.section):not(.current,.beside),.empty), & .stacked>.row.topic:not(.current,.beside,:hover) {
+    background-color:transparent;background-image:none;
     box-shadow:none;
   }
-  & :is(.group .project-icon,.row.topic .harness) {
-    color:color-mix(in srgb,var(--local-tint,var(--line)) 68%,var(--text));
-  }
-  & .row.current .harness, & .icon-button:is([data-action=chat],[data-action=project]) {color:var(--panel-accent)}
-  & :is(.row,.dot).s-working .harness {color:var(--ok)}
-  & :is(.row,.dot).s-needs .harness {color:var(--call-ink)}
-  & :is(.row,.dot).s-failed .harness {color:var(--fault-ink)}
   & .row .icon-button + .icon-button {margin-left:0}
-  & nav .row:is(.current,.beside) {background:none;color:var(--panel-accent)}
-  & nav:not(.dragging) .row:hover {background:var(--action-hover)}
-  & nav:not(.dragging) .row:has(>.primary:active) {background:var(--action-down)}
-  & .group .name {color:color-mix(in srgb,var(--local-tint,var(--ink)) 25%,var(--ink))}
-  & .row.current .name {color:color-mix(in srgb,var(--panel-accent) 84%,var(--text));font-weight:600}
-  & :is(#tree,#sections) .row:not(.current)>.light {background:none;box-shadow:none}
-  & .row.s-needs:not(.current) .name {color:var(--call-ink)}
-  & .row.s-failed:not(.current) .name {color:var(--fault-ink)}
-  & .row.s-done:not(.current) .name {color:color-mix(in srgb,var(--ok) 75%,var(--text))}
-  & .row.s-needs .word {color:var(--call-ink)}
-  & .row.s-failed .word {color:var(--fault-ink)}
+  & nav {--row-round:var(--radius)}
+  & :is(#tree,#sections,#foot,#clowns) .row {border-radius:var(--row-round)}
+  & .project>.children {padding-right:0}
+  & :is(.finder,nav) {border-bottom-color:transparent}
+  & :is(#tree,#sections,#foot,#clowns) .row.beside.beside {background:color-mix(in srgb,var(--accent) 7%,transparent)}
+  & nav:not(.dragging) :is(#tree,#sections,#foot,#clowns,#shelf,#found) .row:not(.current):hover {background:var(--action-hover)}
+  & nav:not(.dragging) :is(#tree,#sections,#foot,#clowns,#shelf,#found) .row:not(.current):has(>.primary:active) {background:var(--action-down)}
+  & nav .row.current.current.current {background:var(--chosen-soft);color:var(--ink);--dot-ground:color-mix(in srgb,var(--main-tone) 15%,var(--paper))}
+  & .row.current .name {font-weight:500}
+  & .row.current :is(.word,.count) {color:var(--muted)}
+  & #foot .row .name {font-weight:400}
+  & :is(#clowns:not([hidden]),#foot,#shelf:not([hidden]),.sidebar-head) {border-color:transparent}
   & .children {
     --axis:calc(var(--step) + var(--glyph)/2);
-    --guide:color-mix(in srgb,var(--local-tint,var(--text)) 28%,var(--paper));
-  }
-  /* End the last branch at the middle of the first line. Continue the others past any descendants. */
-  & .children>.entry::before, & .children>.entry:not(:last-child)::after {
-    content:'';position:absolute;left:calc(var(--axis) - var(--indent));top:0;
-    pointer-events:none;border-left:1px solid var(--guide);
+    --guide:color-mix(in srgb,var(--ink) 11%,transparent);
   }
   & .children>.entry::before {
-    width:calc(var(--indent) - var(--axis) + var(--gap));
-    height:calc(var(--row)/2);border-bottom:1px solid var(--guide);border-bottom-left-radius:var(--step);
+    content:'';position:absolute;left:calc(var(--axis) - var(--indent));top:0;bottom:calc(-1*var(--gap));
+    pointer-events:none;border-left:1px solid var(--guide);
   }
-  & .children>.entry::after {bottom:calc(-1*var(--gap))}
+  & .children>.entry:last-child::before {bottom:0}
 }
+:host-context([data-style=Minimal]) {
+  & .row.topic[style*=--local-tint]:not(.current) {background:color-mix(in srgb,var(--local-tint) 11%,transparent)}
+}
+:host-context([data-style=Minimal][data-icons=Line]) :is(.group .project-icon,.row.topic .harness) {
+  color:color-mix(in srgb,var(--local-tint,var(--line)) 68%,var(--text));
+}
+@media (pointer:fine) {:host-context([data-style=Minimal]) nav {--row:28px;--hit:28px}}
 `;

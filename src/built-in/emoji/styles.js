@@ -19,7 +19,7 @@ module.exports = `
   content:'';position:absolute;top:2px;right:2px;width:10px;height:10px;background:#ef9a1d;
   clip-path:polygon(50% 0,64% 34%,100% 37%,72% 60%,81% 96%,50% 76%,19% 96%,28% 60%,0 37%,36% 34%);
 }
-[data-style=Minimal] .emoji-scroll>:not([data-name=Favorites]) [data-favorite]::after {background:currentColor}
+[data-icons=Line] .emoji-scroll>:not([data-name=Favorites]) [data-favorite]::after {background:currentColor}
 .emoji-note {display:flex;flex-direction:column;align-items:center;gap:8px;margin:24px 16px;text-align:center;color:var(--muted);overflow-wrap:anywhere}
 .gif-columns {display:flex;gap:6px}
 .gif-column {flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}

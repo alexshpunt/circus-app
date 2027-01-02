@@ -294,9 +294,9 @@ A menu of the right button opens at the pointer. It does not open at the row or 
 
 ## Relief
 
-In Circus, the relief of an element shows what it does. Minimal uses outlines and changes of fill instead. It keeps the same focus rings, hover and selection states. A thin outline separates a menu from the surface below it.
+In Circus, the relief of an element shows what it does. Minimal uses a light fill for a surface and a line between rows instead. Only the message field and what floats, such as a menu, have an edge and a shadow. It keeps the same focus rings, hover and selection states.
 
-In Minimal, small actions without a plate give the extra space to the adjacent text. Keep the 16 px icon, its 1 px stroke and the focus ring. With a mouse, use a 24 px target and a 4 px gap in the composer. The shared icon button includes the gap in its 28 px target. Use 44 px targets for touch. Send keeps its fill and size.
+In Minimal, small actions without a plate give the extra space to the adjacent text. Keep the 16 px icon and the focus ring. With a mouse, use a 24 px target and a 4 px gap in the composer. The shared icon button includes the gap in its 28 px target. Use 44 px targets for touch. Send keeps its fill and size.
 
 | Element | Look |
 | --- | --- |
@@ -394,11 +394,12 @@ A chat, a project and a mark on a picture take any color from one [picker](../sr
 - **Any value goes in as it is.** The field reads all these formats, with commas or spaces, and also the names of CSS. A pasted value brings its own format with it, so the user never chooses the format before. The text does not change under the cursor. After the field loses the focus, it shows the color in the usual form. A value that is not complete changes nothing.
 - **No transparency.** The color is mixed with the paper anyway, so the transparency of a pasted value is left out.
 
-## Two sets of icons
+## Three sets of icons
 
-- **Interface icons follow the style.** Menus, panels and the sidebar use color drawings from Fluent System Icons in Circus and monochrome [line drawings](../src/minimal-icons.js) in Minimal. Both drawings share a name and a 16 px box. The palette changes the ink, not the drawing. This includes the editor logos in Open with and the asset icons of Creative Studio. An extension that supplies its own SVG uses `--color-drawing` and `--line-drawing` to show one drawing at a time.
-- **Chats and projects take their icons from one library.** The picker, the sidebar and the chat header use the same pair of drawings. Changing the style does not change the stored choice or recolor an uploaded picture. In Circus, the color of a chat or project belongs to its card. In Minimal, it tints the line icon.
-- **Agent marks and clown portraits follow the style too.** In Minimal, the shape of the hat identifies the clown without color. Emoji in the picker, reactions and annotations use Noto Emoji. The text of a message keeps its own emoji.
+- **Interface icons have three sets.** Relief is the color drawings from Fluent System Icons. [Flat](../src/flat-icon.js) is the same drawings in plain colors, made from them by the program: ten hues with three tones each, no gradient, no light and no depth. Line is the monochrome [line drawings](../src/minimal-icons.js). All share a name and a 16 px box. The theme field **Icons** chooses the set. Its automatic value is Relief in Circus and Flat in Minimal. The user decided on Flat for Minimal on 2027-01-02, because gray outlines have no character and all look alike.
+- **An icon with two drawings works in each set.** An extension that supplies its own SVG uses `--color-drawing` and `--line-drawing` to show one drawing at a time. To have a flat drawing too, it uses `--relief-drawing` and `--flat-drawing` in place of `--color-drawing`. The logos of agents and editors have only two: their colors belong to the brand.
+- **Chats and projects take their icons from one library.** The picker, the sidebar and the chat header use the same drawings. Changing the style does not change the stored choice or recolor an uploaded picture. In Circus, the color of a chat or project belongs to its card. In Minimal, a chat with a color has a light fill. With line icons, the color tints the icon.
+- **Agent marks and clown portraits follow the set too.** With line icons, the shape of the hat identifies the clown without color, and emoji in the picker, reactions and annotations use Noto Emoji. The text of a message keeps its own emoji.
 - **The search over the library is in English and Russian**, as the one of the emoji. Each icon has [words](../src/sidebar/icon-words.js) of its own next to its name. The field has the focus when the panel opens. Enter takes the first icon, and the card stays open, because the row or the header already shows the choice.
 - **The color set in the icon picker shows parts of one picture**, not an image for each icon. For the browser, an image of an SVG is a document of its own, which takes 1 ms. A place with a few icons that repeat, such as the sidebar, has images.
 - **Text has thin lines in the color of the text**, such as Copy, Quote and the row below the message field.
@@ -409,7 +410,9 @@ Signs without a body, such as arrows, the plus, the cross and the buttons of the
 
 The sidebar answers three questions at a glance: who needs me, who works and who is stuck. Circus has no spinners, dots or badges for this. The card itself changes.
 
-In Minimal, rounded branches connect a project to its children instead of nested cards. Each branch ends at the first line of the last child. Use the colors below on the names instead of the row backgrounds. The current name is semibold in the accent color. Keep the status words, motion and keyboard focus ring.
+In Minimal, a faint line and the indent show the children of a project instead of nested cards. The current row has the one blue fill. Keep the status words and the keyboard focus ring.
+
+**Signs in place of motion.** The theme field **State of an agent** chooses how a row tells the state. Motion is the play of Circus. [Signs](../src/agents/sign-styles.js) are for Minimal: the icon stands still, and a small sign at the end of the row says work, wait, silence, question, failure or finished. Each sign has a form of its own, so color is never alone. Only the ring of work turns. An icon without a row, such as one of a helper, has a dot in the same color. The user asked for it on 2027-01-02.
 
 | State | Card | Word |
 | --- | --- | --- |
@@ -701,7 +704,7 @@ The reason is that Circus cannot always see a change, for example inside a diagr
 
 ## Look
 
-Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, a system font, closer spacing and two simple faces. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
+Circus, Light, Paper and the automatic accent keep the original warm paper and cream sidebar. Paper Dark uses [Gruvbox Dark Medium](#paper-dark). Minimal uses flat edges, plain colors, a system font, closer spacing and two simple faces. Paper is plain there too: a white page, one light gray beside it and black text, or the same in near black. Its warm colors belong to Circus. Both styles use the same components, keyboard behavior and states. Choose a palette and its light or dark colors separately from the style. A chat keeps its own icon and color.
 
 ### Coding palettes
 
@@ -743,6 +746,6 @@ The Windows icons of all apps have a cream outline, because the dark tent was ha
 
 ### Panels
 
-**No panel is plain white.** Each large surface has the paper of the chat. In Circus, both Light and Dark use a fixed gradient. The first 14% has a touch of the chat color on the paper of the current mode. The rest changes to the sidebar color. Minimal keeps a flat background. This applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.
+**No panel is plain white.** Each large surface has the paper of the chat. In Circus, both Light and Dark use a fixed gradient. The first 14% has a touch of the chat color on the paper of the current mode. The rest changes to the sidebar color. Minimal keeps a flat background, and with Paper it is white: the user decided this exception on 2027-01-02. The rule applies to the chat, a new chat, the side panel with all its views, and the pages of the window, such as Settings. The user decided this on 2027-01-01.
 
 A view paints nothing, or `var(--paper-fill,var(--bg))` when it must cover what lies below it, such as a bar over text that scrolls. The fill is fixed to the window, so such a bar does not show as a strip. [chat.css](../src/chat.css) defines it. `--bg` alone is for what is no panel: a menu, a dialog, a card or a field. A file that has a white page of its own, such as a sheet or a web page, keeps it, and so does a terminal with other colors than the window.
