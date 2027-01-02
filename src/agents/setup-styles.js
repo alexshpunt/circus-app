@@ -13,7 +13,7 @@ module.exports = `
 button.setup-who {cursor:pointer}
 button.setup-who:hover b {color:var(--chosen-ink)}
 .setup-who:focus-visible {outline:1px solid var(--row-focus);outline-offset:-2px;border-radius:6px}
-.setup-who>:is(svg,img) {flex:none;width:20px;height:20px}
+.setup-who>:is(.harness,svg,img) {flex:none;width:20px;height:20px}
 .setup-name {display:grid;flex:1;min-width:0}
 .setup-name b {display:flex;align-items:center;gap:6px;font-weight:var(--strong,600)}
 .setup-name small {overflow:hidden;color:var(--muted);font:var(--font-body);text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}

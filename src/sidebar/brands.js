@@ -23,21 +23,25 @@ const agentLines = {
   antigravity:'M1 14C4.5 10 4 2 8 2s3.5 8 7 12c-5-3-4-7-7-7s-2 4-7 7Z',
   opencode:'M2.5 1.5h11v13h-11ZM5.5 4.5h5v7h-5ZM5.5 8h5'
 };
+/**
+ * The box of a mark. An agent at work moves the box and not the drawing: the browser moves a box without the page, but for an
+ * SVG element it draws the whole window again at each picture of the screen.
+ */
+const boxed = (label,drawing) => `<span class="harness" ${label}>${drawing}</span>`;
 /** A single animation target for both styles. Keep the color image isolated so its SVG IDs cannot collide. */
 function pairedMark(src,line,name) {
   const label = name ? `role="img" aria-label="${name}" title="${name}"` : 'aria-hidden="true"';
-  return `<svg class="harness" ${label} viewBox="0 0 16 16">` +
+  return boxed(label,'<svg viewBox="0 0 16 16" aria-hidden="true">' +
     `<image style="display:var(--color-drawing,inline)" href="${esc(src)}" width="16" height="16"/>` +
-    `<g style="display:var(--line-drawing,none);stroke-width:var(--line-weight,1.35)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${line}</g></svg>`;
+    `<g style="display:var(--line-drawing,none);stroke-width:var(--line-weight,1.35)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${line}</g></svg>`);
 }
 function harnessIcon(id) {
-  if (id == null) return `<svg class="harness" role="img" aria-label="Agent" viewBox="0 0 16 16">
-    <title>Agent</title>
+  if (id == null) return boxed('role="img" aria-label="Agent" title="Agent"',`<svg viewBox="0 0 16 16" aria-hidden="true">
     <path d="M6.5 3.6Q7.35 8.25 11.95 9.1Q7.35 9.95 6.5 14.6Q5.65 9.95 1.05 9.1Q5.65 8.25 6.5 3.6Z"/>
-    <path d="M12.5 1.2v4.2m-2.1-2.1h4.2"/></svg>`;
+    <path d="M12.5 1.2v4.2m-2.1-2.1h4.2"/></svg>`);
   const name = esc(harnessNames.get(id) || id);
   const src = harnessImages.get(id),shape = harnessShapes.get(id);
   if (!src && shape) return shapeMark(shape,name);
-  if (!src) return `<svg class="harness" role="img" aria-label="${name}" viewBox="0 0 13 13"><path d="M2 3L6 6.5L2 10M7 10H11"/></svg>`;
+  if (!src) return boxed(`role="img" aria-label="${name}"`,'<svg viewBox="0 0 13 13" aria-hidden="true"><path d="M2 3L6 6.5L2 10M7 10H11"/></svg>');
   return pairedMark(src,`<path d="${agentLines[id]}"/>`,name);
 }

@@ -10,7 +10,7 @@ function setAgents({piLogo,harnesses}) {
 /** The mark of an agent that the user added: only its shape counts, in the color of the text. src: a data URL. */
 function shapeMark(src, name) {
   const mask = /^data:image\/[\w.+-]+;base64,[A-Za-z0-9+/=]+$/.test(src) ? src : '';
-  return `<svg class="harness" ${name ? `role="img" aria-label="${esc(name)}"` : 'aria-hidden="true"'} viewBox="0 0 16 16" style="background:currentColor;mask:url(${mask}) center/contain no-repeat"></svg>`;
+  return `<span class="harness" ${name ? `role="img" aria-label="${esc(name)}"` : 'aria-hidden="true"'} style="background:currentColor;mask:url(${mask}) center/contain no-repeat"></span>`;
 }
 /** How the user knows the agent. */
 const nameOfHarness = id => harnessNames?.get(id) ?? id;

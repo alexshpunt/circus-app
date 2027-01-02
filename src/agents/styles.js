@@ -3,7 +3,7 @@
 module.exports = `
 .now {display:flex;align-items:center;gap:8px;min-height:27px;padding:2px 9px 2px 0;color:var(--muted)}
 :is(.now,.pop-row,.settings-agent,.sender) .harness {flex:none;width:16px;height:16px;transform-origin:50% 100%}
-:is(.now,.pop-row,.settings-agent,.sender) svg.harness {stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
+:is(.now,.pop-row,.settings-agent,.sender) .harness {stroke:currentColor;fill:none;stroke-width:1.35;stroke-linecap:round;stroke-linejoin:round}
 .now .doing {flex:1;min-width:0;overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 /* A step is one line: a command can have thousands of characters, and the block below shows more of it. */
 .now:is(.s-working,.s-waiting) .doing {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}

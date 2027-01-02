@@ -118,7 +118,7 @@ async function check(profile) {
     await tree.locator('.harness:visible').first().waitFor();
     await tree.locator('#clowns .harness:visible').first().waitFor();
     assert.equal(await tree.locator('img.harness').count(),0);
-    await drawings(shell.locator('svg:is(.project-icon,.harness):visible:has(image)'),style,2);
+    await drawings(shell.locator(':is(.project-icon,.harness):visible > svg:has(image)'),style,2);
     await drawings(app.locator('.find-options > svg'),style);
     assert.equal(await projectPicture(),picture);
   }
