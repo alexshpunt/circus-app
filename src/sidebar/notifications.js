@@ -1,4 +1,4 @@
-// What tells the user about an agent while another window is in front: a notification and a sound. All windows, also those
+// What tells the user about an agent, or about a program in a terminal, while another window is in front: a notification and a sound. All windows, also those
 // of another Circus app, have the same chats, so the first one that gets the lock tells it for all of them.
 const chime = require('chime');
 const [notificationLook,setNotificationLook] = createLook('circus.notifications',['on','off']);

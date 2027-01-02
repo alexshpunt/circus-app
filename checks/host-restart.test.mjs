@@ -253,6 +253,9 @@ class FakeHost {
     this.shells = shells;
     this.#add('host',{method:'_circus/shells_changed',params:{}});
   }
+  notify(notice) {
+    this.#add('host',{method:'_circus/shell_notified',params:notice});
+  }
   finish(...done) {
     this.done = done;
     this.#add('host',{method:'_circus/done_changed',params:{sessionId:SESSION}});
@@ -825,6 +828,21 @@ test('the user starts and ends a terminal on the machine of the chat, and the ne
   await link.endShell('t1');
   await link.endShell('gone');
   assert.deepEqual(list(),[['t4','chat-2']]);
+});
+
+test('a window hears what a program in a terminal tells from now on, on each machine',async () => {
+  const here = new FakeHost('here','Here'),far = new FakeHost('there','There'),notice = body => ({id:'t1',chat:'chat-1',title:null,body});
+  for (const host of [here,far]) host.notify(notice('old'));
+  await here.listen();
+  await far.listen('far');
+  const {agents} = await openWindow('far'),heard = [];
+  agents.watchShellNotices(({id,chat,body}) => heard.push([id,chat,body]));
+  await Promise.all([agents.learned,agents.on('far').learned]);
+  here.notify(notice('here'));
+  await until(() => heard.length === 1);
+  far.notify(notice('there'));
+  await until(() => heard.length === 2);
+  assert.deepEqual(heard,[['t1','chat-1','here'],['t1','chat-1','there']]);
 });
 
 test('a new search from the same field takes the place of the one before',async () => {

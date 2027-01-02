@@ -33,8 +33,8 @@ module.exports = function createOwnTerminals({links,place,kept,toClock,changed})
       changed();
     },
     has:id => !!find(id),
-    list:() => all().map(({id,name,machine,started_at,ended_at,exit_code}) => ({
-      id,machine,isOwn:true,name,command:'',program:'',canStop:true,
+    list:() => all().map(({id,name,machine,started_at,ended_at,exit_code,folder}) => ({
+      id,machine,folder,isOwn:true,name,command:'',program:'',canStop:true,
       // The chat can be on another machine by now.
       ...(machine !== (links.machineOf(place().machine) ?? '') && {isElsewhere:true}),
       isRunning:!ended_at,began:toClock(Date.parse(started_at)),

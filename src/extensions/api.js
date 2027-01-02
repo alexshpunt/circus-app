@@ -445,7 +445,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       readFile:chat.readFile,
       /**
        * What the agent runs in the background, and the terminals of the user. list() returns those that run first, and then
-       * the ended ones: [{id, name, command, program, machine, call, began, end, exit, isRunning, canStop, isOwn}]. program: what runs in it now. machine:
+       * the ended ones: [{id, name, command, program, folder, machine, call, began, end, exit, isRunning, canStop, isOwn}]. program: what runs in it now.
+       * folder: where that works, or nothing when nobody told it. machine:
        * empty for the one of the agent. call: the step that started it. The times are those of kit.clock. readOnly:
        * the agent runs it by itself, so nobody can type there. exit: absent when somebody stopped it. output(id) resolves
        * with the end of its output, and stop(id) when the agent took it.
