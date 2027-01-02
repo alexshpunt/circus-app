@@ -143,7 +143,7 @@ function connectExtensions(switches) {
   });
   const builtIn = require('extensions/built-in'),packages = () => shell.agents?.extensions() ?? [];
   const {createCatalogue,ownSettings} = require('settings/catalogue');
-  const settings = createCatalogue({own:() => ownSettings({sidebar:{keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,asks,setAsks,canNotify,notifies,setNotifies,sounds,setSounds},
+  const settings = createCatalogue({own:() => ownSettings({sidebar:{keepsClosed,setKeepsClosed,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,asks,setAsks,canNotify,notifies,setNotifies,sounds,setSounds,tellsFinished,setTellsFinished},
     source:shell.agents,textWidth:workspace.textWidth,switches,extensions:() => [...builtIn,...packages().filter(({name}) => !builtIn.some(own => own.name === name))]}),
   // A page of the settings can be open.
   changed() {for (const frame of shell.frames()) frame.contentWindow.demo?.paintSettings?.()}});

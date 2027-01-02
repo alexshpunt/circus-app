@@ -172,6 +172,8 @@ const {chooseIn} = require('./lib/projects.cjs');
     const times = await rows.and(calls.locator('.s-working')).locator('.harness').evaluateAll(icons =>
       icons.flatMap(icon => icon.getAnimations()).map(motion => motion.effect.getTiming().duration));
     assert.ok(times.length && times.every(time => time >= 30_000),'the motions of agents that work: ' + times);
+    const marks = await rows.and(calls.locator('.s-working')).locator('.harness,.project-icon').evaluateAll(icons => icons.map(icon => icon instanceof SVGElement));
+    assert.ok(marks.length && !marks.includes(true),'the browser cannot move an SVG element without the page');
 
     const still = await browser.newPage({reducedMotion:'reduce'});
     await still.goto(pathToFileURL('prototype.html').href+'#projects');

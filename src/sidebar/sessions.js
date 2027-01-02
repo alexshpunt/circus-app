@@ -283,7 +283,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },history:keptHistory,kept:keptProjects,
     /** The ID of a row in Circus Core. */
     sharedId:coreIdOf,around:projectsAround,
-    asks,setAsks,keepsClosed,setKeepsClosed,canNotify,notifies,setNotifies,sounds,setSounds,playNotification,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
+    asks,setAsks,keepsClosed,setKeepsClosed,canNotify,notifies,setNotifies,sounds,setSounds,tellsFinished,setTellsFinished,playNotification,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,startFor,startWork,
     select:requestTopic,takePanel:workspace.takePanel,
     // A stored session of an agent gets its row next to the chat in use.

@@ -10,8 +10,6 @@ module.exports = `${require('look-choices')}${require('icon-picker').css}${requi
 .project > .children {margin-top:0;padding-right:var(--gap);padding-bottom:var(--gap)}
 .group {color:var(--ink)}
 nav:not(.dragging) .group:hover {background:color-mix(in srgb,var(--surface) 60%,var(--hover))}
-.project-icon {width:var(--glyph);height:var(--glyph);flex:none}
-.project-icon>svg {display:block;width:100%;height:100%}
 /* The field takes the place of the name: the text does not move. */
 .renaming input[type=text] {flex:1;height:26px;margin-left:-5px;padding:0 4px;font-weight:var(--strong,600);user-select:text}
 /* One choice of a project, next to its row. */

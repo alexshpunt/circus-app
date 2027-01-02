@@ -230,7 +230,7 @@ const {appOf,openLook} = require('./lib/app.cjs');
     await at('.sidebar-head').getByRole('button',{name:'New chat'}).click();
     await at('#input').fill('Hello');
     await at('#input').press('Enter');
-    await at('#paneTitle .harness > image').waitFor({timeout:15000});
+    await at('#paneTitle .harness image').waitFor({timeout:15000});
     assert.equal(await mark(title),await mark(at('#projects .current')));
     await shot('launched');
 

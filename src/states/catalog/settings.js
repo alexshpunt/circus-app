@@ -332,6 +332,7 @@ module.exports = {place:'Settings',states:[
   page('Helpers','stack of cards',({press}) => press(['.settings-page label','Stack of cards'])),
   notifications('on',{notifications:true,front:true}),
   notifications('sound is off',{notifications:true,front:true},({press}) => press('.settings-page [data-of=sound] input')),
+  notifications('finished tasks are on',{notifications:true,front:true},({press}) => press('.settings-page [data-of=finished] input')),
   notifications('window in the browser',{}),
   exportPage('saves into Downloads'),
   exportPage('saves into a chosen folder',{path:'D:\\Exports of the shop',chosen:true}),

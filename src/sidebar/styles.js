@@ -147,12 +147,13 @@ nav .head-name.head-count {margin:0;gap:6px;font-variant-numeric:tabular-nums}
 nav:where(:not(.dragging)) :where(#tree,#sections,#foot) .row:hover {background:var(--hover)}
 nav .row.current {background:var(--select);color:var(--on-select)}
 nav .row.beside {background-color:color-mix(in srgb,var(--select) 45%,var(--sheet))}
-.row.current :is(.status,svg),.row.current .chevron>i {color:inherit}
+.row.current :is(.status,.harness,.project-icon,svg),.row.current .chevron>i {color:inherit}
 .row:has(.primary:focus-visible) {outline:1px solid var(--focus);outline-offset:-2px}
 .row .primary:focus-visible {outline:none}
 .back>svg {stroke-width:1.8}
 .name {font-weight:var(--strong,600);overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-.harness {width:var(--glyph);height:var(--glyph);flex:none}
+:is(.harness,.project-icon) {display:block;width:var(--glyph);height:var(--glyph);flex:none;color:var(--line)}
+:is(.harness,.project-icon)>svg {display:block;width:100%;height:100%;color:inherit}
 .harness + .name {font-weight:400}
 .status {margin-left:auto}
 .primary>.of {flex:0 4 auto;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:400;opacity:.6}

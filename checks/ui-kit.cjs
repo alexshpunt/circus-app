@@ -68,7 +68,11 @@ async function check(browser,url,width) {
   // The icon of an agent that works performs, the icon of a finished one does not.
   const moving = name => page.locator('#chat-states .topic').filter({hasText:name}).locator('.harness')
     .evaluate(el => el.getAnimations().length);
-  assert.equal(await moving('Working too'),1);
+  const worker = page.locator('#chat-states .topic').filter({hasText:'Working too'});
+  await page.evaluate(() => scrollTo(0,0));
+  await until(async () => await moving('Working too') === 0,'an icon out of sight stands still');
+  await worker.scrollIntoViewIfNeeded();
+  await until(async () => await moving('Working too') === 1,'the icon of an agent that works performs');
   assert.equal(await moving('Waits for a message'),0);
 
   await page.locator('.kit-filter').getByText('Proposals').click();
@@ -83,10 +87,20 @@ async function check(browser,url,width) {
   await page.close();
 }
 
+/** The browser tells a moment later what is on the screen. */
+async function until(isTrue,what) {
+  for (let i = 0; i < 60; i++) {
+    if (await isTrue()) return;
+    await new Promise(done => setTimeout(done,50));
+  }
+  assert.fail(what);
+}
+
 // 40 seconds of all acts, on a clock of the check. One motion has the acts of half a minute, so it is looked at every 60 ms. No act carries an icon away from its place, and in the second line of a
 // folded card, close below the name, none turns over.
 async function checkActs(browser,url) {
-  const page = await browser.newPage({viewport:{width:1280,height:900}});
+  // Only an icon on the screen performs, so all of them are on it.
+  const page = await browser.newPage({viewport:{width:1280,height:5000}});
   await page.clock.install();
   await page.addInitScript(() => {
     window.acts = [];
@@ -108,6 +122,7 @@ async function checkActs(browser,url) {
   await page.goto(url);
   // A measurement in the whole kit takes minutes.
   await page.addStyleTag({content:'.kit-block:not(#chat-states,#folded-helpers,#folded-project) {display:none!important}'});
+  await until(() => page.evaluate(() => window.acts.some(act => act.waits)),'the icons of the second line are on the screen');
   await page.clock.runFor(40000);
   const acts = await page.evaluate(() => window.acts),line = acts.filter(act => act.line);
   assert.ok(line.length > 8 && line.some(act => act.waits),'the icons of the second line perform');

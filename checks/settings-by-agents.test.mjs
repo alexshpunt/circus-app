@@ -7,10 +7,10 @@ import addCommands from '../src/built-in/settings/core.ts';
 const {createCatalogue,ownSettings} = load('settings/catalogue');
 
 function createWindow() {
-  const kept = {archive:true,helpers:'line',projects:'line',figure:'on',notifies:true,sounds:true,asks:{},width:{alone:'wide',beside:'narrow'},off:[],painted:0};
+  const kept = {archive:true,helpers:'line',projects:'line',figure:'on',notifies:true,sounds:true,finished:false,asks:{},width:{alone:'wide',beside:'narrow'},off:[],painted:0};
   let host = {summaries:{enabled:false,part_size:10,agents:{}},provider_limits:true,agents_read:'all'};
   const catalogue = createCatalogue({changed() {kept.painted++},own:() => ownSettings({
-    sidebar:{canNotify:() => true,notifies:() => kept.notifies,setNotifies(value) {kept.notifies = value},sounds:() => kept.sounds,setSounds(value) {kept.sounds = value},
+    sidebar:{canNotify:() => true,notifies:() => kept.notifies,setNotifies(value) {kept.notifies = value},sounds:() => kept.sounds,setSounds(value) {kept.sounds = value},tellsFinished:() => kept.finished,setTellsFinished(value) {kept.finished = value},
       keepsClosed:() => kept.archive,setKeepsClosed(value) {kept.archive = value},helperLook:() => kept.helpers,setHelperLook(value) {kept.helpers = value},
       clownFigure:() => kept.figure,setClownFigure(value) {kept.figure = value},projectLook:() => kept.projects,setProjectLook(value) {kept.projects = value},asks:key => kept.asks[key] ?? true,setAsks(key, value) {kept.asks[key] = value}},
     source:{settings:() => host,async changeSettings(settings) {host = settings}},
