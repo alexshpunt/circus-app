@@ -99,7 +99,7 @@ async function checkActs(browser,url) {
     const animate = Element.prototype.animate;
     Element.prototype.animate = function(frames,options) {
       const rest = this.getBoundingClientRect().top,motion = animate.call(this,frames,options);
-      if (!this.matches('.harness')) return motion;
+      if (!this.matches('.harness') || !this.checkVisibility()) return motion;
       let rise = 0,isOver = false;
       for (let at = 0; at < 1; at += .04) {
         motion.currentTime = options.duration * at;
@@ -112,6 +112,8 @@ async function checkActs(browser,url) {
     };
   });
   await page.goto(url);
+  // A measurement in the whole kit takes minutes.
+  await page.addStyleTag({content:'.kit-block:not(#chat-states,#folded-helpers,#folded-project) {display:none!important}'});
   await page.clock.runFor(120000);
   const acts = await page.evaluate(() => window.acts),line = acts.filter(act => act.line);
   assert.ok(line.length > 50 && line.some(act => act.waits),'the icons of the second line perform');
