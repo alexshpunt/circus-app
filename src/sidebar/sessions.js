@@ -145,7 +145,7 @@ function withSession(session) {
   return bySession.get(sessionKey(session));
 }
 const {harnessIcon,setAgents} = require('agents/icon');
-module.exports = function projects({initial,shell:frames,restore,harnesses,piLogo,lastLaunch,extensionSwitches,folders:source,agents}) {
+module.exports = function projects({initial,shell:frames,restore,harnesses,lastLaunch,extensionSwitches,folders:source,agents}) {
   shell = frames;
   folders = source;
   lastAnywhere = lastLaunch;
@@ -171,7 +171,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     page:showPage,search:openSearch,
     changed:() => {if (state) patchAgents()}
   }});
-  setAgents({piLogo,harnesses});
+  setAgents({harnesses});
   state = example(initial);
   // Backfill older live snapshots by stable sample ID, even after a move.
   const defaults = new Map(descendants(state.root).map(item => [item.id,item]));
@@ -283,7 +283,7 @@ module.exports = function projects({initial,shell:frames,restore,harnesses,piLog
     },history:keptHistory,kept:keptProjects,
     /** The ID of a row in Circus Core. */
     sharedId:coreIdOf,around:projectsAround,
-    asks,setAsks,keepsClosed,setKeepsClosed,canNotify,notifies,setNotifies,sounds,setSounds,playNotification,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
+    asks,setAsks,keepsClosed,setKeepsClosed,canNotify,notifies,setNotifies,sounds,setSounds,tellsFinished,setTellsFinished,playNotification,helperLook,setHelperLook,projectLook,setProjectLook,clownFigure,setClownFigure,searchAll:openSearch,restore:restoreChat,
     launched:rememberLaunch,startOf,startFor,startWork,
     select:requestTopic,takePanel:workspace.takePanel,
     // A stored session of an agent gets its row next to the chat in use.

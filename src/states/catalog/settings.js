@@ -188,6 +188,12 @@ module.exports = {place:'Settings',states:[
     await type('.settings-page .term-size input','16');
     await key('Enter','.settings-page .term-size input');
   }),
+  terminals('rows and letters with more space',async ({type,key}) => {
+    for (const [name,value] of [['Line height','170'],['Letter width','125']]) {
+      await type(['.settings-page input',name],value);
+      await key('Enter',['.settings-page input',name]);
+    }
+  }),
   terminals('menu of the fonts',({press}) => press('.settings-page [data-pick=font]')),
   terminals('menu of the fonts by a key',({key}) => key('ArrowDown','.settings-page [data-pick=font]')),
   terminals('font is not on this computer',async ({press,type}) => {
@@ -332,6 +338,7 @@ module.exports = {place:'Settings',states:[
   page('Helpers','stack of cards',({press}) => press(['.settings-page label','Stack of cards'])),
   notifications('on',{notifications:true,front:true}),
   notifications('sound is off',{notifications:true,front:true},({press}) => press('.settings-page [data-of=sound] input')),
+  notifications('finished tasks are on',{notifications:true,front:true},({press}) => press('.settings-page [data-of=finished] input')),
   notifications('window in the browser',{}),
   exportPage('saves into Downloads'),
   exportPage('saves into a chosen folder',{path:'D:\\Exports of the shop',chosen:true}),

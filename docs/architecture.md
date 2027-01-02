@@ -263,7 +263,7 @@ Each chat is a page of its own in a frame, so a fault in one chat does not touch
 
 All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.
 
-An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame. Each start and each end of a motion also makes the browser sort the layers of the whole window. So an icon gets one motion of half a minute with many acts, see [performers.js](../src/agents/performers.js), and not one for each act.
+An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame. Each start and each end of a motion also makes the browser sort the layers of the whole window. So an icon gets one motion of half a minute with many acts, see [performers.js](../src/agents/performers.js), and not one for each act. The browser decides at the start of a motion if it can move the icon alone. It cannot for an SVG element and for an icon out of sight, and one such motion is enough to draw the whole window at each picture of the screen. So the drawing is in a box that moves, and an icon moves only while it is on the screen.
 
 ### Chats without a page
 

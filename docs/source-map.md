@@ -480,6 +480,9 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [settings](../src/memory/settings.js)
 - [choice of what picks the records](../src/memory/recall-settings.js)
 - [form for a decision model of the user](../src/memory/model-form.js)
+- [for which projects the settings of the records are](../src/memory/recall-scope.js)
+- [how the records are picked](../src/memory/recall-rules.js)
+- [try of a message](../src/memory/recall-trial.js)
 - [the choice of one chat](../src/memory/chat-recall.js)
 - [early start of its models](../src/memory/early-start.js)
 - [what it needs from the list](../src/sidebar/memory.js)
@@ -567,6 +570,8 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [their tabs](../src/built-in/terminals/tabs.js)
 - [a terminal with its line](../src/built-in/terminals/pane.js)
 - [its screen](../src/built-in/terminals/screen.js)
+- [its web addresses](../src/built-in/terminals/links.js) with [their check](../checks/terminal-links.test.mjs)
+- [copy of a selection](../src/built-in/terminals/selected.js)
 - [its buttons](../src/built-in/terminals/tools.js)
 - [what runs, ends and fails](../src/built-in/terminals/work.js)
 - [cleared ones](../src/built-in/terminals/cleared.js)
@@ -583,6 +588,7 @@ Each line has one file or one small group of files. Git joins the lines of two b
 - [samples](../src/terminal-samples/index.js)
 - [check](../checks/agent-terminals.cjs)
 - [check of those of the user](../checks/own-terminals.cjs)
+- [check of the mouse in them](../checks/terminal-mouse.cjs)
 
 ## Moving figure of a clown
 

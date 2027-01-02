@@ -46,7 +46,8 @@ const pastimes = [
 const isTight = icon => !!icon.closest('.crew');
 const dip = [1,.15,1].map((opacity,at) => ({offset:at / 2,opacity,easing:'ease-in-out'}));
 // One motion for many acts with their rests. The browser moves an icon without the page, but each start and each end of a motion
-// makes it sort the layers of the whole window. With a motion for each act, ten agents kept a large window busy all the time.
+// makes it sort the layers of the whole window. And it moves only a box without the page, not an SVG element, see sidebar/brands.js.
+// With a motion for each act, ten agents kept a large window busy all the time.
 const SCENE_MS = 30_000;
 const lengthOf = acts => acts.reduce((sum,{time,rest}) => sum + time + rest,0);
 function scene(acts, posesOf, still) {
@@ -68,6 +69,14 @@ const stands = () => calm.matches || document.documentElement.dataset.status ===
 // and the line in the chat.
 function createTroupe(stage) {
   const troupe = new Map();
+  // The browser decides at the start of a motion if it can move the icon without the page. For an icon out of sight it cannot, and
+  // then the page draws the whole window at each picture of the screen, also after the icon came into view. So only an icon on the
+  // screen has a motion.
+  const seen = new WeakSet(),keyOf = new WeakMap();
+  const sight = new IntersectionObserver(entries => {
+    for (const {target,isIntersecting} of entries) isIntersecting ? seen.add(target) : seen.delete(target);
+    for (const key of new Set(entries.map(({target}) => keyOf.get(target)))) if (troupe.has(key)) join(key);
+  });
   let callers = new Set(),idlers = new Set();
   const moodOf = key => callers.has(key) ? 'calls' : idlers.has(key) ? 'idles' : 'works';
   const between = (from,to) => from + Math.floor(Math.random() * (to - from + 1));
@@ -116,13 +125,19 @@ function createTroupe(stage) {
   // the others turn over.
   function join(key) {
     const performer = troupe.get(key),icons = stage(key);
+    for (const icon of performer.icons) if (!icons.includes(icon)) sight.unobserve(icon);
+    for (const icon of icons) {
+      keyOf.set(icon,key);
+      if (!performer.icons.includes(icon)) sight.observe(icon);
+    }
+    performer.icons = icons;
     for (const [icon,motion] of performer.motions) {
-      if (icons.includes(icon) && motion.timeline === icon.ownerDocument.timeline) continue;
+      if (icons.includes(icon) && seen.has(icon) && motion.timeline === icon.ownerDocument.timeline) continue;
       motion.cancel();
       performer.motions.delete(icon);
     }
     for (const icon of icons) {
-      if (performer.motions.has(icon)) continue;
+      if (performer.motions.has(icon) || !seen.has(icon)) continue;
       const motion = icon.animate(framesFor(icon,performer.list),{duration:performer.length,iterations:performer.mood === 'calls' ? Infinity : 1});
       motion.currentTime = performance.now() - performer.start;
       performer.motions.set(icon,motion);
@@ -132,6 +147,7 @@ function createTroupe(stage) {
     const performer = troupe.get(key);
     clearTimeout(performer.timer);
     performer.motions.forEach(motion => motion.cancel());
+    performer.icons.forEach(icon => sight.unobserve(icon));
     troupe.delete(key);
   }
   /** The keys of the agents: working, calling for those that wait for the user, and idling for those that wait for something else. */
@@ -145,7 +161,7 @@ function createTroupe(stage) {
     const keys = stands() ? new Set() : new Set([...working,...calling,...idling]);
     for (const key of troupe.keys()) if (!keys.has(key)) leave(key);
     for (const key of keys) {
-      if (!troupe.has(key)) troupe.set(key,{motions:new Map(),solos:[],hops:between(1,3)});
+      if (!troupe.has(key)) troupe.set(key,{motions:new Map(),icons:[],solos:[],hops:between(1,3)});
       if (troupe.get(key).mood === moodOf(key)) join(key);
       else begin(key);
     }

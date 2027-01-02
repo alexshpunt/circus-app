@@ -225,6 +225,7 @@
 - [sample](../src/own-agents/samples.js)
 - [states](../src/states/catalog/own-agents.js)
 - [check](../checks/own-agents.test.mjs)
+- [marks of all agents](../src/agents/marks/README.md), a pack of SVG files with its [list](../src/agents/marks/pack.json) and its [check](../checks/agent-marks.test.mjs)
 
 ## Sandboxed reviews
 

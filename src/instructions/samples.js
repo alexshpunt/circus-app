@@ -26,10 +26,10 @@ module.exports = function createSamples(chatOf) {
   return {
     write,newest:place => stepsOf(place)[0],
     tellChat:(name, change) => chats.get(name)(change),
-    /** add(change): puts a change of this chat into its history. */
+    /** add(change): puts a change of this chat into its history. A chat can have no name, and a change of the user has no chat. */
     follow(name, add) {
       chats.set(name,add);
-      for (const [place,steps] of histories) for (const {by,version} of steps) if (by?.session === chatOf(name).session) add({place,version});
+      for (const [place,steps] of histories) for (const {by,version} of steps) if (by && by.session === chatOf(name).session) add({place,version});
     },
     readFile:async (project, name) => name === 'AGENTS.md' && project.name === 'Development' ? FILE : null,
     async ask({path,body}) {

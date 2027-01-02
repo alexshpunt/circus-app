@@ -12,17 +12,20 @@ module.exports = function createNotificationSettings(sidebar) {
     <div class="settings-with-examples settings-card">
       <label class="settings-switch" data-of="notification"><input type="checkbox"><span>Show a notification of Windows</span></label>
       <label class="settings-switch" data-of="sound"><input type="checkbox"><span>Play a sound</span><button class="minibtn" title="Hear the sound">Listen</button></label></div>
+    <div class="settings-card"><label class="settings-switch" data-of="finished"><input type="checkbox"><span>Tell also when an agent finished its task</span></label></div>
     <p data-of="quiet">“Do not disturb” of Windows holds the notifications back, but not the sound.</p>`;
-  const part = name => box.querySelector(`[data-of=${name}]`),[notification,sound] = ['notification','sound'].map(name => part(name).querySelector('input'));
+  const part = name => box.querySelector(`[data-of=${name}]`),[notification,sound,finished] = ['notification','sound','finished'].map(name => part(name).querySelector('input'));
   notification.onchange = () => sidebar().setNotifies(notification.checked);
   sound.onchange = () => sidebar().setSounds(sound.checked);
+  finished.onchange = () => sidebar().setTellsFinished(finished.checked);
   part('sound').querySelector('button').onclick = () => sidebar().playNotification();
   return {id:'notifications',group:'App',name:'Notifications',icon:'Alert',box,known:() => true,paint() {
-    const {canNotify,notifies,sounds} = sidebar();
+    const {canNotify,notifies,sounds,tellsFinished} = sidebar();
     // A window in the browser has only the sound.
     for (const name of ['notification','quiet']) part(name).hidden = !canNotify();
     if (!box.querySelector('.example')) part('notification').append(createExample('chat',EXAMPLE));
     notification.checked = notifies();
     sound.checked = sounds();
+    finished.checked = tellsFinished();
   }};
 };

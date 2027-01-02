@@ -35,11 +35,12 @@ const LATER = [[2,'Website',1,'The trial asks for a card at the start'],[8,'Webs
  */
 module.exports = function createSamples(chatOf) {
   const watchers = new Set(),catalogs = [],records = new Map(),steps = [];
-  const samples = {key:'samples',reads:200,writes:200,delay:0,starts:0,entries:{},recalls:{},decisions:{chosen:'typesafe',local:{state:'ready',received:278e6,total:278e6},models:[
+  const samples = {key:'samples',reads:200,writes:200,delay:0,starts:0,entries:{},recalls:{},decisions:{chosen:'typesafe',rules:{most:5,strictness:'normal',wishes:'',catalogs_off:[],kinds_off:[]},projects:{Kitchen:{chosen:'local',rules:{most:3,strictness:'normal',wishes:'',catalogs_off:[],kinds_off:['episode']}}},local:{state:'ready',received:278e6,total:278e6},models:[
     {id:'local',name:'This computer',by:'no decision model',isReady:true},
     {id:'typesafe',name:'Jev',by:'TypeSafe',isReady:true,keyPage:'https://console.typesafe.ai'},
     {id:'openrouter',name:'Jev',by:'OpenRouter',isReady:false,keyPage:'https://openrouter.ai/keys'},
-    {id:'pi:typesafe/jev-latest',name:'Jev',by:'Pi, typesafe',isReady:true}]}};
+    {id:'pi:typesafe/jev-latest',name:'Jev',by:'Pi, typesafe',isReady:true},
+    {id:'extension:topics',name:'By topic',by:'the extension topics',isReady:true,extension:{name:'topics',about:'The newest records of the catalog that fits the message best',uses:[]}}]}};
   // As in Circus Core, a version tells only which one is newer.
   let newest = 1000;
   const tell = () => {for (const run of [...watchers]) run()};
@@ -78,11 +79,28 @@ module.exports = function createSamples(chatOf) {
     return {status:204,body:null};
   }
   /** The user chooses who picks the records. Returns why it does not work. A key with the word "wrong" is not accepted. */
-  function decide(pathname, {service,key,model}) {
+  function decide(pathname, {service,key,model,project}) {
     const {decisions} = samples,chosen = decisions.models.find(({id}) => id === (service ?? model));
     if (pathname === '/memory/key') Object.assign(chosen,{isReady:true,isWrong:key.includes('wrong')});
     else if (chosen?.isWrong) return `${chosen.by} does not accept the key`;
-    else decisions.chosen = model;
+    else (decisions.projects[project] ?? decisions).chosen = model;
+  }
+  /** How the records are picked, for all projects or for one. */
+  function setRules(pathname, {project,rules,isOwn}) {
+    const {decisions} = samples;
+    if (pathname === '/memory/rules') (decisions.projects[project] ?? decisions).rules = rules;
+    else if (isOwn) decisions.projects[project] = structuredClone({chosen:decisions.chosen,rules:decisions.rules});
+    else delete decisions.projects[project];
+    return {status:204,body:null};
+  }
+  /** The records that share a long word with the message. Each next one is a little less sure. */
+  function tryMessage({message,project}) {
+    const {chosen,rules} = samples.decisions.projects[project] ?? samples.decisions,words = message.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? [];
+    const isUnchecked = chosen === 'local',isModel = !isUnchecked && !chosen.startsWith('extension:');
+    const found = [...records.values()].filter(({now:{is_deleted,catalog,kind,name,summary}}) => !is_deleted && ['global',project].includes(catalog.split('/')[0])
+      && !rules.catalogs_off.includes(catalog) && !rules.kinds_off.includes(kind) && words.some(word => (name + ' ' + summary).toLowerCase().includes(word.slice(0,5))));
+    return {status:200,body:{records:found.slice(0,rules.most).map(({number,now:{name,summary}}, at) => ({number,name,summary,score:isModel ? 0.96 - at * 0.07 : null})),
+      isUnchecked,reason:null,wordsOnly:null,steps:{meaning:62,search:9,...isUnchecked ? {nearest:4} : isModel ? {decision:840} : {extension:3}}}};
   }
   function answer(method, {pathname,searchParams}, body) {
     if (pathname === '/memory/models') return samples.decisions;
@@ -110,6 +128,8 @@ module.exports = function createSamples(chatOf) {
       if (status !== 200) return {status,body:{error:'Circus Core did not answer.'}};
       if (path === '/memory/model/save') return keepModel(body);
       if (path === '/memory/model/remove') return removeModel(body);
+      if (path === '/memory/rules' || path === '/memory/own') return setRules(path,body);
+      if (path === '/memory/trial') return tryMessage(body);
       if (path === '/memory/key' || path === '/memory/model') {
         const error = decide(path,body);
         return error ? {status:400,body:{error}} : {status:204,body:null};

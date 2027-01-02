@@ -37,6 +37,15 @@ test('a change of an agent comes with its history',async () => {
   assert.equal(client.hasText('Kitchen'),true);
   assert.deepEqual(client.stepsOf('Kitchen').map(({by,before}) => [by.session,before]),[['Countertop','']]);
 });
+test('a sample chat gets only its own changes, and one without a name gets none',() => {
+  const core = createSamples(session => ({agent:'pi',session})),changesOf = name => {
+    const all = [];
+    core.follow(name,({place}) => all.push(place));
+    return all;
+  };
+  assert.deepEqual(changesOf('Website'),['Development']);
+  assert.deepEqual(changesOf(undefined),[]);
+});
 test('the user changes a text, takes it back and brings it back',async () => {
   const {client} = await startWith('Development'),before = client.now('Development');
   await client.change('Development',before.version,'Use pnpm.');
