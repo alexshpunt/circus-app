@@ -1,6 +1,8 @@
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { createLiveRoutes, sendLivePage } from '../real/routes.mjs';
+import { promisify } from 'node:util';
+import { gzip } from 'node:zlib';
+import { asLive, createLiveRoutes, sendHtml } from '../real/routes.mjs';
 import { createAccess } from './access.mjs';
 import { noKeyPage } from './no-key.mjs';
 import { readPage, VERSION } from './release.mjs';
@@ -15,6 +17,7 @@ const HEADERS = {
   'Content-Security-Policy':"frame-ancestors 'none'",'Cross-Origin-Opener-Policy':'same-origin','Cross-Origin-Resource-Policy':'same-origin'
 };
 const ICON = new URL('icon.svg',import.meta.url);
+const compress = promisify(gzip);
 const PNG = new URL('icon.png',import.meta.url);
 
 /**
@@ -32,8 +35,8 @@ export function createSite({key,outside,keepOutside,agents,openOutside,stop}) {
     const {port} = req.socket.address(),route = `${req.method} ${req.url}`,isOutside = access.isOutside(req);
     if (!access.isOwnHost(req,port)) return res.writeHead(403).end();
     // The page itself has nothing private.
-    if (route === 'GET /') return sendLivePage(res,await readPage());
-    if (route === 'GET /key') return res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(noKeyPage(isOutside));
+    if (route === 'GET /') return sendPage(req,res);
+    if (route === 'GET /key') return sendHtml(res,noKeyPage(isOutside));
     if (route === 'GET /icon.svg') return res.writeHead(200,{'Content-Type':'image/svg+xml'}).end(await readFile(ICON));
     if (route === 'GET /icon.png') return res.writeHead(200,{'Content-Type':'image/png'}).end(await readFile(PNG));
     if (req.method === 'GET' && req.url.startsWith(MANIFEST)) return sendManifest(req,res);
@@ -52,6 +55,13 @@ export function createSite({key,outside,keepOutside,agents,openOutside,stop}) {
       res.on('close',() => far.delete(res));
     }
     if (!await live(req,res)) res.writeHead(404).end();
+  }
+  // It has about 9 MB, and a phone can be far away.
+  async function sendPage(req, res) {
+    const html = asLive(await readPage());
+    if (!/\bgzip\b/.test(req.headers['accept-encoding'])) return sendHtml(res,html);
+    res.setHeader('Content-Encoding','gzip');
+    sendHtml(res,await compress(html));
   }
   async function takeTicket(req, res) {
     if (!access.isOwnPage(req)) return res.writeHead(403).end();

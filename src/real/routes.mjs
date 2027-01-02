@@ -6,9 +6,10 @@ import { AgentHosts } from './hosts.mjs';
 const FLAG = '<script>window.circusLive=true</script>';
 const KEEP_ALIVE_MS = 15000;
 
-/** page: the one of the app, see appPreview(). */
-export function sendLivePage(res, page) {
-  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(page.replace('<script',() => FLAG + '<script'));
+/** Returns the page of the app, see appPreview(), for the connection with real agents. */
+export const asLive = page => page.replace('<script',() => FLAG + '<script');
+export function sendHtml(res, html) {
+  res.writeHead(200,{'Content-Type':'text/html; charset=utf-8'}).end(html);
 }
 
 // Another site must not start agents: a browser sends its origin, and JSON needs a permission first.
@@ -34,7 +35,7 @@ export function createLiveRoutes(agents = new AgentHosts(), isOwnPage = isSameOr
   }
   // This page does not reload after a change of the source: the reload would close the chats.
   async function sendPreview(_, res) {
-    sendLivePage(res,await appPreview());
+    sendHtml(res,asLive(await appPreview()));
   }
   async function sendExtension(req, res) {
     const text = await agents.readExtension(req.url);

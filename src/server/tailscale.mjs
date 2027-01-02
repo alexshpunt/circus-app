@@ -23,7 +23,7 @@ async function findConnected() {
 /** The user sees what Tailscale tells, such as the address where it wants a permission. */
 async function serve(program, ...words) {
   const [code] = await once(spawn(program,['serve',...words],{stdio:['ignore','ignore','inherit'],windowsHide:true}),'exit');
-  if (code) throw new Error('Tailscale did not change its settings. On Linux, this lets you do it: sudo tailscale set --operator=$USER');
+  if (code) throw new Error('Tailscale did not change its settings.');
 }
 /** Leads an address of the network to a port of this computer. Resolves with the address. It stays the same at each call. */
 export async function openAddress(port) {
