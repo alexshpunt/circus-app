@@ -247,6 +247,7 @@ function updateAgent(session, item) {
   const changed = next.state !== last.state;
   // A chat without marks, such as one of the samples, is done after each reply.
   if (changed && !doneTimes(item)) item.unread = next.state === 'idle' && last.state === 'working' && !next.stopped;
+  if (changed && !doneTimes(item) && item.unread) tellFinished(item);
   if (isRead(item)) markRead(item);
   if (markOf(item) === mark && !activeHidden().length) patchWords(item);
   else patchAgents();
@@ -267,6 +268,7 @@ function followDone(item) {
   if (item.done === time) return;
   item.done = time;
   item.unread = isUnread(item);
+  if (item.unread) tellFinished(item,time);
 }
 function showDone(done, machine) {
   if (!done) return doneOn.delete(machine);

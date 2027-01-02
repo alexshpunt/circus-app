@@ -38,19 +38,29 @@ const talk = name => [{from_user:true,text:`Hello ${name}`,time},{from_user:fals
   async function checkRoom(width) {
     await page.setViewportSize({width,height:760});
     await page.waitForTimeout(250);
-    const {row,buttons,path,count} = await baker.evaluate(() => {
+    const {agent,row,buttons,path,count} = await baker.evaluate(() => {
       const box = element => {const {left,right,top,bottom} = element.getBoundingClientRect();return {left,right,top,bottom}};
       const buttons = [...document.querySelectorAll('.extension-status button')].filter(button => button.offsetWidth);
-      return {row:box(document.querySelector('.extension-status')),buttons:buttons.map(box),path:document.querySelector('#sessionInfo .path').offsetWidth,count:buttons.at(-1).textContent};
+      return {agent:box(document.querySelector('#contextUsage')),row:box(document.querySelector('.extension-status')),buttons:buttons.map(box),path:document.querySelector('#sessionInfo .path').offsetWidth,count:buttons.at(-1).textContent};
     });
     for (const button of buttons) assert.ok(button.left >= row.left - 1 && button.right <= row.right + 1,`${width}: a line is cut`);
     assert.ok(buttons.every(({top}) => top === buttons[0].top),`${width}: one row`);
     assert.ok(path > 40,`${width}: the folder stays`);
+    assert.ok(row.right <= agent.left || row.bottom <= agent.top,`${width}: nothing lies under the agent`);
     assert.equal(count,buttons.length - 1 === 5 ? '' : '+' + (6 - buttons.length),`${width}: the count`);
     await shot('status-' + width);
     return buttons.length - 1;
   }
+  // A usual chat also has the context, a branch, a model and a level in this row.
+  await baker.evaluate(() => {
+    const at = selector => document.querySelector(selector);
+    at('#contextUsage').hidden = false;
+    at('#usedValue').textContent = '53%';
+    for (const [chip,text] of [['#modelChip','Claude Opus 5.6'],['#levelChip','high']]) Object.assign(at(chip),{hidden:false,textContent:text}).style.display = 'flex';
+    at('#sessionPath').insertAdjacentHTML('beforeend','<span class="separator">·</span><span class="branch"><svg class="ico"></svg><bdi>develop</bdi></span>');
+  });
   const wide = await checkRoom(1700),usual = await checkRoom(1280),narrow = await checkRoom(420);
+  for (const width of [680,600,561,460,340]) await checkRoom(width);
   assert.ok(wide > narrow && wide >= usual && usual >= narrow,[wide,usual,narrow].join());
   await page.setViewportSize({width:1280,height:760});
 

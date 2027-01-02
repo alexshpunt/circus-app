@@ -144,7 +144,8 @@ body:not(.home) .options .chip{flex:none}
   #sessionInfo .location{gap:5px}
   body:not(.home) .options{row-gap:4px}
 }
-@media(max-width:390px){
+/* The place, the path and the branch do not fit next to the agent here, so they get a line of their own. */
+@media(max-width:560px){
   body:not(.home) #sessionInfo{flex-basis:100%;height:24px;margin-inline:3px}
 }
 .composer{position:relative}

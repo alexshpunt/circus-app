@@ -35,8 +35,12 @@ if(window.circusLive){
     }
   }
   document.head.append(Object.assign(document.createElement('link'),{rel:'icon',href:'/icon.svg'}),Object.assign(document.createElement('link'),{rel:'apple-touch-icon',href:'/icon.png'}));
+  const around=Object.assign(document.createElement('meta'),{name:'theme-color'});
+  document.head.append(around);
   Object.assign(runner,{
     inBrowser:true,
+    // A phone continues the page in this color, behind its clock.
+    paintAround(color){document.body.style.background=around.content=color},
     // Another window of Circus is another one of the browser.
     open(){window.open(location.pathname+(sessionStorage.getItem(STANDALONE)?'#window':''),'_blank','noopener')},
     changed(w){
