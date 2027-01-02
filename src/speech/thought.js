@@ -26,7 +26,7 @@ module.exports = function createThought({transcribe,isFinished,send,clock,keep,f
   };
   const filesOf = given => given.map(piece => piece.file);
   function add(samples) {
-    // No state: the states have no microphone, so no piece comes. checks/conversation.cjs speaks some.
+    // No state: nobody speaks in the states, so no piece comes. checks/conversation.cjs speaks some.
     pieces.push({samples,file:keep(samples),words:transcribe(samples).catch(error => {console.warn('A piece has no words:',error)})});
   }
   function sendAll(goesOn = false) {
