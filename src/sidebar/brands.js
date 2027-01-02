@@ -9,13 +9,20 @@ function markImage(set,id) {
   if (svg && !markImages.has(key)) markImages.set(key,'data:image/svg+xml,' + encodeURIComponent(svg));
   return markImages.get(key);
 }
-/** A line drawing in the 16 px box. It takes the color of the text, and its thin lines take the weight of the other icons. */
+/**
+ * The box of a mark. An agent at work moves the box and not the drawing: the browser moves a box without the page, but for an
+ * SVG element it draws the whole window again at each picture of the screen.
+ */
+const boxed = (label,drawing) => `<span class="harness" ${label}>${drawing}</span>`;
+// The usual weight of a line. A mark with another one is bold on purpose and keeps it.
+const LINE = '1.35';
+/** A line drawing in the 16 px box. It takes the color of the text, and its usual lines take the weight of the other icons. */
 function markLine(id) {
   const [,root,body] = harnessMarks.line[id].match(/^<svg([^>]*)>(.*)<\/svg>$/s);
   const [x,y,width,height] = root.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number),scale = 16 / Math.max(width,height);
   const own = Object.fromEntries([...root.matchAll(/ (fill|fill-rule|stroke|stroke-width|stroke-linecap|stroke-linejoin)="([^"]+)"/g)].map(([,name,value]) => [name,value]));
   const {'stroke-width':weight,...rest} = {fill:'none',stroke:'none',...own};
-  return `<g transform="translate(8 8) scale(${+scale.toFixed(5)}) translate(${-x - width / 2} ${-y - height / 2})" ${Object.entries(rest).map(([name,value]) => `${name}="${value}"`).join(' ')}${weight ? ` style="stroke-width:var(--line-weight,${weight})"` : ''}>${body}</g>`;
+  return `<g transform="translate(8 8) scale(${+scale.toFixed(5)}) translate(${-x - width / 2} ${-y - height / 2})" ${Object.entries(rest).map(([name,value]) => `${name}="${value}"`).join(' ')}${weight ? ` style="stroke-width:${weight === LINE ? `var(--line-weight,${LINE})` : weight}"` : ''}>${body}</g>`;
 }
 /**
  * A single animation target for all sets. src: the color drawing, or nothing for a mark that has only its shape. flat: the one in plain
@@ -24,18 +31,17 @@ function markLine(id) {
 function pairedMark(src,line,name,flat) {
   const label = name ? `role="img" aria-label="${name}" title="${name}"` : 'aria-hidden="true"';
   const image = (href,shown) => `<image style="display:${shown}" href="${esc(href)}" width="16" height="16"/>`;
-  return `<svg class="harness" ${label} viewBox="0 0 16 16">` +
+  return boxed(label,'<svg viewBox="0 0 16 16" aria-hidden="true">' +
     (src ? image(src,flat ? 'var(--relief-drawing,inline)' : 'var(--color-drawing,inline)') : '') + (flat ? image(flat,'var(--flat-drawing,none)') : '') +
-    `<g style="${src ? 'display:var(--line-drawing,none);' : ''}stroke-width:var(--line-weight,1.35)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${line}</g></svg>`;
+    `<g style="${src ? 'display:var(--line-drawing,none);' : ''}stroke-width:var(--line-weight,1.35)" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${line}</g></svg>`);
 }
 function harnessIcon(id) {
-  if (id == null) return `<svg class="harness" role="img" aria-label="Agent" viewBox="0 0 16 16">
-    <title>Agent</title>
+  if (id == null) return boxed('role="img" aria-label="Agent" title="Agent"',`<svg viewBox="0 0 16 16" aria-hidden="true">
     <path d="M6.5 3.6Q7.35 8.25 11.95 9.1Q7.35 9.95 6.5 14.6Q5.65 9.95 1.05 9.1Q5.65 8.25 6.5 3.6Z"/>
-    <path d="M12.5 1.2v4.2m-2.1-2.1h4.2"/></svg>`;
+    <path d="M12.5 1.2v4.2m-2.1-2.1h4.2"/></svg>`);
   const name = esc(harnessNames.get(id) || id);
   if (Object.hasOwn(harnessMarks.line,id)) return pairedMark(markImage('color',id),markLine(id),name,markImage('flat',id));
   const shape = harnessShapes.get(id);
   if (shape) return shapeMark(shape,name);
-  return `<svg class="harness" role="img" aria-label="${name}" viewBox="0 0 13 13"><path d="M2 3L6 6.5L2 10M7 10H11"/></svg>`;
+  return boxed(`role="img" aria-label="${name}"`,'<svg viewBox="0 0 13 13" aria-hidden="true"><path d="M2 3L6 6.5L2 10M7 10H11"/></svg>');
 }

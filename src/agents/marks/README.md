@@ -15,10 +15,10 @@ The name of a file is the ID of the agent: the one in the ACP registry, or the o
 1. Draw the SVG. It must be clear at 16 px: few parts, no thin details. The `viewBox` is a square around the drawing, without an empty edge. Thin lines are 1.35 wide in a box of 16.
 2. Save it in the folder of its set.
 3. Write in [pack.json](./pack.json) where the drawing comes from and its license. `{"same": "<id>"}` takes the drawings of another agent.
-4. Run `node --test checks/agent-marks.test.mjs`. Look at the result in the UI kit, section **Agent marks**, in each theme.
+4. Run `node --test checks/agent-marks.test.mjs`. Look at the result in the UI kit, section **Icons of agents, chats and projects**, in each theme.
 
 If the license asks for a notice, add it to [THIRD-PARTY-NOTICES.md](../../../THIRD-PARTY-NOTICES.md).
 
-In the code, `harnessIcon(id)` of [agents/icon](../icon.js) gives the mark in the set of the theme, and `kit.agentIcon(id)` gives it to an extension. An agent without a mark shows the shape of its icon in the registry after the installation, and before it the sign of a terminal.
+In the code, `harnessIcon(id)` of [agents/icon](../icon.js) gives the mark for all sets, and the theme shows one of them. An extension gets the same from `kit.agentIcon(id)`. An agent without a mark shows the shape of its icon in the registry after the installation, and before it the sign of a terminal.
 
 The names and marks are trademarks of their owners. Circus is not made or approved by them.

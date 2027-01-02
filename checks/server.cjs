@@ -35,6 +35,8 @@ async function fieldHas({page,app}, wanted) {
     await chat.send('Hello');
     await chat.answered('Hello from Pi');
     console.log('A message got its answer');
+    // A phone continues the page behind its clock in this color, and the page of the review bar is dark.
+    assert.equal(await page.evaluate(() => getComputedStyle(document.body).backgroundColor),'rgb(239, 231, 217)');
 
     await app.locator('#input').fill('A draft');
     await page.locator('.shell .chat-tab.current [role=tab]').press('Control+t');

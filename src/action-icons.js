@@ -144,5 +144,7 @@ module.exports.library = (name,url,kind = '',{offset = 0,width = 16,svg} = {}) =
   if (!url || !Object.hasOwn(lines.library,name)) return;
   const [x,y,w,h] = svg.match(/viewBox="([^"]+)"/)[1].split(' ').map(Number);
   const plain = `<g transform="translate(8 8) scale(${16/Math.max(w,h)}) translate(${-x-w/2} ${-y-h/2})">${flatOf('library '+name,svg.replace(/^<svg[^>]*>|<\/svg>$/g,''),[x+w/2,y+h/2])}</g>`;
-  return pair(`<image href="${url}" x="${-offset}" width="${width}" height="16"/>`,lines.library[name],kind ? ' '+kind : '','',plain);
+  const icon = pair(`<image href="${url}" x="${-offset}" width="${width}" height="16"/>`,lines.library[name],'','',plain);
+  // The icon of a chat or a project moves, so it has a box, see sidebar/brands.js.
+  return kind ? `<span class="${kind}" aria-hidden="true">${icon}</span>` : icon;
 };
