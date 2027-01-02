@@ -14,7 +14,8 @@ export function system() {
 }
 /** Resolves with whether the program started and did not fail. */
 export async function run(program, ...words) {
-  const child = spawn(program,words,{detached:true,stdio:'ignore',windowsHide:true});
+  // PowerShell does nothing without a console and tells no error. What it starts outlives this process anyway.
+  const child = spawn(program,words,{detached:process.platform !== 'win32',stdio:'ignore',windowsHide:true});
   child.unref();
   const timer = Promise.withResolvers(),wait = setTimeout(() => timer.resolve([0]),STARTED_MS);
   try {
@@ -33,5 +34,5 @@ export function powershell(script) {
   // The PATH of WSL can be without Windows.
   const inWsl = '/mnt/c/Windows/System32/' + POWERSHELL,program = existsSync(inWsl) ? inWsl : 'powershell.exe';
   const code = Buffer.from(`$ErrorActionPreference='Stop';$ProgressPreference='SilentlyContinue';${script}`,'utf16le').toString('base64');
-  return [program,'-NoProfile','-NonInteractive','-OutputFormat','Text','-EncodedCommand',code];
+  return [program,'-NoProfile','-NonInteractive','-EncodedCommand',code];
 }

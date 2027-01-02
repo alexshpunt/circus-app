@@ -3,7 +3,6 @@ import { execFile, spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { promisify } from 'node:util';
 import { findProgram } from '../real/core.mjs';
-import { powershell } from './system.mjs';
 
 const FILES = 'https://github.com/alexshpunt/circus-core/releases/latest/download/';
 const IS_WINDOWS = process.platform === 'win32';
@@ -30,7 +29,7 @@ export async function prepareCore() {
 }
 async function install() {
   try {
-    if (IS_WINDOWS) return await succeeds(powershell(`& ([scriptblock]::Create((Invoke-RestMethod '${FILES}fork-install.ps1')))`));
+    if (IS_WINDOWS) return await succeeds(['powershell.exe','-NoProfile','-Command',`& ([scriptblock]::Create((Invoke-RestMethod '${FILES}fork-install.ps1')))`]);
     const answer = await fetch(FILES + 'fork-install.sh');
     if (!answer.ok) throw new Error(`${answer.url} answered ${answer.status}`);
     return await succeeds(['sh','-s'],await answer.text());
