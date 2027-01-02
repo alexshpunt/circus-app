@@ -27,7 +27,7 @@ const {openNative,reloadNative} = require('./lib/native.cjs');
   assert.ok(offered.includes('Tasks') && !offered.includes('History') && !offered.includes('Changes'),offered.join());
   await at('#docNew .view-row').filter({hasText:'Tasks'}).click();
   await tab('Tasks').waitFor();
-  assert.deepEqual(await at('.tasks-bar [role=radio]').allInnerTexts(),['Milestones','All tasks','Graph']);
+  assert.deepEqual(await at('.tasks-bar [role=radio]').allInnerTexts(),['Milestones','All tasks','Graph','Statistics']);
   await at('.tasks-bar [data-key=view-graph]').click();
   // It stands as far from the sidebar as the tab of a chat, see below.
   const viewTab = await at('.pane-tab.current').boundingBox().then(box => box.x);
