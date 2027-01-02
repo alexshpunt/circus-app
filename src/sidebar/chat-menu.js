@@ -44,7 +44,7 @@ async function copyAddress(item) {
   chat().demo.toast(news);
 }
 function askToRestart(item) {
-  const run = () => inChat(item,demo => demo.restart()),busy = busyWith(item);
+  const run = () => inChat(item,demo => demo.restart()),busy = workOf(item);
   if (!busy) return run();
   ask({item,key:'restart',label:'Restart agent',text:`<strong>${esc(item.name)}</strong> ${busy}.`,yes:'Stop and restart',run});
 }
@@ -55,7 +55,7 @@ async function sleep(item) {
   if (!await stops) chat().demo.toast(`${item.name} did not stop`);
 }
 function askToSleep(item) {
-  const run = () => sleep(item),busy = busyWith(item);
+  const run = () => sleep(item),busy = workOf(item);
   if (!busy) return run();
   ask({item,key:'sleep',label:'Put agent to sleep',text:`<strong>${esc(item.name)}</strong> ${busy}.`,yes:'Stop and sleep',run});
 }

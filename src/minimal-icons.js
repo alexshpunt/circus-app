@@ -79,6 +79,7 @@ module.exports = {
   priority2: '<path d="M1.5 11L8 4.5L14.5 11"/>',
   priority3: '<path d="M1.5 6H14.5M1.5 10H14.5"/>',
   priority4: '<path d="M1.5 5L8 11.5L14.5 5"/>',
+  statistics: '<rect x="1.5" y="8" width="3" height="6.7" rx="1"/><rect x="6.5" y="1.3" width="3" height="13.4" rx="1"/><rect x="11.5" y="5" width="3" height="9.7" rx="1"/>',
   epic: '<path d="M8 1.2L14.8 4.7L8 8.2L1.2 4.7ZM1.2 8L8 11.5L14.8 8M1.2 11.3L8 14.8L14.8 11.3"/>',
   home: '<path d="M1.2 7.5L8 1.2L14.8 7.5M2.7 6.3V14.7H6.2V9.5H9.8V14.7H13.3V6.3"/>',
   calendar: '<rect x="1.3" y="3" width="13.4" height="11.7" rx="1.6"/><path d="M4.8 1.2V4.5M11.2 1.2V4.5M1.3 7H14.7M4.6 10.5H6.3"/>'

@@ -10,6 +10,7 @@ const FAILURES = {
   silent:() => new Error('The microphone gives no sound.'),
   disk:text => new Error(`Circus cannot write the recording: ${text}`),
   other:text => new Error(`The microphone did not open: ${text}`),
+  // No state: the page records itself then, see recorder.js.
   recorder:() => named('NoRecorder','The recorder of Circus does not answer.')
 };
 const failureOf = ({reason,message}) => FAILURES[reason](message);
