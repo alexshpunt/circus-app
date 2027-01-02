@@ -8,6 +8,7 @@ const voiceText = require('speech/voice-text');
 module.exports = function createKeptRecordings({recordings,assets,save}) {
   // The recording is safe without its note, so a failure only leaves the list less clear.
   function note(asset, about) {
+    // No state: only the console gets a failure.
     if (asset?.recordedAs) recordings.ask('note',{name:asset.recordedAs,about}).catch(error => console.warn('The app did not note it:',error));
   }
 

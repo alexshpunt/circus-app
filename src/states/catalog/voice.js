@@ -171,6 +171,10 @@ module.exports = {place:'Voice',states:[
     await press(inRow('listen'));
     await see('.recording-row [title=Pause]');
   }}),
+  keptRecordings('A recording of the list is deleted with the keys',{async last({key,until,find}) {
+    for (const name of ['ArrowDown','ArrowRight','Shift','Delete']) await key(name);
+    await until(() => find('.recording-row').length === 2,'the list without the recording');
+  }}),
   keptRecordings('A recording of the list is gone',{async last({press,see},frame) {
     frame.fetch = async () => new frame.Response('',{status:404});
     await press(inRow('listen'));
