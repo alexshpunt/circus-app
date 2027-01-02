@@ -74,7 +74,8 @@ const {openView} = require('./lib/panel.cjs');
   assert.deepEqual(lost,[]);
 
   // The pane that the user works in gets the keys, the new tabs and the settings.
-  await at('.term-pane:visible .term-screen').click();
+  // A press on the name of a file would open it, and the middle of the screen can have one.
+  await at('.term-pane:visible .term-row').filter({hasText:'On branch'}).click({position:{x:5,y:5}});
   assert.deepEqual(await rows(),['Changes*','Files*','shell**']);
   await page.keyboard.type('ls');
   await page.keyboard.press('Enter');
