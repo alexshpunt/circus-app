@@ -1,4 +1,4 @@
-// What a notice of an agent says in its row. See the notices in docs/design.md, and real/notices for the form of a notice.
+// What a notice of an agent says in its row. See the notices in docs/design-chat.md, and real/notices for the form of a notice.
 const {readable,brief} = require('agents/failure-words');
 
 const NAMES = {error:'Error',warning:'Warning',info:'Note'};

@@ -145,7 +145,7 @@ async function check(profile) {
     [el.offsetWidth,el.offsetHeight,getComputedStyle(el,'::before').backgroundColor]),[28,28,'rgba(0, 0, 0, 0)']);
   const current = app.locator('#projects #list .row.current');
   assert.deepEqual(await current.evaluate(el =>
-    [getComputedStyle(el).backgroundColor,getComputedStyle(el.querySelector('.name')).fontWeight]),['rgba(0, 0, 0, 0)','600']);
+    [getComputedStyle(el).backgroundColor,getComputedStyle(el.querySelector('.name')).fontWeight]),['rgb(227, 236, 255)','500'],'The chat in use has the one blue fill, and its name is a little stronger');
   await app.locator('#chatOptions').click();
   const options = app.locator('.chat-options');
   await options.waitFor();
@@ -156,7 +156,8 @@ async function check(profile) {
   assert.ok(await options.evaluate(el =>
     CSS.supports('box-shadow',getComputedStyle(el).getPropertyValue('--quiet-edge')+',0 1px 2px #0002')));
   const relief = () => app.locator('html').evaluate(el =>
-    ['--composer-shadow','--lift','--dent','--ambient'].map(key => getComputedStyle(el).getPropertyValue(key)));
+    // Paper also has a soft shadow below the message field, in --lift and --dent.
+    ['--composer-shadow','--ambient'].map(key => getComputedStyle(el).getPropertyValue(key)));
   const flat = await relief();
   await page.keyboard.press('Escape');
   await open();

@@ -151,6 +151,10 @@ module.exports = async function fileContrast(page) {
     if (style === 'Circus') targets.gradient = 1.09;
     else {
       delete targets['#attach fill'];
+      // The message field is as white as the page of Paper. Its edge shows it.
+      if (palette === 'Paper') delete targets['draft fill'];
+      // A plate is a fill without an edge, so it takes some contrast from its text. 7:1 is the limit of WCAG for AAA.
+      for (const part of Object.keys(targets)) if (targets[part+' plate']) targets[part] = Math.min(targets[part],7);
       assert.equal(await main.locator('#attach').evaluate(el => getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
     }
     for (const [part,least] of Object.entries(targets)) {

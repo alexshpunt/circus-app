@@ -1,4 +1,4 @@
-// A message of another agent. It is a step of the work and never stands in the place of the user, see docs/design.md.
+// A message of another agent. It is a step of the work and never stands in the place of the user, see docs/design-chat.md.
 const {harnessIcon} = require('agents/icon');
 const {chevron} = require('chevron');
 const actionIcon = require('action-icons');

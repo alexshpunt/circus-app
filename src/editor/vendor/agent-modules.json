@@ -1,288 +1,97 @@
 {
-  "limits/source": [
-    "../../limits/source.js"
-  ],
-  "limits/meters": [
-    "../../limits/meters.js"
-  ],
-  "limits/used-up": [
-    "../../limits/used-up.js"
-  ],
-  "real/screens": [
-    "../../real/screens.js"
-  ],
-  "real/own-terminals": [
-    "../../real/own-terminals.js"
-  ],
-  "real/extension-lines": [
-    "../../real/extension-lines.js"
-  ],
-  "real/prompts": [
-    "../../real/prompts.js"
-  ],
-  "real/found-steps": [
-    "../../real/found-steps.js"
-  ],
-  "real/context": [
-    "../../real/context.js"
-  ],
-  "subagents/list": [
-    "../../subagents/list.js"
-  ],
-  "subagents/view": [
-    "../../subagents/view.js"
-  ],
-  "real/subagents": [
-    "../../real/subagents.js"
-  ],
-  "real/background": [
-    "../../real/background.js"
-  ],
-  "real/branch": [
-    "../../real/branch.js"
-  ],
-  "real/edits": [
-    "../../real/edits.js"
-  ],
-  "real/call-names": [
-    "../../real/call-names.js"
-  ],
-  "real/content": [
-    "../../real/content.js"
-  ],
-  "real/results": [
-    "../../real/results.js"
-  ],
-  "real/patch": [
-    "../../real/patch.js"
-  ],
-  "real/shell": [
-    "../../real/shell.js"
-  ],
-  "real/unfinished": [
-    "../../real/unfinished.js"
-  ],
-  "real/queue": [
-    "../../real/queue.js"
-  ],
-  "real/suggestions": [
-    "../../real/suggestions.js"
-  ],
-  "real/waiting": [
-    "../../real/waiting.js"
-  ],
-  "real/steps": [
-    "../../real/steps.js"
-  ],
-  "real/messages": [
-    "../../real/messages.js"
-  ],
-  "real/offered-row": [
-    "../../real/offered-row.js"
-  ],
-  "real/offered-text": [
-    "../../real/offered-text.js"
-  ],
-  "real/requests": [
-    "../../real/requests.js"
-  ],
-  "real/keep-file": [
-    "../../real/keep-file.js"
-  ],
-  "real/pictures": [
-    "../../real/pictures.js"
-  ],
-  "real/agent-message": [
-    "../../real/agent-message.js"
-  ],
-  "real/login-needed": [
-    "../../real/login-needed.js"
-  ],
-  "real/login": [
-    "../../real/login.js"
-  ],
-  "real/login-ways": [
-    "../../real/login-ways.js"
-  ],
-  "real/agent-logins": [
-    "../../real/agent-logins.js"
-  ],
-  "real/agent-providers": [
-    "../../real/agent-providers.js"
-  ],
-  "real/agent-questions": [
-    "../../real/agent-questions.js"
-  ],
-  "real/agent-options": [
-    "../../real/agent-options.js"
-  ],
-  "real/notices": [
-    "../../real/notices.js"
-  ],
-  "real/silence": [
-    "../../real/silence.js"
-  ],
-  "real/wait": [
-    "../../real/wait.js"
-  ],
-  "real/payer": [
-    "../../real/payer.js"
-  ],
-  "real/spending": [
-    "../../real/spending.js"
-  ],
-  "real/plans": [
-    "../../real/plans.js"
-  ],
-  "real/reader": [
-    "../../real/reader.js"
-  ],
-  "real/conversation": [
-    "../../real/conversation.js"
-  ],
-  "real/options": [
-    "../../real/options.js"
-  ],
-  "real/session-list": [
-    "../../real/session-list.js"
-  ],
-  "real/cursors": [
-    "../../real/cursors.js"
-  ],
-  "real/feed": [
-    "../../real/feed.js"
-  ],
-  "real/fork-place": [
-    "../../real/fork-place.js"
-  ],
-  "real/older-turns": [
-    "../../real/older-turns.js"
-  ],
-  "real/earlier-sessions": [
-    "../../real/earlier-sessions.js"
-  ],
-  "real/core-notice": [
-    "../../real/core-notice.js"
-  ],
-  "real/opening": [
-    "../../real/opening.js"
-  ],
-  "real/learn-options": [
-    "../../real/learn-options.js"
-  ],
-  "real/agent-change": [
-    "../../real/agent-change.js"
-  ],
-  "real/chat": [
-    "../../real/chat.js"
-  ],
-  "real/commands": [
-    "../../real/commands.js"
-  ],
-  "agents/words": [
-    "../../agents/words.js"
-  ],
-  "agents/state": [
-    "../../agents/state.js"
-  ],
-  "agents/icon": [
-    "../../sidebar/brands.js",
-    "../../agents/icon.js"
-  ],
-  "agents/sign-styles": [
-    "../../agents/sign-styles.js"
-  ],
-  "agents/performers": [
-    "../../agents/performers.js"
-  ],
-  "agents/login-card": [
-    "../../agents/login-card.js"
-  ],
-  "agents/setup": [
-    "../../agents/setup.js"
-  ],
-  "agents/setup-dialog": [
-    "../../agents/setup-dialog.js"
-  ],
-  "agents/setup-hint": [
-    "../../agents/setup-hint.js"
-  ],
-  "agents/setup-list": [
-    "../../agents/setup-list.js"
-  ],
-  "agents/setup-log": [
-    "../../agents/setup-log.js"
-  ],
-  "agents/provider-samples": [
-    "../../agents/provider-samples.js"
-  ],
-  "agents/setup-source": [
-    "../../agents/setup-source.js"
-  ],
-  "agents/setup-styles": [
-    "../../agents/setup-styles.js"
-  ],
-  "agents/views": [
-    "../../agents/views.js"
-  ],
-  "agents/styles": [
-    "../../agents/styles.js"
-  ],
-  "agents/row-styles": [
-    "../../agents/row-styles.js"
-  ],
-  "agents/answer-form": [
-    "../../agents/answer-form.js"
-  ],
-  "agents/turn": [
-    "../../agents/turn.js"
-  ],
-  "agents/failure-words": [
-    "../../agents/failure-words.js"
-  ],
-  "agents/samples": [
-    "../../agents/samples.js"
-  ],
-  "settings/providers": [
-    "../../settings/providers.js"
-  ],
-  "settings/limits": [
-    "../../settings/limits.js"
-  ],
-  "settings/agents": [
-    "../../settings/agents.js"
-  ],
-  "settings/agent-menus": [
-    "../../settings/agent-menus.js"
-  ],
-  "settings/instructions": [
-    "../../settings/instructions.js"
-  ],
-  "settings/profiles": [
-    "../../settings/profiles.js"
-  ],
-  "settings/agent-page": [
-    "../../settings/agent-page.js"
-  ],
-  "settings/installed-agents": [
-    "../../settings/installed-agents.js"
-  ],
-  "own-agents/client": [
-    "../../own-agents/client.js"
-  ],
-  "own-agents/command": [
-    "../../own-agents/command.js"
-  ],
-  "own-agents/form": [
-    "../../own-agents/form.js"
-  ],
-  "own-agents/samples": [
-    "../../own-agents/samples.js"
-  ],
-  "own-agents/settings": [
-    "../../own-agents/settings.js"
-  ],
-  "own-agents/styles": [
-    "../../own-agents/styles.js"
-  ]
+  "agents/answer-form": ["../../agents/answer-form.js"],
+  "agents/failure-words": ["../../agents/failure-words.js"],
+  "agents/icon": ["../../sidebar/brands.js","../../agents/icon.js"],
+  "agents/login-card": ["../../agents/login-card.js"],
+  "agents/performers": ["../../agents/performers.js"],
+  "agents/provider-samples": ["../../agents/provider-samples.js"],
+  "agents/row-styles": ["../../agents/row-styles.js"],
+  "agents/samples": ["../../agents/samples.js"],
+  "agents/setup": ["../../agents/setup.js"],
+  "agents/setup-dialog": ["../../agents/setup-dialog.js"],
+  "agents/setup-hint": ["../../agents/setup-hint.js"],
+  "agents/setup-list": ["../../agents/setup-list.js"],
+  "agents/setup-log": ["../../agents/setup-log.js"],
+  "agents/setup-source": ["../../agents/setup-source.js"],
+  "agents/setup-styles": ["../../agents/setup-styles.js"],
+  "agents/sign-styles": ["../../agents/sign-styles.js"],
+  "agents/state": ["../../agents/state.js"],
+  "agents/styles": ["../../agents/styles.js"],
+  "agents/turn": ["../../agents/turn.js"],
+  "agents/views": ["../../agents/views.js"],
+  "agents/words": ["../../agents/words.js"],
+  "limits/meters": ["../../limits/meters.js"],
+  "limits/source": ["../../limits/source.js"],
+  "limits/used-up": ["../../limits/used-up.js"],
+  "own-agents/client": ["../../own-agents/client.js"],
+  "own-agents/command": ["../../own-agents/command.js"],
+  "own-agents/form": ["../../own-agents/form.js"],
+  "own-agents/samples": ["../../own-agents/samples.js"],
+  "own-agents/settings": ["../../own-agents/settings.js"],
+  "own-agents/styles": ["../../own-agents/styles.js"],
+  "real/agent-change": ["../../real/agent-change.js"],
+  "real/agent-logins": ["../../real/agent-logins.js"],
+  "real/agent-message": ["../../real/agent-message.js"],
+  "real/agent-options": ["../../real/agent-options.js"],
+  "real/agent-providers": ["../../real/agent-providers.js"],
+  "real/agent-questions": ["../../real/agent-questions.js"],
+  "real/background": ["../../real/background.js"],
+  "real/branch": ["../../real/branch.js"],
+  "real/call-names": ["../../real/call-names.js"],
+  "real/chat": ["../../real/chat.js"],
+  "real/commands": ["../../real/commands.js"],
+  "real/content": ["../../real/content.js"],
+  "real/context": ["../../real/context.js"],
+  "real/conversation": ["../../real/conversation.js"],
+  "real/core-notice": ["../../real/core-notice.js"],
+  "real/cursors": ["../../real/cursors.js"],
+  "real/earlier-sessions": ["../../real/earlier-sessions.js"],
+  "real/edits": ["../../real/edits.js"],
+  "real/extension-lines": ["../../real/extension-lines.js"],
+  "real/feed": ["../../real/feed.js"],
+  "real/fork-place": ["../../real/fork-place.js"],
+  "real/found-steps": ["../../real/found-steps.js"],
+  "real/keep-file": ["../../real/keep-file.js"],
+  "real/learn-options": ["../../real/learn-options.js"],
+  "real/login": ["../../real/login.js"],
+  "real/login-needed": ["../../real/login-needed.js"],
+  "real/login-ways": ["../../real/login-ways.js"],
+  "real/messages": ["../../real/messages.js"],
+  "real/notices": ["../../real/notices.js"],
+  "real/offered-row": ["../../real/offered-row.js"],
+  "real/offered-text": ["../../real/offered-text.js"],
+  "real/older-turns": ["../../real/older-turns.js"],
+  "real/opening": ["../../real/opening.js"],
+  "real/options": ["../../real/options.js"],
+  "real/own-terminals": ["../../real/own-terminals.js"],
+  "real/patch": ["../../real/patch.js"],
+  "real/payer": ["../../real/payer.js"],
+  "real/pictures": ["../../real/pictures.js"],
+  "real/plans": ["../../real/plans.js"],
+  "real/prompts": ["../../real/prompts.js"],
+  "real/queue": ["../../real/queue.js"],
+  "real/reader": ["../../real/reader.js"],
+  "real/requests": ["../../real/requests.js"],
+  "real/results": ["../../real/results.js"],
+  "real/screens": ["../../real/screens.js"],
+  "real/session-list": ["../../real/session-list.js"],
+  "real/shell": ["../../real/shell.js"],
+  "real/silence": ["../../real/silence.js"],
+  "real/spending": ["../../real/spending.js"],
+  "real/steps": ["../../real/steps.js"],
+  "real/subagents": ["../../real/subagents.js"],
+  "real/suggestions": ["../../real/suggestions.js"],
+  "real/unfinished": ["../../real/unfinished.js"],
+  "real/wait": ["../../real/wait.js"],
+  "real/waiting": ["../../real/waiting.js"],
+  "settings/agent-menus": ["../../settings/agent-menus.js"],
+  "settings/agent-page": ["../../settings/agent-page.js"],
+  "settings/agents": ["../../settings/agents.js"],
+  "settings/installed-agents": ["../../settings/installed-agents.js"],
+  "settings/instructions": ["../../settings/instructions.js"],
+  "settings/limits": ["../../settings/limits.js"],
+  "settings/profiles": ["../../settings/profiles.js"],
+  "settings/providers": ["../../settings/providers.js"],
+  "subagents/list": ["../../subagents/list.js"],
+  "subagents/view": ["../../subagents/view.js"]
 }

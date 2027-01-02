@@ -1,74 +1,26 @@
 {
-  "settings/shortcuts": [
-    "../../settings/shortcuts.js"
-  ],
-  "settings/export": [
-    "../../settings/export.js"
-  ],
-  "tips": [
-    "../../tips/index.js"
-  ],
-  "tips/catalogue": [
-    "../../tips/catalogue.js"
-  ],
-  "tips/card": [
-    "../../tips/card.js"
-  ],
-  "tips/watch": [
-    "../../tips/watch.js"
-  ],
-  "settings/tips": [
-    "../../settings/tips.js"
-  ],
-  "settings/source": [
-    "../../settings/source.js"
-  ],
-  "settings/summaries": [
-    "../../settings/summaries.js"
-  ],
-  "settings/extensions": [
-    "../../settings/extensions.js"
-  ],
-  "settings/history": [
-    "../../settings/history.js"
-  ],
-  "settings/codemode": [
-    "../../settings/codemode.js"
-  ],
-  "settings/questions": [
-    "../../settings/questions.js"
-  ],
-  "settings/catalogue": [
-    "../../settings/catalogue.js"
-  ],
-  "settings/archive": [
-    "../../settings/archive.js"
-  ],
-  "settings/projects": [
-    "../../settings/projects.js"
-  ],
-  "settings/clowns": [
-    "../../settings/clowns.js"
-  ],
-  "settings/helpers": [
-    "../../settings/helpers.js"
-  ],
-  "settings/index": [
-    "../../settings/index.js"
-  ],
-  "settings/examples": [
-    "../../settings/examples.js"
-  ],
-  "settings/search": [
-    "../../settings/search.js"
-  ],
-  "settings/pick": [
-    "../../settings/pick.js"
-  ],
-  "settings/styles": [
-    "../../settings/styles.js"
-  ],
-  "settings/themes": [
-    "../../settings/themes.js"
-  ]
+  "settings/archive": ["../../settings/archive.js"],
+  "settings/catalogue": ["../../settings/catalogue.js"],
+  "settings/clowns": ["../../settings/clowns.js"],
+  "settings/codemode": ["../../settings/codemode.js"],
+  "settings/examples": ["../../settings/examples.js"],
+  "settings/export": ["../../settings/export.js"],
+  "settings/extensions": ["../../settings/extensions.js"],
+  "settings/helpers": ["../../settings/helpers.js"],
+  "settings/history": ["../../settings/history.js"],
+  "settings/index": ["../../settings/index.js"],
+  "settings/pick": ["../../settings/pick.js"],
+  "settings/projects": ["../../settings/projects.js"],
+  "settings/questions": ["../../settings/questions.js"],
+  "settings/search": ["../../settings/search.js"],
+  "settings/shortcuts": ["../../settings/shortcuts.js"],
+  "settings/source": ["../../settings/source.js"],
+  "settings/styles": ["../../settings/styles.js"],
+  "settings/summaries": ["../../settings/summaries.js"],
+  "settings/themes": ["../../settings/themes.js"],
+  "settings/tips": ["../../settings/tips.js"],
+  "tips": ["../../tips/index.js"],
+  "tips/card": ["../../tips/card.js"],
+  "tips/catalogue": ["../../tips/catalogue.js"],
+  "tips/watch": ["../../tips/watch.js"]
 }
