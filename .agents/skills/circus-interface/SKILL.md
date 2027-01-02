@@ -27,6 +27,7 @@ The interface set has two drawings per name: color and monochrome lines. Circus 
 - Give each header, card, group, row, menu item, tab and state an icon of the interface set. Take it from [action-icons.js](../../../src/action-icons.js), in an extension with `kit.icon(name)`. A group in the sidebar takes it from [the library](../../../src/sidebar/icon-library.js) with `look: {icon, color}`.
 - Use the text set, `kit.textIcon(name)`, only for tools for text, such as Copy and Quote, for the row below the message field and for the bars of the viewers.
 - If the interface set has no icon for your purpose, add both drawings, and look at the flat one in Minimal. Put the line drawing in [minimal-icons.js](../../../src/minimal-icons.js). Look first in the library: a drawing from there, such as **Checkmark circle**, can go into `action-icons.js`. If not, take the color version from Fluent System Icons. Give it its visible part in `ink`, and add its name to [the UI kit](../../../kit/sections/foundations.js).
+- The mark of an agent comes from [the pack](../../../src/agents/marks/README.md) through `harnessIcon(id)`. To change or add one, edit its SVG file there.
 - Use one icon for one meaning everywhere. An answer that is there is `done`, in a header, in an option and in a step.
 
 ## Lists of cards

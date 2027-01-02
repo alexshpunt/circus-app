@@ -58,7 +58,7 @@ function section(id,title,note,blocks){sections.push({id,title,note,blocks})}
 const state=(name,html)=>`<div class="kit-state">${html}<small>${name}</small></div>`;
 const row=(...items)=>`<div class="kit-row">${items.join('')}</div>`;
 const harness=id=>sidebar.harnessIcon(id);
-require('agents/icon').setAgents({piLogo:product.PI_LOGO,harnesses:product.harnesses});
+require('agents/icon').setAgents({harnesses:product.harnesses});
 const {nowHtml,nowTextHtml,faultHtml,askHtml}=require('agents/views');
 // The icons of the agents that work or wait perform, as in the product.
 function performIn(root){

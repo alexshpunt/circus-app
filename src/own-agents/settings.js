@@ -2,7 +2,7 @@
 const {fits} = require('find-text');
 const {open} = require('links/index');
 const findIcon = require('find-icons').providers;
-const {shapeMark} = require('agents/icon');
+const {hasMark,shapeMark} = require('agents/icon');
 const createAgentForm = require('own-agents/form');
 const {lineOf} = require('own-agents/command');
 
@@ -37,7 +37,7 @@ module.exports = function createOwnAgentsSettings({agents,icon,done,isKnown,work
     const note = isBusy ? work.step === 'removing' ? 'Circus removes it…' : 'Circus installs the new version…'
       : [version && esc(version),extension ? `From the extension ${esc(extension)}` : !version && `<span class="own-command">${esc(lineOf(command))}</span>`].filter(Boolean).join(' · ');
     const isOpen = asks === id || form?.id === id;
-    return row({id,name,mark:agent.icon ? shapeMark(agent.icon) : icon(id),note,isBusy,
+    return row({id,name,mark:agent.icon && !hasMark(id) ? shapeMark(agent.icon) : icon(id),note,isBusy,
       actions:isBusy || isOpen || extension ? '' : (update ? button('add',id,'Update',`Install version ${update}`) : '') + button('edit',id,'Edit…',`Change the command, the name or the variables of ${name}`) + button('ask',id,'Remove…',`Remove ${name} from Circus`),
       more:form?.id === id ? '<div class="own-edit"></div>' : asks === id ? question(agent) : work?.step === 'failed' ? fault(work,name) : ''});
   }
@@ -56,7 +56,7 @@ module.exports = function createOwnAgentsSettings({agents,icon,done,isKnown,work
       : program ? button('add',id,'Add',`Add ${program}`)
       : way ? button('add',id,'Install',way.kind === 'archive' && !way.checked ? `Install ${name}. Its maker gives no checksum for the download` : `Install ${name} for Circus`)
       : website ? button('site',id,'Website',`Install ${name} from ${website}, and then add it here`) : '';
-    return row({id,name,mark:offer.icon ? `<img src="${esc(offer.icon)}" alt="" loading="lazy">` : icon(id),isBusy,
+    return row({id,name,mark:icon(id),isBusy,
       note:isBusy ? program ? 'Circus starts it…' : 'Circus installs it. This can take some minutes…' : [vendor && vendor !== name && esc(vendor),program ? 'Found on this computer' : description && esc(description)].filter(Boolean).join(' · '),
       actions:isBusy ? '' : action,more:work?.step === 'failed' ? fault(work,name) : ''});
   }

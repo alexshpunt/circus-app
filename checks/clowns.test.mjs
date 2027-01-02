@@ -261,14 +261,14 @@ test('the user can make a clown while Circus Core restarts',async () => {
   assert.equal(client.hasProjects(),true);
 });
 test('Circus knows the faces that it drew',() => {
-  load('agents/icon').setAgents({piLogo:'<svg viewBox="0 0 1 1"></svg>',harnesses:[]});
+  load('agents/icon').setAgents({harnesses:[]});
   const {looks,appearanceOf,isFace} = load('clowns/face');
   for (const agent of ['claude','codex','pi','opencode','antigravity','another']) for (const look of looks) assert.ok(isFace(appearanceOf(agent,look).icon),agent);
   assert.equal(isFace('data:image/svg+xml;base64,PHN2Zz4='),false);
   assert.equal(isFace('Star'),false);
 });
 test('a face that Circus drew in an earlier style gets the present hat',() => {
-  load('agents/icon').setAgents({piLogo:'<svg viewBox="0 0 1 1"></svg>',harnesses:[]});
+  load('agents/icon').setAgents({harnesses:[]});
   const {looks,appearanceOf,maskOf} = load('clowns/face');
   for (const agent of ['claude','codex','pi','opencode','antigravity','another']) for (const look of looks) {
     const {icon} = appearanceOf(agent,look),earlier = appearanceOf(agent,{...look,hat:'#7446d8',trim:'#ffc52e',kind:'cone'}).icon;

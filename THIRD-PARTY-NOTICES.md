@@ -4,7 +4,7 @@ Circus contains the work of others under these licenses.
 
 ## Icons
 
-The color icons of the interface come from Fluent System Icons, some of them changed. The marks of the agents come from Lobe Icons, and the marks of Pi and OpenCode from these projects. The names and marks of the agents are trademarks of their owners. Circus is not made or approved by them.
+The color icons of the interface come from Fluent System Icons, some of them changed. The marks of the agents come from Lobe Icons, Simple Icons, the registry of the Agent Client Protocol and some of the agents themselves, a part of them changed. [The list of the pack](./src/agents/marks/pack.json) has the source of each one. The names and marks of the agents are trademarks of their owners. Circus is not made or approved by them.
 
 ```text
 Fluent System Icons, https://github.com/microsoft/fluentui-system-icons
@@ -18,6 +18,11 @@ Copyright (c) 2026 Earendil Inc.
 
 OpenCode, https://github.com/anomalyco/opencode
 Copyright (c) 2025 opencode
+
+Oh My Pi, https://github.com/can1357/oh-my-pi
+Copyright (c) 2025 Mario Zechner
+Copyright (c) 2025-2026 Can Bölük
+Copyright (c) 2026 Stencil Labs, Inc.
 
 MIT License
 
@@ -39,6 +44,8 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+These marks have the Apache License 2.0, see the text under [DOMPurify](#dompurify): the ones from the [ACP registry](https://github.com/agentclientprotocol/registry) and [Octomind](https://github.com/muvon/octomind). The ones from [Simple Icons](https://github.com/simple-icons/simple-icons) are in the public domain under CC0 1.0.
 
 ## Packages of the Windows app
 

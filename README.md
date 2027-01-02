@@ -157,11 +157,21 @@ Circus needs 64-bit Windows on an Intel or AMD processor. It needs no administra
 
 [The page of the releases](https://github.com/alexshpunt/circus-app/releases) tells how to go back to an older version.
 
+### In a browser
+
+Circus also runs without the app, on Windows, in WSL and on Linux (x86-64). It needs Node.js 22 or later:
+
+```sh
+npx circus-app@latest
+```
+
+This starts a server on your computer and opens Circus in the browser. The first start installs Circus Core. `npx circus-app@latest shortcut` makes a shortcut, and `npx circus-app@latest phone` opens Circus on a phone in your Tailscale network. [The guide](./src/built-in/guide/pages/start.md#circus-in-a-browser) has the details.
+
 ### Limits without WSL
 
 - Creative Studio does not work without WSL.
 - The view of the changes needs [Git for Windows](https://git-scm.com/downloads/win).
-- There is no build for Windows on ARM, for macOS or for Linux.
+- There is no app for Windows on ARM, for macOS or for Linux. On Linux (x86-64), use Circus [in a browser](#in-a-browser).
 - We tested a whole chat without WSL with Pi and OpenCode. With Claude Code and Codex we tested the installation and the request for the login, but no answer yet.
 
 ### With WSL
