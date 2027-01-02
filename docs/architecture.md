@@ -70,6 +70,7 @@ Circus has no address and no port of its own. A chat on another machine uses the
 
 The view Changes shows all changes of the folder of the chat since the last commit, also those of the user and of other agents. So it asks Git and not the history of the chat. [changes.mjs](../src/real/changes.mjs) runs `git` with `circus exec` on the machine of the folder, so no machine needs a new version of the core for it.
 
+- **A chat can work in a worktree of its own.** Its changes are there, and the folder of the chat shows only those of others. What makes the worktree names it in `~/.circus/worktrees`, such as `git config --file ~/.circus/worktrees chat.<session>.folder <path>`, and removes the line at the end. The view then shows this folder and names it in its bar. The file is in the home and not in the repository, because the folder of a chat can also be above its repositories.
 - **It only reads.** `git diff` normally writes new times of files into the index, and that can stop a Git command of the agent. Circus turns this off, so Git also names files with only a new time, and Circus leaves them out.
 - **It asks again only while the user sees the view**, every two seconds. After a slow answer it waits ten times as long as the answer took. A file without a change does not come again.
 - **A comment follows its lines** by their text. When they are gone, it stays in the list with the old text. While the user writes a comment, the lines wait.
