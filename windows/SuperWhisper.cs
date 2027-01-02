@@ -10,11 +10,12 @@ namespace Circus;
 /// </summary>
 /// <param name="data">The folder where it keeps its modes and its recordings.</param>
 /// <param name="open">Gives it a link, and starts it if it does not run.</param>
-internal sealed class SuperWhisper(string data, int bytesPerSecond, Action<string> open)
+/// <param name="patience">How long it may take for a mode and for the start of its work. It needs some seconds when it does not run yet.</param>
+internal sealed class SuperWhisper(string data, int bytesPerSecond, Action<string> open, TimeSpan patience)
 {
     public const string ModeKey = "circus", ModeName = "Circus";
-    const string Usual = "default";
-    static readonly TimeSpan Look = TimeSpan.FromMilliseconds(150), SwitchLimit = TimeSpan.FromSeconds(5), LeastLimit = TimeSpan.FromSeconds(60);
+    const string Usual = "default", FromFile = "From File";
+    static readonly TimeSpan Look = TimeSpan.FromMilliseconds(150), LeastLimit = TimeSpan.FromSeconds(60);
     // One recording after the other, because the mode is the same for all.
     readonly SemaphoreSlim turn = new(1, 1);
 
@@ -77,18 +78,27 @@ internal sealed class SuperWhisper(string data, int bytesPerSecond, Action<strin
         if (ActiveMode() == key) return;
         open("superwhisper://mode?key=" + Uri.EscapeDataString(key));
         for (var since = Stopwatch.StartNew(); ActiveMode() != key; await Task.Delay(Look))
-            if (since.Elapsed > SwitchLimit) throw new IOException($"Super Whisper did not turn on its mode “{key}”.");
+            // It reads its modes only at its start, and it does not take the link of a mode that it does not know.
+            if (since.Elapsed > patience) throw new IOException(key == ModeKey
+                ? $"Super Whisper does not know its new mode “{ModeName}” yet. Quit Super Whisper, start it again and try once more."
+                : $"Super Whisper did not turn on its mode “{key}” again.");
     }
 
     HashSet<string> Names() => Directory.Exists(Recordings) ? [.. Directory.GetDirectories(Recordings).Select(Path.GetFileName)!] : [];
 
-    /// <summary>The user can speak into Super Whisper at the same time. The name of the mode tells which text is this one.</summary>
+    /// <summary>The user can speak into Super Whisper at the same time. The mode and the device tell which text is this one.</summary>
     async Task<string> Text(HashSet<string> before, TimeSpan limit)
     {
         for (var since = Stopwatch.StartNew(); since.Elapsed < limit; await Task.Delay(Look))
-            foreach (var name in Names().Except(before))
-                if (Read(Path.Combine(Recordings, name, "meta.json")) is { } about && (string?)about["modeName"] == ModeName && (string?)about["result"] is { } text)
+        {
+            var made = Names().Except(before).ToList();
+            // A recording without words gets no folder, and it says nothing about it.
+            if (made.Count == 0 && since.Elapsed > patience) throw new IOException("Super Whisper made no text. Perhaps nobody speaks in the recording.");
+            foreach (var name in made)
+                if (Read(Path.Combine(Recordings, name, "meta.json")) is { } about && (string?)about["modeName"] == ModeName
+                    && (string?)about["recordingDevice"] == FromFile && (string?)about["result"] is { } text)
                     return text;
+        }
         throw new IOException("Super Whisper did not answer in time.");
     }
 

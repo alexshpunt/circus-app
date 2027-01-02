@@ -11,10 +11,10 @@ namespace Circus;
 /// </summary>
 internal static class SuperWhisperDesk
 {
-    static readonly TimeSpan Look = TimeSpan.FromMilliseconds(100), CopyLimit = TimeSpan.FromSeconds(3);
+    static readonly TimeSpan Look = TimeSpan.FromMilliseconds(100), CopyLimit = TimeSpan.FromSeconds(3), Patience = TimeSpan.FromSeconds(10);
     static readonly string Local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
     static readonly string Program = Path.Combine(Local, "superwhisper", "Superwhisper.exe");
-    static readonly SuperWhisper Whisper = new(Path.Combine(Local, "com.superwhisper.app"), Microphone.Rate * Microphone.SampleBytes, Open);
+    static readonly SuperWhisper Whisper = new(Path.Combine(Local, "com.superwhisper.app"), Microphone.Rate * Microphone.SampleBytes, Open, Patience);
 
     public static bool IsHere => File.Exists(Program);
 
@@ -32,9 +32,10 @@ internal static class SuperWhisperDesk
         catch (Win32Exception) { return (null, "Super Whisper did not start."); }
     }
 
+    // The link can start the program, which then runs longer than Circus. So the shell starts it, and it gets no handles of Circus.
     static void Open(string link)
     {
-        using var started = Process.Start(new ProcessStartInfo(Program, [link]) { UseShellExecute = false });
+        using var started = Process.Start(new ProcessStartInfo(Program, [link]) { UseShellExecute = true });
     }
 
     /// <summary>A copy of the clipboard. Its own object is gone as soon as another program writes there.</summary>

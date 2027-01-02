@@ -133,20 +133,26 @@ async Task CheckProcess(string program)
 async Task CheckWhisper()
 {
     var played = new PlayedWhisper(Path.Combine(root, "whisper"), SecondBytes);
+    // It does not know the new mode yet. Its usual mode would paste the text into the window of the user, so it gets no file.
+    Check((await Refusal(played)).Contains("start it again"), "the user does not learn what to do about the new mode");
+    Check(played.Sound == null && played.Modes.Count == 0 && played.Active == "mail", "a recording went into the mode of the user");
+
+    played.Restart();
     Check(await played.Whisper.Transcribe(new byte[500]) == "500 bytes", "the text is not the one of this recording");
     Check(played.Modes.SequenceEqual(["circus", "mail"]) && played.Active == "mail", "the mode of the user did not come back");
     var mode = played.Read("modes/circus.json");
     Check((string?)mode["voiceModelID"] == "fast" && (bool?)mode["autoPaste"] == false, "the mode is no copy of the usual one, or it pastes");
     Check(!File.Exists(OperatingSystem.IsWindows() ? played.Sound! : "/" + played.Sound), "the file stays");
 
-    // Another mode than the one before must not stay on, and a program that hangs must not hold the next recording.
-    played.IsDeaf = true;
-    try
-    {
-        await played.Whisper.Transcribe(new byte[500]);
-        Check(false, "a program that does not answer gave a text");
-    }
-    catch (IOException e) { Check(e.Message.Contains("did not turn on"), e.Message); }
+    played.IsSilent = true;
+    Check((await Refusal(played)).Contains("made no text"), "a recording without words has another reason");
+    Check(played.Active == "mail", "the mode of the user did not come back after a failure");
+}
+
+async Task<string> Refusal(PlayedWhisper played)
+{
+    try { return "There is a text: " + await played.Whisper.Transcribe(new byte[500]); }
+    catch (IOException e) { return e.Message; }
 }
 
 string Record(RecordingFolder folder, DateTime start, int seconds)
