@@ -2,15 +2,16 @@
 // the colors tell the clown. Everything is large and simple, because the icon must be clear at 16 px. It is a picture in the
 // look of its chat, as one that the user uploads, so a clown can also draw its own.
 const {harnessMarks,PI_MARK,pairedMark} = require('agents/icon');
+// The cloth is soft: a muted color with a light trim. The nose is the one strong color.
 const looks = [
-  {hat:'#7446d8',trim:'#ffc52e',nose:'#f4262f',color:'Violet',kind:'cone'},
-  {hat:'#1670d8',trim:'#ffd84d',nose:'#f4262f',color:'Blue',kind:'bowler'},
-  {hat:'#0b9a86',trim:'#ff7a45',nose:'#f4262f',color:'Teal',kind:'jester'},
-  {hat:'#d92f3a',trim:'#5cc4ff',nose:'#ffb514',color:'Coral',kind:'top'},
-  {hat:'#e0308a',trim:'#42dcc8',nose:'#f4262f',color:'Rose',kind:'cone'},
-  {hat:'#f0a010',trim:'#7a4fe0',nose:'#f4262f',color:'Amber',kind:'jester'},
-  {hat:'#58921a',trim:'#ffd84d',nose:'#f4262f',color:'Olive',kind:'bowler'},
-  {hat:'#46557a',trim:'#ffc533',nose:'#f4262f',color:'Slate',kind:'top'}
+  {hat:'#8c74c8',trim:'#f2d38c',nose:'#f4262f',color:'Violet',kind:'cone'},
+  {hat:'#5f90cc',trim:'#f3dca0',nose:'#f4262f',color:'Blue',kind:'bowler'},
+  {hat:'#55a697',trim:'#f0b294',nose:'#f4262f',color:'Teal',kind:'jester'},
+  {hat:'#bf5563',trim:'#b5d6ea',nose:'#ffb514',color:'Coral',kind:'top'},
+  {hat:'#d67fa6',trim:'#b4ddd2',nose:'#f4262f',color:'Rose',kind:'cone'},
+  {hat:'#e6b566',trim:'#a590d2',nose:'#f4262f',color:'Amber',kind:'jester'},
+  {hat:'#8aa865',trim:'#f1e0a6',nose:'#f4262f',color:'Olive',kind:'bowler'},
+  {hat:'#74819f',trim:'#eed29a',nose:'#f4262f',color:'Slate',kind:'top'}
 ];
 const INK = '#1f1733';
 // The eyes are drawn around their middle, so the moving figure can close them and turn them. line: the color of a closed eye.
@@ -33,21 +34,30 @@ const heads = {
   other:({hat}) => ({hat:[20.5,11.8],nose:[16,23.4],eyes:[eye(11.3,17.3,3),eye(20.7,17.3,3)],
     body:`<g fill="${hat}"><circle cx="5" cy="16.5" r="4.6"/><circle cx="27" cy="16.5" r="4.6"/><circle cx="4.6" cy="23.5" r="4.2"/><circle cx="27.4" cy="23.5" r="4.2"/></g><circle cx="16" cy="21" r="10.8" fill="#ffe2c4"/>`})
 };
+// The parts of each hat, from back to front: a path and the color that it takes.
+const BRIM = ['M-8-1.2Q0 .2 8-1.2Q9.5-1.2 9.3.4Q9 1.9 7.2 2.1Q0 3.1-7.2 2.1Q-9 1.9-9.3.4Q-9.5-1.2-8-1.2z','hat'];
+const ball = (x,y,r,color) => [`M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0z`,color];
 const hats = {
-  cone:({hat,trim}) => `<path d="M-7 1L0-8.5 7 1Q0 3.2-7 1z" fill="${hat}"/><circle cy="-8" r="3" fill="${trim}"/>`,
-  bowler:({hat,trim}) => `<path d="M-6-.5V-3.5A6 6 0 0 1 6-3.5V-.5z" fill="${hat}"/><path d="M-6-3.6H6V-.5H-6z" fill="${trim}"/><rect x="-9" y="-1.2" width="18" height="3.4" rx="1.7" fill="${hat}"/>`,
-  jester:({hat,trim}) => `<path d="M0 2Q-7.5 2-7-.5-6.8-4-10-5.5-5-10.5 0-5.5z" fill="${hat}"/><path d="M0 2Q7.5 2 7-.5 6.8-4 10-5.5 5-10.5 0-5.5z" fill="${trim}"/><circle cx="-9.8" cy="-4.6" r="2.4" fill="${trim}"/><circle cx="9.8" cy="-4.6" r="2.4" fill="${hat}"/>`,
-  top:({hat,trim}) => `<path d="M-6-9.5H6L5 0H-5z" fill="${hat}"/><path d="M-5.3-3.8H5.3L5 0H-5z" fill="${trim}"/><rect x="-9" y="-1.2" width="18" height="3.4" rx="1.7" fill="${hat}"/>`
+  cone:[['M-6.7.3Q-2.9-3.2-1.3-7.3Q0-9.4 1.3-7.3Q2.9-3.2 6.7.3Q7.3 1.5 5.9 1.9Q0 3.2-5.9 1.9Q-7.3 1.5-6.7.3z','hat'],ball(0,-7.8,2.9,'trim')],
+  bowler:[['M-6.2 0V-3.4C-6.2-11.4 6.2-11.4 6.2-3.4V0z','hat'],['M-6.2-3.9Q0-2.7 6.2-3.9V0H-6.2z','trim'],BRIM],
+  jester:[['M0 2Q-7.3 2.3-6.8-.6-6.6-3.8-9.2-5.1-4.6-9.6 0-5.2z','hat'],['M0 2Q7.3 2.3 6.8-.6 6.6-3.8 9.2-5.1 4.6-9.6 0-5.2z','trim'],ball(-9,-4.4,2.2,'trim'),ball(9,-4.4,2.2,'hat')],
+  top:[['M-5.1 0Q-5.1-4-5.9-7.9Q-6.1-9.3-4.7-9.5Q0-10.1 4.7-9.5Q6.1-9.3 5.9-7.9Q5.1-4 5.1 0z','hat'],['M-5.3-4.2Q0-3 5.3-4.2L5.1 0H-5.1z','trim'],BRIM]
 };
+/** A hat with a faint light edge around all of it. Its parts touch without a line between them. */
+function hatOf(look) {
+  const parts = hats[look.kind];
+  return `<g class="edge" fill="#fff" stroke="#fff" stroke-width="1.1" stroke-linejoin="round" opacity=".5">${parts.map(([path]) => `<path d="${path}"/>`).join('')}</g>`
+    + parts.map(([path,color]) => `<path d="${path}" fill="${look[color]}"/>`).join('');
+}
 const picture = body => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">' + body + '</svg>');
 const headOf = (agent, look) => (Object.hasOwn(heads,agent) ? heads[agent] : heads.other)(look);
 /** The layers of a face. The still icon and the moving figure are both made of them. */
 function layersOf({hat:[x,y],nose,size = 1,noseSize = 1,eyes}, look) {
   const isJester = look.kind === 'jester';
   return {
-    look,eyes,nose,hat:{x:isJester ? x - 2 : x,y,turn:isJester ? 14 : 24,size},
+    look,eyes,nose,hat:{x:isJester ? x - 2.6 : x,y,turn:isJester ? 14 : 24,size},
     noseShape:`<g transform="scale(${noseSize})"><circle r="4.7" fill="${look.nose}" stroke="#fff"/><circle cx="-1.5" cy="-1.5" r="1.2" fill="#fff" fill-opacity=".85"/></g>`,
-    hatShape:`<g stroke="#fff" stroke-width=".8" stroke-linejoin="round" paint-order="stroke">${hats[look.kind](look)}</g>`
+    hatShape:hatOf(look)
   };
 }
 const facePartsOf = ({eyes,nose,noseShape,hat,hatShape}) => eyes.map(({x,y,white = '',pupil}) => `<g transform="translate(${x} ${y})">${white}${pupil}</g>`).join('')
@@ -59,23 +69,35 @@ function portrait(agent, look) {
 // Where the face stands on a picture of the user. It is small, so the picture stays clear below it, also at 16 px. The eyes have a
 // white of their own, so they are clear on each picture.
 const ON_PICTURE = {hat:[25,3.4],size:.74,nose:[16,20.4],noseSize:.62,eyes:[eye(11.2,14.4,2.5),eye(20.8,14.4,2.5)]};
+/** The agent whose mark a drawn face has. */
+function agentIn(icon) {
+  const drawn = decodeURIComponent(icon);
+  return Object.keys(heads).find(agent => drawn.includes(heads[agent](looks[0]).body)) ?? 'other';
+}
 /** The face of a clown in layers. bare: its icon without eyes, nose and hat. An icon that is no face of Circus is bare as it is. */
 function faceOf({icon,color}) {
   const look = looks.find(look => look.color === color) ?? looks[0];
   if (isFace(icon)) {
-    const drawn = decodeURIComponent(icon),agent = Object.keys(heads).find(agent => drawn.includes(heads[agent](look).body)) ?? 'other',head = headOf(agent,look);
+    const agent = agentIn(icon),head = headOf(agent,look);
     return {...layersOf(head,look),bare:picture(head.body),outline:lineHeads[agent]};
   }
   return {...layersOf(ON_PICTURE,look),bare:icon,isPicture:true};
 }
 // The picture is a little smaller than the icon, so the hat stands on it as on the figure.
 const masked = new Map(),KEPT = 60;
-/** The icon of a clown with a picture of the user: the same eyes, nose and hat as on its figure. */
+/**
+ * The icon of a clown with the same eyes, nose and hat as on its figure. Circus Core keeps a face as it was drawn on its first day,
+ * so a face of Circus is drawn again, and a picture of the user gets its parts.
+ */
 function maskOf(icon, color) {
-  if (isFace(icon)) return icon;
   const key = color + icon;
   if (masked.has(key)) return masked.get(key);
   if (masked.size >= KEPT) masked.clear();
+  if (isFace(icon)) {
+    const look = looks.find(look => look.color === color);
+    masked.set(key,look ? appearanceOf(agentIn(icon),look).icon : icon);
+    return masked.get(key);
+  }
   const {eyes,nose,noseShape,hat,hatShape} = faceOf({icon,color});
   const drawn = 'data:image/svg+xml,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -4.6 36.6 36.6"><clipPath id="p"><rect width="32" height="32" rx="7"/></clipPath><image href="${icon.replaceAll('&','&amp;').replaceAll('"','&quot;')}" width="32" height="32" preserveAspectRatio="xMidYMid slice" clip-path="url(#p)"/>${facePartsOf({eyes,nose,noseShape,hat,hatShape})}</svg>`);
   masked.set(key,drawn);
@@ -115,7 +137,7 @@ function iconHtml(agent,icon,color,library) {
   }
   const head = Object.hasOwn(lineHeads,agent) ? lineHeads[agent] : lineHeads.other;
   const eyes = agent === 'codex' ? 'M4.6 7l1.2 1-1.2 1m5.5 0h1.7' : 'M5.6 7.5v1m4.8-1v1';
-  return pairedMark(icon ?? appearanceOf(agent,look).icon,
+  return pairedMark(icon ? maskOf(icon,color) : appearanceOf(agent,look).icon,
     `${hat}<path d="${head} ${eyes}"/><circle cx="8" cy="10.6" r="1.35"/>`);
 }
 module.exports = {iconHtml,looks,appearanceOf,deal,isFace,faceOf,maskOf};

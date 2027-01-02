@@ -1,0 +1,85 @@
+<mxfile host="embed.diagrams.net">
+<diagram id="project-instructions" name="Project instructions">
+<mxGraphModel dx="1460" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="0" page="0" pageScale="1" pageWidth="1400" pageHeight="960" background="#ffffff" math="0" shadow="0">
+<root>
+<mxCell id="0" />
+<mxCell id="1" parent="0" />
+<mxCell id="pi-title" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=24;whiteSpace=wrap;html=1;fontColor=#222222;" value="Projects that stay, with instructions of their own" vertex="1">
+<mxGeometry height="44" width="760" x="40" y="24" as="geometry" />
+</mxCell>
+<mxCell id="pi-l0" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="Exists" vertex="1">
+<mxGeometry height="34" width="125" x="830" y="30" as="geometry" />
+</mxCell>
+<mxCell id="pi-l1" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="Decided" vertex="1">
+<mxGeometry height="34" width="125" x="965" y="30" as="geometry" />
+</mxCell>
+<mxCell id="pi-l2" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="Proposed" vertex="1">
+<mxGeometry height="34" width="125" x="1100" y="30" as="geometry" />
+</mxCell>
+<mxCell id="pi-l3" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="Alternative" vertex="1">
+<mxGeometry height="34" width="125" x="1235" y="30" as="geometry" />
+</mxCell>
+<mxCell id="pi-1" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="1 · A project stays. Example: Ada closes “Website” in the sidebar and needs it again in a month" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="88" as="geometry" />
+</mxCell>
+<mxCell id="pi-1A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1A · In the sidebar&lt;/b&gt;&lt;br&gt;&lt;br&gt;A project that Ada works with now.&lt;br&gt;Its menu has Close Project in place of&lt;br&gt;Archive and Delete." vertex="1">
+<mxGeometry height="140" width="312" x="40" y="130" as="geometry" />
+</mxCell>
+<mxCell id="pi-1B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1B · Closed&lt;/b&gt;&lt;br&gt;&lt;br&gt;It is not in the sidebar, and its agents stopped.&lt;br&gt;Circus keeps its name, look, folder,&lt;br&gt;instructions, memory and tasks." vertex="1">
+<mxGeometry height="140" width="312" x="376" y="130" as="geometry" />
+</mxCell>
+<mxCell id="pi-1C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1C · Open again&lt;/b&gt;&lt;br&gt;&lt;br&gt;New Project lists the closed projects.&lt;br&gt;If Ada chooses the folder of a closed one,&lt;br&gt;Circus offers that project and makes no copy." vertex="1">
+<mxGeometry height="140" width="312" x="712" y="130" as="geometry" />
+</mxCell>
+<mxCell id="pi-1D" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;1D · Deleted&lt;/b&gt;&lt;br&gt;&lt;br&gt;Only in Settings → Projects.&lt;br&gt;The question names what goes with it:&lt;br&gt;3 chats, 12 tasks, 40 records, instructions." vertex="1">
+<mxGeometry height="140" width="312" x="1048" y="130" as="geometry" />
+</mxCell>
+<mxCell id="pi-2" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="2 · What an agent reads. Example: a chat in “Website”, which is inside “Shop”" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="300" as="geometry" />
+</mxCell>
+<mxCell id="pi-2A" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2A · Global instructions&lt;/b&gt;&lt;br&gt;&lt;br&gt;Settings → Instructions, for all agents.&lt;br&gt;They come first." vertex="1">
+<mxGeometry height="140" width="312" x="40" y="342" as="geometry" />
+</mxCell>
+<mxCell id="pi-2B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2B · Instructions of the projects&lt;/b&gt;&lt;br&gt;&lt;br&gt;First “Shop”, then “Website”: the nearest one&lt;br&gt;comes last. A project without instructions&lt;br&gt;adds nothing, and the agent works as before." vertex="1">
+<mxGeometry height="140" width="312" x="376" y="342" as="geometry" />
+</mxCell>
+<mxCell id="pi-2C" parent="1" style="rounded=1;arcSize=5;fillColor=#D5E8D4;strokeColor=#82B366;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2C · AGENTS.md or CLAUDE.md&lt;/b&gt;&lt;br&gt;&lt;br&gt;The agent reads the files in the folder itself,&lt;br&gt;each kind of agent only its own.&lt;br&gt;Circus does not change or hide them." vertex="1">
+<mxGeometry height="140" width="312" x="712" y="342" as="geometry" />
+</mxCell>
+<mxCell id="pi-2D" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;2D · Take over from a file&lt;/b&gt;&lt;br&gt;&lt;br&gt;A button copies the text of AGENTS.md into&lt;br&gt;Circus. Ada removes the file herself, or else&lt;br&gt;the agent reads the same rules two times." vertex="1">
+<mxGeometry height="140" width="312" x="1048" y="342" as="geometry" />
+</mxCell>
+<mxCell id="pi-3" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="3 · Who changes them. Example: Ada says “Remember to use pnpm in this project”" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="512" as="geometry" />
+</mxCell>
+<mxCell id="pi-3A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3A · Ada, in the menu of the project&lt;/b&gt;&lt;br&gt;&lt;br&gt;Right button → Instructions…&lt;br&gt;The same field as in Settings → Instructions." vertex="1">
+<mxGeometry height="140" width="312" x="40" y="554" as="geometry" />
+</mxCell>
+<mxCell id="pi-3B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3B · An agent, for its project&lt;/b&gt;&lt;br&gt;&lt;br&gt;circus instructions edit&lt;br&gt;The chat shows the difference with Undo.&lt;br&gt;Each former text stays as a version." vertex="1">
+<mxGeometry height="140" width="312" x="376" y="554" as="geometry" />
+</mxCell>
+<mxCell id="pi-3C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3C · An agent, for all projects&lt;/b&gt;&lt;br&gt;&lt;br&gt;The agent only proposes the change.&lt;br&gt;It counts after Ada presses Apply in the chat." vertex="1">
+<mxGeometry height="140" width="312" x="712" y="554" as="geometry" />
+</mxCell>
+<mxCell id="pi-3D" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;3D · Chats that run already&lt;/b&gt;&lt;br&gt;&lt;br&gt;Pi has the new text in its next turn. The other&lt;br&gt;agents get it once with the next message,&lt;br&gt;as a clown gets its instructions today." vertex="1">
+<mxGeometry height="140" width="312" x="1048" y="554" as="geometry" />
+</mxCell>
+<mxCell id="pi-4" parent="1" style="text;align=left;verticalAlign=middle;fontStyle=1;fontSize=17;whiteSpace=wrap;html=1;fontColor=#222222;" value="4 · Settings → Projects. The page exists, but it has only the look of a folded project" vertex="1">
+<mxGeometry height="34" width="1310" x="40" y="724" as="geometry" />
+</mxCell>
+<mxCell id="pi-4A" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;4A · All projects&lt;/b&gt;&lt;br&gt;&lt;br&gt;The tree of all projects, open and closed.&lt;br&gt;Each row: folder, instructions, chats, tasks." vertex="1">
+<mxGeometry height="140" width="312" x="40" y="766" as="geometry" />
+</mxCell>
+<mxCell id="pi-4B" parent="1" style="rounded=1;arcSize=5;fillColor=#DAE8FC;strokeColor=#6C8EBF;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;4B · What a row can do&lt;/b&gt;&lt;br&gt;&lt;br&gt;Open · Edit instructions ·&lt;br&gt;Clear instructions · Delete" vertex="1">
+<mxGeometry height="140" width="312" x="376" y="766" as="geometry" />
+</mxCell>
+<mxCell id="pi-4C" parent="1" style="rounded=1;arcSize=5;fillColor=#FFF2CC;strokeColor=#D6B656;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;4C · Where the texts are&lt;/b&gt;&lt;br&gt;&lt;br&gt;In the data of Circus Core, next to the memory&lt;br&gt;and the tasks: with versions and daily backups.&lt;br&gt;The global text moves there too." vertex="1">
+<mxGeometry height="140" width="312" x="712" y="766" as="geometry" />
+</mxCell>
+<mxCell id="pi-4D" parent="1" style="rounded=1;arcSize=5;fillColor=#F7F7F7;strokeColor=#999999;spacing=8;fontSize=13;whiteSpace=wrap;html=1;fontColor=#222222;" value="&lt;b&gt;4D · A file in the folder&lt;/b&gt;&lt;br&gt;&lt;br&gt;Circus writes AGENTS.md and CLAUDE.md.&lt;br&gt;Git and programs outside Circus see the text,&lt;br&gt;but each kind of agent needs its own file." vertex="1">
+<mxGeometry height="140" width="312" x="1048" y="766" as="geometry" />
+</mxCell>
+</root>
+</mxGraphModel>
+</diagram>
+</mxfile>

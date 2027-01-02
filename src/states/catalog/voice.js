@@ -318,6 +318,21 @@ module.exports = {place:'Voice',states:[
     await stage.press(['button','Find in this chat']);
     await stage.see('#chatFind .find-field');
   }}),
+  reads('Answer that was read aloud before',{about:'The computer has its sound, so it plays at once and costs nothing.',last:async stage => {
+    await whole(stage);
+    await stage.press(['.player button','Stop and close']);
+    await stage.see(['#chat .acts button','Listen again']);
+  }}),
+  reads('Player is closed at the end of the chat',{answer:'The order has one number on every retry.\n\n'.repeat(40),last:async stage => {
+    const [chat] = stage.find('#chat'),isAtEnd = () => chat.scrollHeight - chat.scrollTop - chat.clientHeight < 2;
+    await whole(stage);
+    await stage.until(isAtEnd,'the end of the chat below the player');
+    await stage.press(['.player button','Stop and close']);
+    await stage.gone('.player:not([hidden])');
+    await stage.pause(300);
+    if (!isAtEnd()) throw new Error('The chat moved away from its end');
+    if (stage.find('.jump.show').length) throw new Error('The chat offers the way to its end');
+  }}),
   {name:'Buttons over a selected text',async open({select,see}) {
     await select('#chat .reply','Store the result of the payment');
     await see(['.feedback-popup button','Read aloud']);

@@ -72,12 +72,14 @@ module.exports = function createSpeech({command,changed}) {
     /**
      * Resolves with {src, said} for a text. id: of a message, whose sound is kept. isKept: fails if there is none yet.
      * who: {model, voice} for another voice than the chosen one.
-     * parts: the IDs of kept sounds that make the text together, so that nobody pays for it twice.
+     * parts: the IDs of kept sounds that make the text together, so that nobody pays for it twice. keepsParts: they stay.
      */
-    async make(text, {id,isKept,who,parts} = {}) {
-      const {data,mimeType,said} = await command(['voice','speak',...wordsOf({id,kept:isKept || undefined,parts:parts?.join(','),...who}),'--',text]);
+    async make(text, {id,isKept,who,parts,keepsParts} = {}) {
+      const {data,mimeType,said} = await command(['voice','speak',...wordsOf({id,kept:isKept || undefined,parts:parts?.join(','),'keep-parts':parts && keepsParts || undefined,...who}),'--',text]);
       return {src:`data:${mimeType};base64,${data}`,said};
     },
+    /** The IDs of the kept sounds of texts that the user read aloud. */
+    kept:async () => (await command(['voice','kept'])).ids ?? [],
     /** What is left at each service with a key, see core-credit.ts. */
     credit:() => command(['voice','credit']),
     /** Returns the way back. */

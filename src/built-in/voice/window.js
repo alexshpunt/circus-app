@@ -25,4 +25,5 @@ module.exports = function startSpeech({command,chats,storage,locks,instruct,toCh
   // An agent or another window can change the settings.
   window.addEventListener('focus',speech.read);
   speech.read();
+  speaker.findKept().catch(error => console.warn('The kept sounds are not known:',error));
 };

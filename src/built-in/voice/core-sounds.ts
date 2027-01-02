@@ -29,12 +29,21 @@ export async function keep(id: string, { bytes, type }: Sound) {
   await Promise.all(old.map(({ name }) => rm(pathOf(FOLDER, name), { force: true })));
 }
 
-/** Makes one kept sound of several. The parts go. Gives nothing when one is not there or when they do not fit together. */
-export async function join(id: string, parts: string[]): Promise<Sound | undefined> {
+/** The names of the kept sounds that begin with this. */
+export async function list(start: string) {
+  const names = await readdir(FOLDER).catch(() => []);
+  return names.filter((name) => name.startsWith(start)).map((name) => name.replace(/\.\w+$/, ""));
+}
+
+/**
+ * Makes one kept sound of several. Without keepsParts they go. Gives nothing when one is not there or when they do not fit
+ * together.
+ */
+export async function join(id: string, parts: string[], keepsParts = false): Promise<Sound | undefined> {
   const found = await Promise.all(parts.map(find));
   const sound = found.every((part) => part !== undefined) ? joinSounds(found) : undefined;
   if (!sound) return;
   await keep(id, sound);
-  await Promise.all(parts.map((part, index) => rm(pathOf(FOLDER, `${part}.${found[index]!.type}`), { force: true })));
+  if (!keepsParts) await Promise.all(parts.map((part, index) => rm(pathOf(FOLDER, `${part}.${found[index]!.type}`), { force: true })));
   return sound;
 }

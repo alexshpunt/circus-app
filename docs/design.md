@@ -181,7 +181,8 @@ The button for emoji and GIFs stands to the left of the microphone. An emoji goe
 - **A player stands at the top of the chat while a voice speaks**, also for a spoken message of an agent. The words and the cross stand above, and below them are [the controls of a sound in Files](../src/sound-controls.js): the time line, and under it one row with Play, the time, the volume and the speed. A player of its own, with Play next to the words, looked like nothing that the user knows. It is a raised panel such as a question, so it does not blend with the chat. The sound goes on while the user reads and changes chats, so it is in every chat, and its words lead back to their place.
 - **The whole answer is made at once**, not only the sentences that are next. So the time line has its true length and moves to any place. The price is the sound of a long answer that the user stops early.
 - **A voice gets words, not Markdown.** Code, pictures and addresses are left out.
-- **It changes nothing in the chat.** The agent does not hear of it, and the history does not grow. The same words in the same voice are paid once.
+- **It changes nothing in the chat.** The agent does not hear of it, and the history does not grow. The same words in the same voice are paid once, and when the agent adds to its answer, most of the earlier sound is used again.
+- **An answer whose sound is on this computer has another icon**, with the name **Listen again**. So the user sees that it plays at once and costs nothing. It is the same button, because two of them would do the same. After a change of the voice or of the answer it is **Read aloud** again.
 
 ### A text from an extension
 
@@ -612,6 +613,7 @@ A clown is an agent that stays. It has a name, a folder of its own and one chat,
 - **The panel stands above the projects** and takes at most 45% of the height. Without a clown there is no panel, and the button to create one stands with the other create buttons.
 - **A clown never belongs to a project.** The user decided on 2027-01-01: each clown is an autonomous bot, each one is made on its own and stands in Clowns, and it can be bound to a project or start its work there. **New Clown** in the menu of a project makes a clown that is bound to it, and so do **Make Clown** and an agent that makes one. The panel shows the name of the project beside the name. A bound clown works in the folder of the project. The archive, the removal from view and the deletion of the project do not touch the clown: after a deletion it is bound to none.
 - **The icon is the mark of its agent with a hat, eyes and a nose.** The shape tells the agent, and the hat and the colors tell the clown. It has the size of all other icons and must be clear at 16 px. An agent without a drawing gets the general clown.
+- **The hats are soft:** muted cloth, a light trim, round corners and a faint edge. The user found strong colors with white lines too hard on 2027-01-02. Circus draws a stored face again in the present style, so older clowns change too.
 - **A clown stands in its chat as a moving figure.** Its head is its icon, made of the same layers, so nobody draws a face twice. It stands beside the text, and on the message field when there is no room. It never takes a press. An empty chat has the greeting in its place.
 - **The figure shows the state of the chat:** it thinks, runs on its ball while a tool works, moves its mouth while it writes or speaks aloud, waves at a question, is glad at the end and falls after a failure. Then the ball loses its air. To go on, the clown blows it up, puts its hat on and jumps onto it. Steps shorter than about a second do not change what it does, because an agent changes between thoughts and tools all the time.
 - **No change of the figure jumps.** All movements start from standing on the ball, and [the movement](../src/clown-figure/motion.js) goes on from the pose of that moment. A chat that opens shows the right state at once. [A check](../checks/clown-motion.test.mjs) measures the way of each part in each picture.
@@ -722,6 +724,8 @@ The theme preview and the sidebar header use the same tent. The Circus tent has 
 The kit defines the tokens on each theme root, not just the document. This lets a preview show another theme and keeps the window, its shadow trees and its chat frames in sync. Use semantic tokens, not the colors of the default theme. [Theme files](../src/built-in/guide/pages/settings.md#themes) contain differences from a built-in style, never selectors or executable code.
 
 The app that shows each commit looks like the finished one, because the user judges the real look in it. Only its name, Circus Dev, and a teal plate with the word DEV on its Windows icon tell them apart. The plate has letters and a wide shape, so it does not look like a number of new messages. Until 2027-01-02 the tent and the headers were teal, and the app felt different from the finished one.
+
+The Windows icons of all apps have a cream outline, because the dark tent was hard to see on a dark desktop. The tent inside the window has none: it gets a lighter shade on a dark background.
 
 ### Panels
 

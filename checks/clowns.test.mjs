@@ -267,3 +267,13 @@ test('Circus knows the faces that it drew',() => {
   assert.equal(isFace('data:image/svg+xml;base64,PHN2Zz4='),false);
   assert.equal(isFace('Star'),false);
 });
+test('a face that Circus drew in an earlier style gets the present hat',() => {
+  load('agents/icon').setAgents({piLogo:'<svg viewBox="0 0 1 1"></svg>',harnesses:[]});
+  const {looks,appearanceOf,maskOf} = load('clowns/face');
+  for (const agent of ['claude','codex','pi','opencode','antigravity','another']) for (const look of looks) {
+    const {icon} = appearanceOf(agent,look),earlier = appearanceOf(agent,{...look,hat:'#7446d8',trim:'#ffc52e',kind:'cone'}).icon;
+    assert.notEqual(earlier,icon);
+    assert.equal(maskOf(earlier,look.color),icon,agent);
+    assert.equal(maskOf(earlier,'#123456'),earlier,'a color without a hat keeps the face as it is');
+  }
+});
