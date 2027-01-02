@@ -142,6 +142,19 @@ The selection is a good guess and not a proof. In the last 200 commits before 20
 
 A record of the lines that each check really runs was not better: it found one check more of 46. Nearly every check runs the common lines of the page, and the record would need a full run after each merge.
 
+### Load of the page
+
+[page-load](../checks/page-load/index.cjs) measures how much of a processor the page takes while many agents work. It records the chats of this machine for some minutes and plays them to the page, so two versions get the same messages at the same times:
+
+```sh
+node checks/page-load/index.cjs record .local/load.jsonl                       # needs a running app with agents at work
+node checks/page-load/index.cjs play .local/load.jsonl --open "Fix the cart"   # with this chat on the screen
+```
+
+- Compare two versions on the same machine, twice each. A busy machine makes the same page several times more expensive.
+- A recording has real chats. Keep it in `.local/`.
+- Each `<svg>` of the page costs time in each picture that the browser draws, also when it is hidden or in the page of another chat. So a drawing that stands on each row, such as [the chevron](../src/chevron.js) or [the signs on a step](../src/step-signs.js), is a mask. Ordinary elements cost nearly nothing there.
+
 ### Messages of the agents
 
 [The list of the messages](../src/real/messages.js) names everything that an agent can send. Each entry has the module that reads the message, the task that adds its view, or the reason why the user does not need it. So no message gets lost without a trace:

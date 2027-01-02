@@ -711,7 +711,7 @@ require('picture-menu')({clock});
 require('copy-block').watch(document,copy);
 const savedMarks=require('contents/kept')(cfg.annotations,turns);
 messageParts.add(savedMarks.part);
-const chatPlaces=require('contents/chat-places')({chat:$('chat'),history:$('activity'),
+const chatPlaces=require('contents/chat-places')({chat:$('chat'),history:$('activity'),keepHistory,
   openStep(step){
     if(step.id.startsWith('side-'))revealHistory();
     else panels?.showChat();
