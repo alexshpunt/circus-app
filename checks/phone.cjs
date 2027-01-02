@@ -3,8 +3,8 @@ const assert = require('node:assert/strict');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('./lib/browser.cjs');
 
-// The sizes of tools/phone-sizes.html.
-const PHONES = [[320,568],[375,667],[360,800],[393,852],[412,915],[440,956]];
+// The sizes of tools/phone-sizes.html, and two old phones with a small screen.
+const PHONES = [[320,568],[375,667],[402,874],[420,912],[440,956],[390,844],[360,800],[412,915]];
 const LEAST_TARGET = 43; // px, 44 without the rest of a division
 const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
 

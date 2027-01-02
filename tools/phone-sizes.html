@@ -17,15 +17,15 @@ iframe {display:block;flex:1;min-height:0;border:0;background:white}
 <button id="side" aria-pressed="false">On the side</button><button id="keyboard" aria-pressed="false">Keyboard</button><button id="again">Open again</button></nav>
 <div id="phone"><iframe title="Circus" src="/?phone#projects"></iframe><div id="keys" hidden>Keyboard</div></div>
 <script>
-const PHONES = [[320,568,'iPhone SE, the first'],[375,667,'iPhone SE'],[360,800,'small Android'],[393,852,'iPhone 16'],[412,915,'large Android'],[440,956,'iPhone 16 Pro Max']];
+const PHONES = [[402,874,'iPhone 17 and 17 Pro'],[420,912,'iPhone Air'],[440,956,'iPhone 17 Pro Max'],[390,844,'iPhone 16e'],[360,800,'Small Android'],[412,915,'Large Android']];
 const KEYBOARD = .4; // of the height
 const find = id => document.getElementById(id),frame = document.querySelector('iframe');
-const chosen = {size:3,side:false,keyboard:false,...JSON.parse(localStorage.getItem('circus.phone-size') ?? '{}')};
+const chosen = {size:0,side:false,keyboard:false,...JSON.parse(localStorage.getItem('circus.phone') ?? '{}')};
 find('sizes').append(...PHONES.map(([width,height,name],index) => Object.assign(document.createElement('button'),{
-  textContent:name + ', ' + width + ' × ' + height,onclick() {chosen.size = index;show();}
+  textContent:name,title:width + ' × ' + height,onclick() {chosen.size = index;show();}
 })));
 function show() {
-  localStorage.setItem('circus.phone-size',JSON.stringify(chosen));
+  localStorage.setItem('circus.phone',JSON.stringify(chosen));
   const [short,long] = PHONES[chosen.size],[width,height] = chosen.side ? [long,short] : [short,long];
   Object.assign(find('phone').style,{width:width + 20 + 'px',height:height + 20 + 'px'});
   const room = Math.min(1,(innerHeight - 32) / (height + 20),(innerWidth - 266) / (width + 20));
