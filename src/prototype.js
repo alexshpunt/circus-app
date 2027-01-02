@@ -646,6 +646,8 @@ document.addEventListener('keydown',e=>{
 let beginMessage=()=>{};
 // The microphone has one user at a time: a dictation or a call.
 /*SPEECH*/
+const keptRecordings=require('speech/kept-recordings')({recordings:host.recordings??require('speech/sample-recordings'),assets:host.images,save:saveRecording});
+require('speech/recording-list')({button:$('dictate'),kept:keptRecordings,icon:textIcon,Pop,actions:keptActions});
 function leaveSpeech(){speechMode==='dictate'?closeDictation():endCall()}
 const voiceNotes=require('speech/voice-note')({
   assets:host.images,save:saveRecording,discard:discardRecording,recordings:host.recordings,canRecord:()=>speechMode!=='voice'&&messageTools.hasVoice()&&canRecord(),isTaken:()=>!!speechMode,

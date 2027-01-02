@@ -1,7 +1,8 @@
 // A voice message: the agent gets the recording itself, or its text if it does not hear. The draft stays as it is. The prototype has a dictation here.
 const {startRecorder}=require('speech/recorder'),voiceText=require('speech/voice-text');
 const recorder=$('dictation'),sendTake=$('sendTake'),retryTake=$('retryTake');
-// {opening, recorder, timer} during a recording, {key} of the attachment for one that did not arrive.
+// {opening, recorder, timer} during a recording, {key} of the attachment for one that did not arrive. next(): what happens with the
+// attachment in place of Send.
 let take=null;
 $('dropTake').innerHTML=textIcon('close');
 sendTake.innerHTML=textIcon('send');
@@ -28,8 +29,9 @@ function failTake(reason){
   clock.cancel(take.timer);
   showTake('failed',reason);retryTake.focus();
 }
+function isFieldFree(){return !connecting&&!disconnected&&!speechMode&&!voiceNotes.isRecording()}
 function startTake(){
-  if(connecting||disconnected||speechMode||voiceNotes.isRecording())return;
+  if(!isFieldFree())return;
   // The words before the first sound would be lost, so the user sees when the microphone is there.
   openSoundRow(recorder,'dictate');showTake('recording','Starting…');
   const own=take={opening:startRecorder(host.recordings)};
@@ -82,6 +84,32 @@ async function sendRecording(key,sent){
     keepFailed(error.message,{key});
   }
 }
+// A recording of the last day goes through the row, so a failure shows there and can be tried again.
+async function takeKept(one,next){
+  if(!isFieldFree())return;
+  openSoundRow(recorder,'dictate');
+  const own=take={next,again:()=>takeKept(one,next)};
+  showTake('working');$('dropTake').focus();
+  try{
+    const key=await keptRecordings.bring(one);
+    if(take!==own)return;
+    own.key=key;
+    await next(own);
+  }catch(error){if(take===own)failTake(reasonOf(error))}
+}
+async function insertTake(own){
+  showTake('working','Transcribing…');$('dropTake').focus();
+  const text=await real.prepareRecording(own.key);
+  if(take!==own)return;
+  closeDictation();
+  addToMessage(text);
+}
+const keptActions={
+  send:one=>takeKept(one,prepareTake),
+  insert:one=>one.about?.text?addToMessage(one.about.text):takeKept(one,insertTake),
+  canUse:isFieldFree,
+  canWrite:one=>!!(one.about?.text||transcription?.forChat.state().used)
+};
 // A recording that did not reach the agent waits in the row. key: absent if there is none yet. again(): what Try again
 // does then.
 function keepFailed(reason,{key,again}){
@@ -103,7 +131,7 @@ $('dropTake').onclick=()=>{
 sendTake.onclick=finishTake;
 retryTake.onclick=()=>{
   const own=take;
-  if(own.key)return prepareTake(own).catch(error=>{if(take===own)failTake(reasonOf(error))});
+  if(own.key)return (own.next??prepareTake)(own).catch(error=>{if(take===own)failTake(reasonOf(error))});
   closeDictation();
   (own.again??startTake)();
 };

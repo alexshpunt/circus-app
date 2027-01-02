@@ -62,6 +62,7 @@ if((location.origin==='https://runner.invalid'||window.isState) && window.chrome
     let heard={};
     return {
       ask,
+      address:name=>'https://runner.invalid/recordings/'+name,
       power:name=>heard.name===name?heard.power:0,
       receive(data){if('power' in data)heard=data;else receive(data)}
     };

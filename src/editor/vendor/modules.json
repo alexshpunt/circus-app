@@ -305,6 +305,15 @@
   "speech/loudness": [
     "../../speech/loudness.js"
   ],
+  "speech/kept-recordings": [
+    "../../speech/kept-recordings.js"
+  ],
+  "speech/recording-list": [
+    "../../speech/recording-list.js"
+  ],
+  "speech/sample-recordings": [
+    "../../speech/sample-recordings.js"
+  ],
   "speech/app-recorder": [
     "../../speech/app-recorder.js"
   ],

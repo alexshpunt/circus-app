@@ -158,6 +158,7 @@ The Windows app starts `Circus.exe --record` after its first page. [This process
 
 [The app](../windows/RecorderDesk.cs) answers the page with the message `recordings` and has the files in `WebView2/recordings` next to the program. It deletes them after 24 hours. The page gets a file from `https://runner.invalid/recordings/<name>`. Sound never goes through the page before the end, so a slow page only draws the wave late.
 
+- Next to each recording lies a note with its text and whether an agent got it. [The page](../src/speech/kept-recordings.js) writes the note, because only the page knows what became of a recording. All windows of the app have the same list.
 - The process has the name of the app. So the installer knows its number, or it would take it for another copy of Circus and wait.
 - Without the process, and in an older app, [the page records itself](../src/speech/recorder.js) as before. A conversation always listens in the page, because the browser takes the voice of the agent out of the sound.
 

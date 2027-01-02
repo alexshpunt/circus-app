@@ -37,6 +37,11 @@ function transcribe(send){
     if(send)submit(false);
   },1100);
 }
+const keptActions={
+  send(one){draftEditor.append(one.about?.text??sampleDictation);submit(false)},
+  insert:one=>draftEditor.append(one.about?.text??sampleDictation),
+  canUse:()=>!connecting&&!disconnected&&!speechMode,canWrite:()=>true
+};
 function insertDictation(text){
   if(draftEditor.active()){draftEditor.pasteText(text);return}
   const input=$('input'),[a,b]=selection;

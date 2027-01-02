@@ -15,6 +15,8 @@ export const standIns = {
   'speech/call.js':{file:'speech/talk.js'},
   // A recording in a comment has the real microphone.
   'speech/sample-recorder.js':{file:'speech/recorder.js'},
+  // Only the Windows app keeps recordings.
+  'speech/sample-recordings.js':'module.exports=undefined;',
   // A real chat brings its own machines, agents, models, steps and context.
   'models/catalog.js':{file:'app/models.js'},
   'context/sample-report.js':'function sampleReport(){return {percent:0}}',

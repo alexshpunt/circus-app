@@ -49,6 +49,7 @@ async function startRecorder(recordings) {
   try {
     return await startInApp(recordings);
   } catch (error) {
+    // No state: without the process the row looks as for every recording of the page.
     if (error.name !== 'NoRecorder') throw error;
     return startInPage();
   }
