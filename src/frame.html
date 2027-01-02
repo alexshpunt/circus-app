@@ -362,7 +362,7 @@ function textIcon(name) {
   };
   const [x,y,width,height] = ink[name] || [2.25,2.25,19.5,19.5], side = Math.max(width,height) * 16 / 13;
   const box = [x + (width - side) / 2,y + (height - side) / 2,side,side].map(n => +n.toFixed(2)).join(' ');
-  return `<span class="ico" aria-hidden="true"><svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="${+(side * 1.1 / 16).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg></span>`;
+  return require('themes/glyphs').withGlyph(`<span class="ico" aria-hidden="true"><svg viewBox="${box}" fill="none" stroke="currentColor" stroke-width="${+(side * 1.1 / 16).toFixed(2)}" stroke-linecap="round" stroke-linejoin="round">${paths[name]}</svg></span>`,{send:'up',star:'star-empty'}[name] || name);
 }
 function icons() {
   $("menuBtn").innerHTML = ico("menu");
@@ -395,6 +395,7 @@ function historyShots(turn){
 const {patchContent,keepSelection,stepOnce}=require('patch');
 const {withName:nameRecordings}=require('speech/voice-text'),{withoutPlaces:withoutFiles}=require('message/attached-file');
 const deliveryIcons={"rpc-steer":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M9 1.5 3.5 9H8l-1 5.5L12.5 7H8z\"/></svg>","rpc-follow-up":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.45\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M8 4.5V8l2.5 1.5\"/></svg>","check":"<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 16 16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"m3 8.5 3.5 3.5L13 4.5\"/></svg>"};
+for(const [name,glyph] of Object.entries({'rpc-steer':'skill','rpc-follow-up':'timer',check:'done'}))deliveryIcons[name]=require('themes/glyphs').withGlyph(deliveryIcons[name],glyph);
 function receipt(turn,side=false){
   if(!turn.receipt)return '';
   const steer=turn.receipt==='steer';

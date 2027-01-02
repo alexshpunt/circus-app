@@ -35,6 +35,8 @@ const ICONS = {
   window: actionIcon('window'),
   plus: '<svg viewBox="0 0 16 16" fill="none" stroke="black" stroke-width="1.1" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>',
 };
+const glyphNames = {actHide:'right',actShow:'back',latest:'down',send:'up'};
+for (const name of ['copy','send','attach','stop','actHide','actShow','latest','spinner','menu','plus']) ICONS[name] = require('themes/glyphs').withGlyph(ICONS[name],glyphNames[name] || name);
 const PI_LOGO = require('agents/marks').color.pi;
 const ico = (name, cls = "ico") => `<span class="${cls}">${ICONS[name]}</span>`;
 const $ = id => document.getElementById(id);

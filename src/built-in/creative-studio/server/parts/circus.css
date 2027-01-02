@@ -185,9 +185,11 @@
 [data-mascots=Circus] { --circus-tent: inline; --minimal-tent: none; }
 [data-mascots=Minimal], [data-mascots=Terminal] { --circus-tent: none; --minimal-tent: inline; }
 /* Icons: drawings with relief, in plain colors, or lines. An icon without a plain drawing, such as a logo, shows its colors in the first two. */
-:root, [data-icons] { --color-drawing: inline; --relief-drawing: inline; --flat-drawing: none; --line-drawing: none; }
+:root, [data-icons] { --color-drawing: inline; --relief-drawing: inline; --flat-drawing: none; --line-drawing: none; --glyph-on: initial; }
 [data-icons=Flat] { --relief-drawing: none; --flat-drawing: inline; }
 [data-icons=Line] { --color-drawing: none; --relief-drawing: none; --line-drawing: inline; }
+/* The sets of characters, see themes/glyphs.js. The empty value is on purpose. */
+[data-glyphs] { --glyph-on: ; }
 [data-flat] {
   --flat-effect: none; --flat-shade: transparent;
   --line-weight: 1;

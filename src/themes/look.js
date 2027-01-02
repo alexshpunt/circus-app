@@ -1,6 +1,7 @@
 // The same scope can be the window, a chat or a preview inside a chat.
 // Each scope sets its own values, even when it previews Circus inside Minimal.
 const {own,colorsOf,lightness,readable} = require('themes/palettes');
+const glyphs = require('themes/glyphs');
 const roles = ['word','constant','number','string','key','call','name','type','property','note'];
 
 /** The side of the palette that the terminals have: {palette, mode}. */
@@ -49,7 +50,10 @@ function paint(root,theme) {
   root.dataset.palette = palette;
   // Auto follows the style: Circus plays, Minimal tells.
   const {icons = 'Auto',status = 'Auto'} = theme;
-  root.dataset.icons = icons !== 'Auto' ? icons : terminal ? 'Line' : flat ? 'Flat' : 'Relief';
+  const drawn = icons !== 'Auto' ? icons : terminal ? 'Nerd' : flat ? 'Flat' : 'Relief',isGlyphs = glyphs.keys.includes(drawn);
+  // An icon without a character shows its lines.
+  root.dataset.icons = isGlyphs ? 'Line' : drawn;
+  glyphs.useGlyphs(root,isGlyphs ? drawn : undefined);
   root.dataset.status = status !== 'Auto' ? status : flat ? 'Signs' : 'Motion';
   if (root.dataset.mascots !== mascots) root.dataset.mascots = mascots;
   const set = (key,value) => root.style.setProperty('--'+key,value ?? '');

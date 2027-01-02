@@ -5,7 +5,7 @@ const noseMark = '<circle cx="16" cy="24" r="3.5" fill="#ef382d"/>';
 // Cloth lies against the page. Eyes and the outline of a glove lie against cream.
 const costume = color => `light-dark(${color},color-mix(in srgb,${color} 35%,white))`;
 const suit = costume('#282049');
-const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"
+const logo = require('themes/glyphs').withGlyph(`<svg viewBox="0 0 32 32" aria-hidden="true"
     style="color:${costume(require('edition').tent)}">
   <g class="circus-tent" style="display:var(--circus-tent,inline)">${mark.replace('#282049','currentColor')}${noseMark}</g>
   <g class="minimal-tent" style="display:var(--minimal-tent,none)">
@@ -13,7 +13,7 @@ const logo = `<svg viewBox="0 0 32 32" aria-hidden="true"
     <path fill="currentColor" d="M15 1L26 4L15 7Z"/>
     ${noseMark.replace('#ef382d','currentColor')}
   </g>
-</svg>`;
+</svg>`,'tent');
 exports.logo = logo;
 // Two quiet faces: one greets the user and one keeps watch during work.
 function minimalFace(busy) {

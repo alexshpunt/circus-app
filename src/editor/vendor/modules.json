@@ -303,6 +303,8 @@
   "terminal-samples/shell": ["../../terminal-samples/shell.js"],
   "text-width": ["../../text-width.js"],
   "themes/former-terminals": ["../../themes/former-terminals.js"],
+  "themes/glyph-sets": ["../../themes/glyph-sets.js"],
+  "themes/glyphs": ["../../themes/glyphs.js"],
   "themes/look": ["../../themes/look.js"],
   "themes/model": ["../../themes/model.js"],
   "themes/old-monitor": ["../../themes/old-monitor.js"],

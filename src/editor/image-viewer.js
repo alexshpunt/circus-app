@@ -3,7 +3,7 @@
 const {cross} = require('cross');
 const openModal = require('modal');
 const {viewOf} = require('editor/file-tile');
-const arrow = path => `<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`;
+const arrow = (path,name) => require('themes/glyphs').withGlyph(`<svg viewBox="0 0 24 24"><path d="${path}"/></svg>`,name);
 
 /** opening(): runs before the preview covers the page. */
 module.exports = function createImageViewer({opening}) {
@@ -13,8 +13,8 @@ module.exports = function createImageViewer({opening}) {
   element.setAttribute('aria-label','Preview');
   element.innerHTML = `<header><span></span><small></small><button class="close-preview" aria-label="Close preview" title="Close (Esc)">${cross}</button></header>
     <div class="photo-stage"><img alt=""></div>
-    <button class="prev" title="Previous (←)" aria-label="Previous image">${arrow('m15 5-7 7 7 7')}</button>
-    <button class="next" title="Next (→)" aria-label="Next image">${arrow('m9 5 7 7-7 7')}</button>`;
+    <button class="prev" title="Previous (←)" aria-label="Previous image">${arrow('m15 5-7 7 7 7','back')}</button>
+    <button class="next" title="Next (→)" aria-label="Next image">${arrow('m9 5 7 7-7 7','right')}</button>`;
   document.body.append(element);
   const find = selector => element.querySelector(selector);
   const photo = find('img'),stage = photo.parentElement,name = find('header span'),count = find('small'),close = find('.close-preview');

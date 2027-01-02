@@ -270,6 +270,18 @@ module.exports = {place:'Settings',states:[
     }
     await see('.theme-preview[data-icons=Line][data-status=Motion]');
   }),
+  ...['Nerd Fonts','Unicode','Pixel'].map(set => page('Themes','the icons '+set,async ({press,see}) => {
+    await press('[data-theme-pick=icons]');
+    await press(['.pop-row',set]);
+    await see('.theme-preview[data-glyphs='+set.split(' ')[0]+']');
+  })),
+  page('Themes','the icons of the style again',async ({press,see}) => {
+    for (const set of ['Pixel','As the style']) {
+      await press('[data-theme-pick=icons]');
+      await press(['.pop-row',set]);
+    }
+    await see('.theme-preview[data-icons]:not([data-glyphs])');
+  }),
   page('Themes','Terminal on an old monitor',async ({press,see}) => {
     for (const [field,value] of [['style','Terminal'],['mode','Dark'],['screen','Old monitor']]) {
       await press('[data-theme-pick='+field+']');

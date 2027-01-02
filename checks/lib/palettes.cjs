@@ -2,6 +2,7 @@
 const {readFileSync} = require('node:fs');
 const {join} = require('node:path');
 const {load} = require('../load-modules.mjs');
+const {joinModules,readModules} = require('../../src/modules.mjs');
 
 const {choices} = load('themes/model');
 // A browser needs a second for each palette, so a run takes those of Circus and the coding palettes with the most muted
@@ -15,9 +16,9 @@ const isBorrowed = palette => !load('themes/palettes').own.includes(palette);
 const rootWith = ({style,palette,mode}) =>
   `html[data-style=${style}][data-palette="${palette}"][data-theme=${mode === 'Light' ? 'paper' : 'ink'}]`;
 
-const source = name => readFileSync(join(__dirname,'../../src/themes',name+'.js'),'utf8');
+const read = file => readFileSync(join(__dirname,'../../src',file),'utf8');
 /** A script that gives a page the function paintTheme(root, theme). */
-const painter = `{const module = {};{${source('palettes')}}const shades = module.exports,require = () => shades;
-{${source('look')};window.paintTheme = paint}}`;
+const painter = `{const require = ${joinModules(readModules(read,['themes/palettes','themes/glyph-sets','themes/glyphs','themes/look']))};
+window.paintTheme = require('themes/look').paint}`;
 
 module.exports = {choices:{...choices,palette:palettes},rootWith,isBorrowed,painter};
