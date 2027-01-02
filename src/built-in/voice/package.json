@@ -55,6 +55,8 @@
     "core-supertonic.ts",
     "core-wav.ts",
     "core-joined.ts",
-    "core-types.ts"
+    "core-types.ts",
+    "skill/SKILL.md",
+    "skill/settings.md"
   ]
 }

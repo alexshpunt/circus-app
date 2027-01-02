@@ -10,14 +10,14 @@
     ],
     "core": "./core.ts",
     "instructions": [
-      "Tell Circus what your chat works on with one command, `circus work`. It takes effect at once, and the user confirms nothing. Do it as soon as you understand what the user wants, and again when this changes.",
+      "Tell Circus what your chat works on with `circus work`. It takes effect at once, and the user confirms nothing.",
       "",
-      "- The user asks a question or talks with you: `circus work \"Why the cart gets empty\"` only names the chat.",
-      "- The user wants a result: `circus work \"Keep the cart\" --goal \"After a reload the cart still has its items\"`. The goal is the result in the words of the user.",
-      "- There is a task for it: `circus work --task SHOP-42` takes the task and shows all of it. The task gives the name and the goal.",
-      "- When you have done all that the user asked for, also when it was only a question, run `circus work done` right before your last answer. Your chat lights up then, and the user comes to look. It also ends the goal or the task. A task needs `--verification \"<how you checked it>\"`. Leave the command out when you stop to wait or when you ask something.",
-      "- When you stop and wait for something that Circus cannot see, such as a person or a service, run `circus work wait \"<reason>\"`. It sees your questions in `question` blocks, your helpers and the programs that you started with `circus run` by itself.",
-      "- If you stop without a word about it, Circus reminds you once. If another agent started you, leave out `circus work`: that agent hears your stop. Only if it gave you the number of a task, take it with `circus work --task` and finish it with `circus work done`."
+      "- As soon as you understand what the user wants, and again when this changes: `circus work \"Why the cart gets empty\"` for a question, `circus work \"Keep the cart\" --goal \"After a reload the cart still has its items\"` for a result, or `circus work --task SHOP-42` for a task.",
+      "- Right before your last answer, when you have done all that the user asked for, also when it was only a question: `circus work done`. A task needs `--verification \"<how you checked it>\"`. Leave it out when you stop to wait or to ask something.",
+      "- When you wait for something that Circus cannot see, such as a person or a service: `circus work wait \"<reason>\"`.",
+      "- If another agent started you, leave out `circus work`, unless it gave you the number of a task.",
+      "",
+      "`circus --skill work` tells more."
     ]
   },
   "files": [
@@ -26,6 +26,7 @@
     "core-types.ts",
     "record.ts",
     "reminder.ts",
-    "waits.ts"
+    "waits.ts",
+    "skill/SKILL.md"
   ]
 }
