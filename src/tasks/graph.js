@@ -7,6 +7,7 @@ const {place,move,makeRoom,STEP} = require('tasks/graph-order');
 const {chatButton} = require('chat-button');
 const {gotoButton} = require('goto-button');
 const createPeek = require('tasks/peek');
+const {isPhone} = require('phone/index');
 const esc = text => String(text).replace(/[&<>"]/g,sign => `&#${sign.charCodeAt()};`);
 const nodeOf = html => Object.assign(document.createElement('template'),{innerHTML:html}).content.firstElementChild;
 const LOOSE = 'loose-',KEY = 'circus.task-graph';
@@ -247,14 +248,18 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
   }
 
   /* The hand */
+  let letGo = () => {};
+  // A place on the screen, in the pixels of the view.
+  const inView = length => length / (view.currentCSSZoom || 1);
   function grab(event) {
-    if (event.button > 1 || event.target.closest('.graph-tools,.chat-button,.goto-button')) return;
-    const node = event.button === 0 && [...nodes.values()].find(({element}) => element.contains(event.target)),start = {x:event.clientX,y:event.clientY},{camera} = look;
+    if (event.button > 1 || !event.isPrimary || event.target.closest('.graph-tools,.chat-button,.goto-button')) return;
+    // A finger on a phone moves the whole graph, also when it is on a card.
+    const node = event.button === 0 && !isPhone ? [...nodes.values()].find(({element}) => element.contains(event.target)) : undefined,start = {x:event.clientX,y:event.clientY},{camera} = look;
     const from = node && {x:node.toX,y:node.toY};
     let isMoving = false;
     if (!node) event.preventDefault();
     const move = ({clientX,clientY}) => {
-      const x = clientX - start.x,y = clientY - start.y;
+      const x = inView(clientX - start.x),y = inView(clientY - start.y);
       if (!isMoving && Math.hypot(x,y) < 5) return;
       if (!isMoving) {
         light();
@@ -289,14 +294,29 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
       view.addEventListener('click',click => click.stopPropagation(),{capture:true,once:true});
       setTimeout(() => view.dispatchEvent(new Event('click')));
     };
+    letGo = end;
     view.addEventListener('pointermove',move);
     for (const type of ['pointerup','pointercancel']) view.addEventListener(type,end);
+  }
+  // Two fingers do the same as the wheel.
+  let pinched;
+  const apart = ([a,b]) => Math.hypot(a.clientX - b.clientX,a.clientY - b.clientY);
+  function pinch(event) {
+    if (event.touches.length !== 2) return;
+    event.preventDefault();
+    letGo();
+    pinched = {far:apart(event.touches),zoom:look.camera.zoom};
+  }
+  function spread({touches}) {
+    if (touches.length !== 2 || !pinched) return;
+    const box = view.getBoundingClientRect(),[a,b] = touches;
+    zoomTo(pinched.zoom * apart(touches) / pinched.far,{x:inView((a.clientX + b.clientX) / 2 - box.left),y:inView((a.clientY + b.clientY) / 2 - box.top)});
   }
   // The wheel changes the zoom at the pointer. Some mice count lines and not pixels.
   function turn(event) {
     event.preventDefault();
     const box = view.getBoundingClientRect(),by = event.deltaY * (event.deltaMode ? 33 : 1);
-    zoomTo(look.camera.zoom * Math.exp(-Math.max(-150,Math.min(by,150)) / 400),{x:event.clientX - box.left,y:event.clientY - box.top});
+    zoomTo(look.camera.zoom * Math.exp(-Math.max(-150,Math.min(by,150)) / 400),{x:inView(event.clientX - box.left),y:inView(event.clientY - box.top)});
   }
   function press(event) {
     if (event.ctrlKey || event.altKey || event.metaKey) return;
@@ -351,6 +371,8 @@ module.exports = function createGraph({page,ui,client,tasks,milestones,nameOfPro
     view.onpointerdown = grab;
     view.onkeydown = press;
     view.addEventListener('wheel',turn,{passive:false});
+    view.addEventListener('touchstart',pinch,{passive:false});
+    view.addEventListener('touchmove',spread,{passive:true});
     if (key) page.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({preventScroll:true});
   }
   return {draw};

@@ -10,7 +10,7 @@ function scrollsSideways(path, step) {
     return step < 0 ? element.scrollLeft + element.clientWidth < element.scrollWidth - 1 : element.scrollLeft > 0;
   });
 }
-const OWN = 'input[type=range],canvas,.term-screen,.picture-page:is(.draws,.grown-big),.picture-pin,.hit,[data-drag],dialog[open],.phone-sheet,.phone-shade';
+const OWN = 'input[type=range],canvas,.term-screen,.graph-view,.picture-page:is(.draws,.grown-big),.picture-pin,.hit,[data-drag],dialog[open],.phone-sheet,.phone-shade';
 
 /**
  * begin(step): the finger goes to the right (1) or to the left (-1). It returns {move(share), end(goesOn)} or nothing. share: how much

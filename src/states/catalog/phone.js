@@ -8,6 +8,7 @@ const busyList = (name, open) => ({...find('chat-list','Menu of a chat'),...PHON
   await open(stage);
 }});
 const PICTURE = find('message-extras','Attached picture is open');
+const GRAPH = find('task-levels','the graph');
 const pickWords = ({select}) => select('#chat .reply','Store the result of the payment');
 
 const picture = (name, open) => ({...PICTURE,...PHONE,name,async open(stage) {
@@ -164,5 +165,13 @@ module.exports = {place:'Phone',states:[
     await stage.press('.comment-picture');
     await stage.press('#imageViewer [data-tool=box]');
     await pinch(stage,'#imageViewer .picture-page');
-  })
+  }),
+  {...GRAPH,...PHONE,name:'Graph of the tasks under two fingers',async open(stage) {
+    await stage.press(WORK);
+    await stage.press(['.view-row','Tasks']);
+    await stage.gone('.phone-under');
+    await stage.press('.tasks-view [data-key=view-graph]');
+    await stage.pause(400);
+    await pinch(stage,'.tasks-view .graph-view');
+  }}
 ]};

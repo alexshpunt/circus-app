@@ -3,6 +3,7 @@
 // The user looks and can start an agent for a free task. The agents change the tasks. The view draws again after each change
 // and keeps the focus, the place and the folds.
 const atPointer = require('at-pointer');
+const {isPhone} = require('phone/index');
 const createRowMenu = require('row-menu');
 const createList = require('tasks/list');
 const createPage = require('tasks/page');
@@ -204,6 +205,8 @@ module.exports = function createTasksView({panels,documents,chat:ownChat,client,
         bar.querySelector('[aria-checked=true]').focus();
       };
     });
+    // A phone has no room for all of them.
+    if (isPhone) bar.querySelector('[aria-checked=true]')?.scrollIntoView({block:'nearest',inline:'center'});
   }
   root.addEventListener('keydown',event => {
     if (event.key !== 'Escape' || event.defaultPrevented) return;

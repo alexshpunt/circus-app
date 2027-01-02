@@ -39,6 +39,8 @@ A phone gets a composition of its own, in [src/phone](../src/phone/index.js). Th
 - **The tree of the files is a sheet** over the changes. The two columns of a change, the steps between the files and the button for another app are not there: they need a wide window or the computer.
 - **The settings are two panels:** the list of their pages, with its search, and one page. A page of an extension is the same. The shortcuts are not there, because a phone has no keys.
 - **A picture has the whole screen.** Two fingers or two taps enlarge it, one finger moves it. In its full size a swipe opens the next picture, and a pull down closes it. In a picture with comments a tap makes a comment, and a finger draws only with a chosen tool: else each try to move the picture would leave a line.
+- **On its side a phone is low and wide.** It still shows one panel, and the plates above the message field share one row.
+- **In the graph of the tasks a finger moves the view,** also when it is on a card, and two fingers change the zoom. Only a mouse moves a card.
 - **Enter makes a new line,** because the keyboard of a phone has no Shift+Enter. The button sends.
 - **The settings below the field are one row** that a finger moves. With the keyboard they go away, as the plates above the field do, so that the last message stays in sight. Pulling the messages down puts the keyboard away.
 - **The list of the chats shows one button per project,** the one for a new chat. All else is in the menu of the row, also the archive of a chat, so that a finger does not do it by mistake. The icons of the helpers below a chat only show their state. Settings and Feedback share one line, and on the side the whole list scrolls.

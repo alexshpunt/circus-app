@@ -1,6 +1,6 @@
 // The place of the tree. With enough room it stands next to the page, and the user can fold it for good.
 // Without the room it floats over the page and closes after a choice. `full` says that there is no page yet.
-const sheet = require('phone/sheet');
+const sheet = require('phone/sheet'),{isPhone} = require('phone/index');
 
 module.exports = function createTreePlace({root,toggle,box,tree,options,name,save,room,offered = () => true,full = () => false,before = () => {}}) {
   let beside = false, floating = false;
@@ -8,7 +8,8 @@ module.exports = function createTreePlace({root,toggle,box,tree,options,name,sav
     const width = root.clientWidth;
     if (!width) return;
     before();
-    const fits = width >= room();
+    // A phone on its side has the width, but it shows one panel.
+    const fits = !isPhone && width >= room();
     if (fits !== beside) floating = false;
     beside = fits;
     const shown = full() || offered() && (beside ? options[name] !== false : floating);

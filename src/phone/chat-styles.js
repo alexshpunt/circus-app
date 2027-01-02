@@ -4,6 +4,7 @@ module.exports = `
 html:has(.phone) {-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .phone {--action-hit:36px;--action-width:36px;touch-action:pan-x pan-y}
 .phone #main {overflow:hidden;overflow:clip}
+.phone button {-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .phone .pane-head {--row-gap:0px;padding-inline:4px}
 .phone .pane-head .icon-button {--plate-x:5px;--plate-y:5px;width:36px;height:42px}
 .phone .pane-head.pane-head.pane-head {padding-inline:4px!important}
@@ -52,6 +53,16 @@ html:has(.phone) {-webkit-text-size-adjust:100%;text-size-adjust:100%}
 .phone .launcher.place {flex:0 0 100%;overflow-x:auto;padding:2px;margin:-2px;scrollbar-width:none}
 /* With the keyboard, the messages and the field need the whole rest. */
 .phone-keys :is(#plans,#extensionLines,.hello),.phone-keys:not(.home) .options {display:none!important}
+/* A phone on its side is low, so these plates share one row. */
+@media (max-height:430px) {
+  /* No state: each state has the height of the window. */
+  .phone .compose-stack:has(>#plans>:not([hidden])):has(>#extensionViews>:not([hidden])) {
+    /* No state: see above. */
+    display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:dense;column-gap:8px;
+  }
+  /* No state: see above. */
+  .phone .compose-stack>:not(#plans,#extensionViews) {grid-column:1/-1}
+}
 /* The rows of the work begin at the top, where the eye starts to read. */
 .phone #docNew {padding:12px}
 .phone #docNew::before {display:none}
