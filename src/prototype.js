@@ -49,7 +49,11 @@ const sampleShelf=window.frameElement?parent.runner:window;
 // Nothing in the app.
 const sampleMemory=()=>sampleShelf.sampleMemory??=require('memory/samples')(session=>({agent:'pi',session}));
 const settingsStep=(...args)=>appSettings.step(...args);
-const memorySettings=require('memory/settings')({source:settingsSource,Pop,esc,toast,
+// The fields that hold only text. They get the microphone and the buttons of extensions below.
+const textFields=require('editor/text-fields')(),textField=textFields.add;
+const memorySettings=require('memory/settings')({source:settingsSource,Pop,esc,toast,textField,
+  // Another machine keeps the memory of its projects itself.
+  projects:()=>demo.projects?.kept.all().filter(({machine})=>!host.agents?.machineOf(machine))??[],
   ask:()=>sampleMemory()?.ask??host.agents?.list,settingsStep});
 const mcpSamples=!host.agents&&(sampleShelf.sampleMcp??=require('mcp/samples')({after:(ms,run)=>clock.after(run,ms)}));
 const mcpServers=require('mcp/client')(mcpSamples||{
@@ -71,8 +75,6 @@ const ownAgents=require('own-agents/client')(ownSamples||{ask:request=>host.agen
 ownAgents.watch(()=>appSettings.paint());
 const scriptAgents=()=>host.agents?.agents()??HARNESSES[st.machine].map(({id,name})=>({id,name,codemode:['claude','codex','opencode'].includes(id)}));
 const tips=require('tips')();
-// The fields that hold only text. They get the microphone and the buttons of extensions below.
-const textFields=require('editor/text-fields')(),textField=textFields.add;
 const appSettings=require('settings/index')({
   pages:windowPages,Pop,harnessIcon,toast,known:()=>!!settingsSource.settings(),
   sections:[...(agentSetup?[require('settings/installed-agents')({...setupParts,own:{agents:ownAgents,working:id=>window.demo.projects?.working(id)??[],esc,settingsStep},page:agentSetup.options&&(id=>appSettings.enter('agent-'+id))})]:[]),require('settings/summaries')({source:settingsSource,agents:agentMenus,groupHtml:workGroupHtml,partHtml:workPartHtml,chevron,esc,toast,harnessIcon,textField}),
@@ -824,6 +826,7 @@ chatOptions?.add(textWidth.section);
 if(panels&&(cfg.synthetic||real)){
   const item=()=>window.frameElement?.topic,machine=()=>cfg.synthetic?'':host.agents.machineOf(st.machine)??'';
   const recall=require('memory/chat-recall')({settings:()=>settingsSource.settings(),own:()=>item()?.recall,
+    projects:()=>(window.demo.projects?.around(item())??[]).map(({id,name})=>cfg.synthetic?name:window.demo.projects.sharedId(id)??id),
     choose:choice=>window.demo.projects.chooseRecall(item(),choice),isFar:()=>!!machine()});
   chatOptions.add(recall.section);
   beginMessage=require('memory/early-start')({fields:[$('input'),$('rich')],isOn:recall.isOn,started:parent.runner.memoryStarts??=new Map(),machine,

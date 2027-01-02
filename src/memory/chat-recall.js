@@ -4,14 +4,18 @@ const {create} = require('memory/dom');
 const NAMES = {'':'As in Settings',on:'On',off:'Off'};
 
 /**
- * settings(): those of this computer. own(): 'on', 'off' or nothing. choose(value): keeps it. isFar(): the chat runs on another
+ * settings(): those of this computer. projects(): those around the chat as Circus Core knows them, the nearest first. own(): 'on', 'off' or nothing. choose(value): keeps it. isFar(): the chat runs on another
  * computer, whose Circus Core has its own settings. Returns {section, isOn()}: the section for chat-options.js, and whether the
  * next message brings records.
  */
-module.exports = function createChatRecall({settings,own,choose,isFar}) {
+module.exports = function createChatRecall({settings,projects,own,choose,isFar}) {
   const box = create('div'),plate = create('div',{className:'button-plate'}),note = create('p',{className:'recall-note'});
   // If nobody picks records, there is nothing to turn on.
-  const general = () => settings()?.memory_model === 'nobody' ? undefined : settings()?.memory_recall;
+  function general() {
+    const all = settings(),place = projects().find(id => all?.memory_projects?.[id]);
+    const model = place ? all.memory_projects[place].model : all?.memory_model;
+    return model === 'nobody' ? undefined : all?.memory_recall;
+  }
   const isKnown = () => !isFar() && general() !== undefined;
   box.className = 'chat-recall';
   plate.append(...Object.entries(NAMES).map(([value,name]) => create('button',{type:'button',value,textContent:name,title:value ? `${name}, only in this chat` : 'Follow Settings → Memory'})));

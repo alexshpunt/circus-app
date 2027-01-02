@@ -62,6 +62,13 @@ let failed;
     return [Math.round(left),Math.round(right)];
   }));
   assert.deepEqual(edges[0],edges[1],'the row is as wide as the field');
+  // It stands over the chat, which must not show through it in Minimal.
+  const change = current => require('./lib/theme-contrast.cjs').change(page,current);
+  await change({style:'Minimal',mode:'Dark'});
+  await app.locator('html[data-style=Minimal]').waitFor();
+  assert.equal(...await row.evaluate(row => [row,row.ownerDocument.body].map(part => getComputedStyle(part).backgroundColor)),'the row has the color of the chat');
+  await change(null);
+  await app.locator('html[data-style=Circus]').waitFor();
 
   // The keyboard opens it. It stays open and keeps the focus while the plan goes on.
   await head.focus();
