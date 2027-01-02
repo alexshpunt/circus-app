@@ -67,6 +67,10 @@ class FakeHost {
   entries;
   /** Answers a request to the shared list with {status, body}. A host from before the list has none. */
   list;
+  /** What the chats of a machine need: (wanted) => share. A host from before the instructions of projects has none. */
+  share;
+  /** The instructions of projects from another computer. Such an older host takes none. */
+  projects;
 
   constructor(journal, answer) {
     this.journal = journal;
@@ -132,6 +136,12 @@ class FakeHost {
     if (request.url.startsWith('/extensions?')) {
       this.brought.push({version:new URL(request.url,'http://agents').searchParams.get('version'),extensions:JSON.parse(body)});
       return response.writeHead(204).end();
+    }
+    if (request.url === '/instructions/share') return this.share ? response.end(JSON.stringify(this.share(JSON.parse(body)))) : response.writeHead(404).end();
+    if (request.url === '/instructions/brought') {
+      if (!this.projects) return response.writeHead(404).end();
+      this.projects.push(JSON.parse(body));
+      return response.end('{}');
     }
     if (request.url.startsWith('/list')) {
       const {status,body:answer} = this.list?.({method:request.method,path:request.url,...(body && {body:JSON.parse(body)})}) ?? {status:404};
@@ -713,6 +723,50 @@ test('only a machine with a chat gets the saved instructions and learns when the
   await agents.changeSettings({...agents.settings(),provider_limits:false,instructions:'An old copy'});
   assert.equal(here.settings.instructions,'Changed in another app');
   assert.equal(agents.settings().instructions,here.settings.instructions);
+});
+
+test('a chat on another machine begins with the instructions of its project, and each change follows it',async () => {
+  const here = await new FakeHost('local','Hi').listen(),far = await new FakeHost('remote','Hi').listen('far');
+  const wanted = [];
+  let text = 'Water the roses';
+  here.share = ({machine,projects}) => {
+    wanted.push([machine,projects]);
+    return {projects:{garden:{text}}};
+  };
+  far.projects = [];
+  const agents = await openAgents(),remote = agents.on('far'),settled = () => until(() => wanted.length === asked);
+  let asked = 0;
+  await remote.opened;
+  here.changeList();
+  await new Promise(resolve => setTimeout(resolve,50));
+  assert.deepEqual([wanted,far.projects],[[],[]],'a machine without a chat gets nothing');
+
+  let atStart;
+  far.delay = ({method}) => {
+    if (method === 'session/new') atStart = far.projects.length;
+  };
+  remote.request('pi','session/new',{cwd:'/app',mcpServers:[],_meta:{'app.circus/project':'garden'}}).catch(() => {});
+  await until(() => far.received.includes('session/new'));
+  assert.deepEqual([atStart,wanted,far.projects],[1,[['far',['garden']]],[{projects:{garden:{text}}}]]);
+
+  // The same again does not go to the machine.
+  here.changeList();
+  asked = 2;
+  await settled();
+  text = 'Water the tulips';
+  here.instruct('');
+  await until(() => far.projects.length > 1);
+  assert.deepEqual(far.projects.slice(1),[{projects:{garden:{text}}}]);
+});
+
+test('a chat starts on a machine whose Circus Core takes no instructions of projects',async () => {
+  const here = await new FakeHost('local','Hi').listen(),far = await new FakeHost('remote','Hi').listen('far');
+  const agents = await openAgents(),remote = agents.on('far');
+  await remote.opened;
+  await remote.request('pi','session/resume',{sessionId:SESSION});
+  here.share = () => ({projects:{}});
+  await remote.request('pi','session/resume',{sessionId:SESSION});
+  assert.deepEqual(far.received,['session/resume','session/resume']);
 });
 
 test('an extension stores data on the machine of the chat',async () => {
