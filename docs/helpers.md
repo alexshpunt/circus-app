@@ -23,11 +23,11 @@ A chat with its first helper is folded, because a row that the user reads must n
 
 ## Terminals of the user
 
-A terminal that the user starts in the tab **Terminals** of a chat stands under this chat too, after its helpers. It is work of the user beside the agent, and without the row nobody sees that it still runs before the chat and its side panel are open.
+A terminal that the user starts in the side panel of a chat stands under this chat too, after its helpers. It is work of the user beside the agent, and without the row nobody sees that it still runs before the chat and its side panel are open.
 
 - **As a helper.** A folded chat has an icon for it in the second line, or an edge in the stack, and the number counts it. An open card has a row with the name from the side panel, such as **Terminal 2**. The first one leaves the chat folded, and its icon never has a state.
-- **A press opens the chat and the terminal,** also when the tab **Terminals** is closed.
-- **× ends it at once,** as the cross on its name in the side panel does. When it does not end, the row stays and a message gives the reason.
+- **A press opens the chat and the terminal,** also when it has no tab.
+- **× ends it at once,** as the cross on its tab does. When it does not end, the row stays and a message gives the reason.
 - **Only while it runs.** An ended one stays in the side panel with its output, and its row goes.
 - **Not the terminals of the agent.** They come and go with its work, so the list would move all the time. They are in the side panel and in the row above the message field.
 - **Not under a tab without an agent.** The row of such a tab stands for its terminals already.

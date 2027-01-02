@@ -80,9 +80,7 @@ const STORED_MS = 1500;
   await open(window,'One');
   await openView(window.app,'Files');
   await openFile(window.app,'notes.md');
-  // The next page of this check would not know a terminal that starts here.
-  await window.page.evaluate(() => {window.startFails = 'The core does not run'});
-  await openView(window.app,'Terminals');
+  await openView(window.app,'Resources');
   await openView(window.app,'Browser');
   await window.page.keyboard.type(SITE);
   await window.page.keyboard.press('Enter');
@@ -97,7 +95,7 @@ const STORED_MS = 1500;
   await window.page.mouse.move(edge.x - 120,300,{steps:5});
   await window.page.mouse.up();
   await window.tab('Files').getByRole('tab').click();
-  const layout = ['Files** Terminals','Example Domain*'],width = await window.width();
+  const layout = ['Files** Resources','Example Domain*'],width = await window.width();
   await window.until(window.rows,layout);
 
   await open(window,'Two');
@@ -134,8 +132,8 @@ const STORED_MS = 1500;
   assert.equal(await window.width(),automatic);
 
   // A closed panel stays closed and keeps its tabs. A closed tab does not come back.
-  await window.tab('Terminals').hover();
-  await window.tab('Terminals').locator('.dismiss').click();
+  await window.tab('Resources').hover();
+  await window.tab('Resources').locator('.dismiss').click();
   await window.at('#closePane').click();
   await window.until(window.rows,[]);
   // Both chats stand next to each other.
@@ -169,7 +167,7 @@ const STORED_MS = 1500;
   window = await start();
   assert.deepEqual(await stored(),['circus.window'],'The window that the user closed is forgotten');
 
-  // A terminal in a tab of its own waits there until the agent tells about it. The tab Terminals keeps its choice.
+  // The tab of a terminal waits there until the agent tells about it.
   const startTerminals = () => window.page.evaluate(() => {
     for (const name of ['server','tests','docs']) {
       print(name,name + ' runs\r\n');
@@ -180,24 +178,19 @@ const STORED_MS = 1500;
   });
   await open(window,'Four');
   await startTerminals();
-  await openView(window.app,'Terminals');
-  await window.at('.term-names').getByRole('tab',{name:'server'}).click();
-  await window.at('#docExtension-terminals').getByRole('button',{name:'Open in a tab of its own'}).click();
-  await window.tab('server').waitFor();
-  await window.tab('Terminals').getByRole('tab').click();
-  await window.at('.term-names').getByRole('tab',{name:'docs'}).click();
+  await openView(window.app,'server');
+  await openView(window.app,'docs');
   await window.tab('server').getByRole('tab').click();
-  await window.until(window.rows,['Terminals 2 server**']);
+  await window.until(window.rows,['server** docs']);
   await window.close();
   window = await start();
   await window.tab('server').waitFor();
   await window.at('.term-empty:visible').getByText('This terminal is not in the list').waitFor();
+  assert.equal(await window.at('.term-empty:visible button').count(),0,'Only a terminal of the user can start again');
   await startTerminals();
-  await window.until(window.rows,['Terminals 2 server**']);
+  await window.until(window.rows,['server** docs']);
   await window.at('.term-empty:visible').waitFor({state:'hidden'});
   await window.at('.term-tab:visible .term-screen').first().waitFor();
-  await window.tab('Terminals').getByRole('tab').click();
-  await window.at('.term-names').getByRole('tab',{name:'docs',selected:true}).waitFor();
 
   // The tab Usage had the name Context before. An old layout opens it under its new name.
   await open(window,'Five');

@@ -33,6 +33,11 @@
 .review-head:has(>.picture-bar.over) {z-index:4}
 .picture-bar.over {position:absolute;inset:100% 0 auto;background:var(--paper-fill,var(--bg));box-shadow:var(--shadow);clip-path:inset(0 0 -100vh)}
 .review-head:has(>.picture-bar.over:not([hidden]))+.review-list {padding-top:calc(var(--bar-height) + 5px)}
+/* A bar below the view, as in a terminal. The list of the comments stands above it. */
+.bar-below>.review-list {order:1;border-block:1px solid var(--rule);border-bottom:0}
+.bar-below>.review-head {order:2}
+.bar-below>.review-head>.picture-bar.over {inset:auto 0 100%;clip-path:inset(-100vh 0 0)}
+.bar-below>.review-head:has(>.picture-bar.over:not([hidden]))+.review-list {padding-block:4px calc(var(--bar-height) + 5px)}
 .review-stage:has(.drawing) {overflow:clip}
 .review-list {max-height:24%;overflow:auto;scrollbar-gutter:stable;overscroll-behavior:contain;border-bottom:1px solid var(--rule);padding:4px 12px}
 .review-note {display:flex;align-items:center}
