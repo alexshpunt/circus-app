@@ -18,7 +18,8 @@ function keepsInSight(item) {
   if (item.type === 'group') return topics(item).some(keepsInSight) ? 'Has active agents' : '';
   if (item.launching || item.forking) return 'Starts now';
   return {working:'Works now',needs:'Waits for you'}[asksInReply(item) ? 'needs' : item.agent?.state]
-    ?? (helpersOf(item).length ? 'Has helpers' : backgroundWords(item).replace(/^./,letter => letter.toUpperCase()));
+    ?? (helpersOf(item).some(isHelper) ? 'Has helpers' : backgroundWords(item).replace(/^./,letter => letter.toUpperCase())
+      || (helpersOf(item).some(keepsInSight) ? 'Has active forks' : ''));
 }
 function hide(item) {
   operation('Hide');

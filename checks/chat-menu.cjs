@@ -132,13 +132,39 @@ async function changeIcon({page,tree,row,choose}) {
   }
 }
 
-async function fork({page,tree,row,choose,current}) {
+// Whether a chat stands inside the card of another one.
+const isInside = (row, name, source) => row(name).evaluate((el, source) => el.parentElement.parentElement.closest('.entry')?.querySelector('.row .name').textContent === source,source);
+async function dragTo({page,tree,row}, name, project) {
+  const middle = async place => {
+    await place.scrollIntoViewIfNeeded();
+    const {x,y,height} = await place.boundingBox();
+    return [x + 60,y + height / 2];
+  };
+  const target = tree.locator('.row.group').filter({hasText:project});
+  const to = await middle(target);
+  await page.mouse.move(...await middle(row(name)));
+  await page.mouse.down();
+  await page.mouse.move(...to,{steps:6});
+  await page.mouse.up();
+  await tree.getByText(`Moved ${name} to ${project}`).waitFor();
+}
+
+async function fork({page,tree,row,choice,choose,current}) {
   await choose('Payments','Fork');
   await row('Fork: Payments').waitFor();
   await page.waitForTimeout(500);
   assert.equal(await current(),'Fork: Payments');
-  const names = await tree.locator('.row .name').allTextContents();
-  assert.equal(names.indexOf('Fork: Payments'),names.indexOf('Payments') + 1);
+  assert.ok(await isInside(row,'Fork: Payments','Payments'),'a fork stands inside its source');
+  await tree.getByTitle('Hide 3 helpers and 1 fork of Payments').waitFor();
+  await shot(page,'fork');
+  await row('Fork: Payments').click({button:'right'});
+  assert.equal(await choice('Make Clown').count(),1,'a fork is no helper');
+  await page.keyboard.press('Escape');
+  // Folded, the source has the icon of the fork.
+  await tree.getByTitle('Hide 3 helpers and 1 fork of Payments').click();
+  await tree.locator('.dot[title^="Open Fork: Payments"]').waitFor();
+  await shot(page,'fork-folded');
+  await tree.getByTitle('Show 3 helpers and 1 fork of Payments').click();
 }
 // A copy names its source, also from the archive, until the source is deleted.
 async function sourceOfFork({page,app,row,choose,current}) {
@@ -171,6 +197,7 @@ async function forkFromAnswer({page,app,tree,row,current}) {
   assert.equal(await current(),name);
   const names = await tree.locator('.row .name').allTextContents();
   assert.equal(names.indexOf(name),names.indexOf(source) + 1);
+  assert.ok(await isInside(row,name,source));
   await app.locator('#paneTitle').filter({hasText:name}).waitFor();
   assert.deepEqual(await bubbles.allInnerTexts(),[words]);
   assert.equal(await app.locator('#input').inputValue(),'');
@@ -246,11 +273,19 @@ async function sleep({page,app,tree,row,choice,choose,question,current}) {
   await row('Website').and(page.locator(':not(.asleep)')).waitFor();
 }
 
-async function remove({page,app,row,choose,question,current}) {
+async function remove(view) {
+  const {page,app,tree,row,choose,question,current} = view,inner = 'Fork: Fork: Payments';
   await choose('Fork: Payments','Delete');
+  await question.getByText('Delete Fork: Payments with 1 fork?').waitFor();
   await shot(page,'delete');
   await question.getByRole('button',{name:'Cancel'}).click();
   assert.equal(await row('Fork: Payments').count(),1);
+  // Undo puts it back into its source. Outside it is a chat of its own.
+  await dragTo(view,inner,'Development');
+  assert.equal(await isInside(row,inner,'Fork: Payments'),false);
+  await tree.getByRole('button',{name:'Undo'}).click();
+  assert.ok(await isInside(row,inner,'Fork: Payments'));
+  await dragTo(view,inner,'Development');
   await choose('Fork: Payments','Delete');
   await question.getByRole('button',{name:'Delete',exact:true}).click();
   await row('Fork: Payments').waitFor({state:'detached'});
@@ -259,7 +294,14 @@ async function remove({page,app,row,choose,question,current}) {
   await app.locator('#paneTitle').filter({hasText:'Fork: Fork: Payments'}).waitFor();
   assert.ok(await app.locator('#chatOrigin').isHidden(),'a deleted source is no place to go to');
 }
-async function archivedSource({app,row,choose,question}) {
+async function archivedSource(view) {
+  const {app,tree,row,choose,question} = view;
+  const archive = async () => {
+    await choose('Payments','Archive');
+    // One of its helpers can still work.
+    if (await question.count()) await question.getByRole('button',{name:'Archive'}).click();
+    await row('Payments').waitFor({state:'detached'});
+  };
   const agent = app.locator('#agent');
   await row('Payments').locator('.primary').click();
   await app.locator('#paneTitle').filter({hasText:/^Payments$/}).waitFor();
@@ -270,11 +312,13 @@ async function archivedSource({app,row,choose,question}) {
   await choose('Payments','Fork');
   await app.locator('#paneTitle').filter({hasText:/^Fork: Payments$/}).waitFor();
   assert.equal(await agent.textContent(),former,'a fork does not get the agent that waits for the next message');
-  await choose('Payments','Archive');
-  // One of its helpers can still work.
-  await row('Payments').or(question).first().waitFor();
-  if (await question.count()) await question.getByRole('button',{name:'Archive'}).click();
-  await row('Payments').waitFor({state:'detached'});
+  await archive();
+  await tree.getByText('Archived Payments, 3 helpers and 1 fork').waitFor();
+  assert.equal(await row('Fork: Payments').count(),0,'a fork goes with its source');
+  await tree.getByRole('button',{name:'Undo'}).click();
+  await row('Fork: Payments').locator('.primary').click();
+  await dragTo(view,'Fork: Payments','Development');
+  await archive();
   await app.locator('#chatOrigin button:visible').filter({hasText:/^Payments$/}).click();
   await app.locator('#paneTitle').filter({hasText:/^Payments$/}).waitFor();
   await app.locator('#restoreChat').waitFor();
