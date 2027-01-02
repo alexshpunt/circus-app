@@ -1,3 +1,4 @@
+  const {isPhone}=require('phone/index');
   const fileSight=require('editor/file-sight');
   const fileTile=require('editor/file-tile')({textIcon,esc,open:tile=>preview.open(tile),render,steps:{editDiff,codeRow,esc}});
   function assetView(src,compact=false){
@@ -88,7 +89,10 @@
     if(Pop.isOpen()&&Pop.anchor===$('attach')){Pop.close();return}
     const groups=real?real.commands():sampleCommands;
     const rows=[{kind:'file',name:'File'},...groups].map(group=>({...group,current:group.name===current,lead:lead(group.kind)}));
-    picker(rows,({kind,name,search,entries})=>{
+    // A phone has no room for the buttons of the extensions next to the field.
+    if(isPhone)for(const button of $('messageTools').querySelectorAll('button'))rows.push({kind:'tool',name:button.title,lead:'<span class="attach-icon">'+button.innerHTML+'</span>',button});
+    picker(rows,({kind,name,search,entries,button})=>{
+      if(button){button.click();return}
       if(kind==='file'){$('file').click();return}
       const chosen=assets.get(attached.find(isCommand));
       const items=entries.map(entry=>({...entry,lead:lead(kind),off:chosen?.kind===kind&&chosen.name===entry.name}));

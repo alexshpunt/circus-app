@@ -76,6 +76,36 @@ const LEAST_FIELD = 16; // px, an iPhone zooms into a field with a smaller text
     await swipe(330,60);
     await places.chat();
 
+    // A menu is a sheet over the whole width, and it closes in each way without a step of the panels.
+    const sheet = chat.locator('.phone-sheet:not(.leaves)'),closed = () => page.waitForFunction(() => !phoneSheets.length && history.state.phone === 1);
+    for (const [name,leave] of [
+      ['a press above it',() => page.touchscreen.tap(200,90)],
+      ['a pull',async () => {
+        const {y} = await sheet.boundingBox();
+        const touch = (type,at) => finger.send('Input.dispatchTouchEvent',{type,touchPoints:type === 'touchEnd' ? [] : [{x:200,y:at}]});
+        await touch('touchStart',y + 10);
+        for (let step = 1; step <= 5; step++) await touch('touchMove',y + 10 + step * 30);
+        await touch('touchEnd');
+      }],
+      ['the back of the phone',() => page.goBack()]
+    ]) {
+      await chat.locator('#modelChip').tap();
+      await sheet.waitFor();
+      await page.waitForFunction(() => history.state.phone === 2);
+      const box = await sheet.boundingBox();
+      assert.deepEqual([box.x,Math.round(box.width)],[0,393],name + ': the sheet has the whole width');
+      await leave();
+      await closed();
+      await places.chat();
+    }
+    // A menu that opens from a menu takes its place.
+    await chat.locator('#attach').tap();
+    await sheet.getByText('Emoji and GIFs').tap();
+    await chat.locator('.emoji-picker.phone-sheet').waitFor();
+    await page.waitForFunction(() => phoneSheets.length === 1 && history.state.phone === 2);
+    await page.goBack();
+    await closed();
+
     for (const size of PHONES) for (const [width,height] of [size,[...size].reverse()]) {
       await page.setViewportSize({width,height});
       await page.waitForTimeout(150);

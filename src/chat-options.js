@@ -2,6 +2,8 @@
 // part of Circus: the width of the text, or an extension such as the voice. Above them are buttons that do something in
 // this chat: those of extensions, and the export.
 
+const sheet = require('phone/sheet'),{isPhone} = require('phone/index');
+
 /**
  * button: opens the card. isMenu(node): whether the node is in a menu that a section opened, which lies outside the card.
  * closeMenus(): closes them. rows(): [{name, run}], the buttons above the settings, each time the card opens. Returns {add(section), place()}. A section is {title, scope, box, paint}. scope: which
@@ -29,6 +31,7 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
   function place() {
     if (card.hidden) return;
     for (const {name} of sections.values()) name();
+    if (isPhone) return sheet.open(card,leave);
     const {right,bottom} = button.getBoundingClientRect(),{width} = card.getBoundingClientRect();
     end = Math.min(end,right);
     require('at-pointer')(card,{x:end - width,y:bottom});
@@ -58,6 +61,7 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
   }
   function close() {
     if (card.hidden) return;
+    sheet.close(card);
     card.hidden = true;
     button.setAttribute('aria-expanded','false');
     closeMenus();
@@ -68,7 +72,8 @@ module.exports = function createChatOptions({button,isMenu,closeMenus,rows}) {
   }
   button.onclick = () => {if (card.hidden) open(); else close()};
   document.addEventListener('pointerdown',({target}) => {
-    if (!card.contains(target) && !button.contains(target) && !isMenu(target)) close();
+    // What a sheet of a phone does not cover closes it, also when a menu lies over it.
+    if (!isPhone && !card.contains(target) && !button.contains(target) && !isMenu(target)) close();
   });
   // A press in another page of the window, such as the sidebar.
   window.addEventListener('blur',close);

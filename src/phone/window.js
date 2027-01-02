@@ -1,7 +1,7 @@
 // The order of the panels on a phone: the chats, one chat, its work, and one view of the work. A press, a swipe and the back of
 // the phone go between them. The sidebar and the side panel stay the ones who know what is open, and this follows them.
 const {isPhone} = require('phone/index');
-const watchSwipes = require('phone/swipe'),createSlide = require('phone/slide'),keepStill = require('phone/still-page');
+const watchSwipes = require('phone/swipe'),createSlide = require('phone/slide'),keepStill = require('phone/still-page'),watchLongPress = require('phone/long-press');
 // How far the list moves away below the chat.
 const BEHIND = .3;
 
@@ -23,7 +23,9 @@ module.exports = function createPhone({page,body,list,area,isListOpen,openList,c
 
   // Each panel over the list has an entry in the history of the page, so the back of the phone leads one panel back.
   let level = page.history.state?.phone ?? 0,isGoing = false,hasTouched = false,hasJoined = false;
-  const depth = () => isListOpen() ? 0 : 1 + (work()?.depth() ?? 0);
+  // A chat that closes takes its sheets with it.
+  const sheets = () => (page.phoneSheets ?? []).filter(({element}) => element.isConnected && element.ownerDocument.defaultView);
+  const depth = () => (isListOpen() ? 0 : 1 + (work()?.depth() ?? 0)) + sheets().length;
   function follow() {
     // A phone skips the entries that a page made before the first touch.
     if (isGoing || !hasTouched) return;
@@ -35,12 +37,14 @@ module.exports = function createPhone({page,body,list,area,isListOpen,openList,c
   }
   page.addEventListener('popstate',event => {
     level = event.state?.phone ?? 0;
+    const isOwn = isGoing;
     isGoing = false;
     // The user went back. The panels tell with follow() when they are there. The phone can show the way back itself.
-    if (level < depth()) back(event.hasUAVisualTransition);
+    if (!isOwn && level < depth()) back(event.hasUAVisualTransition);
     else follow();
   });
   function meet(doc) {
+    watchLongPress(doc);
     doc.addEventListener('pointerup',() => {
       hasTouched = true;
       follow();
@@ -59,6 +63,8 @@ module.exports = function createPhone({page,body,list,area,isListOpen,openList,c
     follow();
   }
   function back(isAtOnce) {
+    const sheet = sheets().at(-1);
+    if (sheet) return sheet.close();
     if (isListOpen()) return;
     if (!work()?.back(isAtOnce)) openList(true,isAtOnce);
   }
@@ -74,6 +80,7 @@ module.exports = function createPhone({page,body,list,area,isListOpen,openList,c
       }
     };
   }
+  page.addEventListener('phone-sheets',follow);
   meet(page.document);
   watchSwipes(page.document,step => isListOpen() ? swipe(step) : undefined);
   slide.put(isListOpen() ? 0 : 1);

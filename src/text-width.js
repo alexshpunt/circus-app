@@ -57,5 +57,5 @@ module.exports = function createTextWidth({chat,fit,resetPanel,choose}) {
     return px('--line') + insets + scrollbar;
   }
   const scope = () => `all chats, side panel ${panel}`;
-  return {section:{title:'Text width',scope,box,paint},set,besidePanel,column};
+  return {section:{title:'Text width',scope,box,paint,isShown:()=>!require('phone/index').isPhone},set,besidePanel,column};
 };

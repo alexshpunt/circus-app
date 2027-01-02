@@ -3,7 +3,7 @@
 const SHORT_SIDE = 600; // px, the smallest tablets have more
 
 // The chats are frames of the page that the phone opened.
-const page = (() => {
+const page = exports.page = (() => {
   try {
     return parent.document ? parent : window;
   }

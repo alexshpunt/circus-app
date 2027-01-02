@@ -2,6 +2,7 @@
 const {isPhone} = require('phone/index');
 const createSlide = require('phone/slide'),backButton = require('phone/back-button');
 const WORK = 'docNew';
+const PULL = 24; // px
 
 /** panels: the side panel. isHome(): a new chat has no work yet. */
 module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,toggle,panels,isHome}) {
@@ -17,6 +18,20 @@ module.exports = function createPhoneChat({main,chatHeader,panelHeader,title,tog
   const phone = {moved() {},leave() {},depth,back,swipe,changed,close:() => shown && panels.close()};
   chatHeader.prepend(backButton('Back to the chats',() => phone.leave()));
   panelHeader.prepend(backButton('Back',() => back()),name);
+
+  // The keyboard takes the lower half of the page. A finger that pulls the messages down puts it away.
+  let tallest = innerHeight,wide = innerWidth,pulledFrom;
+  addEventListener('resize',() => {
+    tallest = innerWidth === wide ? Math.max(tallest,innerHeight) : innerHeight;
+    wide = innerWidth;
+    document.body.classList.toggle('phone-keys',innerHeight < tallest * .75);
+  });
+  const messages = main.querySelector('#chat');
+  messages.addEventListener('touchstart',({touches:[{screenY}]}) => {pulledFrom = screenY},{passive:true});
+  messages.addEventListener('touchmove',({touches:[{screenY}]}) => {
+    // No state: a state has no finger and no keyboard.
+    if (screenY - pulledFrom > PULL && document.body.classList.contains('phone-keys')) document.activeElement?.blur();
+  },{passive:true});
 
   function depth() {
     return !shown ? 0 : shown !== WORK && fromWork ? 2 : 1;
