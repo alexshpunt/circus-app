@@ -145,7 +145,7 @@ function finish({ checked }) {
   const folder = git('.', 'rev-parse', '--show-toplevel'), [shared, ...rest] = readWorktrees(folder);
   const own = rest.find(tree => tree.folder === folder);
   if (!own) fail('This is the shared checkout. Run finish in the worktree of your change.');
-  if (!own.branch || own.branch === BRANCH) fail('This worktree has no branch of its own.');
+  if (!own.branch || [BRANCH, 'main'].includes(own.branch)) fail('This worktree has no branch of its own.');
   const open = git(folder, 'status', '--porcelain');
   if (open) fail(`Commit your work first, or remove it:\n${open}`);
 
