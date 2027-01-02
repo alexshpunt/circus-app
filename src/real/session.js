@@ -387,7 +387,8 @@ function takeBack({value}){
 }
 async function openReal(start){
   const agents=host.agents.on(st.machine).agents(),installed=agents.some(({id})=>id===st.harness);
-  if(!installed)st.harness=agents[0].id;
+  // An earlier chat stays with its agent, also when the user removed it. Its session means nothing to another one.
+  if(!installed&&!cfg.real)st.harness=agents[0].id;
   if(!cfg.real){
     real.prepare(installed?start:undefined);
     // A new chat has no session to wait for.

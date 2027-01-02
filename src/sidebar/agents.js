@@ -173,6 +173,18 @@ function patchRest(item) {
     if (row) patchAction(row,chat);
   }
 }
+// A chat tells about each of its steps, and only few of them change this. So the chats wait together.
+const REST_PAUSE = 200,resting = new Set();
+function restLater(item) {
+  if (!resting.size) setTimeout(() => {
+    const chats = [...resting];
+    resting.clear();
+    if (!state) return;
+    chats.filter(({id}) => get(id)).forEach(patchRest);
+    patchFolded();
+  },REST_PAUSE);
+  resting.add(item);
+}
 // The mark in the last line of a chat that is on the screen. While its page opens again with another session, there is none.
 const workMark = id => workspace.shown(id)
   && shell.frame(id)?.contentDocument.querySelector('#chat .now:is(.s-working,.s-waiting) .harness');
@@ -226,10 +238,7 @@ function updateAgent(session, item) {
     if (performs.has(item.id) !== (next.state === 'working' || !!workMark(item.id))) showAgents();
     // A background terminal does not change the state of its agent.
     if (canShow(item) && keepsInSight(item)) render();
-    else {
-      patchRest(item);
-      patchFolded();
-    }
+    else restLater(item);
     return;
   }
   const mark = markOf(item);

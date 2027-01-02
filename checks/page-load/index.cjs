@@ -117,6 +117,26 @@ function sumUp({traceEvents:events}) {
   for (const [name,[time,times]] of [...sums].sort((a,b) => b[1][0] - a[1][0]).slice(0,22)) console.log(`  ${(time / length).toFixed(1).padStart(5)} %  ${name}, ${times} times`);
 }
 
+/** The animations that run, by the document, the element and the properties. Each of them can make the browser draw all the time. */
+function motions() {
+  const found = {};
+  const look = (doc,where) => {
+    const roots = [doc,...[...doc.querySelectorAll('*')].map(element => element.shadowRoot).filter(Boolean)];
+    for (const motion of new Set(roots.flatMap(root => root.getAnimations()))) {
+      if (motion.playState !== 'running') continue;
+      const {target,pseudoElement} = motion.effect,names = new Set(motion.effect.getKeyframes().flatMap(Object.keys));
+      for (const name of ['offset','computedOffset','easing','composite']) names.delete(name);
+      const box = target.getBoundingClientRect();
+      const line = [where,target.tagName.toLowerCase() + '.' + (target.getAttribute('class') ?? '').trim().replaceAll(' ','.') + (pseudoElement ?? ''),
+        motion.animationName ?? 'script',[...names].join('+'),box.width ? 'seen' : 'without a box'].join(' ');
+      found[line] = (found[line] ?? 0) + 1;
+    }
+    for (const frame of doc.querySelectorAll('iframe')) if (frame.contentDocument) look(frame.contentDocument,frame.hidden || where === 'hidden' ? 'hidden' : 'shown');
+  };
+  look(document,'window');
+  return found;
+}
+
 async function play() {
   const answers = new Map(),stream = [],blocks = new Map();
   for await (const text of readline.createInterface({input:createReadStream(file)})) {
@@ -186,11 +206,14 @@ async function play() {
   }
   await measure('New chat',NEW_CHAT);
   if (profile) writeFileSync(profile,JSON.stringify((await cdp.send('Profiler.stop')).profile));
-  if (rest.includes('--trace')) {
+  const trace = async () => {
+    if (!rest.includes('--trace')) return;
     await browser.startTracing(page,{categories:['devtools.timeline','blink','cc','v8','toplevel','__metadata','disabled-by-default-devtools.timeline','disabled-by-default-v8.gc']});
     await pause(5);
     sumUp(JSON.parse(await browser.stopTracing()));
-  }
+    for (const [line,times] of Object.entries(await page.evaluate(motions))) console.log(`  moves: ${line}, ${times} times`);
+  };
+  await trace();
   const name = option('--open');
   if (name) {
     for (const frame of page.frames()) {
@@ -202,6 +225,7 @@ async function play() {
     }
     await until(START + NEW_CHAT + 20);
     await measure('In the chat',CHAT);
+    await trace();
   }
   const shot = option('--shot');
   if (shot) await page.screenshot({path:shot});

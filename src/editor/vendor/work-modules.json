@@ -21,6 +21,7 @@
   "memory/dom": ["../../memory/dom.js"],
   "memory/early-start": ["../../memory/early-start.js"],
   "memory/index": ["../../memory/index.js"],
+  "memory/model-form": ["../../memory/model-form.js"],
   "memory/notes": ["../../memory/notes.js"],
   "memory/page": ["../../memory/page.js"],
   "memory/places": ["../../memory/places.js"],

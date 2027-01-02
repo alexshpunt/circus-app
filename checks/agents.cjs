@@ -168,6 +168,10 @@ const {chooseIn} = require('./lib/projects.cjs');
     assert.ok(await jumps(),'a call goes on');
     await rows.filter({hasText:'Website'}).locator('.primary').click();
     assert.ok(await jumps(),'a redraw does not end a call');
+    // Each start of a motion costs the whole window a new drawing, so the acts of an agent that works are one long motion.
+    const times = await rows.and(calls.locator('.s-working')).locator('.harness').evaluateAll(icons =>
+      icons.flatMap(icon => icon.getAnimations()).map(motion => motion.effect.getTiming().duration));
+    assert.ok(times.length && times.every(time => time >= 30_000),'the motions of agents that work: ' + times);
 
     const still = await browser.newPage({reducedMotion:'reduce'});
     await still.goto(pathToFileURL('prototype.html').href+'#projects');

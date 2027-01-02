@@ -98,7 +98,7 @@ class FakeHost {
   async #serve(request, response) {
     if (request.url === '/agents') {
       this.searches++;
-      return response.end(JSON.stringify([{id:'pi',name:'Pi'}]));
+      return response.end(JSON.stringify([{id:'pi',name:'Pi'},...this.added ?? []]));
     }
     if (request.url.endsWith('/give-back')) {
       this.givenBack.push(request.url);
@@ -564,6 +564,13 @@ test('the window learns which chats the agents of each machine started',async ()
   here.startHelper({agent:'pi',session:'h4',owner:known.owner});
   await until(() => gone.at(-1).includes('h3'));
   assert.deepEqual([seen.at(-1)[1],both],[['h1','h4'],[]]);
+  // An agent that the window does not know yet has a chat. The window knows the agent before it opens the chat.
+  const knew = [];
+  agents.watchHelpers(helpers => { if (helpers.some(({agent}) => agent === 'goose')) knew.push(agents.agents().some(({id}) => id === 'goose')); });
+  here.added = [{id:'goose',name:'Goose'}];
+  here.startHelper({agent:'goose',session:'h5',owner:known.owner});
+  await until(() => knew.length);
+  assert.deepEqual(knew,[true]);
   // A host from before the helpers still works.
   const {answers} = await openWindow('far');
   assert.equal(answers(),far.answer);

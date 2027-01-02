@@ -46,7 +46,7 @@ The phone and the computer must be in the same Tailscale network, and the comput
 
 1. Run `node src/server.mjs phone` on the computer. It shows a QR code, an address and a code of eight characters.
 2. Scan the QR code with the phone, or open the address and type the code. The code works once and for 10 minutes.
-3. Add the page to the home screen: on an iPhone with **Share → Add to Home Screen**, on Android in the menu of the browser. Circus then starts from there like an app.
+3. Add the page to the home screen: on an iPhone with "Add to Home Screen" in the share menu of Safari, on Android in the menu of the browser. Circus then starts from there like an app.
 
 - If Tailscale says that the access is denied on Linux or in WSL, run `sudo tailscale set --operator=$USER` once.
 - The address stays the same, and the server starts at each login. Run `phone` again for each other device.

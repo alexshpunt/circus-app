@@ -36,6 +36,7 @@ const LATER = [[2,'Website',1,'The trial asks for a card at the start'],[8,'Webs
 module.exports = function createSamples(chatOf) {
   const watchers = new Set(),catalogs = [],records = new Map(),steps = [];
   const samples = {key:'samples',reads:200,writes:200,delay:0,starts:0,entries:{},recalls:{},decisions:{chosen:'typesafe',local:{state:'ready',received:278e6,total:278e6},models:[
+    {id:'local',name:'This computer',by:'no decision model',isReady:true},
     {id:'typesafe',name:'Jev',by:'TypeSafe',isReady:true,keyPage:'https://console.typesafe.ai'},
     {id:'openrouter',name:'Jev',by:'OpenRouter',isReady:false,keyPage:'https://openrouter.ai/keys'},
     {id:'pi:typesafe/jev-latest',name:'Jev',by:'Pi, typesafe',isReady:true}]}};
@@ -63,6 +64,19 @@ module.exports = function createSamples(chatOf) {
   samples.recalls.Website = [{records:[{number:2,name:'Trial'},{number:8,name:'Trial offers'}]}];
   samples.entries.Website = [{id:'sample-memory',time:Date.now(),data:{number:1,version:records.get(1).version}}];
 
+  /** As Circus Core, it saves a model only if it answers. */
+  function keepModel({id = 'own:' + samples.decisions.models.length,key,...own}) {
+    const {models} = samples.decisions,at = models.findIndex(model => model.id === id),hasKey = !!key || !!models[at]?.own.hasKey;
+    if (key?.includes('wrong')) return {status:400,body:{error:new URL(own.address).host + ' does not accept the key'}};
+    models.splice(at < 0 ? models.length : at,1,{id,name:own.name,by:new URL(own.address).host,isReady:true,own:{...own,hasKey}});
+    return {status:200,body:{id}};
+  }
+  function removeModel({id}) {
+    const {decisions} = samples;
+    decisions.models = decisions.models.filter(model => model.id !== id);
+    if (decisions.chosen === id) decisions.chosen = 'local';
+    return {status:204,body:null};
+  }
   /** The user chooses who picks the records. Returns why it does not work. A key with the word "wrong" is not accepted. */
   function decide(pathname, {service,key,model}) {
     const {decisions} = samples,chosen = decisions.models.find(({id}) => id === (service ?? model));
@@ -94,6 +108,8 @@ module.exports = function createSamples(chatOf) {
       const kind = method === 'GET' ? 'reads' : 'writes',status = samples[kind];
       if (kind === 'writes') samples.writes = 200;
       if (status !== 200) return {status,body:{error:'Circus Core did not answer.'}};
+      if (path === '/memory/model/save') return keepModel(body);
+      if (path === '/memory/model/remove') return removeModel(body);
       if (path === '/memory/key' || path === '/memory/model') {
         const error = decide(path,body);
         return error ? {status:400,body:{error}} : {status:204,body:null};
