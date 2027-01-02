@@ -30,6 +30,7 @@
     "fonts.js",
     "engine.js",
     "engine-core.js",
-    "engine-styles.js"
+    "engine-styles.js",
+    "skill/SKILL.md"
   ]
 }

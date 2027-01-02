@@ -68,13 +68,7 @@ async function check(browser,url,width) {
   // The icon of an agent that works performs, the icon of a finished one does not.
   const moving = name => page.locator('#chat-states .topic').filter({hasText:name}).locator('.harness')
     .evaluate(el => el.getAnimations().length);
-  // A performer rests between two acts for up to 400 ms.
-  let performs = 0;
-  for (let i = 0; i < 40 && !performs; i++) {
-    performs = await moving('Working too');
-    await page.waitForTimeout(50);
-  }
-  assert.equal(performs,1);
+  assert.equal(await moving('Working too'),1);
   assert.equal(await moving('Waits for a message'),0);
 
   await page.locator('.kit-filter').getByText('Proposals').click();
@@ -89,7 +83,7 @@ async function check(browser,url,width) {
   await page.close();
 }
 
-// 40 seconds of all acts, on a clock of the check. No act carries an icon away from its place, and in the second line of a
+// 40 seconds of all acts, on a clock of the check. One motion has the acts of half a minute, so it is looked at every 60 ms. No act carries an icon away from its place, and in the second line of a
 // folded card, close below the name, none turns over.
 async function checkActs(browser,url) {
   const page = await browser.newPage({viewport:{width:1280,height:900}});
@@ -101,8 +95,8 @@ async function checkActs(browser,url) {
       const rest = this.getBoundingClientRect().top,motion = animate.call(this,frames,options);
       if (!this.matches('.harness') || !this.checkVisibility()) return motion;
       let rise = 0,isOver = false;
-      for (let at = 0; at < 1; at += .04) {
-        motion.currentTime = options.duration * at;
+      for (let at = 0; at < options.duration; at += 60) {
+        motion.currentTime = at;
         rise = Math.max(rise,rest - this.getBoundingClientRect().top);
         isOver ||= new DOMMatrix(getComputedStyle(this).transform).d < 0;
       }
@@ -116,7 +110,7 @@ async function checkActs(browser,url) {
   await page.addStyleTag({content:'.kit-block:not(#chat-states,#folded-helpers,#folded-project) {display:none!important}'});
   await page.clock.runFor(40000);
   const acts = await page.evaluate(() => window.acts),line = acts.filter(act => act.line);
-  assert.ok(line.length > 50 && line.some(act => act.waits),'the icons of the second line perform');
+  assert.ok(line.length > 8 && line.some(act => act.waits),'the icons of the second line perform');
   assert.ok(acts.some(act => act.isOver),'an icon with room turns over');
   assert.equal(line.filter(act => act.isOver).length,0,'an icon of the second line turns over');
   const highest = list => Math.max(...list.map(act => act.rise));

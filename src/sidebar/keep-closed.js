@@ -1,4 +1,4 @@
-// Whether the menus of the chats and projects have Archive next to Delete, and whether × on a chat archives or deletes it.
+// Whether the menu of a chat has Archive next to Delete, and whether × on a chat archives or deletes it.
 // One choice for all windows, and without one there is an archive.
 const NO_ARCHIVE = 'circus.no-archive';
 let skipsArchive = false;

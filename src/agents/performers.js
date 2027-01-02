@@ -44,7 +44,22 @@ const pastimes = [
 ];
 // The second line of a folded card is close below the name, and an icon that turns over there reaches into the text.
 const isTight = icon => !!icon.closest('.crew');
-const dip = [1,.15,1].map(opacity => ({opacity,easing:'ease-in-out'}));
+const dip = [1,.15,1].map((opacity,at) => ({offset:at / 2,opacity,easing:'ease-in-out'}));
+// One motion for many acts with their rests. The browser moves an icon without the page, but each start and each end of a motion
+// makes it sort the layers of the whole window. With a motion for each act, ten agents kept a large window busy all the time.
+const SCENE_MS = 30_000;
+const lengthOf = acts => acts.reduce((sum,{time,rest}) => sum + time + rest,0);
+function scene(acts, posesOf, still) {
+  const length = lengthOf(acts),frames = [];
+  let at = 0;
+  for (const act of acts) {
+    for (const pose of posesOf(act)) frames.push({...pose,offset:(at + pose.offset * act.time) / length});
+    // A full turn ends here, or the icon would turn back in the rest.
+    frames.push({...still,offset:(at + act.time) / length});
+    at += act.time + act.rest;
+  }
+  return [...frames,{...still,offset:1}];
+}
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
 // With signs in place of motion the icons stand still.
 const stands = () => calm.matches || document.documentElement.dataset.status === 'Signs';
@@ -53,19 +68,20 @@ const stands = () => calm.matches || document.documentElement.dataset.status ===
 // and the line in the chat.
 function createTroupe(stage) {
   const troupe = new Map();
-  let soloist = null,callers = new Set(),idlers = new Set();
+  let callers = new Set(),idlers = new Set();
   const moodOf = key => callers.has(key) ? 'calls' : idlers.has(key) ? 'idles' : 'works';
   const between = (from,to) => from + Math.floor(Math.random() * (to - from + 1));
+  const isSoloAt = (from,to) => [...troupe.values()].some(({solos}) => solos.some(solo => solo.from < to && solo.to > from));
   // Mostly small hops. A trick comes from time to time, never the same twice, and only one agent does it at once.
-  function choose(performer, tight) {
-    if (performer.hops > 0 || soloist) {
-      performer.hops--;
-      return 'hop';
-    }
+  function nextAct(performer, tight, from) {
+    if (performer.hops-- > 0) return acts.hop;
     const others = tricks.filter(trick => trick !== performer.last && !(tight && acts[trick].overturns));
-    performer.last = others[between(0,others.length - 1)];
+    const trick = others[between(0,others.length - 1)],to = from + acts[trick].time;
+    if (isSoloAt(from,to)) return acts.hop;
+    performer.solos.push({from,to});
+    performer.last = trick;
     performer.hops = between(2,4);
-    return performer.last;
+    return acts[trick];
   }
   function nextPastime(performer, tight) {
     const after = at => (at + 1) % pastimes.length;
@@ -73,22 +89,31 @@ function createTroupe(stage) {
     if (tight && pastimes[performer.pastime].overturns) performer.pastime = after(performer.pastime);
     return {...pastimes[performer.pastime],rest:between(900,1800)};
   }
+  function plan(performer, mood, tight, start) {
+    if (mood === 'calls') return [{...call,poses:call.poses()}];
+    const list = [];
+    for (let at = 0; at < SCENE_MS; at = lengthOf(list)) {
+      const act = mood === 'idles' ? nextPastime(performer,tight) : {rest:between(80,400),...nextAct(performer,tight,start + at)};
+      list.push({...act,poses:act.poses(Math.random() < .5 ? -1 : 1)});
+    }
+    return list;
+  }
   function begin(key) {
     const performer = troupe.get(key);
     performer.motions.forEach(motion => motion.cancel());
-    if (soloist === key) soloist = null;
-    const mood = moodOf(key),calls = mood === 'calls',tight = stage(key).some(isTight);
-    const name = mood === 'works' && choose(performer,tight);
-    const act = calls ? call : mood === 'idles' ? nextPastime(performer,tight) : acts[name];
-    if (tricks.includes(name)) soloist = key;
-    const now = performance.now(),length = act.time + (act.rest ?? between(80,400)),spent = calls ? now % length : 0;
-    Object.assign(performer,{mood,time:act.time,overturns:act.overturns,frames:act.poses(Math.random() < .5 ? -1 : 1),
-      start:now - spent,motions:new Map()});
+    performer.solos = [];
+    const mood = moodOf(key),now = performance.now(),list = plan(performer,mood,stage(key).some(isTight),now),length = lengthOf(list);
+    // All calls are at the same moment, and a call goes on until the user acts.
+    Object.assign(performer,{mood,list,length,start:mood === 'calls' ? now - now % length : now,motions:new Map()});
     clearTimeout(performer.timer);
-    performer.timer = setTimeout(() => begin(key),length - spent);
+    if (mood !== 'calls') performer.timer = setTimeout(() => begin(key),length);
     join(key);
   }
-  // An icon that appears in the middle of an act picks it up at the same moment. In a card that folds just then, it rests until the next act.
+  const [still] = poses([[0]]);
+  const framesFor = (icon,list) => icon.matches('.light') ? scene(list,() => dip,{opacity:1})
+    : scene(list,({overturns,poses}) => overturns && isTight(icon) ? [] : poses,still);
+  // An icon that appears in the middle of a scene picks it up at the same moment. In a card that folds just then, it rests while
+  // the others turn over.
   function join(key) {
     const performer = troupe.get(key),icons = stage(key);
     for (const [icon,motion] of performer.motions) {
@@ -96,12 +121,10 @@ function createTroupe(stage) {
       motion.cancel();
       performer.motions.delete(icon);
     }
-    const spent = performance.now() - performer.start;
-    if (spent >= performer.time) return;
     for (const icon of icons) {
-      if (performer.motions.has(icon) || performer.overturns && isTight(icon)) continue;
-      const motion = icon.animate(icon.matches('.light') ? dip : performer.frames,{duration:performer.time});
-      motion.currentTime = spent;
+      if (performer.motions.has(icon)) continue;
+      const motion = icon.animate(framesFor(icon,performer.list),{duration:performer.length,iterations:performer.mood === 'calls' ? Infinity : 1});
+      motion.currentTime = performance.now() - performer.start;
       performer.motions.set(icon,motion);
     }
   }
@@ -110,7 +133,6 @@ function createTroupe(stage) {
     clearTimeout(performer.timer);
     performer.motions.forEach(motion => motion.cancel());
     troupe.delete(key);
-    if (soloist === key) soloist = null;
   }
   /** The keys of the agents: working, calling for those that wait for the user, and idling for those that wait for something else. */
   let latest = [[]];
@@ -123,7 +145,7 @@ function createTroupe(stage) {
     const keys = stands() ? new Set() : new Set([...working,...calling,...idling]);
     for (const key of troupe.keys()) if (!keys.has(key)) leave(key);
     for (const key of keys) {
-      if (!troupe.has(key)) troupe.set(key,{motions:new Map(),hops:between(1,3)});
+      if (!troupe.has(key)) troupe.set(key,{motions:new Map(),solos:[],hops:between(1,3)});
       if (troupe.get(key).mood === moodOf(key)) join(key);
       else begin(key);
     }

@@ -93,21 +93,28 @@ Each installed agent has a page of its own below **All agents**. It has only wha
 
 **Archive** in the menu of a chat closes it, and so does × on a chat that rests. Each project has its own archive, so a closed chat stays near its work. A press on an archived chat brings it back, and its agent sleeps until the next message. If the agent does not stop, its chat comes back, because an agent that runs must be in sight. **Sleep** in [the menu of a chat](./chat-menu.md) also ends the process, but leaves the chat in its place.
 
-**Archive** in the menu of a project stops all agents in it, and the project goes as one row to the archive of its place. A press on the row brings it back with the chats that closed with it. The trash deletes a project with all its chats. The folder and the files on the disk stay.
-
 - **Only a chat that rests has ×.** It shows on hover and closes the chat with its helpers in one press, so the user can clear finished chats fast. An × stood next to each name before, and a press by mistake stopped an agent or a whole project. So there is no × while the chat or one of its helpers works, runs a terminal, waits for the user, speaks, starts, stops or is not connected yet. It comes and goes with this state. If work starts at the moment of the press, the question about the work comes.
-- **A project in use has no ×,** because it holds many chats. It closes only from the menu of the right button. The rows in the archive have a trash.
-- **An agent that works never stops without a question.** Archive and Delete of a chat or a project ask each time, and this question has no **Don’t ask again** and no switch in the settings. An agent works while it has a turn, waits for the user or runs something in the background, and also while Circus is not connected to it yet, because then nobody knows. The helpers of a chat count too. If another agent starts to work while the question is open, the question comes again.
+- **A project in use has no ×,** because it holds many chats. It closes only from the menu of the right button. An archived chat has a trash, and a project in the archive has ×.
+- **An agent that works never stops without a question.** Archive and Delete of a chat and Close Project ask each time, and this question has no **Don’t ask again** and no switch in the settings. An agent works while it has a turn, waits for the user or runs something in the background, and also while Circus is not connected to it yet, because then nobody knows. The helpers of a chat count too. If another agent starts to work while the question is open, the question comes again.
 - **What has stopped goes in one step** to the archive, because it comes back as it was.
 
-The archive has a trash of its own, which shows on hover as in any row. It deletes everything in this archive at once and asks first, with the number of chats and projects. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
+The archive has a trash of its own, which shows on hover as in any row. It deletes all chats in this archive at once, closes the projects in it and asks first, with the number of both. **Don’t ask again** for one chat does not cover it. The archives of open projects inside the same place stay.
 
 **Settings → Archive** turns the archive off, for a user who starts and closes agents all the time. Then the menus have only **Delete**, and × deletes too. The choice holds for all windows, and the archive is on at first, so that nobody loses a chat by accident. Without it:
 
-- Delete and × stop the agents and remove the chat or the project from the sidebar, without Undo. They ask, and the user can turn the question off for chats and projects without work in progress.
+- Delete and × stop the agent and remove the chat from the sidebar, without Undo. They ask, and the user can turn the question off for chats without work in progress. A project closes as it always does.
 - An agent that does not stop still brings its chat back.
 - The row of a chat goes before its agent has stopped. Its project can close or go at once too, and waits for the agent out of sight.
 - What is in the archive already stays there, with its trash.
+
+### A project closes and stays
+
+**Close Project** in the menu of a project takes it out of the sidebar. Its agents stop, and its chats go to **Settings → History**, as deleted ones do. The project itself stays with its name, look, folder, instructions, memory and tasks, because the user often comes back to a folder after weeks, and the knowledge about it must not be lost. So the sidebar has no Archive and no Delete for a project. The user decided this.
+
+- **It comes back in two ways:** **Open** in **Settings → Projects**, or its folder in the dialog of New project. Only one project has a folder on a machine, so this dialog then offers **Open Project** and hides the name and the look. The projects that closed with it come back with it. A chat that the user restores from History also opens its project.
+- **It asks if there are chats,** and says where the project and the chats go. An empty project closes at once, with **Undo**.
+- **Only Settings → Projects deletes a project for good.** The question counts what goes with it: the texts of instructions, the tasks and the records of the memory. If Circus Core cannot delete them, the project stays there closed, and the user can try again.
+- **A project that went to an archive before this** stays there. A press brings it back with its chats, and × closes it.
 
 ### Deleted chats
 

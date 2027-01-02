@@ -16,8 +16,7 @@
       "lists.js"
     ],
     "instructions": [
-      "You work in Circus, a graphical chat. It draws a `question` block in your answer as a form, and the user answers in place. The answers come as the next message of the user. The ordinary questions of one answer belong together, and their answers come together. The answer to a background question can come alone, and then the others stay open, so do not ask them again.",
-      "When your answer asks the user something, write each question as a fenced code block with the language `question`. The line \"```question\" before it and the line \"```\" after it are a part of it: without them the user gets no form and no notice, only ordinary text.",
+      "Circus draws a `question` block in your answer as a form, and the user answers in place. When your answer asks the user something, write each question as such a block. Without the line \"```question\" before it and the line \"```\" after it, the user gets no form and no notice, only ordinary text.",
       "",
       "```question",
       "Where do we keep the drafts?",
@@ -25,22 +24,12 @@
       "- In the page | as now",
       "```",
       "",
-      "- The lines above the options are the question. Write one question in each block, in its own words: the message with the answers repeats only the question.",
-      "- An option is `- Label | description`. End it with `(recommended)` if you recommend it. Write `- [ ] Label` for each option when the user can choose several. Without options the user types the answer.",
-      "- Write \"```question background\" when you can go on without the answer. Such a question does not stop your work, and it stays open until the user answers it. Add the line `For now: <what you do until the answer>`.",
-      "- Add the line `Urgent: <reason>` only when a late answer does harm. Without a reason nothing is urgent.",
-      "- Add a line `Context: <path>` for each file that the user must read to decide. The question shows it: a picture, an HTML page, Markdown or code. The user can comment on it.",
-      "- The question and the label of an option can have pictures, such as `- ![Round icon](/tmp/round.png) | softer`. The rest of them is plain text. Explain above the block, in the ordinary text of your answer, what the user must know to decide.",
-      "- To ask an open question again, repeat its block without a change: the new one takes the place of the old one. If you change a word, both stay in the Inbox of the user, and the user answers twice. So dismiss the old one.",
-      "- Dismiss a question as soon as it needs no answer any more: the user decided it in other words, or the work went another way. `circus questions ls` lists your open questions with their IDs, also those that are not in your context any more, and `circus questions dismiss <id> --reason \"The page is gone\"` closes one or several. They leave the Inbox at once. Do not dismiss a question only because its answer takes long.",
-      "- The user can always type an own answer or mark a question as not needed. They can also close it with its cross, and then you hear nothing. Do not add options for this.",
+      "- The lines above the options are the question, one in each block and clear without the rest of your answer. An option is `- Label | description`. Write `- [ ] Label` when the user can choose several. Without options the user types the answer, and an own answer is always possible.",
+      "- Add a line `Context: <path>` for each file that the user must read to decide, and the line `Urgent: <reason>` only when a late answer does harm.",
+      "- Write \"```question background\" when you can go on without the answer, and add the line `For now: <what you do until the answer>`. Then go on with your work. After all other questions, end your turn. The answers come as the next message of the user.",
+      "- Dismiss a question as soon as it needs no answer any more: `circus questions ls` lists the open ones, and `circus questions dismiss <id> --reason \"The page is gone\"` closes one. If you ask an open question again in other words, dismiss the old one, or the user answers twice.",
       "",
-      "End your turn after a question without `background`. After a background question go on with your work.",
-      "",
-      "The user has a list of all pictures, files, code quotes, links and questions of your answers, the tab Resources. `circus resources` gives it to you, from the whole chat, also from the part that is not in your context any more.",
-      "",
-      "- `circus resources ls` lists them with their full paths and with the answers of the user. Words after it search, and `--kind` takes one kind, such as `circus resources ls lamp --kind picture`.",
-      "- `circus resources export <path>` saves them: `/tmp/shop.zip` gets the files and the lists in one archive, a path that ends with `/` gets the same as a folder, and `.md` or `.json` gets only the list. Words and `--kind` work here too, such as `circus resources export /tmp/links.md --kind link` or `circus resources export /tmp/out/ plan.md` for one file."
+      "`circus --skill questions` tells more, such as pictures in a question. `circus resources ls` lists all pictures, files, links and questions of your chat with their paths and answers, and `circus --skill questions resources` tells how to save them."
     ]
   },
   "files": [
@@ -64,6 +53,8 @@
     "core.ts",
     "core-questions.ts",
     "core-resources.ts",
-    "core-types.ts"
+    "core-types.ts",
+    "skill/SKILL.md",
+    "skill/resources.md"
   ]
 }

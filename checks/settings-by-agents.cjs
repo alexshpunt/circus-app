@@ -48,7 +48,7 @@ const FOLDER = '/home/ada/shop';
   const section = name => app.locator('#sections').getByRole('button',{name,exact:true});
   await section('Archive').click();
   const chosen = app.locator('#settings .example-choice.chosen');
-  assert.equal(await chosen.getAttribute('title'),'Keep closed chats and projects');
+  assert.equal(await chosen.getAttribute('title'),'Keep closed chats');
   assert.deepEqual((await set('archive','off')).changed,{name:'archive',title:'Archive',from:'on',to:'off'});
   await app.locator('#settings .example-choice.chosen[title="Delete them at once"]').waitFor();
   await page.keyboard.press('Escape');

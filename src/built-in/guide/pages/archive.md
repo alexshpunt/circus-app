@@ -5,6 +5,8 @@ Put finished chats away, bring them back, and delete a chat for good.
 
 **Archive** in the menu of a chat stops the agent and moves the chat into the archive of its project. A chat that rests also has a cross in its row, which does the same. The archive is the row **Archive** at the end of the project in the sidebar. A press on a chat in it brings the chat back, and its next message wakes the agent.
 
+A project does not go to the archive. It closes. See the page projects. A project that is in an archive from an earlier version comes back with a press, and its cross closes it.
+
 **Settings → Archive** turns the archive off. Then the cross and the menu delete the chat.
 
 **Delete** is in the menu of a chat in both cases. A deleted chat leaves the sidebar, but its history stays. **Settings → History** lists the deleted chats:

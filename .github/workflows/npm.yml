@@ -1,0 +1,41 @@
+name: npm
+
+# The package for npx on computers that have nothing of Circus. It needs runners of its own, so only the files of the server start it.
+on:
+  push:
+    branches: [develop]
+    paths: &paths
+      - .github/workflows/npm.yml
+      - checks/npm-package.mjs
+      - src/browser-window/**
+      - src/real/**
+      - src/server/**
+      - src/server.mjs
+      - tools/npm-*
+      - tools/program-files.mjs
+  pull_request:
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0 # The version counts the commits.
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - run: node checks/npm-package.mjs
+        env:
+          CLEAN_COMPUTER: "1"

@@ -13,7 +13,7 @@ No page is in Git. The Windows build embeds `windows/app.html` for Circus, `wind
 
 `node src/preview.mjs --demo` serves [the prototype](./prototype.md) at http://localhost:41783/ and loads it again after each change. Without `--demo`, it also serves the page of the app with real agents at `/live`. At `/states` it serves [the states of the program](./states.md). The server listens on loopback only.
 
-`node src/server.mjs` shows [Circus in your browser](./architecture.md#circus-in-a-browser-without-the-app) with your real chats, and `--window` opens it without tabs and an address bar. It assembles the page for each load from the files on disk. Its checks are [server.test.mjs](../checks/server.test.mjs) for the access and [server.cjs](../checks/server.cjs) for the page, with Circus Core and an agent of their own.
+`node src/server.mjs` shows [Circus in your browser](./architecture.md#circus-in-a-browser-without-the-app) with your real chats, and `--window` opens it without tabs and an address bar. It assembles the page for each load from the files on disk. Its checks are [server.test.mjs](../checks/server.test.mjs) and [server-outside.test.mjs](../checks/server-outside.test.mjs) for the access and [server.cjs](../checks/server.cjs) for the page, with Circus Core and an agent of their own.
 
 Circus Dev offers the last commit of its checkout, not the files on disk, and shows it when the user presses **Update**. So an edit that is not complete cannot break the open window. Its watcher moves the checkout forward with `develop` once in a minute.
 
@@ -226,6 +226,17 @@ The nightly run also calls [release.yml](../.github/workflows/release.yml). It r
 - `dotnet run --project checks/passwords` checks the import and the encrypted store of the passwords. It runs only on Windows, where the encryption is.
 - `dotnet run --project checks/extension-databases` checks the databases of the extensions on any system.
 - `dotnet run --project checks/folder-dialog -- <WSL distribution> <folder in it>` opens the folder dialog of Windows and compares the paths that come back. It runs only on Windows with WSL. CI installs a small Alpine Linux in WSL 1 for it, because WSL 2 can freeze the runners of GitHub.
+
+## The package for npx
+
+`node tools/npm-package.mjs <folder>` builds the package `circus-app`. Its version is `0.2.` and the number of commits, so a later commit always has a higher one. The text on its page at npm is [npm-readme.md](../tools/npm-readme.md).
+
+[The workflow npm](../.github/workflows/npm.yml) tries the package on Linux and Windows computers that have nothing of Circus: the install of Circus Core, the start, the shortcut and an update. Do not start [its check](../checks/npm-package.mjs) on your own computer, because it installs and removes programs.
+
+To publish, use a commit of `develop` with a green run of this workflow:
+
+1. `node tools/npm-package.mjs /tmp/circus-npm`
+2. `npm publish /tmp/circus-npm --access public`
 
 ## Architecture map
 

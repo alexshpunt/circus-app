@@ -127,7 +127,23 @@ Some computers do not permit an unknown program, and Linux has no Windows app. S
 - **The port is fixed.** The browser keeps the open tabs and the text width for one address, and another port is another address.
 - **A tab of the browser is a window of Circus.** It has its own number and [the same memory as a window of the app](../src/window-memory.js), so a reload brings back its tabs, panes and drafts. After a new start of the server the page loads again by itself, because it can be older than the server.
 - **`--window` opens Edge or Chrome without tabs and an address bar.** A link to a site then goes through the server to the default browser.
+- **The package for npx has the finished page and no dependencies.** [npm-package.mjs](../tools/npm-package.mjs) takes only the files that the server imports. Nothing runs during the install. If Circus Core is missing, the first start runs its installer.
+- **A newer package replaces the server that runs, and an older one never does.** The key and the port stay, so open pages connect again by themselves.
+- **A shortcut starts a copy of the package.** npx removes its own copy at some time. A start of a newer package renews the copy. From WSL, the shortcut goes to the desktop of Windows and uses `wslg.exe`, because that opens no terminal.
 - **What needs the Windows app is missing**: web pages inside Circus, saved passwords, recordings of the screen, databases of extensions, and updates. A link to a site opens next to Circus.
+
+#### Access from a phone
+
+`phone` lets other devices of the user open Circus. It is off at first.
+
+- **Tailscale gives the address.** A phone installs a page as an app only over HTTPS and needs an address that stays. `tailscale serve` gives both and keeps them over a restart. The server itself still listens only on loopback. Another port of Tailscale is used if the user has a service on the first one.
+- **Each device has its own key.** It gets the key for a code of eight characters, which works once and for 10 minutes. Ten wrong codes end it. The server stores only a hash of the key. The network alone is not enough, because other people can be in it.
+- **The two kinds of keys do not mix.** The key of the computer does not work at the outside address, and the key of a device works only there. Only the computer can stop the server, give a code or end the access.
+- **The installed page starts with the key in its address.** An iPhone gives an installed page a storage of its own, without the key of the browser. So [the manifest](../src/server/site.mjs) of each device has its key after `#`, which a browser does not send to a server.
+- **The page goes to a phone compressed, and again only after a change.** It has about 9 MB, and about 3 MB compressed.
+- **`phone` also starts the server at login.** Without it, the address would not answer after a restart of the computer.
+
+`phone --off` takes the access from all devices at once. There is no list to remove one of them. Viewers that have a server of their own, such as the studio, do not open on a phone, because their addresses lead to the computer.
 
 Two limits are known. Another user of the same computer can take the port before the server starts and show a false page there, so do not use the server on a computer with people that you do not trust. A browser permits six connections to one address, and each tab holds one, so more than five tabs of Circus at the same time do not load.
 
@@ -243,7 +259,7 @@ Each chat is a page of its own in a frame, so a fault in one chat does not touch
 
 All chats of a window share one thread, and many agents can work at the same time. So a chat behind another one reads what its agent does, but it does not draw it. It draws everything when it comes to the front or when its agent stops. The state in the sidebar does not wait for this.
 
-An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame.
+An icon that moves in two places has one owner of its motion: the sidebar, or the chat in a window without one. When two owners move one icon, the browser cannot move it without the page, and the whole page draws again for each frame. Each start and each end of a motion also makes the browser sort the layers of the whole window. So an icon gets one motion of half a minute with many acts, see [performers.js](../src/agents/performers.js), and not one for each act.
 
 ### Chats without a page
 
