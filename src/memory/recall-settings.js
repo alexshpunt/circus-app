@@ -1,4 +1,4 @@
-// Settings → Memory: who picks the records for each message, such as a decision model with its key, and how far the local model is.
+// Settings → Memory: who picks the records for each message, such as a decision model with its key or an extension, and how far the local model is.
 const {create} = require('memory/dom');
 const pickValue = require('settings/pick');
 const createModelForm = require('memory/model-form');
@@ -7,7 +7,8 @@ const createScope = require('memory/recall-scope'),createRules = require('memory
 const LOOK_AGAIN_MS = 1000,ADD = 'Add a model…';
 /** The choice without a decision model. An older Circus Core does not know it, and no models of the user either. */
 const COMPUTER = 'local';
-const nameOf = ({id,name,by}) => id === COMPUTER ? name : `${name} · ${by}`;
+const OF_EXTENSION = 'extension:';
+const nameOf = ({id,name,by,extension}) => id === COMPUTER ? name : `${name} · ${extension ? 'Extension' : by}`;
 const megabytes = bytes => Math.round(bytes / 1e6);
 /** Where the texts go. A model of Pi is named by its service there. */
 const serviceOf = ({by}) => by.startsWith('Pi, ') ? by.slice(4) + ', with your login in Pi' : by;
@@ -108,17 +109,18 @@ module.exports = function createRecallSettings({ask,settings,turn,projects,textF
     const model = chosen(),names = ['Nobody',...told.models.map(nameOf),...canAdd() ? [ADD] : []];
     // The chosen one can be gone, such as after a logout from Pi.
     const now = choice(),picker = choosing === undefined ? now.chosen : choosing,lost = !model && picker,isAll = !scope.place();
+    const lostExtension = lost && lost.startsWith(OF_EXTENSION) ? `Extension ${lost.slice(OF_EXTENSION.length)}` : undefined;
     find('[data-old]').hidden = true;
     scope.draw(told);
     card.hidden = !now.isOwn;
     rules.box.hidden = !told.rules || !now.isOwn || !picker;
     trial.box.hidden = !told.rules || !isPicking();
     if (told.rules) {
-      rules.paint(now.rules,{place:scope.place(),isUnchecked:picker === COMPUTER});
+      rules.paint(now.rules,{place:scope.place(),isUnchecked:picker === COMPUTER,extension:model?.extension});
       trial.paint(told,scope.place());
     }
     row.hidden = false;
-    pick.innerHTML = pickValue(esc(model ? nameOf(model) : lost || 'Nobody'),names.map(esc));
+    pick.innerHTML = pickValue(esc(model ? nameOf(model) : lostExtension ?? (lost || 'Nobody')),names.map(esc));
     // Without a model it has no effect, and an older Circus Core does not know it.
     const isOn = settings()?.memory_recall;
     power.hidden = !isAll || !isPicking() || isOn === undefined;
@@ -129,7 +131,9 @@ module.exports = function createRecallSettings({ask,settings,turn,projects,textF
     find('[data-note]').textContent = !now.isOwn ? '' : choosing !== undefined ? 'Checking if it answers… A new model also gets a test with invented records, which can take some minutes.'
       : model && isOn === false ? 'It is off. No message goes to the model, and your agents find records only when they search with circus memory. One chat can have its own choice under its three dots.'
       : model?.id === COMPUTER ? 'This computer finds at most 5 records by the words and the meaning of your message. Nothing checks them, so many do not fit. No text leaves the computer for this.'
+      : model?.extension ? `Each message of yours, the answer before it and up to 100 summaries go to ${model.by}, which can send them on. This includes the records of private projects that the chat can read.`
       : model ? `Each message of yours, the answer before it and up to 100 summaries go to ${serviceOf(model)}. This includes the records of private projects that the chat can read.`
+      : lostExtension ? 'This extension is off, gone or broken, so nothing checks the records. Turn it on again or choose something else.'
       : lost ? 'This model is not there any more, so nothing checks the records. Choose another one.'
       : 'Your agents get no records by themselves. They find them only when they search with circus memory. Choose what picks them to change this.';
     find('[data-local]').textContent = isOn === false ? '' : describeLocal(told.local);
@@ -226,7 +230,7 @@ module.exports = function createRecallSettings({ask,settings,turn,projects,textF
   editButton.onclick = () => openModelForm(chosen());
   pick.onclick = () => Pop.open({anchor:pick,width:260,onPick:item => item.run(),items:[
     {name:'Nobody',current:!choice().chosen,run:() => choose(null)},
-    ...told.models.map(model => ({name:nameOf(model),desc:model.isReady ? model.own?.about || undefined : 'Needs a key',current:model.id === choice().chosen,run:() => {
+    ...told.models.map(model => ({name:nameOf(model),desc:model.isReady ? (model.own ?? model.extension)?.about || undefined : 'Needs a key',current:model.id === choice().chosen,run:() => {
       if (!model.isReady) return openForm(model);
       if (edited) closeForm();
       return choose(model.id);

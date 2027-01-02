@@ -39,7 +39,8 @@ module.exports = function createSamples(chatOf) {
     {id:'local',name:'This computer',by:'no decision model',isReady:true},
     {id:'typesafe',name:'Jev',by:'TypeSafe',isReady:true,keyPage:'https://console.typesafe.ai'},
     {id:'openrouter',name:'Jev',by:'OpenRouter',isReady:false,keyPage:'https://openrouter.ai/keys'},
-    {id:'pi:typesafe/jev-latest',name:'Jev',by:'Pi, typesafe',isReady:true}]}};
+    {id:'pi:typesafe/jev-latest',name:'Jev',by:'Pi, typesafe',isReady:true},
+    {id:'extension:topics',name:'By topic',by:'the extension topics',isReady:true,extension:{name:'topics',about:'The newest records of the catalog that fits the message best',uses:[]}}]}};
   // As in Circus Core, a version tells only which one is newer.
   let newest = 1000;
   const tell = () => {for (const run of [...watchers]) run()};
@@ -95,11 +96,11 @@ module.exports = function createSamples(chatOf) {
   /** The records that share a long word with the message. Each next one is a little less sure. */
   function tryMessage({message,project}) {
     const {chosen,rules} = samples.decisions.projects[project] ?? samples.decisions,words = message.toLowerCase().match(/[\p{L}\d]{4,}/gu) ?? [];
-    const isUnchecked = chosen === 'local';
+    const isUnchecked = chosen === 'local',isModel = !isUnchecked && !chosen.startsWith('extension:');
     const found = [...records.values()].filter(({now:{is_deleted,catalog,kind,name,summary}}) => !is_deleted && ['global',project].includes(catalog.split('/')[0])
       && !rules.catalogs_off.includes(catalog) && !rules.kinds_off.includes(kind) && words.some(word => (name + ' ' + summary).toLowerCase().includes(word.slice(0,5))));
-    return {status:200,body:{records:found.slice(0,rules.most).map(({number,now:{name,summary}}, at) => ({number,name,summary,score:isUnchecked ? null : 0.96 - at * 0.07})),
-      isUnchecked,reason:null,wordsOnly:null,steps:{meaning:62,search:9,...isUnchecked ? {nearest:4} : {decision:840}}}};
+    return {status:200,body:{records:found.slice(0,rules.most).map(({number,now:{name,summary}}, at) => ({number,name,summary,score:isModel ? 0.96 - at * 0.07 : null})),
+      isUnchecked,reason:null,wordsOnly:null,steps:{meaning:62,search:9,...isUnchecked ? {nearest:4} : isModel ? {decision:840} : {extension:3}}}};
   }
   function answer(method, {pathname,searchParams}, body) {
     if (pathname === '/memory/models') return samples.decisions;

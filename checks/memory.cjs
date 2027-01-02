@@ -323,6 +323,16 @@ async function checkRules(page) {
   assert.deepEqual([(await now()).chosen,(await now()).rules.most,(await now('Development')).chosen,(await now('Development')).rules.most],['typesafe',1,'local',20]);
   await isEven(app);
   await shot(page,'recall-project');
+  // An extension for this project. The page shows only the settings that it reads.
+  await choose(settings.locator('[data-picker] .settings-pick'),'By topic');
+  await settings.getByText('go to the extension topics, which can send them on').waitFor();
+  assert.equal(await row('strictness').isVisible() || await wishes.isVisible(),false,'the extension reads neither');
+  await tryIt('On which day is the release?');
+  await found.getByText('Extension 3 ms').waitFor();
+  assert.deepEqual(await names(),['Release day']);
+  assert.equal(await found.getByText('Not checked').count(),0);
+  assert.deepEqual([(await now()).chosen,(await now('Development')).chosen],['typesafe','extension:topics']);
+  await shot(page,'recall-extension');
   await own.click();
   await rules.waitFor({state:'hidden'});
   assert.equal(await now('Development'),undefined);

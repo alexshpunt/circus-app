@@ -4,7 +4,7 @@ const {choiceFor} = require('memory/recall-scope');
 const pickValue = require('settings/pick');
 
 const NO_PROJECT = 'No project';
-const STEPS = {meaning:'Meaning of the message',search:'Search',decision:'Decision model',nearest:'Nearest records'};
+const STEPS = {meaning:'Meaning of the message',search:'Search',decision:'Decision model',extension:'Extension',nearest:'Nearest records'};
 const secondsOf = ms => ms < 100 ? `${Math.round(ms)} ms` : `${(ms / 1000).toFixed(1)} s`;
 
 /** projects(): those of this computer. run({message, project}): resolves with what Circus Core found. textField: see editor/text-fields.js. */
@@ -39,12 +39,13 @@ module.exports = function createRecallTrial({projects,run,textField,Pop,esc}) {
     button.textContent = isBusy ? 'Searching…' : 'Try';
   }
   function show({records,isUnchecked,reason,wordsOnly,steps}) {
-    const notes = [isUnchecked && records.length && (reason ? `The model did not check them: ${reason}.` : 'Nothing checked these records, so some may not fit.'),
-      isUnchecked && !records.length && reason && `The model did not answer: ${reason}.`,wordsOnly && `The search used only words: ${wordsOnly}.`].filter(Boolean);
+    const who = steps?.extension == null ? 'model' : 'extension',unsure = isUnchecked ? 'Not checked' : '';
+    const notes = [isUnchecked && records.length && (reason ? `The ${who} did not check them: ${reason}.` : 'Nothing checked these records, so some may not fit.'),
+      isUnchecked && !records.length && reason && `The ${who} did not answer: ${reason}.`,wordsOnly && `The search used only words: ${wordsOnly}.`].filter(Boolean);
     const times = Object.entries(STEPS).filter(([key]) => steps?.[key] != null).map(([key,name]) => `${name} ${secondsOf(steps[key])}`);
     found.innerHTML = `<p data-stale hidden>This was before your last change. Try again.</p>
       <p>${records.length ? `The agent would get ${records.length === 1 ? '1 record' : records.length + ' records'}:` : 'The agent would get no records with this message.'}</p>
-      ${records.length ? `<ol>${records.map(({number,name,summary,score}) => `<li><span class="settings-what"><span>${esc(name)}</span><small>${esc(summary)}</small></span><span class="settings-note" title="Record m${number}">${score == null ? 'Not checked' : `${Math.round(score * 100)}% sure`}</span></li>`).join('')}</ol>` : ''}
+      ${records.length ? `<ol>${records.map(({number,name,summary,score}) => `<li><span class="settings-what"><span>${esc(name)}</span><small>${esc(summary)}</small></span><span class="settings-note" title="Record m${number}">${score == null ? unsure : `${Math.round(score * 100)}% sure`}</span></li>`).join('')}</ol>` : ''}
       ${notes.map(note => `<p>${esc(note)}</p>`).join('')}
       ${times.length ? `<p class="settings-foot">${times.join(' · ')}</p>` : ''}`;
     found.hidden = false;

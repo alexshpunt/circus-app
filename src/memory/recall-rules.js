@@ -5,7 +5,7 @@ const pickValue = require('settings/pick'),{chevron} = require('chevron');
 
 /** Circus Core gives at most so many records that nothing checked. */
 const MOST = [1,3,5,10,20],MOST_UNCHECKED = 5;
-const STRICTNESS = {sure:['Only sure ones','Fewer records, and almost never a wrong one'],normal:['Normal','The limit that fits the model best'],more:['More','Also unsure ones, so some do not fit']};
+const STRICTNESS = {sure:['Only sure ones','Fewer records, and almost never a wrong one'],normal:['Normal','The limit that fits best'],more:['More','Also unsure ones, so some do not fit']};
 const PLACES = {global:'Global',clowns:'Clowns'};
 
 /**
@@ -19,21 +19,23 @@ module.exports = function createRecallRules({projects,catalogs,save,textField,Po
   box.innerHTML = `<h3>How they are picked</h3>
     <div class="settings-card">
       ${row('most','At most','How many records a message brings')}
-      ${row('strictness','How sure','How sure the model must be that a record helps')}
+      ${row('strictness','How sure','How sure it must be that a record helps')}
       ${list('catalogs','From the catalogs','Choose the catalogs that give records')}
       ${list('kinds','Kinds of records','Choose the kinds of records that come')}
       <form class="settings-block" data-row="wishes"><label class="settings-field"><span>What helps, in your own words</span><textarea rows="2" maxlength="1000" placeholder="For example: Leave out lessons about old versions."></textarea></label>
-        <p class="settings-foot">The model reads this with each message. It works best for what to leave out.</p>
+        <p class="settings-foot" data-reader>The model reads this with each message. It works best for what to leave out.</p>
         <div class="settings-actions"><button type="button" class="minibtn" data-cancel title="Discard your changes">Cancel</button><button class="mainbtn" title="Save what helps">Save</button></div></form>
     </div>
     <p class="settings-error" role="alert"></p>`;
   const find = query => box.querySelector(query),part = key => find(`[data-row=${key}]`),field = find('textarea'),form = part('wishes'),buttons = form.querySelectorAll('button');
   // rules: as the user sees them, also before Circus Core has them. place: the project that they are for.
-  let rules,place,isUnchecked,known,fault,isDirty = false,saving = Promise.resolve(),waiting = 0;
+  let rules,place,isUnchecked,extension,known,fault,isDirty = false,saving = Promise.resolve(),waiting = 0;
   textField(field);
   const say = text => {find(':scope>.settings-error').textContent = text};
 
   const most = () => isUnchecked ? Math.min(rules.most,MOST_UNCHECKED) : rules.most;
+  /** An extension tells which of these it reads, and without a model they have no effect. */
+  const isUsed = key => !isUnchecked && (!extension || extension.uses.includes(key));
   /** The catalogs that an agent there can read: {name of the place: catalogs}. */
   function shownCatalogs() {
     const all = projects(),at = all.findIndex(project => project.place === place),depth = all[at]?.depth;
@@ -61,7 +63,9 @@ module.exports = function createRecallRules({projects,catalogs,save,textField,Po
   function draw() {
     const places = shownCatalogs(),ids = places.flatMap(([,catalogs]) => catalogs.map(({id}) => id)),{catalogs_off:off,kinds_off:kindsOff} = rules;
     part('most').querySelector('button').innerHTML = pickValue(most(),MOST);
-    part('strictness').hidden = form.hidden = isUnchecked;
+    part('strictness').hidden = !isUsed('strictness');
+    form.hidden = !isUsed('wishes');
+    find('[data-reader]').textContent = extension ? 'The extension reads this with each message.' : 'The model reads this with each message. It works best for what to leave out.';
     part('strictness').querySelector('button').innerHTML = pickValue(STRICTNESS[rules.strictness][0],Object.values(STRICTNESS).map(([name]) => name));
     drawList('catalogs',known ? countOf(ids,off) : off.length ? 'Some' : 'All',fault ? `<p>The catalogs did not come: ${esc(fault)}</p>` : !known ? '<p>The catalogs are loading…</p>'
       : places.map(([name,catalogs]) => `<p>${esc(name)}</p>${catalogs.map(({id,name,description}) => check('catalogs_off',id,name,description)).join('')}`).join('') || '<p>The memory has no catalogs yet.</p>');
@@ -118,13 +122,13 @@ module.exports = function createRecallRules({projects,catalogs,save,textField,Po
   };
   return {
     box,
-    /** now: the rules in Circus Core. isUnchecked: no model picks. */
+    /** now: the rules in Circus Core. isUnchecked: no model picks. extension: the one that picks, with the settings that it uses. */
     paint(now, next) {
       if (next.place !== place) {
         isDirty = false;
         say('');
       }
-      ({place,isUnchecked} = next);
+      ({place,isUnchecked,extension} = next);
       // The answer can be older than the last press of the user.
       if (!waiting) rules = {...now};
       draw();
