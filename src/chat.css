@@ -30,7 +30,7 @@
 .seconds{font-style:normal}
 [data-style=Minimal] #chat{
   & .seconds{display:none}
-  & :is(.r-meta,.u-time){font-size:12px;min-height:28px;height:28px;padding-block:2px;color:color-mix(in srgb,var(--muted) 88%,var(--bg))}
+  & :is(.r-meta,.u-time){font:var(--font-small);min-height:28px;height:28px;padding-block:2px;color:color-mix(in srgb,var(--muted) 88%,var(--bg))}
 }
 /* The last answer keeps its buttons. An older message shows them under the pointer or with the focus, in the same place. A
    row with a reaction, an open menu or a voice that reads stays. */
