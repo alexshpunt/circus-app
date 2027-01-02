@@ -20,6 +20,8 @@
     "tabs.js",
     "pane.js",
     "screen.js",
+    "links.js",
+    "selected.js",
     "look.js",
     "stored-look.js",
     "window.js",

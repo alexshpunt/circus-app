@@ -4,7 +4,8 @@ const {minutesAgo} = require('world');
 
 const OWN = {id:'own:1',name:'Judge of the team',by:'judge.example.com',isReady:true,own:{name:'Judge of the team',about:'Knows our words',address:'https://judge.example.com/v1',protocol:'openai',model:'judge-1',hasKey:true}};
 const MODELS = [{id:'local',name:'This computer',by:'no decision model',isReady:true},{id:'typesafe',name:'Jev',by:'TypeSafe',isReady:true,keyPage:'https://example.com/keys'},{id:'openrouter',name:'Jev',by:'OpenRouter',isReady:false,keyPage:'https://example.com/router'},
-  OWN,{id:'pi:openai/judge',name:'Judge',by:'Pi, OpenAI',isReady:true}];
+  OWN,{id:'pi:openai/judge',name:'Judge',by:'Pi, OpenAI',isReady:true},
+  {id:'extension:topics',name:'By topic',by:'the extension topics',isReady:true,extension:{name:'topics',about:'The newest records of the best catalog',uses:['wishes']}}];
 const LOCAL = {state:'ready',received:278,total:278};
 const answer = (body, status = 200) => ({status,body});
 const RULES = {most:5,strictness:'normal',wishes:'',catalogs_off:[],kinds_off:[]};
@@ -122,6 +123,8 @@ module.exports = {place:'Records of the memory with a message',states:[
     await stage.see(['.memory-recall .settings-error','OpenAI does not answer']);
   }),
   page('the model is gone',{chosen:'pi:openai/old'},'is not there any more'),
+  page('an extension picks',{chosen:'extension:topics'},'go to the extension topics'),
+  page('the extension is gone',{chosen:'extension:wiki'},'This extension is off, gone or broken'),
   page('the form for a model',{},async stage => {
     await pick('Add a model')(stage);
     await stage.see('.model-form input[name=address]');
@@ -248,6 +251,8 @@ module.exports = {place:'Records of the memory with a message',states:[
   trial('no record helps',{records:[]},'no records with this message'),
   trial('nothing checked the records',{isUnchecked:true,records:FOUND.records.map(record => ({...record,score:null})),steps:{meaning:62,search:9,nearest:4}},'some may not fit',{chosen:'local'}),
   trial('the model did not answer',{isUnchecked:true,records:FOUND.records.map(record => ({...record,score:null})),reason:'TypeSafe cannot be reached',wordsOnly:'the local model took longer than 3 s',steps:{search:9,nearest:4}},'did not check them: TypeSafe'),
+  trial('the extension failed',{isUnchecked:true,records:FOUND.records.map(record => ({...record,score:null})),reason:'the extension topics failed: no wiki',steps:{search:9,extension:20,nearest:4}},'The extension did not check them',{chosen:'extension:topics'}),
+  trial('an extension gives no scores',{records:FOUND.records.map(record => ({...record,score:null})),steps:{search:9,extension:20}},'2 records',{chosen:'extension:topics'}),
   trial('nothing found, and the model did not answer',{isUnchecked:true,records:[],reason:'TypeSafe cannot be reached'},'did not answer: TypeSafe'),
   page('try: the settings changed after it',{},async stage => {
     await tryIt(stage);
@@ -277,6 +282,7 @@ module.exports = {place:'Records of the memory with a message',states:[
   row('records came',{records:[{number:1,name:'Retries'},{number:2,name:'Keys of the bank'}]},'From the memory'),
   row('nothing checked the records',{records:[{number:1,name:'Retries'},{number:2,name:'Keys of the bank'}],isUnchecked:true},'Possible records'),
   row('the model did not check the records',{records:[{number:1,name:'Retries'}],isUnchecked:true,reason:'TypeSafe cannot be reached',wordsOnly:'the local model took longer than 3 s'},'Possible records'),
+  row('the extension did not pick the records',{records:[{number:1,name:'Retries'}],isUnchecked:true,reason:'the extension topics failed: no wiki',steps:{extension:20}},'Possible records'),
   row('records came after the last step of the agent',{records:[{number:1,name:'Retries'},{number:2,name:'Keys of the bank'}],isLate:true},'Records came too late'),
   row('the search failed',{failed:'the search took longer than 20 s'},'No records')
 ]};

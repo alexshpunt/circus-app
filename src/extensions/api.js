@@ -243,6 +243,11 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
       undo(links.opensInside(guard(open)));
     },
     /**
+     * For web addresses that are no links of the page, such as those in a terminal. open(url, outside) opens one as a press on its
+     * link does, with `outside` in the browser of the system. menu(url, {anchor, point}) opens the menu of the right button.
+     */
+    links:{open:links.open,menu:links.menu},
+    /**
      * Comments that the extension takes care of itself, one call for each extension: on a content without text and
      * elements, on files, and for a place of its own, such as an answer. Tabs, views, blocks and web pages have comments
      * without it. The comments go with the message.

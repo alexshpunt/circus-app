@@ -1,6 +1,6 @@
 // How the terminals look. One set of choices for all terminals of all chats.
 const {KEY,read,write,builtIn:BUILT_IN} = require('./stored-look');
-const ROW = 19,FACE = 'CircusJetBrainsMono';
+const FACE = 'CircusJetBrainsMono';
 
 /** Returns {builtIn, get(), set(changes), watch(run), ready(), fontOf(look)}. builtIn: the font that comes with Circus. ready() resolves when it can be measured. */
 module.exports = function createLook() {
@@ -28,10 +28,11 @@ module.exports = function createLook() {
     },
     watch(run) { watchers.add(run); },
     ready:() => Promise.all([face.load(),document.fonts.load('13px RunnerMono').catch(() => {})]),
-    /** Returns {family, size, row} for CSS. The font of the chat stands behind each other one and has the signs of the prompts. */
-    fontOf({font,size}) {
+    /** Returns {family, size, row, space} for CSS. space: between two letters. A row has whole pixels, or lines between two rows of a box show. The font of the chat stands behind each other one and has the signs of the prompts. */
+    fontOf({font,size,line,letter}) {
+      const letters = size === 'chat' ? 'var(--mono-size,11.5px)' : size + 'px';
       const own = font === 'chat' ? '' : `"${font === BUILT_IN ? FACE : font.replace(/["\\]/g,'')}",`;
-      return {family:own + chatFont(),size:size === 'chat' ? 'var(--mono-size,11.5px)' : size + 'px',row:(size === 'chat' ? ROW : Math.round(size * 1.45)) + 'px'};
+      return {family:own + chatFont(),size:letters,row:`round(${letters} * ${line / 100},1px)`,space:`calc(1ch * ${(letter - 100) / 100})`};
     }
   };
 };
