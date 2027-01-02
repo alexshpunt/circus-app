@@ -71,7 +71,9 @@ module.exports = {place:'Instructions',states:[
     await stage.press(['.instructions-steps button','Bring back this text']);
     await stage.see(['.settings-error','The former text did not come back: ' + FULL]);
   },keeps({'project-Shop':SHOPS},{fails:FULL})),
-  shop('instructions changed during an edit',async ({host,type,press,see}) => {
+  shop('instructions changed during an edit',async stage => {
+    const {host,type,press,see} = stage;
+    await openFirst(stage);
     await type(field,'Mine.');
     host.write('project-Shop','A new text of an agent.\n',by);
     await press(save);
