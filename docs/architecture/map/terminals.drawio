@@ -22,10 +22,10 @@
 <mxCell id="t-x2" parent="1" style="text;html=1;whiteSpace=wrap;align=left;verticalAlign=middle;fontColor=#222222;fontSize=16;fontStyle=1;" value="1 · What you see. Example: chat &quot;Website&quot;, its agent started a server and a test run" vertex="1">
 <mxGeometry height="36" width="1520" x="40" y="140" as="geometry" />
 </mxCell>
-<mxCell id="t-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Row above the message field&lt;/b&gt;&lt;br&gt;&quot;2 terminals · dev-server, npm test&quot;. It stands where the row Questions stands, and only while a background terminal runs" vertex="1">
+<mxCell id="t-1a" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1A · Row above the message field&lt;/b&gt;&lt;br&gt;&quot;2 terminals · dev-server, npm test&quot;. It stands where the row Questions stands, and only while a background terminal runs. It opens the terminal, or a menu of several" vertex="1">
 <mxGeometry height="130" width="340" x="40" y="190" as="geometry" />
 </mxCell>
-<mxCell id="t-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · Tab Terminals in the side panel&lt;/b&gt;&lt;br&gt;One name for each in the bar, and a menu for those that ended. The terminal in use stands below with its command, machine and time. A name goes into a tab of its own" vertex="1">
+<mxCell id="t-1b" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1B · One tab of the side panel for each terminal&lt;/b&gt;&lt;br&gt;The page of a new tab has a row for each one without a tab, and a menu for those that ended. The last line of a tab has the machine, the time and all buttons" vertex="1">
 <mxGeometry height="130" width="340" x="433" y="190" as="geometry" />
 </mxCell>
 <mxCell id="t-1c" parent="1" style="rounded=1;arcSize=4;whiteSpace=wrap;html=1;fontSize=14;fillColor=#D5E8D4;strokeColor=#82B366;fontColor=#222222;spacing=10;" value="&lt;b&gt;1C · The terminal&lt;/b&gt;&lt;br&gt;A real terminal: colors, full-screen programs and all keys. You type at once, and the next message tells the agent where. Those of Codex and Claude Code are read only" vertex="1">

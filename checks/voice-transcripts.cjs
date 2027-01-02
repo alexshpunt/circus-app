@@ -51,6 +51,8 @@ function useVoice() {
   window.runCommand = ([name,action,...given]) => {
     if (name !== 'voice') return undefined;
     // The spoken messages have a page of their own.
+    // A window asks at its start which readings this computer can play again.
+    if (action === 'kept') return {ids:[]};
     if (action === 'speech') return {isOn:false,speed:1,chats:'open',models:[],here:[],services:[]};
     if (action === 'credit') {
       window.creditAsked = (window.creditAsked ?? 0) + 1;

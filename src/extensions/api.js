@@ -21,7 +21,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
     .map(([key,value]) => [key,typeof value === 'function' ? guard(value) : value]));
 
   function addTabs(options) {
-    const plain = comments.addPlain({name:options.name + ' tab',open:guard(options.open ?? (() => {}))});
+    const plain = comments.addPlain({name:options.name + ' tab',
+      open:guard(options.openThing ? ({thing}) => options.openThing(thing?.id) : options.open ?? (() => {}))});
     undo(plain.remove);
     const tabs = createTabs({id:'docExtension-' + name + (kinds++ ? '-kind' + kinds : ''),panel,guard,cover:plain.coverTab},options);
     undo(tabs.remove);
@@ -117,13 +118,21 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * Adds a kind of tabs to the side panel, with one row in the page of a new tab. open() runs when the user chooses it.
      * Without open() there is no row, for tabs that only the extension opens.
      * before: the name of the view that the row stands before, by default the last one.
-     * Returns {create({label, again, goTo, state, bar})}, which gives a tab as addTab does, and also remove(): the tab goes
+     * makesNew: each press on the row makes something new, such as a terminal. Then the row never opens by itself.
+     * more(): more rows below it, read each time the page shows and after update() of the result: [{name, icon, facts, open()}]. A row with
+     * menu(anchor, take) in place of open() opens a menu, and take(open) runs the choice, so that the new tab takes the place of the page.
+     * Returns {create({label, again, goTo, state, bar}), update()}. create() gives a tab as addTab does, and also remove(): the tab goes
      * for good, and the user cannot open it again. again() opens a closed one anew. A tab that calls shows() needs goTo(id):
      * it shows the thing of a comment, as open(id) of addTab() does.
      * state() gives plain data of the tab, and reopen(state, label) opens a tab with it after a restart of Circus.
      * Without reopen() these tabs do not come back.
      * bar: an element with the names or buttons of the tab. Circus puts it above the box, and the buttons of the comments
      * stand at its end. Without it they have a bar of their own.
+     * before: the button of the bar that stands after those of the comments. isBarBelow: the bar stands below the box.
+     * thing {id, name}: the tab has only this thing, see shows(). A press on one of its comments then opens it with openThing(id).
+     * ends(): true while the thing of the tab ends with it. Then × says End, and a closed tab does not come back. closed(): the user closed
+     * the tab. focus(): puts the cursor into the content, when the user goes to the tab with the mouse or with Ctrl+Tab.
+     * The tab also has isKept(): it is in the panel, also while nothing shows it.
      * contents(): what the search of the side panel (Ctrl+Shift+F) finds, also while no tab is open. Without it the search
      * reads the text of each open tab. It gives, also later, a list of {name, note, icon, lines(), open(), group, href}.
      * openThing(id), with contents(): opens one of them that the sidebar names, such as a terminal. It returns true, or false when it is not there.
@@ -133,8 +142,8 @@ module.exports = function createApi(own,{host,parts,guard,showView,blocks,footer
      * list, to any place of the side panel. open(part) opens a tab for the part.
      */
     addTabs(options) {
-      const {create,takeOut,landing} = addTabs(options);
-      return {create,takeOut,landing};
+      const {create,update,takeOut,landing} = addTabs(options);
+      return {create,update,takeOut,landing};
     },
     /**
      * Adds a page to Settings. paint() runs when it shows and after a change of the settings. fromHost: the page opens only

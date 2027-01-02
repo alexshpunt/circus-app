@@ -246,14 +246,17 @@ module.exports = ({reviewPicture,pictureToolbar,markedPicture,textIcon}) => ({
       event.preventDefault();
       event.stopImmediatePropagation();
     },{capture:true,signal});
-    // The tools lie over the top of the view, in a wide annotation bar none of them. At its start, one more turn of the wheel brings that part out.
+    // The tools lie over the top of the view, or over its end with a bar below it. In a wide annotation bar none of them does. There,
+    // one more turn of the wheel brings that part out.
     root.addEventListener('wheel',event => {
       if (!drawing || event.ctrlKey || !event.deltaY || !onPage(event)) return;
       const cover = into ? tools.lines : tools.bar;
       if (getComputedStyle(cover).position !== 'absolute') return;
-      const surface = surfaceOf(plain()),low = !!surface.style.translate,up = event.deltaY < 0;
-      if (up === low || up && surface.scrollTop > 0) return;
-      surface.style.translate = up ? `0 ${cover.offsetHeight}px` : '';
+      const surface = surfaceOf(plain()),isMoved = !!surface.style.translate,isBelow = root.classList.contains('bar-below');
+      const goesOut = isBelow ? event.deltaY > 0 : event.deltaY < 0;
+      const room = isBelow ? surface.scrollHeight - surface.clientHeight - surface.scrollTop : surface.scrollTop;
+      if (goesOut === isMoved || goesOut && room > 1) return;
+      surface.style.translate = goesOut ? `0 ${isBelow ? -cover.offsetHeight : cover.offsetHeight}px` : '';
       event.preventDefault();
       event.stopPropagation();
     },{capture:true,passive:false,signal});

@@ -47,7 +47,7 @@ body:not(.home) #main .compose-stack {container-type:inline-size}
   #main .compose-stack .options {padding-inline:6px;row-gap:0}
 }
 
-.pane-head {zoom:var(--caption-scale,1);box-sizing:border-box;height:var(--bar-height);display:flex;align-items:center;min-width:0;gap:4px;padding-inline:calc(var(--edge-gap) + 5px) 12px;border-bottom:1px solid var(--head-rule);background:var(--chat-tint,none) var(--head-strip);user-select:none}
+.pane-head {zoom:var(--caption-scale,1);box-sizing:border-box;height:var(--bar-height);display:flex;align-items:center;min-width:0;--row-gap:4px;gap:var(--row-gap);padding-inline:calc(var(--edge-gap) + 5px) 12px;border-bottom:1px solid var(--head-rule);background:var(--chat-tint,none) var(--head-strip);user-select:none}
 #chatHeader {grid-area:1/1}
 #paneTitle {font:var(--font-title);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:auto}
 #sidebarToggle svg,#main :is(#actToggle,#closePane) svg {

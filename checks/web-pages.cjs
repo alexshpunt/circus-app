@@ -141,6 +141,53 @@ const DOT = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICT
   await page.mouse.move(5,5);
   await placed(1,({box,covers}) => box && !covers.length);
 
+  // A look for menus takes many ms, so the text of an answer leads to none. Elements that only leave the document do.
+  const looks = () => at('#chat').evaluate(() => window.looks ?? 0);
+  await at('#chat').evaluate(() => {
+    const look = Document.prototype.elementFromPoint;
+    Document.prototype.elementFromPoint = function(...point) {
+      window.looks = (window.looks ?? 0) + 1;
+      return look.apply(this,point);
+    };
+  });
+  await page.waitForTimeout(400);
+  const calm = await looks();
+  await at('#chat').evaluate(async chat => {
+    for (let i = 0; i < 20; i++) {
+      chat.querySelector('.response').insertAdjacentHTML('beforeend','<p class="streamed">More text</p>');
+      await new Promise(requestAnimationFrame);
+    }
+    chat.querySelectorAll('.streamed').forEach(part => part.remove());
+  });
+  await page.waitForTimeout(200);
+  assert.equal(await looks(),calm,'The text of an answer starts a look for menus');
+  const lay = style => at('body').evaluate((body,style) => {
+    const layer = document.createElement('div');
+    layer.className = 'laid';
+    layer.style.cssText = style;
+    body.append(layer);
+  },style);
+  const lift = () => at('.laid').evaluate(layer => layer.remove());
+  await lay('position:fixed;z-index:999;right:90px;top:300px;width:120px;height:80px');
+  await placed(1,({covers}) => covers?.length === 1);
+  await lift();
+  await placed(1,({box,covers}) => box && !covers.length);
+  // A dialog beside the page, and only its backdrop covers the page.
+  const shots = (await sent('picture')).length;
+  await page.waitForTimeout(400);
+  await at('body').evaluate(body => {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'laid';
+    dialog.style.cssText = 'margin:200px 0 0 20px;width:100px;height:60px';
+    body.append(dialog);
+    dialog.showModal();
+  });
+  await pictureAfter(shots);
+  await answer(1,'picture',{url:DOT});
+  await placed(1,place => !place.box);
+  await lift();
+  await placed(1,({box,covers}) => box && !covers.length);
+
   // A link in the chat opens a tab. A page that is open comes to the front. Ctrl leads out of the app.
   await at('#chat').evaluate(chat => {
     chat.querySelector('.response').insertAdjacentHTML('beforeend','<p><a href="https://example.org/a">other</a> <a href="https://example.com">same</a></p>');

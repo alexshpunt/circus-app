@@ -16,10 +16,10 @@ const isOn = (name,{artifact,thing}) => artifact === nameOf(name,thing);
 
 /**
  * content: for contents.add(), without its documents. page: has the words. box: what the extension fills. show(): makes it
- * visible. thing: what it shows first, {id, name}. goTo(id): shows another thing, or without an ID the content without one.
+ * visible. thing: what it shows first, {id, name}. isOnly: it never shows another one. goTo(id): shows another thing, or without an ID the content without one.
  * Returns {notes, shows(thing), stop()}.
  */
-function cover({page,box,name,show,thing:first,goTo,...content},contents) {
+function cover({page,box,name,show,thing:first,isOnly,goTo,...content},contents) {
   const docs = new Map();
   // Where each comment was in the content that the page has now.
   const marks = new WeakMap();
@@ -114,7 +114,7 @@ function cover({page,box,name,show,thing:first,goTo,...content},contents) {
   // Comments from an earlier start of the window.
   function restore() {
     for (const mark of notes.documents.entries()) {
-      if (!isOn(name,mark)) continue;
+      if (!isOn(name,mark) || isOnly && mark.thing?.id !== first.id) continue;
       const own = docs.get(mark.thing?.id) ?? docOf(mark.thing);
       own.shots = drawing;
       const note = findPlace(own,mark);
@@ -139,15 +139,19 @@ function cover({page,box,name,show,thing:first,goTo,...content},contents) {
 
 /**
  * All tools for comments, also Select element and the pen. root: the empty frame of the tab. box: what the extension
- * fills. bar: that of the tab itself, which gets the buttons. Without it they have a bar of their own. name: the name of the
- * tab for the agent. open(): shows the tab. thing, goTo(id): see cover(). viewers(): the viewers of files, see
+ * fills. bar: that of the tab itself, which gets the buttons. Without it they have a bar of their own. before: the button
+ * of bar that stands after them. isBarBelow: it stands below the content. name: the name of the tab for the agent. open(): shows the tab. thing, isOnly, goTo(id): see cover(). viewers(): the viewers of files, see
  * files/viewer.js. A window without the side panel has none.
  */
-function coverTab({root,box,bar,name,open,thing,goTo},{viewers,contents,panels}) {
+function coverTab({root,box,bar,before,isBarBelow,name,open,thing,isOnly,goTo},{viewers,contents,panels}) {
   root.innerHTML = viewers().markup();
   if (bar) {
     bar.classList.add('review-bar');
     root.querySelector('.review-bar').replaceWith(bar);
+  }
+  if (isBarBelow) {
+    root.classList.add('bar-below');
+    root.append(root.querySelector('.review-head'));
   }
   const stage = root.querySelector('.review-stage'),page = document.createElement('div');
   page.className = 'review-page tab-page';
@@ -156,7 +160,7 @@ function coverTab({root,box,bar,name,open,thing,goTo},{viewers,contents,panels})
   page.append(box);
   stage.append(page);
   const isShown = () => panels.currentPane() === root.id;
-  return cover({root,stage,page,box,name,thing,goTo,isShown,show() {
+  return cover({root,stage,page,box,before,name,thing,isOnly,goTo,isShown,show() {
     if (!isShown()) open();
   }},contents);
 }

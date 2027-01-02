@@ -6,6 +6,7 @@ const chosen = ':has(>[aria-selected=true])';
 
 /**
  * .tab-row: the row, which scrolls when it is too short. .tab-bar: a bar inside a view, next to it can stand buttons.
+ * The button for a new tab stands right behind the row: its plate is 2px from the last tab. --row-gap: the gap of the bar.
  * .hanging: such a bar below the view. --tab-under and --tab-ink: the colors of the view. --tab-fill: a color of the tab itself.
  */
 exports.css = `
@@ -14,6 +15,7 @@ exports.css = `
   mask-image:linear-gradient(90deg,transparent,#000 var(--more-before,0px) calc(100% - var(--more-after,0px)),transparent);
 }
 .tab-row::-webkit-scrollbar {display:none}
+.tab-row+.icon-button {margin-left:calc(-1*var(--row-gap,0px))}
 .tab {
   --plate-top:3px;--plate-height:26px;
   position:relative;isolation:isolate;box-sizing:border-box;display:flex;align-items:center;flex:0 1000 auto;
@@ -64,7 +66,7 @@ exports.css = `
 .tab.dragged {opacity:.45}
 
 .tab-bar.tab-bar {
-  box-sizing:border-box;flex:none;display:flex;align-items:center;height:var(--bar-height);padding-block:0;
+  box-sizing:border-box;flex:none;display:flex;align-items:center;height:var(--bar-height);padding-block:0;padding-left:calc(2*var(--edge-gap));
   zoom:var(--caption-scale,1);background:var(--strip-in);
 }
 .tab-bar.tab-bar button {zoom:1}
