@@ -24,7 +24,7 @@ const menuRows={chat:new Set(),file:new Set()};
 const shownFiles=new Set();
 const fileFilters=require('files/filters')();
 const windowPages=require('window-pages/index')({backIcon:ICONS.back,panel:()=>panels,shown(isOpen){markHome();chatLook.page?.(isOpen)},search:()=>chatLook.searchPage?.(),isFront:()=>chatLook.isFront?.()??true,focusChat:()=>draftEditor.focus(),closeMenus:()=>Pop.close()});
-const {harnessIcon}=require('agents/icon');
+const {harnessIcon,nameOfHarness}=require('agents/icon');
 const agentSource=require('settings/agents')({
   link:host.agents,folder:()=>st.folder,harnesses:()=>HARNESSES[st.machine],catalog:modelCatalog,levelsFor
 });
@@ -850,6 +850,7 @@ if(panels&&(cfg.synthetic||real)){
   chatTasks=require('tasks/index')({
     shared:parent.runner,panels,documents:$('documents'),Pop,icon:composerIcon,textIcon,copy,markdown:drawAnswer,chatOf,
     agentIcon:agent=>`<span class="ico" aria-hidden="true">${harnessIcon(agent)}</span>`,
+    agentName:nameOfHarness,
     source(){
       if(samples)return samples;
       const link=host.agents.on(st.machine);

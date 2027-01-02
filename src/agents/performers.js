@@ -46,6 +46,8 @@ const pastimes = [
 const isTight = icon => !!icon.closest('.crew');
 const dip = [1,.15,1].map(opacity => ({opacity,easing:'ease-in-out'}));
 const calm = matchMedia('(prefers-reduced-motion:reduce)');
+// With signs in place of motion the icons stand still.
+const stands = () => calm.matches || document.documentElement.dataset.status === 'Signs';
 
 // stage(key) gives all icons of one agent, and its lights while it waits for the user. They move alike: the row in the tree
 // and the line in the chat.
@@ -111,10 +113,14 @@ function createTroupe(stage) {
     if (soloist === key) soloist = null;
   }
   /** The keys of the agents: working, calling for those that wait for the user, and idling for those that wait for something else. */
-  return function perform(working, calling = [], idling = []) {
+  let latest = [[]];
+  new MutationObserver(() => perform(...latest)).observe(document.documentElement,{attributeFilter:['data-status']});
+  return perform;
+  function perform(working, calling = [], idling = []) {
+    latest = [working,calling,idling];
     callers = new Set(calling);
     idlers = new Set(idling);
-    const keys = calm.matches ? new Set() : new Set([...working,...calling,...idling]);
+    const keys = stands() ? new Set() : new Set([...working,...calling,...idling]);
     for (const key of troupe.keys()) if (!keys.has(key)) leave(key);
     for (const key of keys) {
       if (!troupe.has(key)) troupe.set(key,{motions:new Map(),hops:between(1,3)});

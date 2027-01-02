@@ -61,6 +61,8 @@ module.exports = function createThemes(page,changed) {
       field('code','Colors of code','Use the colors of another palette for code. Auto: the palette of the window.'),
       field('terminals','Colors of the terminals','Use another palette in the terminals. Auto: the palette of the window.'),
       field('terminalMode','Mode of the terminals','Keep the terminals light or dark. Auto: together with the window.'),
+      field('icons','Icons','Relief: drawings with light and depth. Flat: the same drawings in plain colors. Line: thin lines in the color of the text. Auto: as the style.'),
+      field('status','State of an agent','Signs: a sign at the end of the row. Motion: the icon of the agent plays. Auto: as the style.'),
       field('accent','Accent','Use the palette accent or a hex color such as #3874bc.',['Auto'],isColor),
       {name:'theme.preset',title:'Theme',about:'Replace the whole theme with a base style, a saved name or JSON such as {"style":"Minimal","radius":4}. See circus guide settings.',
         values:[...choices.style,...state.saved.map(item => item.name)],accepts:value => value.trimStart().startsWith('{'),

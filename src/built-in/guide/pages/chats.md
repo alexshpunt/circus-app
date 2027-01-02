@@ -14,7 +14,7 @@ The name of the open chat stands above it as a tab. The right button on a chat i
 - **Change Color** opens the colors.
 - **Copy Address** copies the address of the agent, such as t7. Give it to another agent, and that agent can write to this one or read its chat.
 - **Stop** ends the current work, as Esc in the chat does.
-- **Sleep** ends the program of the agent and frees its memory. The chat stays in its place, and the next message wakes the agent. An agent also falls asleep by itself after 10 minutes of rest. It stays awake while it asks something or while a command, a helper or other work of it runs.
+- **Sleep** ends the program of the agent and frees its memory. Work in its background ends too, so Circus asks first. The chat stays in its place, and the next message wakes the agent. An agent also falls asleep by itself after 10 minutes of rest. It stays awake while it asks something or while a command, a helper or other work of it runs, also a program that it left running with nohup.
 - **Hide** takes the chat out of sight without a stop. It is then in **Hidden** at the bottom of the sidebar, and the eye there brings it back.
 - **Archive** stops the agent and puts the chat away. See the page archive.
 - **Delete** removes the chat from the sidebar. Its history stays until the user deletes it too.

@@ -14,7 +14,7 @@ const row = (key,title) => `<div class="settings-row"><span>${title}</span><div>
 </div></div>`;
 
 // How the values stand in the buttons and menus, where their name alone does not say it.
-const words = {code:{Auto:'As the palette'},terminals:{Auto:'As the palette'},terminalMode:{Auto:'As the window'}};
+const words = {code:{Auto:'As the palette'},terminals:{Auto:'As the palette'},terminalMode:{Auto:'As the window'},icons:{Auto:'As the style'},status:{Auto:'As the style'}};
 const dots = colors => colors.map(color => `<span class="theme-swatch" style="background:${color}"></span>`).join('');
 /** The colors of a row in the menu of a palette, with the other choices of the draft. */
 const swatches = {
@@ -44,7 +44,7 @@ module.exports = function createThemeSettings({themes,Pop,esc}) {
   box.innerHTML = `<h2>Themes</h2><p>Preview a theme here. Apply it to all windows and chats.</p>
     <div class="theme-preview" aria-hidden="true"></div>
     <div class="settings-card">
-      ${row('saved','Saved theme')}${row('style','Style')}${row('mode','Mode')}${row('palette','Palette')}
+      ${row('saved','Saved theme')}${row('style','Style')}${row('icons','Icons')}${row('status','State of an agent')}${row('mode','Mode')}${row('palette','Palette')}
       <div class="settings-row"><span class="settings-what">Accent<small>No color uses the palette accent.</small></span><form class="theme-accent"></form></div>
       ${row('code','Code')}${row('terminals','Terminal')}${row('terminalMode','Terminal mode')}
     </div>

@@ -136,7 +136,17 @@ module.exports = function createTaskList({page,filter,ui,client,chat,tasks,ownSt
     all[all.indexOf(event.target) + (event.key === 'ArrowDown' ? 1 : -1)]?.focus();
   });
   const empty = words => nodeOf(`<div class="tasks-empty"><p>${words}</p></div>`);
+  /** Words with one button below them. */
+  function drawWithButton(words, name, title, run) {
+    const box = empty(words),button = Object.assign(document.createElement('button'),{type:'button',className:'minibtn',textContent:name,title,onclick:run});
+    button.dataset.key = 'again';
+    box.append(button);
+    page.replaceChildren(box);
+  }
+  const drawNoneLeft = ({reset}) => drawWithButton('No task fits the filter.','Show all tasks','Remove the words and all filters',reset);
   return {
+    empty,drawNoneLeft,
+    drawFault:words => drawWithButton(esc(words),'Try again','Read the tasks again',client().read),
     /** A task that belongs to the one on the page. */
     linkOf:(task, link) => taskOf(task,STATUSES[task.status].icon,{link}),
     /** Tasks below the row of a milestone. key: of its fold. */
@@ -158,10 +168,7 @@ module.exports = function createTaskList({page,filter,ui,client,chat,tasks,ownSt
       if (!all.length) return page.replaceChildren(empty(none + ' Ask an agent to make one.'));
       const left = filter.apply(all),kind = filter.group();
       if (left.length) return page.replaceChildren(...kind === 'status' ? byStatus(left) : byKind(kind,left));
-      const box = empty('No task fits the filter.'),again = nodeOf('<button type="button" class="minibtn" title="Remove the words and all filters">Show all tasks</button>');
-      again.onclick = filter.reset;
-      box.append(again);
-      page.replaceChildren(box);
+      drawNoneLeft(filter);
     }
   };
 };

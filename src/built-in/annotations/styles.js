@@ -14,7 +14,7 @@ module.exports=require('./popup-styles')+`
 ::highlight(feedback-active){background:color-mix(in srgb,var(--accent) 27%,transparent)}
 :is(.reply,.bubble) .quote-tag{display:inline-flex;align-items:center;vertical-align:-2px;gap:2px;line-height:1;height:15px;min-width:16px;margin:0 2px;user-select:none;border-radius:4px;color:var(--text);font:13px/1 'Segoe UI Emoji',sans-serif}
 .quote-tag[data-emoji]:not([data-emoji=""])::before{content:attr(data-emoji)}
-[data-style=Minimal] .quote-tag::before{font-family:'Noto Emoji',sans-serif;filter:grayscale(1)}
+[data-icons=Line] .quote-tag::before{font-family:'Noto Emoji',sans-serif;filter:grayscale(1)}
 .quote-tag[data-emoji=""]{vertical-align:-4px}
 .quote-tag.sent{opacity:.79}
 :is(.reply,.bubble) .quote-tag:hover{background:var(--selected)}

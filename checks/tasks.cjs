@@ -119,7 +119,7 @@ async function checkPrototype(page) {
   // The task of the chat, with all that is in it.
   await button.click();
   await card('Log').waitFor();
-  assert.deepEqual(await names(),['Description','State','To-do','Findings','Deviations','Verification','Linked tasks','Log']);
+  assert.deepEqual(await names(),['Description','State','To-do','Findings','Deviations','Verification','Usage','Linked tasks','Log']);
   assert.equal(await tab.locator('.fold-card:not([open])').count(),0);
   assert.equal(await tab.locator('input,textarea,select').filter({visible:true}).count(),0,'a task has no fields');
   assert.deepEqual((await find('body').evaluate(uneven)).problems,[]);

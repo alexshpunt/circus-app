@@ -22,11 +22,11 @@ Take each text style from [the UI kit](../../../docs/design.md#text-styles), als
 
 ## Icons
 
-The interface set has two drawings per name: color in Circus and monochrome lines in Minimal. The text set stays the same in both styles.
+The interface set has two drawings per name: color and monochrome lines. Circus shows the color with relief. Minimal shows [the same drawing in plain colors](../../../src/flat-icon.js), which the program makes from it. The lines are for the theme field **Icons**. The text set stays the same in all of them.
 
 - Give each header, card, group, row, menu item, tab and state an icon of the interface set. Take it from [action-icons.js](../../../src/action-icons.js), in an extension with `kit.icon(name)`. A group in the sidebar takes it from [the library](../../../src/sidebar/icon-library.js) with `look: {icon, color}`.
 - Use the text set, `kit.textIcon(name)`, only for tools for text, such as Copy and Quote, for the row below the message field and for the bars of the viewers.
-- If the interface set has no icon for your purpose, add both drawings. Put the line drawing in [minimal-icons.js](../../../src/minimal-icons.js). Look first in the library: a drawing from there, such as **Checkmark circle**, can go into `action-icons.js`. If not, take the color version from Fluent System Icons. Give it its visible part in `ink`, and add its name to [the UI kit](../../../kit/sections/foundations.js).
+- If the interface set has no icon for your purpose, add both drawings, and look at the flat one in Minimal. Put the line drawing in [minimal-icons.js](../../../src/minimal-icons.js). Look first in the library: a drawing from there, such as **Checkmark circle**, can go into `action-icons.js`. If not, take the color version from Fluent System Icons. Give it its visible part in `ink`, and add its name to [the UI kit](../../../kit/sections/foundations.js).
 - Use one icon for one meaning everywhere. An answer that is there is `done`, in a header, in an option and in a step.
 
 ## Lists of cards

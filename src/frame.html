@@ -486,7 +486,7 @@ function renderTurn(x,i){
     // The agent can work before the first message, such as after its history was cut.
     main.className=x.user===''?'turn unasked':'turn';side.className='a-turn';
     main.turn=side.turn=x;main.number=number;main.user=x.user;main.thought=main.thoughtKey=undefined;
-    main.innerHTML=`${newAgentHtml(x)}${x.receipt==='follow-up'?'':'<div class="u-time"><span>'+localStamp(x,x.t)+'</span></div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
+    main.innerHTML=`${newAgentHtml(x)}${x.receipt==='follow-up'?'':'<div class="u-time">'+timeMarkup(localStamp(x,x.t))+'</div>'}<div class="u-wrap"><div class="bubble md">${draftEditor.render(messageText(x))}${historyShots(x)}</div></div>${receipt(x)}
       <div class="acts"><button class="iconbtn" title="${historyAction}">${ICONS.goto}</button><button class="iconbtn" title="Copy">${ICONS.copy}</button>${editButton.markup()}${moreButton.markup()}<span class="message-footer"></span></div><div class="agent-stack"></div>`;
     side.replaceChildren();
     drawTranscripts(main);

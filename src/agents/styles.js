@@ -24,6 +24,7 @@ module.exports = `
 @keyframes now-text {from {max-height:0;margin-block:0;padding-block:0}}
 /* The buttons of a reply come when it is finished. */
 .agent-stack>.reply-wrap:has(+.now)>.acts {display:none}
+[data-style=Minimal] .ask {--raised-fill:var(--bg);border-radius:calc(var(--corner,6px) + 6px)}
 .launch-line {padding-top:22px}
 .ask {
   --call:#ffb52e;display:grid;gap:12px;margin-bottom:8px;padding:14px;border-radius:11px;box-shadow:var(--raised-edge);
@@ -56,4 +57,5 @@ module.exports = `
 @media (prefers-reduced-motion:reduce) {
   .ask,#titlebar #sidebarToggle[data-waits] {animation:none!important}
 }
+${require('agents/sign-styles')}
 `;
